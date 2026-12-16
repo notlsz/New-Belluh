@@ -1,5 +1,5 @@
 // The files that let belluh.com links open the iOS and Android apps, built from two values the founder sets in
-// Vercel (docs/native-app.md). Without them nothing is written, and links keep opening the website.
+// Cloudflare Pages (docs/native-app.md). Without them nothing is written, and links keep opening the website.
 //   BELLUH_APPLE_TEAM_ID        the 10-character Apple Developer team id
 //   BELLUH_ANDROID_CERT_SHA256  SHA-256 fingerprints of the upload key and Play's app signing key, comma-separated
 export const BUNDLE_ID = 'com.belluh.app';

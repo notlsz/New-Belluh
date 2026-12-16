@@ -1,0 +1,71 @@
+# Hosting: Cloudflare Pages
+
+belluh.com moved from Vercel to Cloudflare Pages on 2026-12-16, after the Vercel Hobby team was paused and every
+deployment answered `DEPLOYMENT_DISABLED`. placetta.com made the same move on 2026-12-12, in the same Cloudflare
+account.
+
+## The project
+
+Cloudflare, Workers & Pages, project `belluh`, connected to `notlsz/new-belluh`, production branch `main`.
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | None |
+| Build command | `npm run build:cloudflare` |
+| Build output directory | `dist` |
+| Root directory | (empty) |
+| Node | from `.node-version` (22) |
+
+`npm run build:cloudflare` is the normal build plus `scripts/cloudflare-pages.mjs`, which reads `vercel.json` (still
+the one place routes and headers are written) and writes `dist/_headers` and `dist/_redirects`. Pages does the rest
+by itself: `/about` is served from `about.html`, and every other path gets `index.html` (its single-page mode, the
+app's fallback). The script stops the build if a top-level `404.html` appears (that would switch single-page mode off),
+if there are more than 20,000 files, or if one file is over 25 MiB (the largest today is ONNX Runtime's 21 MB wasm).
+
+## Variables (Settings, Variables and Secrets, for Production and Preview)
+
+Every one is optional: without them the site still loads and signs in (`src/lib/supabaseClient.ts` has Belluh's
+Supabase URL and public key built in). They are read at build time, so redeploy after changing one.
+
+| Variable | What it turns on |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `_ANON_KEY`) | another Supabase project than the built-in one |
+| `VITE_BELLUH_IMESSAGE_NUMBER`, `VITE_BELLUH_SMS_NUMBER`, `VITE_BELLUH_WHATSAPP_NUMBER`, `VITE_BELLUH_TELEGRAM_BOT`, `VITE_BELLUH_LINE_ID` | the Connect buttons in Me, Settings (docs/turn-on-texting.md) |
+| `VITE_SPOTIFY_CLIENT_ID`, `VITE_APPLE_DEVELOPER_TOKEN` | music in moments |
+| `VITE_GA_MEASUREMENT_ID`, `VITE_MIXPANEL_TOKEN`, `VITE_MIXPANEL_API_HOST` | analytics |
+| `VITE_GIFT_CHECKOUT_URL` | the gift checkout link |
+| `BELLUH_APPLE_TEAM_ID`, `BELLUH_ANDROID_CERT_SHA256` | `/.well-known/` files that open the iOS and Android apps (docs/native-app.md) |
+
+Copy the values the Vercel project had (Vercel, the Belluh project, Settings, Environment Variables); values Vercel
+marked Sensitive can't be read back and have to come from where they were made.
+
+## The domain
+
+belluh.com's DNS is at IONOS (`ns1023.ui-dns.de` and three more) and its mail is Zoho (MX `mx.zoho.com` 10,
+`mx2.zoho.com` 20, `mx3.zoho.com` 50, SPF `v=spf1 include:zohomail.com ~all`). Pages can serve the bare belluh.com
+only when the domain's DNS is on Cloudflare, so:
+
+1. Cloudflare, Add a domain, `belluh.com`, Free plan. Cloudflare copies the records it finds.
+2. Before going on, compare its list with IONOS's (IONOS, Domains & SSL, belluh.com, DNS) and add anything missing,
+   above all the mail records: the three Zoho MX, the SPF TXT, Zoho's DKIM TXT (`<selector>._domainkey`, the
+   selector is in Zoho Mail Admin, Domains, Email Configuration) and any verification TXT. Delete the two Vercel
+   records (the apex A `216.198.79.1` and the `www` CNAME to `vercel-dns-017.com`).
+3. IONOS, belluh.com, Name servers: use custom name servers, the two Cloudflare names.
+4. Once Cloudflare shows the domain Active: Workers & Pages, belluh, Custom domains, add `belluh.com` and
+   `www.belluh.com`. Cloudflare writes their records and the certificates.
+
+The other way, keeping DNS at IONOS: `www` as a CNAME to `belluh.pages.dev`, and IONOS forwarding the bare domain to
+`https://www.belluh.com`. It works, but www becomes the address people see and app links have to use it.
+
+## Checks after a deploy
+
+```bash
+curl -sI https://belluh.com/ | head -1                          # 200
+curl -s https://belluh.com/us/timeline | grep -o '<title>[^<]*' # the app's title (single-page mode)
+curl -s https://belluh.com/about | grep -o '<title>[^<]*'       # The Supermarket Moment
+curl -sI https://belluh.com/.well-known/apple-app-site-association | grep -i content-type  # application/json, once the team id is set
+curl -sI -H 'Range: bytes=0-99' https://belluh.com/film/belluh-film.mp4 | head -1           # 206, or Safari won't play the film
+```
+
+What differs from Vercel: a `/.well-known/` file that doesn't exist now gets the app's page instead of a 404. Apple
+and Google read that as no link, the same as before.

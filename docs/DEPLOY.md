@@ -1,6 +1,6 @@
 # Deploying the backend
 
-The website deploys from `main` on Vercel. The backend pieces below live in Supabase and must be set up once Belluh's Supabase project is reachable again. Until then the site loads, but sign-in (and everything behind it) depends on the database.
+The website deploys from `main` on Cloudflare Pages (docs/hosting.md). The backend pieces below live in Supabase and must be set up once Belluh's Supabase project is reachable again. Until then the site loads, but sign-in (and everything behind it) depends on the database.
 
 ## Automatic (recommended)
 

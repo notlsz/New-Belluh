@@ -9,6 +9,10 @@ Any work on a market, a country, pricing, a language, a channel or growth starts
 - After shipping market work, run `node scripts/growth-status.mjs` (it regenerates what is shipped per market from the code), then add a line to the market's Log and to `docs/growth/CHANGELOG.md`.
 - Crisis lines in `supabase/functions/_shared/safety.ts` must be verified at the source before they are added. Never weaken the safety baseline or discreet mode for growth.
 
+## Hosting
+
+The site runs on Cloudflare Pages (docs/hosting.md), built with `npm run build:cloudflare`. `vercel.json` is still where routes and headers are written; `scripts/cloudflare-pages.mjs` carries them to Pages and stops the build on anything Pages can't take.
+
 ## Conventions
 
 - Tests: `npm test`; types: `npx tsc --noEmit -p .`; also run a `vite build`, because `lucide-react` is aliased to `src/lib/emojiIcons.tsx` and a missing icon breaks the build but not tsc.

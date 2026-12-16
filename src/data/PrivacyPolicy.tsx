@@ -113,7 +113,7 @@ Important: Your partner can view, download, and potentially retain this data eve
 4.2 With Service Providers
 We share data with vendors who help us run the Service, only as needed for what they do for us:
 Supabase (on Amazon Web Services) - database, sign-in and private file storage;
-Vercel - website hosting and delivery;
+Cloudflare - website hosting and delivery;
 Google - Gemini AI processing, and Google Places to find a restaurant's phone number when you ask Bella to call one;
 Backup AI providers (Groq, Cerebras, OpenRouter) - used only when Gemini cannot answer;
 Google Analytics and Mixpanel - usage analytics, only if you allow "Improving Belluh";

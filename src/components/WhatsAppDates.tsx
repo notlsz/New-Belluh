@@ -3,23 +3,23 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { MessageCircle, MessageSquare, Send, Trash2, Copy, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 
-// Belluh's WhatsApp Business number, digits only, e.g. 15551234567. Set VITE_BELLUH_WHATSAPP_NUMBER in Vercel.
+// Belluh's WhatsApp Business number, digits only, e.g. 15551234567. Set VITE_BELLUH_WHATSAPP_NUMBER in Cloudflare Pages.
 const BELLUH_NUMBER: string = ((import.meta as any).env?.VITE_BELLUH_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
-// Belluh's SMS number (Twilio), e.g. +15551234567. Set VITE_BELLUH_SMS_NUMBER in Vercel. Either, both or neither can be set.
+// Belluh's SMS number (Twilio), e.g. +15551234567. Set VITE_BELLUH_SMS_NUMBER in Cloudflare Pages. Either, both or neither can be set.
 const SMS_NUMBER: string = (() => { const d = ((import.meta as any).env?.VITE_BELLUH_SMS_NUMBER || '').replace(/\D/g, ''); return d ? '+' + d : ''; })();
 const smsHref = (code: string) => `sms:${SMS_NUMBER}?&body=${encodeURIComponent(`LINK ${code}`)}`;
 const waHref = (code: string) => `https://wa.me/${BELLUH_NUMBER}?text=${encodeURIComponent(`LINK ${code}`)}`;
 
-// Belluh's Telegram bot username (from @BotFather), e.g. BelluhBot. Set VITE_BELLUH_TELEGRAM_BOT in Vercel. No business number needed.
+// Belluh's Telegram bot username (from @BotFather), e.g. BelluhBot. Set VITE_BELLUH_TELEGRAM_BOT in Cloudflare Pages. No business number needed.
 const TG_BOT: string = ((import.meta as any).env?.VITE_BELLUH_TELEGRAM_BOT || '').replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
 const tgHref = (code: string) => `https://t.me/${TG_BOT}?start=${code}`;
 
-// Belluh's iMessage number (Linq), e.g. +15551234567. Set VITE_BELLUH_IMESSAGE_NUMBER in Vercel. Messages sends it as iMessage.
+// Belluh's iMessage number (Linq), e.g. +15551234567. Set VITE_BELLUH_IMESSAGE_NUMBER in Cloudflare Pages. Messages sends it as iMessage.
 const IMESSAGE_NUMBER: string = (() => { const d = ((import.meta as any).env?.VITE_BELLUH_IMESSAGE_NUMBER || '').replace(/\D/g, ''); return d ? '+' + d : ''; })();
 const imHref = (code: string) => `sms:${IMESSAGE_NUMBER}?&body=${encodeURIComponent(`LINK ${code}`)}`;
 
-// Belluh's LINE Official Account ID, e.g. @belluh. Set VITE_BELLUH_LINE_ID in Vercel. LINE is how couples in Japan message.
+// Belluh's LINE Official Account ID, e.g. @belluh. Set VITE_BELLUH_LINE_ID in Cloudflare Pages. LINE is how couples in Japan message.
 const LINE_ID: string = (() => { const v = ((import.meta as any).env?.VITE_BELLUH_LINE_ID || '').trim().replace(/[^@A-Za-z0-9._-]/g, ''); return v ? (v.startsWith('@') ? v : '@' + v) : ''; })();
 const lineHref = (code: string) => `https://line.me/R/oaMessage/${encodeURIComponent(LINE_ID)}/?${encodeURIComponent(`LINK ${code}`)}`;
 
