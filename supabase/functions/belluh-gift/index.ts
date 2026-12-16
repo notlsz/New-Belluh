@@ -8,7 +8,7 @@ import { serverKey } from '../_shared/keys.ts';
 const db = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), { auth: { persistSession: false } });
 const ORIGINS = ['https://belluh.com', 'https://www.belluh.com', 'http://localhost:5173', 'http://localhost:4173'];
 const cors = (origin: string | null) => ({
-  'Access-Control-Allow-Origin': origin && (ORIGINS.includes(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin)) ? origin : ORIGINS[0],
+  'Access-Control-Allow-Origin': origin && (ORIGINS.includes(origin) || /^https:\/\/([a-z0-9-]+\.)?belluh\.pages\.dev$/.test(origin)) ? origin : ORIGINS[0],
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'content-type, apikey, authorization',
   'Vary': 'Origin',

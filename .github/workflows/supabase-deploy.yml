@@ -27,7 +27,7 @@
 #   LINQ_API_KEY           Linq dashboard → API keys
 #   LINQ_WEBHOOK_SECRET    the signing secret Linq shows when you add the webhook (whsec_...)
 #   LINQ_FROM              optional: which of your Linq numbers sends, when you have more than one
-#   Also set VITE_BELLUH_IMESSAGE_NUMBER in Vercel so Settings shows "Connect iMessage".
+#   Also set VITE_BELLUH_IMESSAGE_NUMBER in Cloudflare Pages so Settings shows "Connect iMessage".
 # Optional, for Belluh calling a restaurant to book a table (Vapi voice agent + Google Places for the number):
 #   VAPI_API_KEY           dashboard.vapi.ai → API Keys (private key)
 #   VAPI_PHONE_NUMBER_ID   dashboard.vapi.ai → Phone Numbers (an imported Twilio/Telnyx number; free Vapi numbers can't call out)

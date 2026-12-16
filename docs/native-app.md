@@ -27,7 +27,7 @@ CI (`.github/workflows/native-apps.yml`) builds a debug APK and an unsigned iOS 
 
 ## What the founder does to ship
 
-Nothing below is in the repo: every key goes into GitHub (Settings, Secrets and variables, Actions) or Vercel, never into code.
+Nothing below is in the repo: every key goes into GitHub (Settings, Secrets and variables, Actions) or Cloudflare Pages, never into code.
 
 ### 1. Apple (TestFlight)
 
@@ -41,7 +41,7 @@ Nothing below is in the repo: every key goes into GitHub (Settings, Secrets and 
    - `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`: from step 4
    - `APP_STORE_CONNECT_KEY_P8`: the whole text of the step 4 `.p8`
    - `APNS_KEY_P8`: the whole text of the step 5 `.p8`; `APNS_KEY_ID`: its key id
-7. Vercel, Belluh project, Environment Variables: `BELLUH_APPLE_TEAM_ID` = the Team ID. The next deploy serves `belluh.com/.well-known/apple-app-site-association` (invites, `/afterglow`, guides open the app).
+7. Cloudflare, Workers & Pages, belluh, Settings, Variables and Secrets (Production): `BELLUH_APPLE_TEAM_ID` = the Team ID. The next deploy serves `belluh.com/.well-known/apple-app-site-association` (invites, `/afterglow`, guides open the app).
 8. Push to `main` (or run "Native apps" by hand with "release" ticked). The iOS job archives, signs in the cloud and uploads to TestFlight. In App Store Connect, TestFlight: answer export compliance (already declared: no non-exempt encryption), add yourself as an internal tester, install from the TestFlight app.
 
 ### 2. Google (Play internal testing)
@@ -56,7 +56,7 @@ Nothing below is in the repo: every key goes into GitHub (Settings, Secrets and 
 3. Firebase (console.firebase.google.com): add a project, add an Android app `com.belluh.app`, download `google-services.json`; GitHub secret `GOOGLE_SERVICES_JSON` = its text. Then Project settings, Service accounts, generate a private key; GitHub secret `FCM_SERVICE_ACCOUNT` = that JSON. Without these the Android app works but its notification switch says unsupported.
 4. The first upload to Play is by hand: push to `main`, download `belluh-android-release` (the `.aab`) from the run, Play Console, Testing, Internal testing, create a release, upload it. Play App Signing turns on with it.
 5. Optional, so later builds upload themselves: Play Console, Setup, API access, link a Google Cloud project, create a service account with "Release to testing tracks" on this app; GitHub secret `PLAY_SERVICE_ACCOUNT_JSON` = its key JSON. Builds then land in Internal testing as drafts.
-6. Vercel: `BELLUH_ANDROID_CERT_SHA256` = the SHA-256 fingerprints of the upload key and Play's app signing key (Play Console, Setup, App signing), comma-separated. That publishes `belluh.com/.well-known/assetlinks.json`.
+6. Cloudflare Pages, belluh, Variables and Secrets: `BELLUH_ANDROID_CERT_SHA256` = the SHA-256 fingerprints of the upload key and Play's app signing key (Play Console, Setup, App signing), comma-separated. That publishes `belluh.com/.well-known/assetlinks.json`.
 7. Play Console declarations: **Photo and video permissions**: Belluh's core feature reads the whole library on the device (Memory: dates, places and moments for the couple), so it declares READ_MEDIA_IMAGES and READ_MEDIA_VIDEO; if Google refuses, people on Android 14+ can still choose "selected photos". Also Data safety (below), content rating, target audience (18+), and the privacy policy URL `https://belluh.com/privacy`.
 
 ### 3. Supabase

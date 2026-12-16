@@ -5,9 +5,9 @@ All three channels are built and tested: Telegram, WhatsApp and SMS run the same
 Two places hold the settings:
 
 - **GitHub** → notlsz/New-Belluh → Settings → Secrets and variables → Actions. The deploy workflow (`.github/workflows/supabase-deploy.yml`) copies these into Supabase, deploys the webhooks and prints each webhook URL.
-- **Vercel** → the Belluh project → Settings → Environment Variables (Production). These tell the app which buttons to show in Me → Settings. Until one is set, Settings says "Texting Belluh is coming soon".
+- **Cloudflare** → Workers & Pages → belluh → Settings → Variables and Secrets (Production). These tell the app which buttons to show in Me → Settings. Until one is set, Settings says "Texting Belluh is coming soon".
 
-After adding secrets, run the workflow (Actions → Deploy Supabase backend → Run workflow). After adding a Vercel variable, redeploy production.
+After adding secrets, run the workflow (Actions → Deploy Supabase backend → Run workflow). After adding a Cloudflare Pages variable, redeploy production (Deployments, the latest one, Retry deployment).
 
 ## 1. Telegram (do this first, about ten minutes)
 
@@ -16,7 +16,7 @@ No business number, carrier registration or message review.
 1. In Telegram, open @BotFather, send `/newbot`, name it Belluh, pick a username such as `BelluhBot`. BotFather replies with a token.
 2. GitHub secret `TELEGRAM_BOT_TOKEN` = that token.
 3. Run the workflow. It stores the token, deploys `telegram-webhook`, registers the webhook with a secret derived from the token, and sets the bot's menu.
-4. Vercel variable `VITE_BELLUH_TELEGRAM_BOT` = the username without the @ (for example `BelluhBot`). Redeploy.
+4. Cloudflare Pages variable `VITE_BELLUH_TELEGRAM_BOT` = the username without the @ (for example `BelluhBot`). Redeploy.
 5. Check: Me → Settings → Connect Telegram, tap Start in Telegram, then send "remind me to call mom tomorrow at 5".
 
 ## 2. WhatsApp (a few days, mostly Meta's review)
@@ -27,7 +27,7 @@ No business number, carrier registration or message review.
 4. Submit the two Utility templates, `occasion_reminder` and `belluh_update`, with the exact text in `docs/whatsapp-occasions.md` (section 2).
 5. GitHub secrets: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, and `WHATSAPP_VERIFY_TOKEN` (any long random string you choose).
 6. Run the workflow. In Meta → WhatsApp → Configuration, set the callback URL it prints (`https://<project-ref>.supabase.co/functions/v1/whatsapp-webhook`) with the same verify token, and subscribe to **messages**.
-7. Vercel variable `VITE_BELLUH_WHATSAPP_NUMBER` = the number, digits only (for example `15551234567`). Redeploy.
+7. Cloudflare Pages variable `VITE_BELLUH_WHATSAPP_NUMBER` = the number, digits only (for example `15551234567`). Redeploy.
 
 Policy: since January 15, 2026 Meta's WhatsApp Business terms bar general-purpose AI assistants. Belluh is scoped to one relationship and its plans, reminders and errands, but Meta decides; if Meta pushes back, keep WhatsApp to reminders and plans and point everything else to Telegram, SMS or the app.
 
@@ -37,7 +37,7 @@ Policy: since January 15, 2026 Meta's WhatsApp Business terms bar general-purpos
 2. The number's (or Messaging Service's) **A message comes in** → `https://<project-ref>.supabase.co/functions/v1/sms-webhook`, HTTP POST.
 3. GitHub secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (the number in E.164, or the Messaging Service SID starting with `MG`).
 4. Run the workflow.
-5. Vercel variable `VITE_BELLUH_SMS_NUMBER` = the number in E.164 (for example `+15551234567`). Redeploy.
+5. Cloudflare Pages variable `VITE_BELLUH_SMS_NUMBER` = the number in E.164 (for example `+15551234567`). Redeploy.
 
 ## What Belluh does and doesn't finish
 
