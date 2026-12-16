@@ -45,6 +45,8 @@ interface AICoachProps {
   initialSpace?: 'me' | 'us';
   /** Shown as a panel over Home (from the Ask Belluh bar) rather than as its own tab. */
   inSheet?: boolean;
+  /** Opens with Bella mediating (Saudade heard "we had a fight"). */
+  startMediating?: boolean;
   onClose?: () => void;
 }
 
@@ -133,7 +135,7 @@ const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string
   );
 };
 
-const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremium, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose }) => {
+const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremium, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
   const { d, f, lang } = useI18n(); const ch = d.app.chat;
   const T = useUi(bellaUi);
   const F = useUi(fromPhotosUi);
@@ -163,7 +165,8 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
   const [reflection, setReflection] = useState<string>('');
   const [archetype, setArchetype] = useState<RelationshipArchetype | null>(null);
   const [chatInput, setChatInput] = useState('');
-  const [isConflictMode, setIsConflictMode] = useState(false);
+  const [isConflictMode, setIsConflictMode] = useState(!!startMediating);
+  useEffect(() => { if (startMediating) setIsConflictMode(true); }, [startMediating]);
   const [detectedPersona, setDetectedPersona] = useState<UserPersona>(UserPersona.Woolf);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);

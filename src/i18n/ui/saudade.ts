@@ -1,0 +1,90 @@
+// Saudade: say it and it's done before the sentence ends (src/components/Saudade.tsx, src/lib/saudade.ts)
+import type { UiTable } from '../ui';
+
+const en = {
+  open: 'Talk to Bella',
+  close: 'Close',
+  title: 'Saudade',
+  sub: 'Say it. It’s done before you finish.',
+  listening: 'Listening',
+  talk: 'Tap Bella to talk',
+  type: 'Or type it',
+  go: 'Go',
+  tries: ['I miss you', 'Write this down', 'We had a fight', 'Show me our map'],
+  noteTo: 'To {name}',
+  partner: 'your partner',
+  send: 'Send',
+  dontSend: 'Don’t send',
+  sendingIn: 'Sending in {n}',
+  sent: 'Sent to {name}',
+  notSent: 'That didn’t send. Try again.',
+  noPartner: 'Invite your partner first, and your words will reach them.',
+  went: 'Here you go',
+  undone: 'Went back',
+  stopped: 'Stopped',
+  noVoice: 'This browser can’t listen yet. Type it instead.',
+  micBlocked: 'The microphone is blocked. Allow it, or type instead.',
+};
+
+const t: UiTable<typeof en> = {
+  en,
+  ja: {
+    title: 'Saudade', open: 'ベラに話しかける', close: '閉じる', sub: '言うだけ。言い終わる前に、もうできています。', listening: '聞いています', talk: 'ベラをタップして話す', type: '入力もできます', go: '送る',
+    tries: ['会いたい', 'これを書き留めて', 'けんかした', 'マップを見せて'],
+    noteTo: '{name}へ', partner: 'パートナー', send: '送る', dontSend: '送らない', sendingIn: '{n}秒後に送ります', sent: '{name}に送りました', notSent: '送れませんでした。もう一度お試しください。',
+    noPartner: 'まずパートナーを招待すると、言葉が届くようになります。', went: 'どうぞ', undone: '戻りました', stopped: '止めました',
+    noVoice: 'このブラウザではまだ聞き取れません。入力してください。', micBlocked: 'マイクがブロックされています。許可するか、入力してください。',
+  },
+  fr: {
+    title: 'Saudade', open: 'Parler à Bella', close: 'Fermer', sub: 'Dites-le. C’est fait avant la fin de la phrase.', listening: 'J’écoute', talk: 'Touchez Bella pour parler', type: 'Ou écrivez-le', go: 'Envoyer',
+    tries: ['Tu me manques', 'Note ça', 'On s’est disputés', 'Montre-moi la carte'],
+    noteTo: 'Pour {name}', partner: 'votre partenaire', send: 'Envoyer', dontSend: 'Ne pas envoyer', sendingIn: 'Envoi dans {n}', sent: 'Envoyé à {name}', notSent: 'L’envoi a échoué. Réessayez.',
+    noPartner: 'Invitez d’abord votre partenaire, et vos mots lui parviendront.', went: 'Voilà', undone: 'Retour fait', stopped: 'Arrêté',
+    noVoice: 'Ce navigateur ne peut pas encore écouter. Écrivez-le.', micBlocked: 'Le micro est bloqué. Autorisez-le, ou écrivez.',
+  },
+  it: {
+    title: 'Saudade', open: 'Parla con Bella', close: 'Chiudi', sub: 'Dillo. È fatto prima che tu finisca.', listening: 'Ti ascolto', talk: 'Tocca Bella per parlare', type: 'Oppure scrivilo', go: 'Invia',
+    tries: ['Mi manchi', 'Scrivilo', 'Abbiamo litigato', 'Mostrami la mappa'],
+    noteTo: 'Per {name}', partner: 'il tuo partner', send: 'Invia', dontSend: 'Non inviare', sendingIn: 'Invio tra {n}', sent: 'Inviato a {name}', notSent: 'Non è partito. Riprova.',
+    noPartner: 'Invita prima il tuo partner, e le tue parole arriveranno.', went: 'Ecco', undone: 'Tornato indietro', stopped: 'Fermato',
+    noVoice: 'Questo browser non può ancora ascoltare. Scrivilo.', micBlocked: 'Il microfono è bloccato. Consentilo, oppure scrivi.',
+  },
+  pt: {
+    title: 'Saudade', open: 'Falar com a Bella', close: 'Fechar', sub: 'É só dizer. Fica pronto antes de você terminar.', listening: 'Ouvindo', talk: 'Toque na Bella para falar', type: 'Ou escreva', go: 'Enviar',
+    tries: ['Estou com saudades', 'Anota isso', 'A gente brigou', 'Mostra o mapa'],
+    noteTo: 'Para {name}', partner: 'seu par', send: 'Enviar', dontSend: 'Não enviar', sendingIn: 'Enviando em {n}', sent: 'Enviado para {name}', notSent: 'Não foi enviado. Tente de novo.',
+    noPartner: 'Convide seu par primeiro, e suas palavras vão chegar.', went: 'Pronto', undone: 'Voltamos', stopped: 'Parado',
+    noVoice: 'Este navegador ainda não consegue ouvir. Escreva.', micBlocked: 'O microfone está bloqueado. Permita, ou escreva.',
+  },
+  zh: {
+    title: 'Saudade', open: '和 Bella 说话', close: '关闭', sub: '说出来就好。话没说完，已经办好。', listening: '正在听', talk: '点一下 Bella 开始说', type: '也可以打字', go: '发送',
+    tries: ['我想你了', '记下来', '我们吵架了', '给我看地图'],
+    noteTo: '给{name}', partner: '你的另一半', send: '发送', dontSend: '不发了', sendingIn: '{n} 秒后发送', sent: '已发给{name}', notSent: '没发出去，再试一次。',
+    noPartner: '先邀请你的另一半，你的话才能送到。', went: '到了', undone: '已返回', stopped: '已停下',
+    noVoice: '这个浏览器还不能听。请打字。', micBlocked: '麦克风被拦住了。允许使用，或者打字。',
+  },
+  de: {
+    title: 'Saudade', open: 'Mit Bella sprechen', close: 'Schließen', sub: 'Sag es einfach. Es ist erledigt, bevor du fertig bist.', listening: 'Ich höre zu', talk: 'Tippe auf Bella zum Sprechen', type: 'Oder tippe es', go: 'Senden',
+    tries: ['Ich vermisse dich', 'Schreib das auf', 'Wir haben uns gestritten', 'Zeig mir die Karte'],
+    noteTo: 'An {name}', partner: 'deinen Schatz', send: 'Senden', dontSend: 'Nicht senden', sendingIn: 'Senden in {n}', sent: 'An {name} gesendet', notSent: 'Das ging nicht raus. Versuch es noch einmal.',
+    noPartner: 'Lade zuerst deinen Schatz ein, dann kommen deine Worte an.', went: 'Bitte sehr', undone: 'Zurück', stopped: 'Gestoppt',
+    noVoice: 'Dieser Browser kann noch nicht zuhören. Tippe es.', micBlocked: 'Das Mikrofon ist blockiert. Erlaube es, oder tippe.',
+  },
+  es: {
+    title: 'Saudade', open: 'Hablar con Bella', close: 'Cerrar', sub: 'Dilo. Está hecho antes de que termines.', listening: 'Te escucho', talk: 'Toca a Bella para hablar', type: 'O escríbelo', go: 'Enviar',
+    tries: ['Te echo de menos', 'Apunta esto', 'Hemos discutido', 'Muéstrame el mapa'],
+    noteTo: 'Para {name}', partner: 'tu pareja', send: 'Enviar', dontSend: 'No enviar', sendingIn: 'Se envía en {n}', sent: 'Enviado a {name}', notSent: 'No se ha enviado. Inténtalo otra vez.',
+    noPartner: 'Invita primero a tu pareja, y tus palabras le llegarán.', went: 'Aquí está', undone: 'Hemos vuelto', stopped: 'Parado',
+    noVoice: 'Este navegador aún no puede escuchar. Escríbelo.', micBlocked: 'El micrófono está bloqueado. Permítelo, o escribe.',
+  },
+  ko: {
+    title: 'Saudade', open: '벨라에게 말하기', close: '닫기', sub: '말만 하세요. 말이 끝나기 전에 끝나 있어요.', listening: '듣고 있어요', talk: '벨라를 눌러 말하기', type: '입력해도 돼요', go: '보내기',
+    tries: ['보고 싶어', '이거 적어 줘', '우리 싸웠어', '지도 보여 줘'],
+    noteTo: '{name}에게', partner: '연인', send: '보내기', dontSend: '보내지 않기', sendingIn: '{n}초 뒤에 보내요', sent: '{name}에게 보냈어요', notSent: '보내지 못했어요. 다시 해 보세요.',
+    noPartner: '먼저 연인을 초대하면 말이 전해져요.', went: '여기요', undone: '돌아왔어요', stopped: '멈췄어요',
+    noVoice: '이 브라우저는 아직 들을 수 없어요. 입력해 주세요.', micBlocked: '마이크가 차단되어 있어요. 허용하거나 입력해 주세요.',
+  },
+  'es-MX': { tries: ['Te extraño', 'Anota esto', 'Nos peleamos', 'Muéstrame el mapa'], notSent: 'No se envió. Inténtalo otra vez.', undone: 'Regresamos' },
+  'pt-PT': { sub: 'Basta dizer. Fica feito antes de acabar a frase.', listening: 'A ouvir', tries: ['Tenho saudades tuas', 'Anota isto', 'Discutimos', 'Mostra o mapa'], partner: 'a sua cara-metade', sendingIn: 'A enviar em {n}', noPartner: 'Convide primeiro a sua cara-metade, e as suas palavras chegam lá.', notSent: 'Não foi enviado. Tente outra vez.' },
+};
+export default t;

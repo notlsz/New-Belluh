@@ -18,15 +18,17 @@ interface JournalProps {
   partnerName: string;
   onTriggerPremium: () => void;
   initialPrompt?: string;
+  /** Words already said (Saudade's "write this down ..."): the entry starts with them, for the person to finish and save. */
+  initialText?: string;
   userName?: string;
   partnerHasEntry?: boolean;
 }
 
-const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, onTriggerPremium, initialPrompt }) => {
+const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, onTriggerPremium, initialPrompt, initialText }) => {
   const { d, f, date } = useI18n();
   const a = d.app, c = d.app.compose;
   const J = useUi(journalEntry), T = J.compose;
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(initialText ?? '');
   const [selectedMood, setSelectedMood] = useState<Mood | undefined>(undefined);
   // "+" opens a blank page; today's question is one tap away. Opening from the question card starts on it.
   const todaysQuestion = questionForDay(DAILY_PROMPTS);
