@@ -65,6 +65,7 @@ import Acquisition from './pages/Acquisition';
 import Report from './pages/Report';
 import { useI18n, useUi } from './i18n';
 import shell from './i18n/ui/shell';
+import Saudade from './components/Saudade';
 
 // Toast Component
 const Toast = ({ message, type, onClose }: { message: string, type: 'success' | 'error' | 'info', onClose: () => void }) => {
@@ -173,6 +174,10 @@ const App: React.FC = () => {
   const [currentTab, setCurrentTab] = useState(() => (['/afterglow', '/locket', '/heartprint', '/passport'].includes(window.location.pathname.replace(/\/+$/, '')) ? 'afterglow' : 'timeline'));
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [composePrompt, setComposePrompt] = useState<string | undefined>(undefined);
+  // Saudade (src/components/Saudade.tsx): words said for the journal, and Bella opened as a mediator
+  const [composeText, setComposeText] = useState<string | undefined>(undefined);
+  const [belluhMediate, setBelluhMediate] = useState(false);
+  useEffect(() => { if (!isComposeOpen) setComposeText(undefined); }, [isComposeOpen]);
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   // What Belluh's features may read: everything you can see, minus your partner's locked answer to today's question
   const readableEntries = useMemo(() => hideLockedAnswer(entries, loadedUserId.current ?? '', questionForDay(DAILY_PROMPTS)), [entries]);
@@ -1432,7 +1437,7 @@ const App: React.FC = () => {
       {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} onTriggerPremium={handleTriggerPremium} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
       {belluhSheet && (
         <div className="fixed inset-0 z-[70] bg-paper animate-slide-up" role="dialog" aria-label="Bella">
-          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} onTriggerPremium={handleTriggerPremium} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet onClose={() => setBelluhSheet(false)} />
+          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} onTriggerPremium={handleTriggerPremium} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet startMediating={belluhMediate} onClose={() => { setBelluhSheet(false); setBelluhMediate(false); }} />
         </div>
       )}
       {!inviteFirst && currentTab === 'afterglow' && <React.Suspense fallback={null}><PassportPage userName={user.name} partnerName={user.partnerName || null} hasPartner={hasPartner} onHowWeMet={() => setHowWeMetOpen(true)} /></React.Suspense>}
@@ -1454,8 +1459,12 @@ const App: React.FC = () => {
           </div>
         </div>
       )}
+      {!inviteFirst && !isComposeOpen && !belluhSheet && currentTab !== 'ai-coach' && (
+        <Saudade partnerName={user.partnerName || null} hasPartner={hasPartner} currentTab={currentTab} onGo={tab => setCurrentTab(tab)}
+          onWrite={text => { setComposeText(text || undefined); handleCompose(); }} onFight={() => { setBelluhMediate(true); askBelluh(''); }} onAsk={askBelluh} />
+      )}
       {!inviteFirst && <TabBar currentTab={currentTab} usTab={hasPartner} collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed(c => !c)} badges={{ 'ai-coach': unreadNotes > 0 || newFromBelluh }} onTabChange={(tab) => { trackEvent('tab_changed', { tab }); if (tab === 'ai-coach') { setTabSpace(unreadNotes > 0 || newFromBelluh ? 'me' : 'us'); setUnreadNotes(0); setNewFromBelluh(false); setBelluhReply(null); } const onPassport = window.location.pathname.replace(/\/+$/, '') === '/passport'; if (tab === 'passport' && !onPassport) window.history.pushState({}, '', '/passport'); else if (tab !== 'passport' && onPassport) window.history.replaceState({}, '', '/'); setCurrentTab(tab); }} onCompose={() => handleCompose()} />}
-      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-5 right-4 w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 z-50 transition-colors"><X size={22} /></button><Journal onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} onTriggerPremium={handleTriggerPremium} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
+      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-5 right-4 w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 z-50 transition-colors"><X size={22} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} onTriggerPremium={handleTriggerPremium} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
       
       {showIntro && <IntroGuide onClose={() => setShowIntro(false)} />}
       {howWeMetOpen && <React.Suspense fallback={null}><HowWeMet userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setHowWeMetOpen(false)} onSave={saveHowWeMet} /></React.Suspense>}
