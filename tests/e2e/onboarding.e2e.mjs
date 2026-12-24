@@ -13,7 +13,7 @@ const one = new Date(Date.now() - 411 * DAY), key = dateKey(one);
   const v = await open(null), deck = v.locator('[data-deck]').first();
   await deck.focus(); for (let i = 0; i < 7; i++) { await v.keyboard.press('ArrowRight'); await v.waitForTimeout(620); }
   await v.locator('#which-day').fill(key);
-  check('The last card on the front page says what day it is', await says(v.getByTestId('hero'), 'Day 412', 5000)); await pic(v, '1-front');
+  check('The last card on the front page says what day it is', await says(v.getByTestId('days'), 'Day 412', 5000)); await pic(v, '1-front');
   await btn(v, 'Keep it going').click(); check('And signing up starts there', await says(v, 'Day 412', 9000) && await v.locator('#auth-email').count() === 1); await pic(v, '2-join');
   await v.context().close();
 }

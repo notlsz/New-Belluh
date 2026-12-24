@@ -7,11 +7,13 @@
 //   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not);
 //   and the standing date (../_shared/dates.ts): the next evening planned about four days ahead, a word to each of them,
 //   a word on the day, and how it was the morning after.
+// It also drops what Other Half has kept for a week (../_shared/halves.ts), every hour.
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
 //
 // Deploy with: supabase functions deploy belluh-nudges --no-verify-jwt
 // Called by pg_cron with the x-cron-secret header (see docs/belluh-agent.md).
-// Testing: ?force=daily&user=<uuid> ignores the time of day; ?force=dates does the standing dates only.
+// Testing: ?force=daily&user=<uuid> ignores the time of day; ?force=dates does the standing dates only, ?force=halves
+// only drops what Other Half kept long enough.
 
 import { readyForFollowUp, followUpText } from '../_shared/bookings.ts';
 import { cleanReply } from '../_shared/agent.ts';
@@ -31,6 +33,7 @@ import { proactivityOf, offerWindow, type Proactivity } from '../_shared/activit
 import { quietSpell, maySayQuiet, myTurn, quietHour, quietInstruction, quietLine, quietAsk, type Sign, type PastWord } from '../_shared/quiet.ts';
 import { eitherMayBeUnsafe } from '../_shared/unsafe.ts';
 import { dateRounds, datePlanIds, renewalRounds, rhythmOf } from '../_shared/datesdb.ts';
+import { sweepHalves } from '../_shared/halves.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -239,7 +242,10 @@ Deno.serve(async (req) => {
   if (error) return new Response(error.message, { status: 500 });
   const now = new Date();
   // The daily checks run once an hour (the job itself runs every 5 minutes for reminders)
-  if (force !== 'daily' && force !== 'dates' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
+  if (force !== 'daily' && force !== 'dates' && force !== 'halves' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
+  // Other Half keeps a sealed half and a vote for a week and no longer
+  if (!onlyUser) { try { const s = await sweepHalves(db); results.halves_dropped = s.packets; results.votes_dropped = s.votes; } catch (e) { console.error('halves', e); } }
+  if (force === 'halves') return Response.json({ people: 0, ...results });
   { const w = await checkWatches(onlyUser); results.watches_checked = w.checked; results.watches_found = w.found; }
   // The standing dates, couple by couple
   try { Object.assign(results, await dateRounds(onlyUser, force === 'daily' || force === 'dates')); } catch (e) { console.error('dates', e); }

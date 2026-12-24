@@ -3,7 +3,7 @@
 import type { UiTable } from '../ui';
 
 const en = {
-  offerTitle: 'A date every week that neither of you had to plan.', offerBody: 'Say which evenings suit you. Bella finds a real place and asks you both. Two yeses, and it’s on.', offerCta: 'Plan our first date', onUs: 'Your first two are on us.',
+  offerTitle: 'A date every week that neither of you had to plan.', offerBody: 'Say which evenings suit you. Bella finds a real place and asks you both. Two yeses, and it’s on.', offerCta: 'Plan our first date', onUs: 'We plan your first two for free.',
   soloTitle: 'Ask {name} out.', soloTitleNoName: 'Ask your person out.', soloBody: 'Bella plans the evening. The date itself is your invitation.', soloSees: 'They’ll see the day and the title. Where you’re going stays a surprise until they join.', send: 'Ask {name}', sendNoName: 'Send the invitation', making: 'Making your invitation', copied: 'Copied. Send it however you two talk.', shared: 'Asked. This page changes the moment they say yes.', sendFailed: 'That didn’t work. Try again in a moment.', shareText: '{when}: {title}. Are you in? {url}',
   setupTitle: 'A few things, then it’s off your plate.', changeTitle: 'Your dates', often: 'How often', week: 'Every week', two_weeks: 'Every two weeks', month: 'Once a month', evenings: 'Evenings that suit you', around: 'Around',
   where: 'Where you go out', wherePlaceholder: 'Neighborhood and city', notFound: 'That isn’t on the map. Try just the city.', apart: 'We live in different places', theirCity: 'Where {name} lives', cityPlaceholder: 'City',
@@ -17,7 +17,7 @@ const en = {
 const dates: UiTable<typeof en> = {
   en,
   ja: {
-    offerTitle: '毎週のデート。ふたりとも、考えなくていい。', offerBody: '都合のいい夜を教えてください。Bellaが本当にあるお店を見つけて、ふたりに聞きます。ふたりが「行く」と言えば、決まり。', offerCta: '最初のデートを考えてもらう', onUs: '最初の2回は無料です。',
+    offerTitle: '毎週のデート。ふたりとも、考えなくていい。', offerBody: '都合のいい夜を教えてください。Bellaが本当にあるお店を見つけて、ふたりに聞きます。ふたりが「行く」と言えば、決まり。', offerCta: '最初のデートを考えてもらう', onUs: '最初の2回は、プランづくりが無料です。',
     soloTitle: '{name}さんを誘いましょう。', soloTitleNoName: '大切な人を誘いましょう。', soloBody: 'Bellaが夜の予定を考えます。そのデートが、そのまま招待状になります。', soloSees: '相手に見えるのは日時とタイトルだけ。行き先は、参加するまでのお楽しみです。', send: '{name}さんを誘う', sendNoName: '招待を送る', making: '招待をつくっています', copied: 'コピーしました。いつものアプリで送ってください。', shared: '誘いました。返事が来たら、このページが変わります。', sendFailed: 'うまくいきませんでした。少ししてからもう一度どうぞ。', shareText: '{when}、{title}。一緒にどう？ {url}',
     setupTitle: '少しだけ教えてください。あとはおまかせ。', changeTitle: 'ふたりのデート', often: 'どのくらいの頻度で', week: '毎週', two_weeks: '2週間に1回', month: '月に1回', evenings: '都合のいい夜', around: '時間',
     where: 'よく出かける場所', wherePlaceholder: '街やエリア（例：中目黒、東京）', notFound: '地図で見つかりませんでした。市区町村だけで試してください。', apart: '離れて暮らしている', theirCity: '{name}さんの住む街', cityPlaceholder: '街',
@@ -29,7 +29,7 @@ const dates: UiTable<typeof en> = {
     giftOn: '{name}さんから、ふたりへの1年です。', giftUntil: '{date}まで使えます。自動更新はありません。', giftLater: 'すでにDuoをお使いなので、贈りものはとっておきます。今のDuoが終わったら、もう一度リンクを開いてください。', giftUsed: 'この贈りものは、もう開いています。', giftUnpaid: 'この贈りもののお支払いがまだ確認できていません。少ししてから、もう一度リンクを開いてください。', giftGone: 'この贈りものは返金されたため、開けません。', giveOne: 'ほかのカップルに1年分を贈る',
   },
   ko: {
-    offerTitle: '매주 데이트. 둘 다 계획하지 않아도 돼요.', offerBody: '괜찮은 저녁만 알려 주세요. 벨라가 진짜 있는 곳을 찾아 두 사람에게 물어봐요. 둘 다 좋다고 하면 확정이에요.', offerCta: '첫 데이트 부탁하기', onUs: '처음 두 번은 무료예요.',
+    offerTitle: '매주 데이트. 둘 다 계획하지 않아도 돼요.', offerBody: '괜찮은 저녁만 알려 주세요. 벨라가 진짜 있는 곳을 찾아 두 사람에게 물어봐요. 둘 다 좋다고 하면 확정이에요.', offerCta: '첫 데이트 부탁하기', onUs: '처음 두 번은 무료로 계획해 드려요.',
     soloTitle: '{name}님에게 데이트 신청하기', soloTitleNoName: '좋아하는 사람에게 데이트 신청하기', soloBody: '저녁은 벨라가 짜요. 그 데이트가 곧 초대장이에요.', soloSees: '상대에게는 날짜와 제목만 보여요. 어디로 가는지는 들어올 때까지 비밀이에요.', send: '{name}님에게 물어보기', sendNoName: '초대 보내기', making: '초대장을 만들고 있어요', copied: '복사했어요. 늘 쓰는 앱으로 보내세요.', shared: '물어봤어요. 좋다고 하면 이 화면이 바뀌어요.', sendFailed: '잘 안 됐어요. 잠시 후 다시 해 보세요.', shareText: '{when}, {title}. 같이 갈래? {url}',
     setupTitle: '몇 가지만 알려 주세요. 나머지는 맡기고요.', changeTitle: '우리 데이트', often: '얼마나 자주', week: '매주', two_weeks: '2주에 한 번', month: '한 달에 한 번', evenings: '괜찮은 저녁', around: '시간',
     where: '주로 노는 곳', wherePlaceholder: '동네와 도시 (예: 성수동, 서울)', notFound: '지도에서 찾지 못했어요. 도시 이름만 넣어 보세요.', apart: '서로 다른 곳에 살아요', theirCity: '{name}님이 사는 곳', cityPlaceholder: '도시',
@@ -41,7 +41,7 @@ const dates: UiTable<typeof en> = {
     giftOn: '{name}님이 보낸, 두 사람의 1년이에요.', giftUntil: '{date}까지 쓸 수 있고, 자동 갱신은 없어요.', giftLater: '이미 Duo를 쓰고 있어서 선물은 남겨 둘게요. 지금 Duo가 끝나면 링크를 다시 열어 주세요.', giftUsed: '이미 열린 선물이에요.', giftUnpaid: '아직 결제가 확인되지 않은 선물이에요. 잠시 후 링크를 다시 열어 주세요.', giftGone: '환불된 선물이라 열 수 없어요.', giveOne: '다른 커플에게 1년 선물하기',
   },
   zh: {
-    offerTitle: '每周一次约会，谁都不用安排。', offerBody: '告诉 Bella 哪几晚方便。她会找到真实存在的地方，问你们俩。两个人都说去，就定了。', offerCta: '安排第一次约会', onUs: '前两次免费。',
+    offerTitle: '每周一次约会，谁都不用安排。', offerBody: '告诉 Bella 哪几晚方便。她会找到真实存在的地方，问你们俩。两个人都说去，就定了。', offerCta: '安排第一次约会', onUs: '前两次，免费为你们安排。',
     soloTitle: '约{name}出来。', soloTitleNoName: '约 TA 出来。', soloBody: '晚上怎么过，Bella 来安排。这次约会，就是你的邀请。', soloSees: 'TA 只会看到哪天和标题。去哪儿，加入之后才揭晓。', send: '约{name}', sendNoName: '发出邀请', making: '正在准备邀请', copied: '已复制。用你们平时聊天的方式发给 TA。', shared: '已经约了。TA 一答应，这一页就会变。', sendFailed: '没成功，过一会儿再试。', shareText: '{when}，{title}。去吗？{url}',
     setupTitle: '说几件小事，剩⁠下⁠的⁠交给 Bella。', changeTitle: '你们的约会', often: '多久一次', week: '每周', two_weeks: '每两周', month: '每个月', evenings: '方便的晚上', around: '时间',
     where: '平时去哪儿玩', wherePlaceholder: '街区和城市（如：静安，上海）', notFound: '地图上没找到，只写城市试试。', apart: '我们住在不同的地方', theirCity: '{name}住的城市', cityPlaceholder: '城市',
@@ -53,7 +53,7 @@ const dates: UiTable<typeof en> = {
     giftOn: '{name}送给你们俩的一年。', giftUntil: '{date}之前都能用，不会自动续费。', giftLater: '你们已经有双人版了，这份礼物先留着。等现在的到期，再打开链接就行。', giftUsed: '这份礼物已经打开过了。', giftUnpaid: '这份礼物还没付款，过一会儿再打开链接。', giftGone: '这份礼物已经退款，不能打开了。', giveOne: '送另一对情侣一年',
   },
   fr: {
-    offerTitle: 'Une sortie à deux chaque semaine, sans que personne n’ait à la prévoir.', offerBody: 'Dis quels soirs te vont. Bella trouve un vrai endroit et vous demande à tous les deux. Deux oui, et c’est dit.', offerCta: 'Prévoir notre première sortie', onUs: 'Les deux premières sont offertes.',
+    offerTitle: 'Une sortie à deux chaque semaine, sans que personne n’ait à la prévoir.', offerBody: 'Dis quels soirs te vont. Bella trouve un vrai endroit et vous demande à tous les deux. Deux oui, et c’est dit.', offerCta: 'Prévoir notre première sortie', onUs: 'On organise les deux premières gratuitement.',
     soloTitle: 'Invite {name}.', soloTitleNoName: 'Invite ta moitié.', soloBody: 'Bella prévoit la soirée. La sortie elle-même est ton invitation.', soloSees: 'L’autre verra le jour et le titre. Le lieu reste une surprise jusqu’à son arrivée.', send: 'Inviter {name}', sendNoName: 'Envoyer l’invitation', making: 'Ton invitation se prépare', copied: 'Copié. Envoie-la là où vous vous parlez.', shared: 'C’est demandé. Cette page change dès que c’est oui.', sendFailed: 'Ça n’a pas marché. Réessaie dans un moment.', shareText: '{when} : {title}. Tu en es ? {url}',
     setupTitle: 'Deux ou trois choses, et vous n’y pensez plus.', changeTitle: 'Vos sorties', often: 'À quel rythme', week: 'Chaque semaine', two_weeks: 'Tous les 15 jours', month: 'Une fois par mois', evenings: 'Les soirs qui te vont', around: 'Vers',
     where: 'Là où vous sortez', wherePlaceholder: 'Quartier et ville', notFound: 'Introuvable sur la carte. Essaie juste la ville.', apart: 'Nous vivons dans deux villes', theirCity: 'Là où vit {name}', cityPlaceholder: 'Ville',
@@ -65,7 +65,7 @@ const dates: UiTable<typeof en> = {
     giftOn: 'Un an pour vous deux, de la part de {name}.', giftUntil: 'C’est à vous jusqu’au {date}, sans renouvellement.', giftLater: 'Vous avez déjà Duo : le cadeau attend son tour. Rouvre son lien quand le vôtre se termine.', giftUsed: 'Ce cadeau a déjà été ouvert.', giftUnpaid: 'Ce cadeau n’est pas encore payé. Rouvre son lien dans une minute.', giftGone: 'Ce cadeau a été remboursé, on ne peut plus l’ouvrir.', giveOne: 'Offrir un an à un autre couple',
   },
   it: {
-    offerTitle: 'Un’uscita ogni settimana che nessuno dei due ha dovuto organizzare.', offerBody: 'Dite quali sere vanno bene. Bella trova un posto vero e lo chiede a tutti e due. Due sì, ed è deciso.', offerCta: 'Organizza la nostra prima uscita', onUs: 'Le prime due le offriamo noi.',
+    offerTitle: 'Un’uscita ogni settimana che nessuno dei due ha dovuto organizzare.', offerBody: 'Dite quali sere vanno bene. Bella trova un posto vero e lo chiede a tutti e due. Due sì, ed è deciso.', offerCta: 'Organizza la nostra prima uscita', onUs: 'Le prime due le organizziamo gratis.',
     soloTitle: 'Invita {name}.', soloTitleNoName: 'Invita la tua persona.', soloBody: 'Alla serata pensa Bella. L’uscita stessa è il tuo invito.', soloSees: 'Vedrà il giorno e il titolo. Il posto resta una sorpresa finché non entra.', send: 'Chiedilo a {name}', sendNoName: 'Manda l’invito', making: 'Sto preparando l’invito', copied: 'Copiato. Mandalo dove vi scrivete di solito.', shared: 'Chiesto. Questa pagina cambia appena arriva il sì.', sendFailed: 'Non ha funzionato. Riprova tra poco.', shareText: '{when}: {title}. Ci stai? {url}',
     setupTitle: 'Due o tre cose, e non ci pensate più.', changeTitle: 'Le vostre uscite', often: 'Ogni quanto', week: 'Ogni settimana', two_weeks: 'Ogni due settimane', month: 'Una volta al mese', evenings: 'Le sere che ti vanno bene', around: 'Verso le',
     where: 'Dove uscite di solito', wherePlaceholder: 'Quartiere e città', notFound: 'Sulla mappa non c’è. Prova solo con la città.', apart: 'Viviamo in posti diversi', theirCity: 'Dove vive {name}', cityPlaceholder: 'Città',
@@ -77,7 +77,7 @@ const dates: UiTable<typeof en> = {
     giftOn: 'Un anno per voi due, da parte di {name}.', giftUntil: 'È vostro fino al {date}, e non si rinnova.', giftLater: 'Avete già Duo, quindi il regalo aspetta. Riapri il link quando il vostro finisce.', giftUsed: 'Questo regalo è già stato aperto.', giftUnpaid: 'Questo regalo non è ancora pagato. Riapri il link tra un minuto.', giftGone: 'Questo regalo è stato rimborsato, quindi non si può aprire.', giveOne: 'Regala un anno a un’altra coppia',
   },
   de: {
-    offerTitle: 'Jede Woche ein Date, das keiner von euch planen musste.', offerBody: 'Sagt, welche Abende passen. Bella findet einen echten Ort und fragt euch beide. Zwei Ja, und es steht.', offerCta: 'Unser erstes Date planen', onUs: 'Die ersten zwei gehen auf uns.',
+    offerTitle: 'Jede Woche ein Date, das keiner von euch planen musste.', offerBody: 'Sagt, welche Abende passen. Bella findet einen echten Ort und fragt euch beide. Zwei Ja, und es steht.', offerCta: 'Unser erstes Date planen', onUs: 'Die ersten zwei planen wir euch gratis.',
     soloTitle: 'Frag {name} nach einem Date.', soloTitleNoName: 'Frag nach einem Date.', soloBody: 'Den Abend plant Bella. Das Date selbst ist deine Einladung.', soloSees: 'Zu sehen sind der Tag und der Titel. Wohin es geht, bleibt bis zum Beitritt eine Überraschung.', send: '{name} fragen', sendNoName: 'Einladung schicken', making: 'Deine Einladung entsteht', copied: 'Kopiert. Schick sie dort, wo ihr euch schreibt.', shared: 'Gefragt. Diese Seite ändert sich, sobald ein Ja kommt.', sendFailed: 'Das hat nicht geklappt. Versuch es gleich noch mal.', shareText: '{when}: {title}. Bist du dabei? {url}',
     setupTitle: 'Ein paar Dinge, dann müsst ihr nicht mehr dran denken.', changeTitle: 'Eure Dates', often: 'Wie oft', week: 'Jede Woche', two_weeks: 'Alle zwei Wochen', month: 'Einmal im Monat', evenings: 'Abende, die dir passen', around: 'Gegen',
     where: 'Wo ihr ausgeht', wherePlaceholder: 'Viertel und Stadt', notFound: 'Das steht nicht auf der Karte. Versuch nur die Stadt.', apart: 'Wir wohnen an verschiedenen Orten', theirCity: 'Wo {name} wohnt', cityPlaceholder: 'Stadt',
@@ -89,7 +89,7 @@ const dates: UiTable<typeof en> = {
     giftOn: 'Ein Jahr für euch beide, von {name}.', giftUntil: 'Es gehört euch bis {date} und verlängert sich nicht.', giftLater: 'Ihr habt schon Duo, also wartet das Geschenk. Öffne den Link wieder, wenn eures endet.', giftUsed: 'Dieses Geschenk wurde schon geöffnet.', giftUnpaid: 'Dieses Geschenk ist noch nicht bezahlt. Öffne den Link in einer Minute nochmal.', giftGone: 'Dieses Geschenk wurde erstattet und lässt sich nicht öffnen.', giveOne: 'Einem anderen Paar ein Jahr schenken',
   },
   es: {
-    offerTitle: 'Una cita cada semana que ninguno de los dos ha tenido que planear.', offerBody: 'Decid qué noches os vienen bien. Bella encuentra un sitio de verdad y os pregunta a los dos. Dos síes, y hecho.', offerCta: 'Planear nuestra primera cita', onUs: 'Las dos primeras corren de nuestra cuenta.',
+    offerTitle: 'Una cita cada semana que ninguno de los dos ha tenido que planear.', offerBody: 'Decid qué noches os vienen bien. Bella encuentra un sitio de verdad y os pregunta a los dos. Dos síes, y hecho.', offerCta: 'Planear nuestra primera cita', onUs: 'Las dos primeras las planeamos gratis.',
     soloTitle: 'Invita a {name}.', soloTitleNoName: 'Invita a tu persona.', soloBody: 'La noche la planea Bella. La cita es tu invitación.', soloSees: 'Verá el día y el título. El sitio es una sorpresa hasta que entre.', send: 'Preguntar a {name}', sendNoName: 'Enviar la invitación', making: 'Preparando tu invitación', copied: 'Copiado. Envíalo por donde habláis.', shared: 'Preguntado. Esta página cambia en cuanto diga que sí.', sendFailed: 'No ha funcionado. Inténtalo en un momento.', shareText: '{when}: {title}. ¿Te apuntas? {url}',
     setupTitle: 'Dos o tres cosas y os olvidáis del tema.', changeTitle: 'Vuestras citas', often: 'Cada cuánto', week: 'Cada semana', two_weeks: 'Cada dos semanas', month: 'Una vez al mes', evenings: 'Noches que te vienen bien', around: 'Sobre las',
     where: 'Por dónde salís', wherePlaceholder: 'Barrio y ciudad', notFound: 'No está en el mapa. Prueba solo con la ciudad.', apart: 'Vivimos en sitios distintos', theirCity: 'Dónde vive {name}', cityPlaceholder: 'Ciudad',
@@ -101,7 +101,7 @@ const dates: UiTable<typeof en> = {
     giftOn: 'Un año para los dos, de parte de {name}.', giftUntil: 'Es vuestro hasta el {date} y no se renueva.', giftLater: 'Ya tenéis Duo, así que el regalo espera. Abre su enlace otra vez cuando termine el vuestro.', giftUsed: 'Ese regalo ya se ha abierto.', giftUnpaid: 'Ese regalo aún no está pagado. Abre su enlace otra vez en un minuto.', giftGone: 'Ese regalo se devolvió, así que no se puede abrir.', giveOne: 'Regalar un año a otra pareja',
   },
   pt: {
-    offerTitle: 'Um encontro toda semana que nenhum dos dois precisou planejar.', offerBody: 'Digam quais noites são boas. A Bella acha um lugar de verdade e pergunta pros dois. Dois sins, e tá fechado.', offerCta: 'Planejar o primeiro encontro', onUs: 'Os dois primeiros são por nossa conta.',
+    offerTitle: 'Um encontro toda semana que nenhum dos dois precisou planejar.', offerBody: 'Digam quais noites são boas. A Bella acha um lugar de verdade e pergunta pros dois. Dois sins, e tá fechado.', offerCta: 'Planejar o primeiro encontro', onUs: 'Os dois primeiros a gente planeja de graça.',
     soloTitle: 'Chama {name} pra sair.', soloTitleNoName: 'Chama seu amor pra sair.', soloBody: 'A Bella planeja a noite. O encontro é o seu convite.', soloSees: 'Vai ver o dia e o título. O lugar é surpresa até a pessoa entrar.', send: 'Chamar {name}', sendNoName: 'Mandar o convite', making: 'Preparando seu convite', copied: 'Copiado. Manda por onde vocês conversam.', shared: 'Convite feito. Esta página muda assim que vier o sim.', sendFailed: 'Não deu certo. Tente de novo daqui a pouco.', shareText: '{when}: {title}. Bora? {url}',
     setupTitle: 'Umas coisinhas, e vocês não pensam mais nisso.', changeTitle: 'Os encontros de vocês', often: 'De quanto em quanto', week: 'Toda semana', two_weeks: 'A cada duas semanas', month: 'Uma vez por mês', evenings: 'Noites boas pra você', around: 'Por volta das',
     where: 'Onde vocês costumam sair', wherePlaceholder: 'Bairro e cidade', notFound: 'Não achei no mapa. Tente só a cidade.', apart: 'A gente mora em lugares diferentes', theirCity: 'Onde {name} mora', cityPlaceholder: 'Cidade',
@@ -113,7 +113,7 @@ const dates: UiTable<typeof en> = {
     giftOn: 'Um ano para vocês dois, de {name}.', giftUntil: 'É de vocês até {date}, e não renova.', giftLater: 'Vocês já têm o Duo, então o presente espera. Abra o link de novo quando o de vocês terminar.', giftUsed: 'Esse presente já foi aberto.', giftUnpaid: 'Esse presente ainda não foi pago. Abra o link de novo em um minuto.', giftGone: 'O valor desse presente foi devolvido, então não dá para abrir.', giveOne: 'Dar um ano a outro casal',
   },
   'es-MX': {
-    offerBody: 'Digan qué noches les quedan. Bella encuentra un lugar de verdad y les pregunta a los dos. Dos síes, y ya quedó.', onUs: 'Las dos primeras van por nuestra cuenta.', soloSees: 'Verá el día y el título. El lugar es una sorpresa hasta que entre.',
+    offerBody: 'Digan qué noches les quedan. Bella encuentra un lugar de verdad y les pregunta a los dos. Dos síes, y ya quedó.', onUs: 'Las dos primeras las planeamos gratis.', soloSees: 'Verá el día y el título. El lugar es una sorpresa hasta que entre.',
     copied: 'Copiado. Mándalo por donde platican.', shared: 'Ya le preguntaste. Esta página cambia en cuanto diga que sí.', sendFailed: 'No funcionó. Intenta en un momento.', shareText: '{when}: {title}. ¿Jalas? {url}',
     setupTitle: 'Dos o tres cosas y se olvidan del tema.', changeTitle: 'Sus citas', evenings: 'Noches que te quedan', around: 'Como a las',
     where: 'Por dónde salen', wherePlaceholder: 'Colonia y ciudad', apart: 'Vivimos en lugares distintos',
@@ -125,7 +125,7 @@ const dates: UiTable<typeof en> = {
     giftUntil: 'Es de ustedes hasta el {date} y no se renueva.', giftLater: 'Ya tienen Duo, así que el regalo espera. Abre su enlace otra vez cuando termine el de ustedes.', giftUsed: 'Ese regalo ya se abrió.', giftUnpaid: 'Ese regalo todavía no está pagado. Abre su enlace otra vez en un minuto.', giftGone: 'Ese regalo se reembolsó, así que no se puede abrir.',
   },
   'pt-PT': {
-    offerTitle: 'Um encontro todas as semanas que nenhum dos dois teve de planear.', offerBody: 'Digam que noites vos dão jeito. A Bella encontra um sítio a sério e pergunta aos dois. Dois sins, e está combinado.', offerCta: 'Planear o primeiro encontro', onUs: 'Os dois primeiros oferecemos nós.',
+    offerTitle: 'Um encontro todas as semanas que nenhum dos dois teve de planear.', offerBody: 'Digam que noites vos dão jeito. A Bella encontra um sítio a sério e pergunta aos dois. Dois sins, e está combinado.', offerCta: 'Planear o primeiro encontro', onUs: 'Os dois primeiros planeamos nós, grátis.',
     soloTitle: 'Convida {name} para sair.', soloTitleNoName: 'Convida a tua pessoa para sair.', soloSees: 'Vai ver o dia e o título. O sítio é surpresa até a pessoa entrar.', send: 'Convidar {name}', sendNoName: 'Enviar o convite', making: 'A preparar o teu convite', copied: 'Copiado. Envia por onde costumam falar.', shared: 'Convite feito. Esta página muda assim que vier o sim.', sendFailed: 'Não resultou. Tenta daqui a pouco.', shareText: '{when}: {title}. Alinhas? {url}',
     setupTitle: 'Duas ou três coisas, e deixam de pensar nisso.', changeTitle: 'Os vossos encontros', often: 'Com que frequência', week: 'Todas as semanas', two_weeks: 'De duas em duas semanas', evenings: 'Noites que te dão jeito',
     where: 'Onde costumam sair', notFound: 'Não está no mapa. Tenta só a cidade.', apart: 'Vivemos em sítios diferentes', theirCity: 'Onde vive {name}',

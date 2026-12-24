@@ -31,6 +31,8 @@
     :is(h1, h2, h3).font-serif .italic { font-style: normal; }
     html:lang(ja) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-weight: 700; letter-spacing: 0; }
     html:lang(ja) :is(h1, h2, h3).font-serif { word-break: auto-phrase; text-wrap: balance; }
+    /* What's short enough to be balanced is short enough to break between phrases, not inside a word */
+    html:lang(ja) .\[text-wrap\:balance\] { word-break: auto-phrase; }
     html:lang(zh) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif; font-weight: 700; letter-spacing: 0; }
     html:lang(ko) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; font-weight: 700; letter-spacing: -0.02em; }
     /* Two voices in the app: the big one for what's said out loud, Inter for what's read. Anything set in the serif at
@@ -181,3 +183,49 @@ html[data-named] .invite-hello { opacity: 0; }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The front page's first screen: two halves of one face, and of one line (src/components/front/HeroHalves.tsx). The portrait
+   is --pw wide and stands on the bottom edge with its middle on the line between the colors. */
+.half-portrait { position: absolute; left: 50%; bottom: 0; width: var(--pw); max-width: none; height: auto; transform: translateX(-50%); pointer-events: none; }
+.hero-halves { --pw: min(125vw, calc((100svh - 9.4rem - 4.4rem - (var(--rows, 3) + .2) * var(--hs)) * 1.102)); --hs: min(3.35rem, calc((50vw - 2.15rem) / var(--word, 3))); }
+.hero-stage { height: calc(100svh - 9.4rem); min-height: 27rem; max-height: 50rem; }
+.hero-side { position: absolute; top: 4.9rem; width: calc(50% - 1.9rem); }
+.hero-side-l { left: 1.25rem; } .hero-side-r { left: calc(50% + .85rem); }
+.hero-half { display: block; font-size: var(--hs); line-height: .97; letter-spacing: -.03em; }
+html:lang(ja) .hero-half, html:lang(zh) .hero-half { line-height: 1.16; letter-spacing: -.02em; } html:lang(ko) .hero-half { line-height: 1.14; letter-spacing: -.03em; word-break: keep-all; }
+/* The dragonfly on a color it would disappear into */
+.mark-ink { filter: brightness(.5) saturate(1.5); }
+/* The page about Other Half: the same picture with nothing on it, and everything there is to press on one screen */
+.half-page { --pw: min(125vw, calc((100svh - 17.4rem - 4.6rem) * 1.102)); } .half-page .hero-stage { height: calc(100svh - 17.4rem); min-height: 18rem; }
+@media (min-width: 1024px) { .half-page { --pw: min(60vw, calc((100svh - 5.4rem) * 1.102), 74rem) !important; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; } .half-page .hero-stage { height: 100svh; min-height: 38rem; max-height: none; } .half-page .half-say { padding: 5rem 4rem; } }
+@media (min-width: 640px) and (max-width: 1023px) { .hero-halves { --hs: min(5rem, calc((50vw - 3.5rem) / var(--word, 3))); } .hero-stage { max-height: none; } }
+@media (min-width: 1024px) {
+  .hero-halves { --pw: min(63vw, calc((100svh - 5.4rem) * 1.102), 74rem); --m: max(3.5rem, calc(50vw - 46rem)); --hs: min(7rem, 13svh, calc((50vw - var(--m) - var(--pw) * .415) / var(--word, 3))); }
+  .hero-stage { height: 100svh; min-height: 38rem; max-height: 68rem; }
+  .hero-side { top: 22%; } .hero-side-l { left: var(--m); width: calc(50% - var(--m) - var(--pw) * .36); } .hero-side-r { left: calc(50% + var(--pw) * .385); width: calc(50% - var(--m) - var(--pw) * .385); }
+  .hero-half { line-height: .93; }
+  .hero-act { position: absolute; left: calc(50% + var(--pw) * .385); right: 1.5rem; top: calc(22% + (var(--rows-r, 3) * var(--lead, .93) + .46) * var(--hs)); max-width: 19rem; }
+  html:lang(ja) .hero-halves, html:lang(zh) .hero-halves { --lead: 1.16; } html:lang(ko) .hero-halves { --lead: 1.14; }
+}
+/* Whoever the friends chose, once it's decided (src/pages/Vote.tsx) */
+.vote-crown { position: absolute; width: min(17cqh, 25cqw); height: min(17cqh, 25cqw); }
+/* The same picture on a card of the deck */
+.half-card { container-type: size; } .half-card > div { --pw: min(122cqw, 88cqh); } .half-card-l, .half-card-r { position: absolute; top: 1.7rem; width: calc(50cqw - 1.9rem); font-size: min(2.6rem, 11.4cqw); line-height: .98; letter-spacing: -.03em; word-break: auto-phrase; } .half-card-l { left: 1.5rem; } .half-card-r { left: calc(50cqw + .7rem); }
+/* Who's the better half: the question over them, what's told on each beside them, what to press under them. --floor is what
+   they stand on, and it rises for the ticket; the one who was picked wears the crown. */
+.better-half { --floor: 5.9rem; --pw: min(116vw, calc((max(42rem, min(100svh, 54rem)) - 25.4rem) * 1.102)); } .better-said { --floor: 14.4rem; }
+.better-stage { height: max(42rem, 100svh); max-height: 54rem; }
+.better-half .half-portrait { translate: 0 calc(-1 * var(--floor)); transition: translate .6s cubic-bezier(.3, .8, .35, 1); }
+.better-head { position: absolute; inset: 4.2rem 1.25rem auto; }
+.better-side { position: absolute; top: 14.4rem; width: 32vw; transition: opacity .3s; } .better-side-l { left: 1.25rem; } .better-side-r { right: 1.25rem; text-align: right; } .better-said .better-side { opacity: 0; }
+.better-tell { font-size: 1.32rem; line-height: 1.1; letter-spacing: -.02em; }
+.better-act { position: absolute; bottom: 1.25rem; left: 50%; width: min(27rem, calc(100% - 2.5rem)); transform: translateX(-50%); }
+.better-crown { position: absolute; bottom: calc(var(--floor) + var(--pw) * .845); width: calc(var(--pw) * .15); height: calc(var(--pw) * .15); } .better-crown-l { left: calc(50% - var(--pw) * .1); rotate: -9deg; } .better-crown-r { left: calc(50% - var(--pw) * .03); rotate: 8deg; }
+@media (min-width: 1024px) {
+  .better-half { --floor: 0rem; --m: max(3.5rem, calc(50vw - 46rem)); --pw: min(56vw, calc((max(44rem, min(100svh, 58rem)) - 17.2rem) * 1.102)); } .better-stage { height: max(44rem, 100svh); max-height: 58rem; }
+  .better-head { inset: 6rem 3rem auto; }
+  .better-side { top: auto; bottom: 17%; width: min(38% - var(--m) - 1rem, 50% - var(--m) - var(--pw) * .25); } .better-side-l { left: var(--m); } .better-side-r { right: var(--m); } .better-side-r > div { display: flex; justify-content: flex-end; } .better-said .better-side { opacity: 1; }
+  .better-tell { font-size: clamp(1.7rem, 2.7vw, 2.7rem); line-height: 1.04; }
+}
+@media (prefers-reduced-motion: reduce) { .better-half .half-portrait { transition: none; } }
+@keyframes half-flash { from { opacity: 1; } to { opacity: 0; } }

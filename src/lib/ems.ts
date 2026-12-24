@@ -4,7 +4,7 @@ const WIDTH: Record<string, number> = Object.fromEntries('a43b49c40d48e42f29g47h
   .match(/\D\d\d/g)!.map(x => [x[0], +x.slice(1) / 100]));
 
 /** An accent takes no width of its own, nor does an invisible joiner; a Japanese, Chinese or Korean character is a square */
-export const ems = (line: string) => [...line.normalize('NFC').replace(/\u2060/g, '')].reduce((n, c) => n + (c > '\u2e7f' ? 1 : (WIDTH[c] ?? WIDTH[c.normalize('NFD')[0]] ?? 0.5) - 0.028), 0);
+export const ems = (line: string) => [...line.normalize('NFC').replace(/\u2060/g, '').replace(/\u00a0/g, ' ')].reduce((n, c) => n + (c > '\u2e7f' ? 1 : (WIDTH[c] ?? WIDTH[c.normalize('NFD')[0]] ?? 0.5) - 0.028), 0);
 /** The longest of them, for a headline of several lines, with a hair to spare for pairs that sit further apart */
 export const widest = (lines: string[]) => (Math.max(1, ...lines.map(ems)) * 1.025).toFixed(2);
 /** The width a headline needs when it may take two lines: the best place to break it, between words or, in Japanese and

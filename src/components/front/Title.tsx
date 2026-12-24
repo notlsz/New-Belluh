@@ -7,7 +7,7 @@ const CJK = /[\u3040-\u30ff\u4e00-\u9fff]/;
 /** Japanese and Chinese have no spaces to break at: a line ends where the sentence breathes, so each clause stays whole
  *  as long as it isn't longer than a line can be */
 const LINE = 11.5;
-const clauses = (s: string) => s.split(/(?<=[、。，！？])/).filter(Boolean);
+const clauses = (s: string) => s.split(/(?<=[、。，！？])(?![」』）”’])/).filter(Boolean);
 const widest = (s: string) => (CJK.test(s)
   ? Math.max(8, ...clauses(s).map(ems).filter(n => n <= LINE), ...(s.match(/[\u30a1-\u30fa\u30fc]+[。、」]?|[^\s\u2e80-\u9fff\uff00-\uffef]+/g) ?? []).map(ems))
   : Math.max(5.6, ...s.split(/\s+/).map(ems)));

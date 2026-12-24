@@ -18,7 +18,7 @@ contentful paint" leaves out a photo that fills the screen, as the old first pho
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 26 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 28 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
@@ -32,11 +32,20 @@ Which address needs what is one list: `src/site/routes.ts` (pages) and `src/site
 
 One thought from top to bottom: a dating app is about day 1, this is for the days after (`src/pages/LandingPage.tsx`).
 
-1. **A deck you can play** (`src/components/front/HeroDeck.tsx`): day 1, day 9, an evening to say yes to, the ticket it
-   prints, and the days after that to day 10,957. The last card asks what day it is for the two of them; that date goes
-   along to signing up (`src/lib/dayOne.ts`), where it's the first thing they see.
-2. What it prints (a wall of tickets), the film, who uses it, the days between dates, the story they bring, texting Bella,
-   the studies, one price for two as a season ticket, a year as a gift, the questions, and day 10,957 again.
+1. **Two people as one face** (`src/components/front/HeroHalves.tsx`): his half and hers meet under "{app} finds love.
+   Belluh keeps it.", and the button takes half of yours (docs/other-half.md). The front page before this one had two people
+   in love on it within a second, and that is what was kept of it; its words lay on their faces, and these don't. The
+   seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
+2. **A deck you can play** (`DaysAfter.tsx`): day 1, day 9, an evening to say yes to, the ticket it prints, and the days
+   after that to day 10,957. The last card asks what day it is for the two of them; that date goes along to signing up
+   (`src/lib/dayOne.ts`), where it's the first thing they see.
+3. **Who's the better half?** (`BetterHalf.tsx`): the visitor taps one, the crown goes on, and the other one owes a date.
+4. What it prints (a wall of tickets), the film, who uses it, the ordinary Tuesdays that slip away, what Bella notices and
+   what stays private (`Noticed.tsx`), the story they bring, texting Bella, the studies, one price for two as a season
+   ticket, a year as a gift, the questions, and day 10,957 again.
+
+Three lines are the older page's own, because they said it best: the ordinary Tuesdays, the insight Bella leaves on a
+Tuesday, and what is and isn't shared.
 
 It names the app that leads where the reader lives only where `leadingApp` in `src/components/MetOnApp.tsx` allows it, with
 a line saying whose trademark it is; everywhere else it says "dating apps". The share cards never name one.
@@ -89,9 +98,9 @@ open it for themselves. Only "Start our year" and "I have an account" keep the c
 
 ## The first photo
 
-Two faces, on `/`, `/inside` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the
-page). No word goes over them, and on the first two screens anyone sees, the button is in reach without scrolling.
-`tests/e2e/site/faces.mjs` measures it. Photos are never shown larger than they are: the cards are at most 440 px wide for
+Two faces: half of each on `/` and `/half`, and both of them in one photo on `/inside` and `/invite`
+(`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the page). No word goes over them, and on the
+first screens anyone sees, the button is in reach without scrolling. `tests/e2e/site/faces.mjs` measures it. Photos are never shown larger than they are: the cards are at most 440 px wide for
 pictures of 928.
 
 ## The notice in Europe
@@ -109,12 +118,13 @@ npm run build:cloudflare && npx wrangler pages dev dist --port 8788
 export PLAYWRIGHT=/path/to/playwright/index.mjs
 node tests/e2e/site/pages.mjs http://127.0.0.1:8788 390       # and 1280: every page in every language, taken over in place
 node tests/e2e/site/flows.mjs http://127.0.0.1:8788           # languages, invites, sign-up, signed-in home, 404s
-node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /         # and /invite: no word over a face, button in reach
+node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /         # and /half, /invite: no word over a face, button in reach
 ```
 
 Copy `dist` somewhere else before serving it if you'll rebuild meanwhile.
 
 Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first line, an
-invitation's or a gift's. An invitation's card is a ticket for two and a gift's is its envelope, because in a chat that
-picture is what was sent. Those two pages say `noindex` and are not in robots.txt, which some chat apps ask before they
+invitation's or a gift's. An invitation's card is a ticket for two, a gift's is its envelope, a half's is one face with the other
+side still empty and a vote's asks its question, because in a chat that picture is what was sent. The first two and the
+vote say `noindex` and are not in robots.txt, which some chat apps ask before they
 draw a preview.

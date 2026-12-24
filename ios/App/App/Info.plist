@@ -64,6 +64,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Belluh uses the camera when you take your half of a picture for the two of you. Your face is cut out on this iPhone, and only what you choose to send leaves it.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Belluh reads your photos on this iPhone to find your dates, places and moments together. Photos and what Belluh learns from them never leave your iPhone.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>

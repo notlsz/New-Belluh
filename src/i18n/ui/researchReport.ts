@@ -188,7 +188,7 @@ const researchReport: UiTable<typeof en> = {
     representation: 'Anteil am Datensatz',
     table2: 'Tabelle 2: Die 10 Hochschulen mit der landesweit höchsten Attraktivitätskonzentration (n = {national}).',
     s3: '3. Methodische Parameter',
-    s3Body: 'Die Daten wurden über 6 Monate bei aktiven Nutzenden erhoben. «Attraktivität» stammt hier aus einem internen Engagement-Index, der Vervollständigungsraten von Profilen, qualitative Feedbackschleifen (etwa Interaktionsvolumen und Dauer des Engagements) und freiwillige Selbstauskünfte auf der Plattform zusammenführt.',
+    s3Body: 'Die Daten wurden über 6 Monate bei aktiven Nutzenden erhoben. „Attraktivität“ stammt hier aus einem internen Engagement-Index, der Vervollständigungsraten von Profilen, qualitative Feedbackschleifen (etwa Interaktionsvolumen und Dauer des Engagements) und freiwillige Selbstauskünfte auf der Plattform zusammenführt.',
     limitations: 'Einschränkungen:',
     limitationsBody: 'Die Methode unterliegt einer Stichprobenverzerrung, die die frühe demografische Zusammensetzung der Plattform widerspiegelt, und ist nicht als objektives soziologisches Mass zu verstehen. Alle Daten wurden vor der Analyse anonymisiert und aggregiert, um den Datenschutz zu wahren.',
     rights: '© {year} Belluh Inc. Alle Rechte vorbehalten.',

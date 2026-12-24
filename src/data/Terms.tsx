@@ -54,6 +54,7 @@ Violates any law or regulation;
 Infringes intellectual property rights;
 Contains malware, viruses, or harmful code;
 Harasses, threatens, or harms others;
+Shows another person who has not agreed to be shown, including in a picture you put up for friends to vote on (Other Half);
 Impersonates any person or entity; or
 Contains child sexual abuse material or exploitation content.
 

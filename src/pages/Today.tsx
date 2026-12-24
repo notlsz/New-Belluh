@@ -32,8 +32,10 @@ import Ticket from '../components/deck/Ticket';
 import Tickets, { type Stub } from '../components/deck/Tickets';
 import ItsOn, { sawIt } from '../components/deck/ItsOn';
 import KeepFace from '../components/deck/KeepFace';
+import { useHalf } from '../components/half/useHalf';
+import { heldOwes, holdOwes, waiting as halvesOut } from '../lib/half/keep';
 import SeasonFace from '../components/deck/SeasonFace';
-import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
+import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
 interface Props {
   entries: JournalEntry[];
@@ -51,6 +53,8 @@ interface Props {
   onStory: (entry?: string) => void;
   onPhotos: () => void;
   onHowWeMet: () => void;
+  /** The camera of Other Half; with a link when the other half has come in since */
+  onHalf: (link?: { id: string; key: string }) => void;
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
   reply?: string | null;
@@ -60,7 +64,7 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, approvals, reply, onReply, say }) => {
+const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
   const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi);
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
@@ -79,6 +83,7 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
   useEffect(() => { document.documentElement.dataset.deck = ''; return () => { delete document.documentElement.dataset.deck; }; }, []);
 
   const d = useDates(me.id, { tick, joined: !!them }), view = d.view, night = view?.night ?? null, solo = !them;
+  const [half, halfTold] = useHalf(tick), owes = heldOwes();
   const [week, setWeek] = useState<WeekView | null>(null);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [waiting, setWaiting] = useState<AgentMessage[]>([]);
@@ -135,6 +140,7 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
     !!day && isBigDay(day) && { kind: 'day', id: `day:${day}` },
     view?.after && { kind: 'after', id: `after:${view.after.id}` },
     felt && { kind: 'wrote', id: `wrote:${felt.id}` },
+    half && { kind: 'halfnews', id: `halfnews:${half.kind === 'in' ? half.id : half.v}` },
     onToday && night && { kind: 'tonight', id: `tonight:${night.id}` },
     night?.status === 'open' && (solo || !night.mine) && { kind: 'evening', id: `evening:${night.id}:${night.title}` },
     view?.setup && !view.setup.paused && view.pay.stopped && !isNative() && { kind: 'keep', id: `keep:${period(3, now)}` },
@@ -146,6 +152,8 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
     ...lines.map(e => ({ kind: 'line' as const, id: `line:${e.id}` })),
     mine && theirs && { kind: 'both', id: `both:${theirs.id}` },
     !mine && { kind: 'question', id: `question:${dateKey(now)}` },
+    // The two of them as one face: once a month at most, and not while one is out
+    !half && !halvesOut().length && { kind: 'half', id: `half:${period(30, now)}` },
     !dayOne && { kind: 'dayone', id: `dayone:${period(4, now)}` },
     ...sayings.map(m => ({ kind: 'bella' as const, id: `bella:${m.id}` })),
     week && week.mine !== 'done' && week.mine !== 'skipped' && { kind: 'week', id: `week:${week.id}` },
@@ -198,7 +206,13 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
     }
     if (kind === 'keep' && view?.setup) return { id, tone, label: D.keepTitle, face: <KeepFace every={D.everyWords[view.setup.every]} price={view.pay.month} failed={d.pay === 'failed'} />, left: later, right: { label: d.pay === 'opening' ? D.opening : D.keepCta, stay: true, run: () => void d.checkout('month') }, third: { label: f(D.orYear, { price: view.pay.year }), run: () => void d.checkout('year') } };
     if (kind === 'season' && view) return { id, tone, label: D.seasonTitle, face: <SeasonFace n={view.pay.season} price={view.pay.year} each={view.pay.each} failed={d.pay === 'failed'} />, left: later, right: { label: d.pay === 'opening' ? D.opening : D.seasonCta, stay: true, run: () => void d.checkout('year') }, third: { label: f(D.orMonth, { price: view.pay.month }), run: () => void d.checkout('month') } };
-    if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
+    if (kind === 'halfnews' && half) {
+      if (half.kind === 'in') return { id, tone, label: T.halfIn, face: <PlainFace art={['💌', '📸']} tone={tone} title={T.halfIn} />, left: later, right: { label: T.halfSee, stay: true, run: () => { onHalf({ id: half.id, key: half.key }); } } };
+      const title = half.win === null ? T.tie : f(T.wins, { name: half.names[half.win] }), debt = half.win === null ? '' : half.names[half.win ? 0 : 1];
+      return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
+    }
+    if (kind === 'half') return { id, tone, label: T.halfTitle.join(' '), face: <HalfFace title={T.halfTitle} />, left: later, right: { label: T.halfYes, stay: true, run: () => { trackEvent('half_start', { app: true }); onHalf(); } } };
+    if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={owes ? f(T.owes, { name: owes }) : view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
     if (kind === 'dayone') return { id, tone, label: T.oneTitle, face: <DayOneFace value={one} onChange={setOne} max={dateKey(now)} />, left: later, right: { label: T.oneYes, stay: true, run: () => { if (one) void saveOne(one); else { const i = document.getElementById('day-one') as HTMLInputElement | null; i?.focus(); try { i?.showPicker?.(); } catch { /* the field is enough */ } } } } };
     if (kind === 'loved' && loved) return { id, tone, label: f(T.lovedYours, { name }), open: () => onStory(loved.id), face: <LineFace who={them} title={f(T.lovedYours, { name })} when={ago(loved.timestamp)} text={loved.content} photo={loved.mediaUrl} foot="" />, left: next, right: { label: T.write, run: () => { gone(id); onCompose(); } } };
     if (kind === 'line') { const e = lines.find(x => `line:${x.id}` === id); if (!e) return null; return { id, tone, label: e.content, open: () => onStory(e.id), face: <LineFace who={face(e)} when={ago(e.timestamp)} text={e.content} photo={e.mediaUrl} foot={f(T.loveKnows, { name })} />, left: next, right: { label: T.love, run: () => { gone(id); onLike(e.id); } } }; }

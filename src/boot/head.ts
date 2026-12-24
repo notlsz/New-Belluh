@@ -16,7 +16,7 @@ import { hasSession, PERSONAL, wantsApp } from '../site/routes';
   let want = locale;
   // An address with a language in it was chosen, except on a link from someone else: that opens in the reader's language,
   // not the sender's
-  if ((!prefixed || (PERSONAL.includes(to) && !paid)) && !q.has('lang')) {
+  if ((!prefixed || (PERSONAL.includes(to) && !paid) || (to === '/half' && l.hash.length > 30)) && !q.has('lang')) {
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* none */ }
     const found = detect(navigator.languages?.length ? navigator.languages : [navigator.language || 'en'], tz);
     want = localeFor(LOCALES.some(x => x.lang === saved) ? saved as Lang : found.lang, found.country);

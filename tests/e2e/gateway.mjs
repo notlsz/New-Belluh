@@ -3,9 +3,9 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 const SECRET = process.env.JWT_SECRET;
 const FN = { 'belluh-agent': 8101, 'gemini-proxy': 8102, 'belluh-weekly': 8103, 'whatsapp-webhook': 8104, 'occasion-reminders': 8105, 'belluh-calendar': 8106, 'sms-webhook': 8107, 'belluh-push': 8108, 'belluh-nudges': 8109, 'telegram-webhook': 8110, 'linq-webhook': 8111, 'vapi-webhook': 8112,
-  'belluh-pay': 8113, 'stripe-webhook': 8114, 'delete-account': 8115, 'paid-agent': 8116, 'paid-nudges': 8117, 'belluh-gift': 8118, 'free-gift': 8119 };   // paid-*: the same functions with payments on
+  'belluh-pay': 8113, 'stripe-webhook': 8114, 'delete-account': 8115, 'paid-agent': 8116, 'paid-nudges': 8117, 'belluh-gift': 8118, 'free-gift': 8119, 'belluh-half': 8120 };   // paid-*: the same functions with payments on
 const STORE = new Map(); // bucket/path -> { type, body }
-const NO_VERIFY_JWT = new Set(['belluh-weekly', 'whatsapp-webhook', 'occasion-reminders', 'belluh-calendar', 'sms-webhook', 'belluh-nudges', 'telegram-webhook', 'linq-webhook', 'vapi-webhook', 'stripe-webhook', 'paid-nudges', 'belluh-gift', 'free-gift']); // cron jobs check their own secret; the calendar feed checks its token
+const NO_VERIFY_JWT = new Set(['belluh-weekly', 'whatsapp-webhook', 'occasion-reminders', 'belluh-calendar', 'sms-webhook', 'belluh-nudges', 'telegram-webhook', 'linq-webhook', 'vapi-webhook', 'stripe-webhook', 'paid-nudges', 'belluh-gift', 'free-gift', 'belluh-half']); // cron jobs check their own secret; the calendar feed checks its token
 const verify = (tok) => {
   const [h, p, s] = (tok || '').split('.');
   if (!s) return null;
@@ -23,7 +23,7 @@ const forward = (req, res, port, path) => {
     r.end(body);
   });
 };
-const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, prefer, accept-profile, content-profile, range, x-supabase-api-version', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' };
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, prefer, accept-profile, content-profile, range, x-supabase-api-version, x-upsert, cache-control', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' };
 http.createServer((req, res) => {
   // Like Supabase's gateway: answer browser preflights and allow cross-origin calls
   const wh = res.writeHead.bind(res);
@@ -32,11 +32,11 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   // Minimal storage stand-in (service role only), enough to test moving old media
   const st = /^\/storage\/v1\/object\/(?:(public)\/)?([\w-]+)\/(.+)$/.exec(u.pathname);
-  if (st) {
+  if (st && st[2] !== 'sign') {
     const [, isPublic, bucket, rawPath] = st;
     const key = `${bucket}/${decodeURIComponent(rawPath)}`;
     const claims = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
-    if (!(isPublic && req.method === 'GET' && bucket === 'journal-media') && claims?.role !== 'service_role') { res.writeHead(403); return res.end('forbidden'); }
+    if (!(isPublic && req.method === 'GET' && ['journal-media', 'posters'].includes(bucket)) && claims?.role !== 'service_role' && !(req.method === 'POST' && bucket === 'journal-private' && claims?.sub && rawPath.startsWith(`${claims.sub}/`))) { res.writeHead(403); return res.end('forbidden'); }
     if (req.method === 'GET') {
       const o = STORE.get(key);
       if (!o) { res.writeHead(404); return res.end('{"error":"not_found"}'); }
@@ -45,12 +45,36 @@ http.createServer((req, res) => {
     if (req.method === 'POST' || req.method === 'PUT') {
       const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
         if (STORE.has(key) && req.headers['x-upsert'] !== 'true') { res.writeHead(409); return res.end('exists'); }
-        STORE.set(key, { type: req.headers['content-type'] || 'application/octet-stream', body: Buffer.concat(chunks) });
+        let type = req.headers['content-type'] || 'application/octet-stream', body = Buffer.concat(chunks);
+        // From a browser it comes as a form: the file is the part without a name
+        const edge = /boundary=(.+)$/.exec(type)?.[1];
+        if (edge) { const at = body.indexOf('name=""'), from = body.indexOf('\r\n\r\n', at) + 4; type = /Content-Type: (\S+)/i.exec(body.subarray(at, from).toString())?.[1] ?? 'application/octet-stream'; body = body.subarray(from, body.indexOf(`\r\n--${edge}`, from)); }
+        STORE.set(key, { type, body });
         res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ Key: key }));
       });
       return;
     }
     if (req.method === 'DELETE') { const had = STORE.delete(key); res.writeHead(had ? 200 : 404); return res.end(); }
+  }
+  // Links to private files, the way storage-js asks for them
+  const sign = /^\/storage\/v1\/object\/sign\/([\w-]+)(?:\/(.+))?$/.exec(u.pathname);
+  if (sign) {
+    if (req.method === 'GET') { const o = STORE.get(`${sign[1]}/${decodeURIComponent(sign[2] ?? '')}`); if (!o || u.searchParams.get('token') !== 'local') { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': o.type }); return res.end(o.body); }
+    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
+      const { paths = [] } = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(paths.map(path => ({ path, error: STORE.has(`${sign[1]}/${path}`) ? null : 'not found', signedURL: STORE.has(`${sign[1]}/${path}`) ? `/object/sign/${sign[1]}/${path}?token=local` : null }))));
+    });
+    return;
+  }
+  // Many at once, the way storage-js removes them
+  const rm = /^\/storage\/v1\/object\/([\w-]+)$/.exec(u.pathname);
+  if (rm && req.method === 'DELETE') {
+    if (verify((req.headers.authorization || '').replace(/^Bearer /, ''))?.role !== 'service_role') { res.writeHead(403); return res.end('forbidden'); }
+    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
+      const { prefixes = [] } = JSON.parse(Buffer.concat(chunks).toString() || '{}'), had = prefixes.filter(p => STORE.delete(`${rm[1]}/${p}`));
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(had.map(name => ({ name }))));
+    });
+    return;
   }
   if (u.pathname === '/__storage') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify([...STORE.keys()])); }
   if (u.pathname.startsWith('/rest/v1')) return forward(req, res, 3001, req.url.replace('/rest/v1', '') || '/');

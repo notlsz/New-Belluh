@@ -10,14 +10,14 @@ export const legalAt = (page: string): LegalDoc | null => LEGAL.find(r => page =
 export const resourceAt = (page: string): string | null => RESOURCES.find(r => page === `/${r}`) ?? null;
 
 /** Pages anyone can read, signed in or not. They need neither the app nor an account's connection. */
-export const PUBLIC_PAGES: string[] = ['/', '/invite', '/gift', '/give', '/inside', '/about', '/careers', '/careers/fellows', '/mission', '/impact', '/research', '/faq', '/press', ...RESOURCES.map(r => `/${r}`), ...LEGAL.map(r => `/${r}`)];
+export const PUBLIC_PAGES: string[] = ['/', '/half', '/vote', '/invite', '/gift', '/give', '/inside', '/about', '/careers', '/careers/fellows', '/mission', '/impact', '/research', '/faq', '/press', ...RESOURCES.map(r => `/${r}`), ...LEGAL.map(r => `/${r}`)];
 
 /** Pages of the app itself: signing in, and links that open something inside */
 export const APP_PAGES = ['/login', '/signup', '/afterglow', '/locket', '/heartprint', '/passport'];
 const APP_FOLDERS = [/^\/report/, /^\/we-have-been-acquired/, /^\/g\/[a-z0-9]{6,32}$/i];
 
 /** Pages for one person, or two: they open from a link someone sent, and stay out of search results */
-export const PERSONAL = ['/invite', '/gift'];
+export const PERSONAL = ['/invite', '/gift', '/vote'];
 
 /** An address without its last slash; "/index.html" is the home page */
 export const tidy = (path: string): string => path.replace(/\/+$/, '').replace(/^\/index\.html$/, '') || '/';

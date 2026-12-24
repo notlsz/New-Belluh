@@ -13,6 +13,8 @@ const LoveMap = React.lazy(() => import('./pages/LoveMap'));
 const PhotoStory = React.lazy(() => import('./components/PhotoStory'));
 // Bring your story from the app you met on: a dating app's data download or screenshots, read on this device
 const HowWeMet = React.lazy(() => import('./components/HowWeMet'));
+// Other Half: the two of you as one face (docs/other-half.md)
+const HalfMaker = React.lazy(() => import('./components/half/HalfMaker'));
 const StoryApprovals = React.lazy(() => import('./components/StoryApprovals'));
 const PassportPage = React.lazy(() => import('./pages/Passport'));
 const GuidePage = React.lazy(() => import('./pages/GuidePage'));
@@ -68,6 +70,7 @@ import { trackEvent, flushCta } from './services/analytics';
 import { belluhAgent } from './services/belluhAgent';
 import { belluh } from './lib/belluhPresence';
 import { resolveMedia, repairLegacyUrl } from './services/media';
+import { heldPage } from './lib/half/keep';
 import { startKeepAdding } from './lib/memory';
 import { streakFor, hideLockedAnswer, questionForDay } from './lib/daily';
 import InviteFirst from './components/InviteFirst';
@@ -207,6 +210,7 @@ const App: React.FC = () => {
   
   const [photosOpen, setPhotosOpen] = useState(false);
   const [howWeMetOpen, setHowWeMetOpen] = useState(false);
+  const [halfOpen, setHalfOpen] = useState<{ link: { id: string; key: string } | null } | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [approvalsKey, setApprovalsKey] = useState(0);
   
@@ -1308,6 +1312,11 @@ const App: React.FC = () => {
     }
   };
 
+  /** The two halves they put together, as a page of their story: right away, or once there's an account to put it in */
+  const putHalf = async () => { const { keepPage } = await import('./lib/half/story'); if (await keepPage((text, photo) => handleAddEntry(text, undefined, EntryType.Photo, undefined, false, undefined, photo)) === false) showNotification(T.saveFailed, 'error'); };
+  const halfHeld = useRef(false);
+  useEffect(() => { if (isAuthenticated && !isOnboarding && user.id && !halfHeld.current && heldPage()) { halfHeld.current = true; void putHalf(); } }, [isAuthenticated, isOnboarding, user.id]);
+
   const handleUpdateEntry = async (entryId: string, newContent: string) => {
     const { error } = await supabase.from('journal_entries').update({ content: newContent }).eq('id', entryId);
     if (!error) {
@@ -1506,11 +1515,11 @@ const App: React.FC = () => {
 
   return (
     <div data-app className={`bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in ${inviteFirst ? '' : 'lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300'}`}>
-      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
+      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} onHalf={() => setHalfOpen({ link: null })} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
       {!inviteFirst && currentTab === 'today' && <Today key={user.id} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') } : null} partnerName={user.partnerName}
-        facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} say={showNotification}
+        facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
         reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
       {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} />}
@@ -1547,6 +1556,7 @@ const App: React.FC = () => {
       {!inviteFirst && <TabBar currentTab={currentTab} usTab={hasPartner} collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed(c => !c)} badges={{ 'ai-coach': unreadNotes > 0 || newFromBelluh }} onTabChange={(tab) => { trackEvent('tab_changed', { tab }); if (tab === 'ai-coach') { setTabSpace(unreadNotes > 0 || newFromBelluh ? 'me' : 'us'); setUnreadNotes(0); setNewFromBelluh(false); setBelluhReply(null); } const onPassport = window.location.pathname.replace(/\/+$/, '') === '/passport'; if (tab === 'passport' && !onPassport) window.history.pushState({}, '', '/passport'); else if (tab !== 'passport' && onPassport) window.history.replaceState({}, '', '/'); setCurrentTab(tab); }} onCompose={() => handleCompose()} />}
       {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-4 left-2 md:left-6 md:top-6 w-12 h-12 flex items-center justify-center text-slate-900 hover:opacity-60 z-50"><X size={24} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
       
+      {halfOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[120] bg-[linear-gradient(90deg,#9bbecb_50%,#f0addd_50%)]" />}><HalfMaker link={halfOpen.link} me={user.name.split(' ')[0]} onClose={() => { setHalfOpen(null); window.dispatchEvent(new Event('belluh:refresh')); }} onStory={() => { setHalfOpen(null); void putHalf(); }} /></React.Suspense>}
       {howWeMetOpen && <React.Suspense fallback={null}><HowWeMet userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setHowWeMetOpen(false)} onSave={saveHowWeMet} /></React.Suspense>}
       {photosOpen && <React.Suspense fallback={null}><PhotoStory userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setPhotosOpen(false)} onSave={savePhotoStory} onOpenMap={() => setCurrentTab('map')} /></React.Suspense>}
 

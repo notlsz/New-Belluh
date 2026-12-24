@@ -1,6 +1,7 @@
-// The first photo people see has two faces in it, on the front page's first card and on an invitation. In every language, at
-// every size: no word lies over either of them, both are on screen, and the main button can be reached without scrolling.
-//   node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /        (or /invite)
+// The first thing people see has two faces in it: half of each on the front page and on /half, both of them in a photo on an
+// invitation. In every language, at every size: no word lies over either of them, both are on screen, and the main button can be
+// reached without scrolling.
+//   node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /        (or /half, or /invite)
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const [,, base, page = '/'] = process.argv, b = await chromium.launch(); let bad = 0, n = 0;
 const NAMES = { '/ja': 'Yuki', '/ko': '지민', '/zh': '小明', '/fr': 'Maximilienne', '/de': 'Christoph' };
@@ -8,12 +9,13 @@ for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024
   const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900, reducedMotion: 'reduce' }), out = [];
   for (const l of ['', '/ja', '/ko', '/zh', '/fr', '/it', '/de', '/es', '/es-mx', '/pt', '/pt-pt']) {
     const p = await ctx.newPage();
-    await p.goto(base + (page === '/invite' ? `${l}/invite?invite=abcdef123456&lang=x&from=${encodeURIComponent(NAMES[l] ?? 'Alexandra')}` : `${l}/?lang=x`), { waitUntil: 'load' }); await p.waitForTimeout(page === '/' ? 900 : 500);
+    await p.goto(base + (page === '/invite' ? `${l}/invite?invite=abcdef123456&lang=x&from=${encodeURIComponent(NAMES[l] ?? 'Alexandra')}` : `${l}${page}?lang=x`), { waitUntil: 'load' }); await p.waitForTimeout(page === '/invite' ? 500 : 900);
     const r = await p.evaluate(() => {
-      const img = document.querySelector('img[src*="first-date.webp"]'), R = img.getBoundingClientRect(), W = 928, H = 1152, k = Math.max(R.width / W, R.height / H);
+      const half = document.querySelector('[data-halves] img.half-portrait'), img = half ?? document.querySelector('img[src*="first-date.webp"]'), R = img.getBoundingClientRect(), W = 928, H = 1152, k = Math.max(R.width / W, R.height / H);
       const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(v => parseFloat(v) / 100);
       const X = f => R.left + (R.width - W * k) * px + f * W * k, Y = f => R.top + (R.height - H * k) * py + f * H * k;
-      const faces = { him: [X(.32), Y(.39), X(.45), Y(.533)], her: [X(.64), Y(.40), X(.77), Y(.546)] };
+      // A half is on the sheet every face is laid on (src/lib/half/half.ts): brow to chin, ear to nose
+      const faces = half ? { her: [R.left + R.width * .32, R.top + R.height * .4, R.left + R.width * .5, R.top + R.height * .95], him: [R.left + R.width * .5, R.top + R.height * .4, R.left + R.width * .68, R.top + R.height * .95] } : { him: [X(.32), Y(.39), X(.45), Y(.533)], her: [X(.64), Y(.40), X(.77), Y(.546)] };
       const hits = [], root = img.closest('section, main');
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let top = Infinity, cta = 0;

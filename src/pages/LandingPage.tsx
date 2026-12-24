@@ -1,6 +1,7 @@
-// belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. A deck you can
-// play, the dates it prints, a minute of film, what the days between look like, the story you bring, texting Bella, the
-// science, one price for two. What else is inside has its own page (Inside.tsx).
+// belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. Two people as one
+// face and how to become one of them, a deck of the days after, who's the better half and the date the other one owes, a
+// minute of film, the ordinary Tuesdays, what Bella notices, the story you bring, texting her, the science, one price for
+// two. What else is inside has its own page (Inside.tsx).
 import React, { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { rememberCta } from '../services/analytics';
@@ -20,11 +21,15 @@ import PageLink from '../components/PageLink';
 import SiteFooter from '../components/SiteFooter';
 import SiteNav from '../components/SiteNav';
 import TextingDemo from '../components/TextingDemo';
-import HeroDeck from '../components/front/HeroDeck';
+import BetterHalf from '../components/front/BetterHalf';
+import DaysAfter from '../components/front/DaysAfter';
+import HeroHalves from '../components/front/HeroHalves';
+import Noticed from '../components/front/Noticed';
 import TicketWall from '../components/front/TicketWall';
 import Title from '../components/front/Title';
 import { Between, BringIt, LastWord } from '../components/front/Parts';
 import { go } from '../lib/go';
+import { openHalf } from '../lib/half/open';
 import { TONES } from '../lib/deck';
 
 const FaqItem: React.FC<{ q: string; a: string; open: boolean; onToggle: () => void }> = ({ q, a, open, onToggle }) => (
@@ -53,6 +58,7 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
   const cjk = /^(ja|zh)/.test(lang), full = (x: string) => (/[.。!！?？]$/.test(x) ? x : `${x}${cjk ? '。' : '.'}`) + (cjk ? '' : ' ');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const start = (from: string) => () => { rememberCta(from); onGetStarted(); };
+  const take = () => { rememberCta('half'); openHalf(); };
   /** A part of this page, or of the one about everything inside */
   const show = (id: string) => {
     const el = document.getElementById(id);
@@ -67,7 +73,11 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroDeck onStart={start('hero')} onLogin={onLogin} />
+      <HeroHalves onTake={take} onLogin={onLogin} />
+
+      <DaysAfter onStart={start('days')} />
+
+      <BetterHalf onTake={take} />
 
       <TicketWall onStart={start('dates')} />
 
@@ -76,6 +86,8 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
       <LogoMarquee title={LS.usedBy} orgs={ORGANIZATIONS} note={LS.usedByNote} />
 
       <Between />
+
+      <Noticed />
 
       <BringIt onStart={start('bring')} />
 

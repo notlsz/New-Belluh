@@ -1,9 +1,10 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
-// the pages (its first line, and day 1), public/og/invite-<words>.jpg for an invitation (a ticket for two) and
-// public/og/gift-<words>.jpg for a gift (its envelope, closed). They're committed, so the build doesn't draw them; run this
-// after changing hero.ts, deck.ts, invitePage.ts or giftPage.ts. It needs
+// the pages (its first line, half on each half of a face), invite-<words>.jpg for an invitation (a ticket for two),
+// gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
+// vote-<words>.jpg for friends who are asked. They're committed, so the build doesn't draw them; run this after changing
+// hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
-//   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this]
+//   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,12 +28,23 @@ function page(id, bg, body, css) {
     p{font-size:30px;line-height:1.42;color:#334155;text-wrap:pretty;word-break:${id === 'ko' ? 'keep-all' : 'auto-phrase'}} ${css}</style>
     <div class="b"><img src="${photo('public/dragonfly.webp')}">Belluh</div>${body}</html>`;
 }
-const home = (id, H, D) => page(id, '#fbd5ea', `
-  <div class="w"><h1 class="d fit" data-room="660" data-max="112">${lines(H.generic)}</h1><p>${esc(H.sub)}</p></div>
-  <i class="c two"></i><i class="c one"><b class="d">${esc(D.day.replace('{n}', '1'))}</b></i>`,
-  `.w{position:absolute;left:72px;top:118px;bottom:0;width:660px;display:flex;flex-direction:column;justify-content:center} .w p{margin-top:26px}
-   .c{position:absolute;right:76px;top:62px;width:352px;height:500px;border-radius:52px;transform:rotate(3deg);font-style:normal} .two{background:#fff;transform:rotate(9deg) translate(16px,-4px)}
-   .one{background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 36%),url(${photo('public/milestones/first-date.webp')}) 50% 30%/cover;box-shadow:0 40px 70px -40px rgba(60,16,60,.7)} .one b{position:absolute;left:34px;top:34px;color:#fff;font-size:68px;line-height:1}`);
+/** Two halves of one face on their two colors, standing on the bottom edge, their middle on the line */
+const FACE = { her: photo('public/half/her-1120.webp'), him: photo('public/half/him-1120.webp') };
+const halves = (l, r, w) => [[l, 'left'], [r, 'right']].map(([who, side]) => (who ? `<div style="position:absolute;${side}:0;bottom:0;width:600px;height:630px;overflow:hidden"><img src="${FACE[who]}" style="position:absolute;bottom:0;${side}:${600 - w / 2}px;width:${w}px"></div>` : '')).join('');
+const two = (a, b) => `linear-gradient(90deg,${a} 50%,${b} 50%)`;
+const mark = '.b{left:0;right:0;top:34px;justify-content:center;z-index:2;font-size:44px} .b img{height:40px;filter:brightness(.5) saturate(1.5)}';
+/** Where a line may break: as on the page (src/components/front/HeroHalves.tsx) */
+const breaks = (s, id) => (id === 'ja' ? s.split(/(?<=[、，])/) : id === 'zh' ? s.split(/(?=负责)|\s+/) : s.split(/ +/)).filter(Boolean);
+const home = (id, H) => {
+  const words = H.generic.match(/[^.。]+[.。]/g).map(x => breaks(x.trim(), id)), stacked = words.every(w => w.length <= 3), gap = CJK[id] && id !== 'ko' ? '' : ' ';
+  const say = w => w.map(x => `<span>${esc(x)}</span>`).join(stacked ? '' : gap);
+  return page(id, two('#9bbecb', '#f0addd'), `${halves('her', 'him', 600)}
+    <div class="w d fit" data-room="${stacked ? 300 : 282}" data-max="112"><h1>${say(words[0])}</h1><h2>${say(words[1])}</h2></div>`,
+    `${mark} .w{position:absolute;inset:148px 48px auto;display:grid;grid-template-columns:${stacked ? '300px 300px' : '286px 286px'};justify-content:space-between;line-height:${CJK[id] ? 1.16 : 0.95}} .w h1,.w h2{font:inherit} ${stacked ? '' : '.w span{display:inline-block}'}`);
+};
+/** Someone's half, and nobody's yet */
+const half = () => page('en', two('#9bbecb', '#f0addd'), `${halves('her', '', 600)}<b class="q">?</b>`, `${mark} .q{position:absolute;left:600px;right:0;top:92px;text-align:center;font:400 500px/1 'D'}`);
+const vote = (id, D) => page(id, two('#f6d264', '#c3b2f0'), `${halves('him', 'her', 470)}<h1 class="d fit v" data-room="1090" data-max="116"><span>${esc(D.better)}</span></h1>`, `${mark} .v{position:absolute;left:0;right:0;top:98px;text-align:center} .v span{margin:0 auto}`);
 const invite = (id, I, D) => page(id, '#f7a8d3', `
   <div class="s"><div class="t"><div class="m"><h1 class="d fit" data-room="640" data-max="112"><span>${esc(I.helloNoName)}</span></h1><p>${esc(I.docLine)}</p></div><div class="d a"><span>${esc(D.admit)}</span><span>${esc(D.two)}</span></div></div></div>`,
   `.s{position:absolute;left:72px;right:72px;top:146px;height:412px;filter:drop-shadow(0 34px 34px rgba(110,20,80,.24))}
@@ -53,12 +65,13 @@ const browser = await chromium.launch(), tab = await browser.newPage({ viewport:
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero, W.deck)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)]]) {
-    if (process.argv[3] && !name.startsWith(process.argv[3])) continue;
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)]]) {
+    if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow
-    await tab.evaluate(() => { const h = document.querySelector('.fit'), room = +h.dataset.room; let px = +h.dataset.max; const wide = () => (h.dataset.lines ? h.scrollWidth > room || h.offsetHeight > +h.dataset.lines * px * 1.25 : Math.max(...[...h.querySelectorAll('span')].map(s => s.getBoundingClientRect().width)) > room); h.style.fontSize = `${px}px`; while (px > 40 && wide()) { px -= 1; h.style.fontSize = `${px}px`; } });
+    await tab.evaluate(() => { const h = document.querySelector('.fit'); if (!h) return; const room = +h.dataset.room; let px = +h.dataset.max; const wide = () => (h.dataset.lines ? h.scrollWidth > room || h.offsetHeight > +h.dataset.lines * px * 1.25 : Math.max(...[...h.querySelectorAll('span')].map(s => s.getBoundingClientRect().width)) > room); h.style.fontSize = `${px}px`; while (px > 40 && wide()) { px -= 1; h.style.fontSize = `${px}px`; } });
     const file = join(out, `${name}.jpg`); await tab.screenshot({ path: file, type: 'jpeg', quality: 90 }); console.log(`${name}.jpg ${Math.round(statSync(file).size / 1024)} KB`);
+    if (name === 'en') await tab.screenshot({ path: join(out, '../og.png'), type: 'png' }); // the press page's copy, and the app's own address
   }
 }
 await browser.close();

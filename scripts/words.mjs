@@ -12,6 +12,7 @@ export const GROUPS = {
   front: ['site', 'hero', 'deck', 'datesLanding', 'dateCard', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'quietNotice', 'science', 'receipt'],
   invite: ['invitePage'],
   gift: ['giftPage'],
+  half: ['half'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],
   careers: ['careersPage'],

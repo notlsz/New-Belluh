@@ -11,8 +11,9 @@ to each other.
 - **Six cards at most**, three of them the other one's lines. What asks something of them comes first (how last night was,
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.
 - **The cards:** what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); how the date
-  was; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
-  answers to today's question, or the question; day 1, until it's known; Bella's word; the week's one thing; bringing the
+  was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
+  answers to today's question, or the question; the two of them as one face, once a month at most (docs/other-half.md);
+  day 1, until it's known; Bella's word; the week's one thing; bringing the
   story you already have; a day come round again.
 - **A swipe right is the yes on the button under it**, left is the quiet one. Arrow keys and the buttons do the same.
 - **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only the next
@@ -28,7 +29,8 @@ to each other.
 Two yeses print one: *Admit two*. The moment itself (`src/components/deck/ItsOn.tsx`) is shown once to each of them. One
 yes is half a ticket. Past ones stay in **Your tickets**, and any of them can be sent as a picture
 (`src/lib/ticketImage.ts`). Before a partner has joined, the same card is how you ask them out
-(`src/components/InviteFirst.tsx`), and they answer it with the same swipe (`src/pages/Invite.tsx`).
+(`src/components/InviteFirst.tsx`), and they answer it with the same swipe (`src/pages/Invite.tsx`). When friends have voted
+one of them the better half, the card says who owes this one.
 
 **The season ticket** is a year of Duo, said as what it is: 52 evenings neither of them has to plan, and what each comes to.
 It hangs on the wall of tickets from the first date on, and is dealt as a card once they've both loved one, every two weeks at

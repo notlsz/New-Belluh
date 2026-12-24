@@ -42,19 +42,21 @@ function needs(...modules) {
 }
 const entry = needs('index.tsx'); // already in the template
 const sheets = Object.fromEntries([...new Set(Object.values(chunks.files).flatMap(f => f.css))].map(c => [c, stylesheet(readFileSync(join(dist, c), 'utf8'))]));
-const preloads = ({ js }, fonts, photo) => [
+/** The two portraits, in the size this screen will ask for (sizes: as in the page, or a phone would fetch them twice) */
+const HALVES = ['her', 'him'].map(w => `<link rel="preload" as="image" type="image/avif" imagesrcset="/half/${w}-1120.avif 1120w, /half/${w}-1798.avif 1798w" imagesizes="(min-width: 1024px) min(62vw, 110vh), 125vw" fetchpriority="high">`);
+const preloads = ({ js }, fonts, pictures = []) => [
   ...fonts.map(f => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${f}.woff2" crossorigin>`),
-  ...(photo ? [`<link rel="preload" as="image" type="image/avif" href="${photo}" fetchpriority="high">`] : []),
+  ...pictures,
   // Low: the page is already on screen without them, so the picture and the letters come first
   ...js.filter(j => !entry.js.includes(j)).map(j => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${j}">`),
 ].map(x => `    ${x}`).join('\n');
 
-const OG = { '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
+const OG = { '/half': { image: '/og/half.jpg', alt: 'Half a face on blue, and a question mark on pink where the other half goes.' }, '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
 const CJK = new Set(['ja', 'ko', 'zh']);
-/** The pages that open in the big voice, and those with the photo of the two of them */
-const PHOTO = new Set(['/', '/inside', '/invite']), BIG = new Set([...PHOTO, '/gift', '/give']);
+/** The pages that open on a picture, and the ones in the big voice */
+const PHOTO = Object.fromEntries([...['/', '/half'].map(p => [p, HALVES]), ...['/inside', '/invite'].map(p => [p, ['<link rel="preload" as="image" type="image/avif" href="/milestones/first-date.avif" fetchpriority="high">']])]), BIG = new Set([...Object.keys(PHOTO), '/vote', '/gift', '/give']);
 /** A link meant for someone is previewed with a card of its own */
-const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-' };
+const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
 const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 
@@ -101,7 +103,7 @@ for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
   const late = m.words.filter(w => !['front', ...route.words].includes(groups[w]));
   if (late.length) throw new Error(`prerender: ${page} reads ${late.map(w => (w === 'app' ? 'd.app' : w)).join(', ')} to draw itself, which its visitors don't have yet. Move the words to a table of the page's own (GROUPS in scripts/words.mjs).`);
   const files = needs('src/boot/site.tsx', route.file, ...['front', ...route.words].map(g => `words:${g}/${id}`)), css = [...new Set([...entry.css, ...files.css])];
-  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), PHOTO.has(page) ? '/milestones/first-date.avif' : '') });
+  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), PHOTO[page]) });
   // The rules this page uses are in the page; the full stylesheet follows without holding the first drawing back
   const own = css.map(c => sheets[c](html)).join('');
   html = html.replace(/ *<link rel="stylesheet"[^>]*>\n?/g, '').replace('  </head>', () => `    <style>${own}</style>\n${css.map(c => `    <link rel="stylesheet" crossorigin href="/${c}" media="print" onload="this.media='all'">`).join('\n')}\n    <noscript>${css.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}</noscript>\n  </head>`);

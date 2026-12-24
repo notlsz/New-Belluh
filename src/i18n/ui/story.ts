@@ -398,8 +398,8 @@ const story: UiTable<typeof en> = {
   },
   de: {
     yourPartner: 'Dein Schatz',
-    aboutMyEntry: 'Zu meinem Eintrag vom {when}: «{excerpt}» Was fällt dir auf?',
-    aboutTheirEntry: 'Zum Eintrag von {name} vom {when}: «{excerpt}» Was fällt dir auf?',
+    aboutMyEntry: 'Zu meinem Eintrag vom {when}: „{excerpt}“ Was fällt dir auf?',
+    aboutTheirEntry: 'Zum Eintrag von {name} vom {when}: „{excerpt}“ Was fällt dir auf?',
     basedOn: 'Worauf es beruht',
     aggregate: 'Muster aus all euren Einträgen zusammen erkannt.',
     advice: 'Bellas Rat',

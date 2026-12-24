@@ -13,6 +13,7 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
 import { Emoji } from '../lib/emoji3d';
 import { dayNumber, dayOneOf, TONES } from '../lib/deck';
+import { heldOwes } from '../lib/half/keep';
 import { trackEvent } from '../services/analytics';
 import { whenText } from '../../supabase/functions/_shared/datewords';
 import DateNight from './dates/DateNight';
@@ -36,17 +37,19 @@ interface Props {
   onLookAround: () => void;
   onHowWeMet?: () => void;
   onPhotos?: () => void;
+  /** Half a face each, which the other one can answer without an account */
+  onHalf?: () => void;
 }
 const CARD_EMOJI = ['📖', '💬', '✨'];
 
-const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos }) => {
+const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
   const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
   const [link, setLink] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'setup' | 'evening' | null>(null);
-  const [rather, setRather] = useState(false);
+  const [rather, setRather] = useState(false), owes = heldOwes();
   // Null once the server has answered without one: it has no dates to plan yet, and then it's the link alone
   const d = useDates(me.id), view = d.view, night = view?.night ?? null, none = d.known && !view;
 
@@ -68,7 +71,7 @@ const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pending
     if (d.looking) item = { id: 'looking', label: D.looking[0], bare: true, face: <LookingFace lines={D.looking.map(x => f(x, { place: (view?.setup?.place ?? '').split(',')[0].trim() }))} /> };
     else if (rather) item = { id: 'rather', label: C.rather, bare: true, face: <RatherFace onPick={h => { setRather(false); void d.answer('other', h); }} />, third: { label: K.notNow, run: () => setRather(false) } };
     else item = { id: `${night.id}:${night.title}`, label: night.title, open: () => setSheet('evening'), left: other, face: <EveningFace night={night} them={null} name={name} status={D.soloSees} />, right: { label: d.asked === 'making' ? D.making : name ? f(D.send, { name }) : D.sendNoName, stay: true, run: () => void d.askOut() } };
-  } else if (view && !view.setup) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
+  } else if (view && !view.setup) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
 
   const link2 = 'min-h-[2.75rem] py-1.5 inline-flex items-center gap-2.5 text-left text-[16px] font-semibold leading-snug text-slate-900 hover:opacity-70';
   return (
@@ -131,6 +134,7 @@ const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pending
         <button onClick={send} disabled={state === 'making'} className={`${link2} disabled:opacity-60`}><Emoji e="💌" size={24} />{name ? f(T.send, { name }) : T.sendNoName}</button>
         {status && <p aria-live="polite" className="pb-2 text-[14.5px] leading-snug text-slate-700">{status}</p>}
         {link && state === 'copied' && <p className="pb-2 text-[13px] text-slate-600 break-all select-all">{link}</p>}
+        {onHalf && <button onClick={onHalf} className={link2} data-testid="invite-half"><Emoji e="📸" size={24} />{K.halfTitle.join(' ')}</button>}
         <button onClick={onAskBella} className={link2}><Emoji e="🎁" size={24} />{T.surprise}</button>
         <button onClick={onLookAround} className={link2}><Emoji e="👋" size={24} />{T.lookAround}</button>
       </div>

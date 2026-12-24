@@ -1,4 +1,4 @@
-// The landing page's middle and end: three cards from the days between dates, the story a couple already has, and the last
+// The landing page's middle and end: three cards from the ordinary days, the story a couple already has, and the last
 // photo, thirty years on. Everything in them is an example.
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
@@ -24,7 +24,7 @@ export const Between: React.FC = () => {
   ];
   return (
     <section id="between" className="py-24 md:py-36 scroll-mt-16" style={{ background: TONES.butter.bg }}>
-      <div className="page-x"><Title>{T.between}</Title><p className="mt-6 max-w-2xl text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-800 [text-wrap:pretty]">{T.betweenSub}</p></div>
+      <div className="page-x"><Title>{[d.stories.title1, d.stories.title2]}</Title><p className="mt-6 max-w-2xl text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-800 [text-wrap:pretty]">{d.stories.sub}</p></div>
       <ul className="page-x mt-12 md:mt-16 flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory no-scrollbar lg:grid lg:grid-cols-3">
         {cards.map(x => <li key={x.key} className="deck-card relative shrink-0 snap-center w-[min(84vw,22rem)] lg:w-auto h-[29rem] rounded-[2.4rem] overflow-hidden bg-white">{x}</li>)}
       </ul>

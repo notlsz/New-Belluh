@@ -88,6 +88,8 @@ http.createServer((req, res) => {
     // An evening for two, from the places it was given; and the same words in the other one's language. "No model tonight" says nothing.
     if (props.ideas) return reply(res, [{ text: /no model tonight/i.test(rawBody) ? '{"ideas":[]}' : JSON.stringify(ideasFrom(last.map(p => p.text ?? '').join(' '))) }]);
     if (props.title && props.kinds) { const from = JSON.parse(last.map(p => p.text ?? '').join(' ').split('\n').at(-1)), to = /in ([A-Z]\w+)/.exec(lastText.length ? last[0].text : '')?.[1] ?? 'English'; return reply(res, [{ text: JSON.stringify({ ...from, title: `[${to}] ${from.title}` }) }]); }
+    // A picture two people want to put up: no when a line says "refuse me", and nobody there for "nobody looks"
+    if (props.up && props.why) { if (lastText.includes('nobody looks')) { res.writeHead(503); return res.end('{}'); } return reply(res, [{ text: JSON.stringify(lastText.includes('refuse me') ? { up: false, why: 'insult' } : { up: true, why: 'fine' }) }]); }
     if (props.occasions) return reply(res, [{ text: JSON.stringify({ occasions: [{ label: "Dan's birthday", kind: 'birthday', month: 10, day: 20, year: null, repeats_yearly: true }] }) }]);
     if (props.action) return reply(res, [{ text: JSON.stringify({ action: 'Take a twenty-minute walk after dinner, phones at home.', why: 'You both wrote about quiet dinners this week.' }) }]);
     if (props.line && /usually leave each other something here/.test(rawBody)) return reply(res, [{ text: JSON.stringify({ line: "It's been a little quieter here than usual for you two, and that's all right. Shall I find a night for the noodle place you both keep writing about?" }) }]);

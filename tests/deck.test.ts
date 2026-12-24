@@ -122,7 +122,7 @@ test('The first line fits a phone in every language at a size worth the name, wh
 test('What a ticket says fits its stub', () => { for (const [lang, t] of Object.entries(whole(deck))) { const w = t as typeof deck.en; assert.ok(Math.max(ems(w.admit), ems(w.two)) <= 3.4, `${lang}: ${w.admit} ${w.two}`); assert.ok(w.day.includes('{n}'), lang); } });
 test('Every letter Belluh writes a headline with is in the font\'s own widths', () => {
   const src = readFileSync(new URL('../src/lib/ems.ts', import.meta.url), 'utf8'), known = new Set([...src.match(/fromEntries\('([^']+)/)![1].matchAll(/(\D)\d\d/g)].map(m => m[1])), missing = new Set<string>();
-  for (const t of Object.values(whole(hero))) for (const c of ((t as typeof hero.en).brand + (t as typeof hero.en).generic + (t as typeof hero.en).between + (t as typeof hero.en).bring + (t as typeof hero.en).season).replace('{app}', '').normalize('NFD')) if (c < '\u2e80' && !/\p{M}|[\uac00-\ud7a3]/u.test(c) && !/[\u1100-\u11ff]/.test(c) && !known.has(c)) missing.add(c);
+  for (const t of Object.values(whole(hero))) for (const c of ((t as typeof hero.en).brand + (t as typeof hero.en).generic + (t as typeof hero.en).between + (t as typeof hero.en).bring + (t as typeof hero.en).season).replace('{app}', '').replace(/\u00a0/g, ' ').normalize('NFD')) if (c < '\u2e80' && !/\p{M}|[\uac00-\ud7a3]/u.test(c) && !/[\u1100-\u11ff]/.test(c) && !known.has(c)) missing.add(c);
   assert.deepEqual([...missing], []);
 });
 

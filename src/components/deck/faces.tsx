@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import BelluhOrb from '../BelluhOrb';
 import Fit from './Fit';
 import { Big } from '../../lib/emoji3d';
+import Halves from '../half/Halves';
+import { PAIRS } from '../../lib/half/poster';
 import { stickerFor } from '../../lib/sticker';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/deck';
@@ -47,6 +49,14 @@ export const EveningFace: React.FC<{ night: NightView; them: Face | null; name: 
     </div>
   );
 };
+
+/** Half you, half them: the picture the two of them could be, on its two colors */
+export const HalfFace: React.FC<{ title: string[] }> = ({ title }) => (
+  <div className="half-card absolute inset-0">
+    <Halves pair={PAIRS[0]} seam={50} sizes="(min-width: 1024px) 36rem, 120vw" className="w-full h-full"
+      left={<p className="half-card-l font-display text-slate-900">{title[0]}</p>} right={<p className="half-card-r font-display text-slate-900">{title[1]}</p>} />
+  </div>
+);
 
 /** "What would you rather?", on the card itself */
 export const RatherFace: React.FC<{ onPick: (h: Hint | null) => void }> = ({ onPick }) => {

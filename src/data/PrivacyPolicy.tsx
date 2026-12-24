@@ -81,6 +81,14 @@ How a date was is for Bella. Your partner sees it only when you both loved it;
 An invitation that asks someone out shows whoever opens the link the day and the title of the date, never the place, until they join you; and
 Pausing, or disconnecting from your partner, stops the planning. Your dates are deleted when you delete your account, or on request.
 
+2.8 Other Half (Half a Face Each)
+Other Half is optional and needs no account. You take half a face, the other person takes the other half, and you both see one picture;
+On your device: finding a face, cutting it out and laying the two halves side by side all happen in your browser. Belluh receives no picture from your camera, no measurements of your face and nothing that could recognize you by it, and your browser keeps none of that once the picture is drawn;
+Sending your half: when the two of you are on different phones, your half (the cut-out picture, your first name, the line you picked and the time on your clock) is sealed on your device with a key that exists only in the link you send. Belluh's server carries the sealed half to the other phone, cannot open it, and deletes it after a week;
+Letting friends decide: only if you press it, the picture of both halves, your first names and the two lines go on a page that anyone with its link can open. Before it goes up, Google's Gemini API looks at the picture and the words for nudity, insults and anyone who may be under 18. It is open for a day and is deleted after a week, or at once when anyone in it takes it down on that page (a copy may stay in the delivery network for up to a minute);
+Friends who tap: each browser makes up a number, tied to nothing else, so that it counts once. It is deleted with the vote. To stop abuse, the server keeps a one-way hash of the address a request came from for one day, and the hash is a different one every day; and
+Keeping it: if you keep the picture in your story, it becomes a photo in your journal like any other.
+
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
 Deliver core features: Process journal entries, generate AI insights, create relationship summaries;
@@ -191,7 +199,10 @@ Clarity's patterns are never stored. Your answers and your conversation with Bel
 5.6 Gifts
 A gift that was never paid for is deleted after about a month. One that was paid for is kept so that its link works and a refund can be made; write to privacy@belluh.com to have yours deleted.
 
-5.7 Legal Holds
+5.7 Other Half
+Sealed halves and votes are deleted after a week, with or without an account.
+
+5.8 Legal Holds
 Data subject to legal holds, investigations, or disputes will be retained until the matter is resolved, regardless of account deletion.
 
 6. DATA SECURITY

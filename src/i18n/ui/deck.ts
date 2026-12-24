@@ -11,6 +11,9 @@ const en = {
   done: 'That’s today.', be: 'Go be with {name}.', alone: 'See you tomorrow.', soonOne: 'Tomorrow is day {n}.', soon: 'Day {n} is {d} days away.', again: 'Look again', story: 'Our story',
   admit: 'Admit', two: 'two', no: 'No. {n}', tickets: 'Your tickets', noTickets: 'A ticket prints the moment you’re both in.', itsOn: 'It’s on.', sendTicket: 'Send it to {name}', shareTicket: 'Share the ticket', shareText: 'It’s on. {when}: {title}.',
   each: 'That’s {price} a date.', swipe: 'Swipe right, like you used to.',
+  // Other Half (docs/other-half.md): what the front page, the vote and Home all say about it
+  halfTitle: ['Half you.', 'Half them.'], halfBody: 'You each take half a face. Neither of you sees it until both halves are in.', halfYes: 'Take your half', halfIn: 'Your other half is in.', halfSee: 'Put us together', halfKept: 'It’s in your story.',
+  better: 'Who’s the better half?', youSay: 'You say {name}.', wins: '{name} is the better half.', owes: '{name} owes a date.', tie: 'A tie. You both owe a date.', planIt: 'Let Bella plan it',
 };
 const deck: UiTable<typeof en> = {
   en,
@@ -23,6 +26,7 @@ const deck: UiTable<typeof en> = {
     done: '今日は、ここまで。', be: 'あとは、{name}さんと。', alone: 'また明日。', soonOne: '明日で{n}日目。', soon: 'あと{d}日で、{n}日目。', again: 'もう一度見る', story: 'ふたりの物語',
     admit: 'ふたり', two: '一枚', no: 'No. {n}', tickets: 'ふたりのチケット', noTickets: 'ふたりが「行く」と言うと、チケットができます。', itsOn: '決まり。', sendTicket: '{name}さんに送る', shareTicket: 'チケットを共有', shareText: '決まり。{when}、{title}。',
     each: 'デート1回あたり{price}。', swipe: '右へスワイプ。あの頃みたいに。',
+    halfTitle: ['半分は、わたし。', '半分は、あなた。'], halfBody: '顔の半分ずつを撮り合います。両方そろうまで、どちらも見られません。', halfYes: '半分を撮る', halfIn: 'もう半分が、届きました。', halfSee: 'ひとつに合わせる', halfKept: 'ふたりの物語に残しました。', better: 'ベターハーフは、どっち？', youSay: 'あなたは、{name}さんに1票。', wins: 'ベターハーフは、{name}さん。', owes: '{name}さんは、デート1回の借り。', tie: '引き分け。ふたりとも、デート1回。', planIt: '計画はBellaにまかせる',
   },
   ko: {
     today: '오늘', day: '{n}일째',
@@ -33,6 +37,7 @@ const deck: UiTable<typeof en> = {
     done: '오늘은 여기까지.', be: '이제 {name}님 곁으로 가요.', alone: '내일 또 만나요.', soonOne: '내일은 {n}일째예요.', soon: '{n}일까지 {d}일 남았어요.', again: '다시 보기', story: '우리 이야기',
     admit: '두 사람', two: '한 장', no: 'No. {n}', tickets: '우리 티켓', noTickets: '둘 다 좋다고 하면 티켓이 나와요.', itsOn: '정해졌어요.', sendTicket: '{name}님에게 보내기', shareTicket: '티켓 공유하기', shareText: '정해졌어요. {when}, {title}.',
     each: '데이트 한 번에 {price}이에요.', swipe: '오른쪽으로 밀어요. 그때처럼.',
+    halfTitle: ['반은 나.', '반은 너.'], halfBody: '얼굴을 반씩 찍어요. 두 쪽이 다 모일 때까지 아무도 볼 수 없어요.', halfYes: '내 반쪽 찍기', halfIn: '나머지 반쪽이 도착했어요.', halfSee: '하나로 합치기', halfKept: '우리 이야기에 넣었어요.', better: '더 나은 반쪽은 누구?', youSay: '{name}님에게 한 표.', wins: '더 나은 반쪽은 {name}님.', owes: '{name}님이 데이트 쏘기.', tie: '무승부. 둘 다 데이트 쏘기.', planIt: '계획은 벨라에게 맡기기',
   },
   zh: {
     today: '今天', day: '第 {n} 天',
@@ -43,6 +48,7 @@ const deck: UiTable<typeof en> = {
     done: '今天就到这儿。', be: '去陪{name}吧。', alone: '明天见。', soonOne: '明天是第 {n} 天。', soon: '再过 {d} 天，就是第 {n} 天。', again: '再看一遍', story: '我们的故事',
     admit: '双人', two: '一票', no: 'No. {n}', tickets: '你们的票', noTickets: '两个人都说去，票就出来了。', itsOn: '定了。', sendTicket: '发给{name}', shareTicket: '分享这张票', shareText: '定了。{when}，{title}。',
     each: '算下来，每次约会 {price}。', swipe: '往右划，像当初那样。',
+    halfTitle: ['一半是我。', '一半是你。'], halfBody: '你们各拍半张脸。两半都到齐之前，谁也看不到。', halfYes: '拍下你这一半', halfIn: '你的另一半到了。', halfSee: '把我们合在一起', halfKept: '已经放进你们的故事。', better: '谁是更好的那一半？', youSay: '你选了{name}。', wins: '更好的那一半是{name}。', owes: '{name}欠一次约会。', tie: '打平。你们俩各欠一次约会。', planIt: '让 Bella 来安排',
   },
   fr: {
     today: 'Aujourd’hui', day: 'Jour {n}',
@@ -53,6 +59,7 @@ const deck: UiTable<typeof en> = {
     done: 'C’est tout pour aujourd’hui.', be: 'Va retrouver {name}.', alone: 'À demain.', soonOne: 'Demain, c’est le jour {n}.', soon: 'Le jour {n}, c’est dans {d} jours.', again: 'Revoir', story: 'Notre histoire',
     admit: 'Pour', two: 'deux', no: 'N° {n}', tickets: 'Vos billets', noTickets: 'Un billet s’imprime dès que vous en êtes tous les deux.', itsOn: 'C’est dit.', sendTicket: 'L’envoyer à {name}', shareTicket: 'Partager le billet', shareText: 'C’est dit. {when} : {title}.',
     each: 'Soit {price} par sortie.', swipe: 'Vers la droite, comme avant.',
+    halfTitle: ['Moitié toi.', 'Moitié moi.'], halfBody: 'Chacun prend la moitié d’un visage. Personne ne voit rien avant que les deux moitiés soient là.', halfYes: 'Prendre ma moitié', halfIn: 'Ton autre moitié est arrivée.', halfSee: 'Nous réunir', halfKept: 'C’est dans votre histoire.', better: 'Qui est la meilleure moitié ?', youSay: 'Pour toi, c’est {name}.', wins: 'La meilleure moitié, c’est {name}.', owes: '{name} doit une sortie.', tie: 'Égalité. Vous devez une sortie tous les deux.', planIt: 'Bella s’en occupe',
   },
   it: {
     today: 'Oggi', day: 'Giorno {n}',
@@ -63,6 +70,7 @@ const deck: UiTable<typeof en> = {
     done: 'Per oggi è tutto.', be: 'Vai da {name}.', alone: 'A domani.', soonOne: 'Domani è il giorno {n}.', soon: 'Il giorno {n} è tra {d} giorni.', again: 'Rivedi', story: 'La nostra storia',
     admit: 'Per', two: 'due', no: 'N. {n}', tickets: 'I vostri biglietti', noTickets: 'Il biglietto si stampa appena ci state tutti e due.', itsOn: 'È deciso.', sendTicket: 'Mandalo a {name}', shareTicket: 'Condividi il biglietto', shareText: 'È deciso. {when}: {title}.',
     each: 'Fanno {price} a uscita.', swipe: 'A destra, come una volta.',
+    halfTitle: ['Metà tu.', 'Metà io.'], halfBody: 'Ognuno scatta metà volto. Nessuno vede niente finché non ci sono tutte e due le metà.', halfYes: 'Scatta la tua metà', halfIn: 'È arrivata l’altra metà.', halfSee: 'Mettici insieme', halfKept: 'È nella vostra storia.', better: 'Chi è la metà migliore?', youSay: 'Per te è {name}.', wins: 'La metà migliore è {name}.', owes: '{name} deve un’uscita.', tie: 'Pari. Dovete un’uscita tutti e due.', planIt: 'Ci pensa Bella',
   },
   de: {
     today: 'Heute', day: 'Tag {n}',
@@ -73,6 +81,7 @@ const deck: UiTable<typeof en> = {
     done: 'Das war’s für heute.', be: 'Und jetzt zu {name}.', alone: 'Bis morgen.', soonOne: 'Morgen ist Tag {n}.', soon: 'Tag {n} ist in {d} Tagen.', again: 'Noch mal ansehen', story: 'Unsere Geschichte',
     admit: 'Für', two: 'zwei', no: 'Nr. {n}', tickets: 'Eure Tickets', noTickets: 'Ein Ticket kommt, sobald ihr beide dabei seid.', itsOn: 'Es steht.', sendTicket: 'An {name} schicken', shareTicket: 'Ticket teilen', shareText: 'Es steht. {when}: {title}.',
     each: 'Das sind {price} pro Date.', swipe: 'Nach rechts, wie früher.',
+    halfTitle: ['Halb du.', 'Halb ich.'], halfBody: 'Jeder nimmt ein halbes Gesicht auf. Niemand sieht etwas, bis beide Hälften da sind.', halfYes: 'Deine Hälfte aufnehmen', halfIn: 'Deine andere Hälfte ist da.', halfSee: 'Uns zusammensetzen', halfKept: 'Es ist in eurer Geschichte.', better: 'Wer ist die bessere Hälfte?', youSay: 'Du sagst: {name}.', wins: 'Die bessere Hälfte ist {name}.', owes: '{name} schuldet ein Date.', tie: 'Unentschieden. Ihr schuldet beide ein Date.', planIt: 'Bella planen lassen',
   },
   es: {
     today: 'Hoy', day: 'Día {n}',
@@ -83,6 +92,7 @@ const deck: UiTable<typeof en> = {
     done: 'Eso es todo por hoy.', be: 'Ve con {name}.', alone: 'Hasta mañana.', soonOne: 'Mañana es el día {n}.', soon: 'El día {n} es en {d} días.', again: 'Volver a verlo', story: 'Nuestra historia',
     admit: 'Para', two: 'dos', no: 'N.º {n}', tickets: 'Vuestras entradas', noTickets: 'La entrada sale en cuanto os apuntéis los dos.', itsOn: 'Hecho.', sendTicket: 'Enviar a {name}', shareTicket: 'Compartir la entrada', shareText: 'Hecho. {when}: {title}.',
     each: 'Sale a {price} por cita.', swipe: 'A la derecha, como antes.',
+    halfTitle: ['Mitad tú.', 'Mitad yo.'], halfBody: 'Cada uno saca media cara. Nadie ve nada hasta que estén las dos mitades.', halfYes: 'Saca tu mitad', halfIn: 'Ha llegado tu otra mitad.', halfSee: 'Juntarnos', halfKept: 'Está en vuestra historia.', better: '¿Quién es la mejor mitad?', youSay: 'Para ti, {name}.', wins: 'La mejor mitad es {name}.', owes: '{name} debe una cita.', tie: 'Empate. Los dos debéis una cita.', planIt: 'Que lo planee Bella',
   },
   pt: {
     today: 'Hoje', day: 'Dia {n}',
@@ -93,11 +103,13 @@ const deck: UiTable<typeof en> = {
     done: 'Por hoje é só.', be: 'Vai ficar com {name}.', alone: 'Até amanhã.', soonOne: 'Amanhã é o dia {n}.', soon: 'O dia {n} é daqui a {d} dias.', again: 'Ver de novo', story: 'Nossa história',
     admit: 'Para', two: 'dois', no: 'Nº {n}', tickets: 'Os ingressos de vocês', noTickets: 'O ingresso sai assim que os dois toparem.', itsOn: 'Fechado.', sendTicket: 'Mandar pra {name}', shareTicket: 'Compartilhar o ingresso', shareText: 'Fechado. {when}: {title}.',
     each: 'Dá {price} por encontro.', swipe: 'Pra direita, como antes.',
+    halfTitle: ['Metade você.', 'Metade eu.'], halfBody: 'Cada um tira metade de um rosto. Ninguém vê nada até as duas metades chegarem.', halfYes: 'Tire a sua metade', halfIn: 'Sua outra metade chegou.', halfSee: 'Juntar nós dois', halfKept: 'Está na história de vocês.', better: 'Quem é a melhor metade?', youSay: 'Pra você, é {name}.', wins: 'A melhor metade é {name}.', owes: '{name} deve um encontro.', tie: 'Empate. Os dois devem um encontro.', planIt: 'Deixar com a Bella',
   },
   'es-MX': {
     each: 'Sale en {price} por cita.',
     gotIt: 'Va', bothAnswer: 'Responden los dos. Luego cada uno lee al otro.', oneBody: 'El día que se conocieron, o el del match. Todo se cuenta desde ahí.',
     tickets: 'Sus boletos', noTickets: 'El boleto sale en cuanto los dos digan que sí.', itsOn: 'Ya quedó.', shareTicket: 'Compartir el boleto', shareText: 'Ya quedó. {when}: {title}.',
+    halfBody: 'Cada quien toma media cara. Nadie ve nada hasta que estén las dos mitades.', halfYes: 'Toma tu mitad', halfIn: 'Ya llegó tu otra mitad.', halfKept: 'Ya está en su historia.', tie: 'Empate. Los dos deben una cita.',
   },
   'pt-PT': {
     love: 'Adoro', gotIt: 'Certo', next: 'Seguinte',
@@ -105,6 +117,7 @@ const deck: UiTable<typeof en> = {
     oneBody: 'O dia em que se conheceram, ou o do match. Tudo conta a partir daí.', be: 'Vai ter com {name}.', story: 'A nossa história',
     tickets: 'Os vossos bilhetes', noTickets: 'O bilhete sai assim que os dois alinharem.', itsOn: 'Está combinado.', sendTicket: 'Enviar a {name}', shareTicket: 'Partilhar o bilhete', shareText: 'Está combinado. {when}: {title}.',
     swipe: 'Para a direita, como antes.',
+    halfTitle: ['Metade tu.', 'Metade eu.'], halfBody: 'Cada um tira metade de um rosto. Ninguém vê nada até chegarem as duas metades.', halfYes: 'Tira a tua metade', halfIn: 'Chegou a tua outra metade.', halfSee: 'Juntar-nos', halfKept: 'Está na vossa história.', youSay: 'Para ti, é {name}.', planIt: 'A Bella trata disso',
   },
 };
 export default deck;

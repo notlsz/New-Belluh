@@ -142,7 +142,7 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
     for (const x of [sam, maya]) await x.call('dates_felt', { night_id: n.id, felt: 'loved' }, 'paid-agent');
   }
   const [ann] = await couple(['Ann', 'Bo']), a = await open(ann, { paid: true });
-  check('Where Duo is sold, the first card says what’s free', await says(card(a), 'Your first two are on us.')); await a.context().close();
+  check('Where Duo is sold, the first card says what’s free', await says(card(a), 'We plan your first two for free.')); await a.context().close();
   let p = await open(sam, { paid: true });
   check('After two free dates, the price for both of them', await says(card(p), 'Keep them coming?') && /\$29\.99\s+a month for both of you/.test(await card(p).innerText()) && /renews until you stop it/.test(await card(p).innerText()), await card(p).innerText()); await pic(p, '16-keep');
   await btn(p, 'Keep them coming').click(); await p.waitForURL('**/stripe/pay/**', { timeout: 9000 }).catch(() => {});
