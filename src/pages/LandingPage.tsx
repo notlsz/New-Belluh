@@ -1,5 +1,6 @@
 // belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. A night out and one
-// line on it; two people as one face and how to become one of them; a deck of the days after; who's the better half. Then what
+// line on it; two people as one face and how to become one of them; two names, and from there on it's about them (Names.tsx); a
+// deck of the days after; who's the better half. Then what
 // she does (the night you forgot, a date a week, the days between), a minute of film, the ordinary Tuesdays and what she notices
 // when they go quiet, the photos you already have and where they stay, texting her, the science, one price for two. The order
 // and what each part is for are in docs/front-door.md; what else is inside has its own page (Inside.tsx).
@@ -7,7 +8,7 @@ import React, { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { rememberCta } from '../services/analytics';
 import { usePrices } from '../lib/prices';
-import { useI18n, useUi } from '../i18n';
+import { useI18n, useUi, WithNames } from '../i18n';
 import hero from '../i18n/ui/hero';
 import dates from '../i18n/ui/datesLanding';
 import deckUi from '../i18n/ui/deck';
@@ -26,6 +27,8 @@ import BetterHalf from '../components/front/BetterHalf';
 import DaysAfter from '../components/front/DaysAfter';
 import HeroPhoto from '../components/front/HeroPhoto';
 import TwoHalves from '../components/front/TwoHalves';
+import Names from '../components/front/Names';
+import DayBar from '../components/front/DayBar';
 import Firsts from '../components/front/Firsts';
 import Noticed from '../components/front/Noticed';
 import Quiet from '../components/front/Quiet';
@@ -37,6 +40,7 @@ import { Between, BringIt, LastWord, OffYourPhone } from '../components/front/Pa
 import { go } from '../lib/go';
 import { openHalf } from '../lib/half/open';
 import { TONES } from '../lib/deck';
+import { useTwo } from '../lib/two';
 
 const FaqItem: React.FC<{ q: string; a: string; open: boolean; onToggle: () => void }> = ({ q, a, open, onToggle }) => (
   <div>
@@ -62,7 +66,7 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
   const [free, duo, teams] = d.pricing.plans.map(p => ({ ...p, alt: f(p.alt, says), items: p.items.map(it => f(it, says)) }));
   /** A list read as sentences, ended the way the language ends them */
   const cjk = /^(ja|zh)/.test(lang), full = (x: string) => (/[.。!！?？]$/.test(x) ? x : `${x}${cjk ? '。' : '.'}`) + (cjk ? '' : ' ');
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(0), two = useTwo();
   const start = (from: string) => () => { rememberCta(from); onGetStarted(); };
   const take = () => { rememberCta('half'); openHalf(); };
   /** A part of this page, or of the one about everything inside */
@@ -83,119 +87,126 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
 
       <TwoHalves onTake={take} />
 
-      <DaysAfter onStart={start('days')} />
+      <Names />
 
-      <BetterHalf onTake={take} />
+      {/* From here down the page is about whoever put their names on it */}
+      <WithNames two={two}>
+        <DayBar />
 
-      <Tonight />
+        <DaysAfter onStart={start('days')} />
 
-      <TicketWall onStart={start('dates')} />
+        <BetterHalf onTake={take} />
 
-      <RollGaps />
+        <Tonight />
 
-      <OffYourPhone />
+        <TicketWall onStart={start('dates')} />
 
-      <BelluhFilm />
+        <RollGaps />
 
-      <LogoMarquee title={LS.usedBy} orgs={ORGANIZATIONS} note={LS.usedByNote} />
+        <OffYourPhone />
 
-      <Between />
+        <BelluhFilm />
 
-      <Noticed />
+        <LogoMarquee title={LS.usedBy} orgs={ORGANIZATIONS} note={LS.usedByNote} />
 
-      <Quiet />
+        <Between />
 
-      <RollBlank />
+        <Noticed />
 
-      <RollLearns />
+        <Quiet />
 
-      <RollPrivacy />
+        <RollBlank />
 
-      <RollEverywhere />
+        <RollLearns />
 
-      <BringIt onStart={start('bring')} />
+        <RollPrivacy />
 
-      <Firsts onStart={start('ask')} />
+        <RollEverywhere />
 
-      <TextingDemo />
+        <BringIt onStart={start('bring')} />
 
-      {/* The studies themselves: a quiet list, no cards */}
-      <section id="science" className="page-x py-24 md:py-36 scroll-mt-20">
-        <div>
-          <Title className="max-w-3xl">{SC.title}</Title>
-          <p className={`mt-6 max-w-2xl ${LEAD}`}>{SC.sub}</p>
-          <ol className="mt-14 md:mt-20 grid gap-12 md:grid-cols-3 md:gap-12">
-            {SC.findings.map(x => (
-              <li key={x.title}>
-                <p className="font-display text-[1.75rem] md:text-[2rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{x.title}</p>
-                <p className="mt-3.5 text-[17px] leading-relaxed text-slate-600">{x.body}</p>
-                <p className="mt-3.5 text-[13.5px] leading-snug text-slate-500">{x.source}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+        <Firsts onStart={start('ask')} />
 
-      {/* One price for the two of you, printed on what it buys */}
-      <section id="pricing" className="page-x py-20 md:py-32 scroll-mt-16" style={{ background: '#f7a8d3' }}>
-        <div className="-mx-2 md:mx-0">
-          <Title className="text-center max-w-4xl mx-auto px-2">{T.season}</Title>
-          <p className="mt-6 text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-800 text-center max-w-2xl mx-auto px-2 [text-wrap:balance]">{d.pricing.sub}</p>
-          <div className="mt-12 md:mt-16 [filter:drop-shadow(0_40px_50px_rgba(110,20,80,.2))]">
-            <div className="season relative bg-white">
-              <div className="px-6 pt-9 pb-9 md:px-12 md:py-14">
-                <div className="flex flex-col md:flex-row items-start justify-between gap-x-10 gap-y-5">
-                  <div>
-                    <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{duo.name}</p>
-                    <p className="mt-3 text-[17px] leading-snug text-slate-600 max-w-sm [text-wrap:pretty]">{duo.blurb}</p>
+        <TextingDemo />
+
+        {/* The studies themselves: a quiet list, no cards */}
+        <section id="science" className="page-x py-24 md:py-36 scroll-mt-20">
+          <div>
+            <Title className="max-w-3xl">{SC.title}</Title>
+            <p className={`mt-6 max-w-2xl ${LEAD}`}>{SC.sub}</p>
+            <ol className="mt-14 md:mt-20 grid gap-12 md:grid-cols-3 md:gap-12">
+              {SC.findings.map(x => (
+                <li key={x.title}>
+                  <p className="font-display text-[1.75rem] md:text-[2rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{x.title}</p>
+                  <p className="mt-3.5 text-[17px] leading-relaxed text-slate-600">{x.body}</p>
+                  <p className="mt-3.5 text-[13.5px] leading-snug text-slate-500">{x.source}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* One price for the two of you, printed on what it buys */}
+        <section id="pricing" className="page-x py-20 md:py-32 scroll-mt-16" style={{ background: '#f7a8d3' }}>
+          <div className="-mx-2 md:mx-0">
+            <Title className="text-center max-w-4xl mx-auto px-2">{T.season}</Title>
+            <p className="mt-6 text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-800 text-center max-w-2xl mx-auto px-2 [text-wrap:balance]">{d.pricing.sub}</p>
+            <div className="mt-12 md:mt-16 [filter:drop-shadow(0_40px_50px_rgba(110,20,80,.2))]">
+              <div className="season relative bg-white">
+                <div className="px-6 pt-9 pb-9 md:px-12 md:py-14">
+                  <div className="flex flex-col md:flex-row items-start justify-between gap-x-10 gap-y-5">
+                    <div>
+                      <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{duo.name}</p>
+                      <p className="mt-3 text-[17px] leading-snug text-slate-600 max-w-sm [text-wrap:pretty]">{duo.blurb}</p>
+                    </div>
+                    <div className="md:text-right md:shrink-0">
+                      <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{price.month}</p>
+                      <p className="mt-3 text-[16px] leading-snug text-slate-600">{duo.per}</p>
+                      <p className="mt-0.5 text-[16px] font-semibold leading-snug" style={{ color: TONES.rose.ink }}>{duo.alt}</p>
+                      <p className="mt-0.5 text-[16px] font-semibold leading-snug text-slate-900">{f(K.each, { price: price.each })}</p>
+                    </div>
                   </div>
-                  <div className="md:text-right md:shrink-0">
-                    <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{price.month}</p>
-                    <p className="mt-3 text-[16px] leading-snug text-slate-600">{duo.per}</p>
-                    <p className="mt-0.5 text-[16px] font-semibold leading-snug" style={{ color: TONES.rose.ink }}>{duo.alt}</p>
-                    <p className="mt-0.5 text-[16px] font-semibold leading-snug text-slate-900">{f(K.each, { price: price.each })}</p>
-                  </div>
+                  <ul className="mt-9 grid gap-x-10 gap-y-3.5 md:grid-cols-2">{duo.items.map(it => <li key={it} className="flex items-start gap-3 text-[17px] leading-snug text-slate-800"><Check size={20} className="shrink-0 mt-px" /><span className="[text-wrap:pretty]">{it}</span></li>)}</ul>
                 </div>
-                <ul className="mt-9 grid gap-x-10 gap-y-3.5 md:grid-cols-2">{duo.items.map(it => <li key={it} className="flex items-start gap-3 text-[17px] leading-snug text-slate-800"><Check size={20} className="shrink-0 mt-px" /><span className="[text-wrap:pretty]">{it}</span></li>)}</ul>
+                <div className="season-stub flex flex-col items-center justify-center text-center px-6 py-9 md:px-7">
+                  <p className="font-display text-[3rem] md:text-[3.7rem] leading-[.98] text-slate-900">{K.admit}<br />{K.two}</p>
+                  <p className="mt-4 text-[15px] font-semibold" style={{ color: TONES.rose.ink }}>{d.pricing.badge}</p>
+                  <button type="button" onClick={start('pricing-duo')} className="deck-btn w-full mt-6 bg-slate-900 text-white hover:bg-black">{L.cta}</button>
+                </div>
               </div>
-              <div className="season-stub flex flex-col items-center justify-center text-center px-6 py-9 md:px-7">
-                <p className="font-display text-[3rem] md:text-[3.7rem] leading-[.98] text-slate-900">{K.admit}<br />{K.two}</p>
-                <p className="mt-4 text-[15px] font-semibold" style={{ color: TONES.rose.ink }}>{d.pricing.badge}</p>
-                <button type="button" onClick={start('pricing-duo')} className="deck-btn w-full mt-6 bg-slate-900 text-white hover:bg-black">{L.cta}</button>
+            </div>
+            <div className="mt-12 md:mt-16 grid gap-10 md:grid-cols-2 md:gap-16 px-2 md:px-12">
+              <div>
+                <p className="font-display text-[1.9rem] leading-none text-slate-900">{free.name}{lang === 'zh' ? '，' : cjk ? '、' : ', '}{free.per}</p>
+                <p className="mt-3 text-[16.5px] leading-relaxed text-slate-800">{free.items.map(full).join('')}</p>
+                <button type="button" onClick={start('pricing-free')} className="mt-3 h-11 text-[16px] font-semibold text-slate-900 underline decoration-2 underline-offset-[6px] hover:opacity-65">{free.cta}</button>
+              </div>
+              <div>
+                <p className="font-display text-[1.9rem] leading-none text-slate-900">{teams.name}</p>
+                <p className="mt-3 text-[16.5px] leading-relaxed text-slate-800">{teams.items.map(full).join('')}</p>
+                <a href="mailto:hello@belluh.com?subject=Belluh%20for%20teams" className="mt-3 h-11 inline-flex items-center text-[16px] font-semibold text-slate-900 underline decoration-2 underline-offset-[6px] hover:opacity-65">{teams.cta}</a>
               </div>
             </div>
+            <p className="mt-10 px-2 md:px-12 text-[14px] text-slate-800">{d.pricing.note}{price.dollars ? ` ${d.pricing.billedUsd}` : ''}</p>
           </div>
-          <div className="mt-12 md:mt-16 grid gap-10 md:grid-cols-2 md:gap-16 px-2 md:px-12">
-            <div>
-              <p className="font-display text-[1.9rem] leading-none text-slate-900">{free.name}{lang === 'zh' ? '，' : cjk ? '、' : ', '}{free.per}</p>
-              <p className="mt-3 text-[16.5px] leading-relaxed text-slate-800">{free.items.map(full).join('')}</p>
-              <button type="button" onClick={start('pricing-free')} className="mt-3 h-11 text-[16px] font-semibold text-slate-900 underline decoration-2 underline-offset-[6px] hover:opacity-65">{free.cta}</button>
+        </section>
+
+        <GiftSection />
+
+        <section id="faq" className="page-x py-20 md:py-32 scroll-mt-20">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-10 lg:gap-20 items-start">
+            <div className="lg:sticky lg:top-28">
+              <Title>{d.faq.title}</Title>
+              <p className={`mt-6 max-w-sm ${LEAD}`}>{d.faq.sub}</p>
+              <PageLink to="/inside" className="mt-7 h-12 px-6 rounded-full bg-slate-900 text-white text-[16px] font-semibold inline-flex items-center gap-2 hover:bg-black">{T.inside} <ArrowRight size={17} /></PageLink>
             </div>
-            <div>
-              <p className="font-display text-[1.9rem] leading-none text-slate-900">{teams.name}</p>
-              <p className="mt-3 text-[16.5px] leading-relaxed text-slate-800">{teams.items.map(full).join('')}</p>
-              <a href="mailto:hello@belluh.com?subject=Belluh%20for%20teams" className="mt-3 h-11 inline-flex items-center text-[16px] font-semibold text-slate-900 underline decoration-2 underline-offset-[6px] hover:opacity-65">{teams.cta}</a>
-            </div>
+            <div>{FAQ.map((x, i) => <FaqItem key={x.q} q={x.q} a={x.a} open={openFaq === i} onToggle={() => setOpenFaq(openFaq === i ? null : i)} />)}</div>
           </div>
-          <p className="mt-10 px-2 md:px-12 text-[14px] text-slate-800">{d.pricing.note}{price.dollars ? ` ${d.pricing.billedUsd}` : ''}</p>
-        </div>
-      </section>
+          {app && <p className="mt-14 text-[13px] leading-snug text-slate-400">{f(T.mark, { app })}</p>}
+        </section>
 
-      <GiftSection />
-
-      <section id="faq" className="page-x py-20 md:py-32 scroll-mt-20">
-        <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-10 lg:gap-20 items-start">
-          <div className="lg:sticky lg:top-28">
-            <Title>{d.faq.title}</Title>
-            <p className={`mt-6 max-w-sm ${LEAD}`}>{d.faq.sub}</p>
-            <PageLink to="/inside" className="mt-7 h-12 px-6 rounded-full bg-slate-900 text-white text-[16px] font-semibold inline-flex items-center gap-2 hover:bg-black">{T.inside} <ArrowRight size={17} /></PageLink>
-          </div>
-          <div>{FAQ.map((x, i) => <FaqItem key={x.q} q={x.q} a={x.a} open={openFaq === i} onToggle={() => setOpenFaq(openFaq === i ? null : i)} />)}</div>
-        </div>
-        {app && <p className="mt-14 text-[13px] leading-snug text-slate-400">{f(T.mark, { app })}</p>}
-      </section>
-
-      <LastWord onStart={start('final')} onLogin={onLogin} />
+        <LastWord onStart={start('final')} onLogin={onLogin} />
+      </WithNames>
 
       <div className="far"><SiteFooter onTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onSection={show} onGetStarted={start('footer')} onLogin={onLogin} /></div>
     </div>

@@ -8,6 +8,7 @@ import { useI18n, type Country } from '../../i18n';
 import { Emoji } from '../../lib/emoji3d';
 import { TONES } from '../../lib/deck';
 import { calm } from '../../lib/useSeen';
+import { useTwo } from '../../lib/two';
 
 type SceneKey = keyof ReturnType<typeof useI18n>['d']['scenes'];
 const ART: Record<string, string> = { table: '🍽️', flowers: '💐', note: '💌', ride: '🚗', train: '🚆', gift: '🎁', place: '📍', money: '💳', skip: '🚫' };
@@ -43,7 +44,10 @@ const Tonight: React.FC = () => {
   const [t, setT] = useState(0);            // ms since this scene started
   const [started, setStarted] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const s = scenes[scene] ?? scenes[0], total = doneAt(s), done = t >= total;
+  const two = useTwo(), s = scenes[scene] ?? scenes[0];
+  /** The same evening for whoever put their names on the page. English says he and she about its own couples, so those go too. */
+  const named = (x: string) => (!two ? x : x.split(s.couple[1]).join(two.them).split(s.couple[0]).join(two.me).replace(/\b(?:he|she) (loves|saved)\b/, `${two.them} $1`).replace(/^(?:His|Her) favorite,/, 'A favorite,'));
+  const total = doneAt(s), done = t >= total;
   const shown = Math.max(0, Math.min(s.steps.length, Math.floor((t - FIRST_MS) / STEP_MS) + 1));
 
   // Plays once when it comes into view; picking a city plays it there
@@ -78,7 +82,7 @@ const Tonight: React.FC = () => {
           <div className="rounded-[2.4rem] bg-white text-slate-900 px-5 pt-6 pb-8 sm:px-8 sm:pt-7 sm:pb-9 sm:min-h-[38.5rem]">
             <div className="flex items-center gap-3">
               <BelluhOrb size={44} />
-              <p className="min-w-0"><span className="block text-[17px] font-semibold leading-snug">Bella</span><span className="block text-[14.5px] leading-snug text-slate-500">{f(W.withIn, { name: s.couple[0], city: s.city })}</span></p>
+              <p className="min-w-0"><span className="block text-[17px] font-semibold leading-snug">Bella</span><span className="block text-[14.5px] leading-snug text-slate-500">{f(W.withIn, { name: two?.me ?? s.couple[0], city: s.city })}</span></p>
               <p className="ml-auto text-right shrink-0"><span className="block text-[13.5px] font-semibold leading-none text-slate-500" aria-live="polite">{done ? W.doneIn : W.working}</span><span className="block mt-1.5 font-display text-[2.5rem] sm:text-[3rem] leading-none">{clock(Math.min(t, total))}</span></p>
             </div>
             <div className="mt-6 flex justify-end">
@@ -95,7 +99,7 @@ const Tonight: React.FC = () => {
                     <Emoji e={ART[st.icon] ?? '💌'} size={42} className="shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[17px] font-semibold leading-snug">{st.title}</span>
-                      <span className="block mt-0.5 text-[15.5px] leading-snug text-slate-600">{here || !next ? st.detail : W.finding}</span>
+                      <span className="block mt-0.5 text-[15.5px] leading-snug text-slate-600">{here || !next ? named(st.detail) : W.finding}</span>
                       <span className="sm:hidden block mt-1 text-[15px] leading-snug">{status}</span>
                     </span>
                     <span className="hidden sm:block shrink-0 max-w-[8.5rem] text-right text-[15px] leading-snug">{status}</span>
@@ -103,7 +107,7 @@ const Tonight: React.FC = () => {
                 );
               })}
             </ul>
-            <p className={`mt-7 font-display text-[1.5rem] sm:text-[1.7rem] leading-[1.16] [text-wrap:pretty] transition-opacity duration-700 ${done ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!done}>{s.reply}</p>
+            <p className={`mt-7 font-display text-[1.5rem] sm:text-[1.7rem] leading-[1.16] [text-wrap:pretty] transition-opacity duration-700 ${done ? 'opacity-100' : 'opacity-0'}`} aria-hidden={!done}>{named(s.reply)}</p>
           </div>
           <p className="mt-4 text-center text-[14px] leading-snug text-white/65 [text-wrap:balance]">{W.footnote}</p>
         </div>

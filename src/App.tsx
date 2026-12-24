@@ -30,6 +30,7 @@ import { hasSession, isPublic, knownPath, legalAt, resourceAt, type LegalDoc } f
 import { isNative } from './lib/native/platform';
 import { splitPath, localeFor, pathIn } from './i18n/locale';
 import { inviteIn, holdInvite, heldInvite, dropInvite } from './lib/invite';
+import { keptTwo } from './lib/two';
 import { dropGift, giftIn, giftToOpen, heldGift, holdGift } from './lib/gift';
 const ResourcePage = React.lazy(() => import('./pages/company/Resources'));
 const HelpCenter = React.lazy(() => import('./pages/company/HelpCenter'));
@@ -951,7 +952,9 @@ const App: React.FC = () => {
       try { localStorage.setItem(`belluh_onboarded:${currentUser.id}`, '1'); } catch { /* storage blocked */ }
 
       // 1. Save their partner's name, creating the profile if sign-up didn't (Google sign-in, confirming by email)
-      if (partnerName) await supabase.from('profiles').upsert({ id: currentUser.id, partner_name: partnerName }, { onConflict: 'id' });
+      //    Their own name comes along when they put both on the front page and signing up had only an email to go by
+      const two = keptTwo(), mine = two && two.them === partnerName && user.name === (currentUser.email ?? '').split('@')[0] ? two.me : null;
+      if (partnerName) await supabase.from('profiles').upsert({ id: currentUser.id, partner_name: partnerName, ...(mine ? { full_name: mine } : {}) }, { onConflict: 'id' });
 
       // 2. Insert Entry
       const { data: entryData } = !firstEntry ? { data: null } : await supabase.from('journal_entries').insert([{
@@ -965,7 +968,7 @@ const App: React.FC = () => {
       }]).select().single();
     
       // 3. Update Local State
-      setUser(prev => ({ ...prev, partnerName: partnerName || prev.partnerName, hasCompletedOnboarding: true }));
+      setUser(prev => ({ ...prev, name: mine ?? prev.name, partnerName: partnerName || prev.partnerName, hasCompletedOnboarding: true }));
     
       if (entryData) {
           const newEntry: JournalEntry = {

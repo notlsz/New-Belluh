@@ -48,6 +48,16 @@ const other = await open(dan, { fresh: true }); check('Or on another device', aw
   check('No JavaScript errors', !p.errs.length && !q.errs.length && !other.errs.length, [...p.errs, ...q.errs, ...other.errs].join(' / ')); await q.context().close();
 }
 
+// ---------- The two names from the front page come along ----------
+{
+  const [zoe] = await people(['Zoe']), { data: { user: account } } = await service.auth.admin.getUserById(zoe.id).catch(() => ({ data: { user: null } })), mail = (account?.email ?? zoe.email ?? '').split('@')[0];
+  await must(service.from('profiles').update({ partner_name: null, full_name: mail }).eq('id', zoe.id));
+  const q = await open(zoe, { fresh: true, storage: { belluh_two: JSON.stringify({ me: 'Inès', them: 'Théo' }) } }); await seen(start(q)); await swipe(q, 'left'); await swipe(q, 'left');
+  check('The name they put on the front page is already there', await q.locator('#start-name').inputValue() === 'Théo'); await q.locator('#start-name').press('Enter'); await q.waitForTimeout(800); await start(q).getByRole('button', { name: 'Skip' }).last().click().catch(() => {});
+  await seen(first(q)); const [mine] = await must(service.from('profiles').select('full_name, partner_name').eq('id', zoe.id));
+  check('And their own name takes the place of half an email address', mine.full_name === 'Inès' && mine.partner_name === 'Théo', JSON.stringify([mail, mine])); await q.context().close();
+}
+
 // ---------- Someone who's been here for a while ----------
 { const [old] = await people(['Olga']), q = await open(old); await q.waitForTimeout(4500); check('An existing account never sees it', await start(q).count() === 0); await q.context().close(); }
 await finish();

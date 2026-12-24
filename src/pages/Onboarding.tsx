@@ -11,6 +11,7 @@ import { Big } from '../lib/emoji3d';
 import { belluh } from '../lib/belluhPresence';
 import { dateKey, dayNumber, localDate, TONES, type Tone } from '../lib/deck';
 import { takeDayOne } from '../lib/dayOne';
+import { keptTwo } from '../lib/two';
 import { trackEvent } from '../services/analytics';
 import { useI18n, useUi } from '../i18n';
 import words from '../i18n/ui/onboarding';
@@ -30,7 +31,8 @@ const Onboarding: React.FC<{ onComplete: (b: Began) => void | Promise<void>; /**
   const [met, setMet] = useState<Met | null>(null);
   const [one, setOne] = useState(''), counted = useRef(false);
   useEffect(() => { if (counted.current) return; counted.current = true; const v = takeDayOne(); if (v) setOne(v); }, []);
-  const [name, setName] = useState(partnerName ?? '');
+  // Whoever invited them, or the name they put on the front page
+  const [name, setName] = useState(() => partnerName ?? keptTwo()?.them ?? '');
   const [line, setLine] = useState('');
   const [idea, setIdea] = useState(0);
   const [busy, setBusy] = useState(false);

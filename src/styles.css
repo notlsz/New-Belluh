@@ -189,6 +189,15 @@ html[data-named] .invite-hello { opacity: 0; }
 @tailwind components;
 @tailwind utilities;
 
+/* Two names on a ticket, and the days going by at the top (src/components/front/Names.tsx, DayBar.tsx) */
+.two-ticket { container-type: inline-size; rotate: 1.6deg; max-width: 41rem; width: 100%; margin-inline: auto; } .two-ticket .ticket { --stub: 6.4rem; --bite: 13px; border-radius: 2rem; }
+.two-room { height: 8.4rem; }
+@media (min-width: 768px) { .two-ticket .ticket { --stub: 10rem; --bite: 16px; border-radius: 2.4rem; } .two-room { height: 12.5rem; } }
+.day-bar { position: fixed; z-index: 45; inset: 12px 0 auto; display: flex; justify-content: center; pointer-events: none; opacity: 0; transform: translateY(40px); transition: transform .45s cubic-bezier(.16, 1, .3, 1), opacity .25s; }
+.day-bar-in { opacity: 1; transform: translateY(72px); } html[data-nav=away] .day-bar-in { transform: none; }
+.day-bar-pill { pointer-events: auto; display: flex; align-items: center; gap: .85rem; height: 3.25rem; padding: 0 .5rem 0 1.15rem; border-radius: 999px; background: #0f172a; color: #fff; box-shadow: 0 14px 34px -12px rgba(15, 23, 42, .5); }
+@media (prefers-reduced-motion: reduce) { .day-bar { transition: opacity .2s; } }
+
 /* The front page's first screen: a photo of a night out and one line on it (src/components/front/HeroPhoto.tsx). On a phone, and
    on a tablet held upright, the two of them are above the words; on a laptop, and on a phone lying down, they're beside them. No
    word lies on a face. */

@@ -15,6 +15,7 @@ import { TONES, type Tone } from '../../lib/deck';
 import { calm, useSeen } from '../../lib/useSeen';
 import BelluhOrb from '../BelluhOrb';
 import { Pair } from '../deck/faces';
+import { letterFace, useTwo } from '../../lib/two';
 import { sentences } from '../Lines';
 import Title, { Lead } from './Title';
 
@@ -226,7 +227,7 @@ const SOURCE_EMOJI = ['📸', '📅', '💬', '✏️', '🗺️', '🍽️'];
 const FROM = [0, 4, 1, 3, 5];
 
 export const RollEverywhere: React.FC = () => {
-  const T = useUi(roll), s = T.story;
+  const T = useUi(roll), s = T.story, { d } = useI18n(), two = useTwo();
   const [on, setOn] = useState<number | null>(null), box = useRef<HTMLElement>(null), held = useRef(false);
   // One source after another lights up, with the line it became, until someone points at one
   useEffect(() => {
@@ -252,7 +253,7 @@ export const RollEverywhere: React.FC = () => {
           ))}
         </ul>
         <div className="w-full max-w-[27.5rem] mx-auto rounded-[2.4rem] bg-white px-3 pt-8 pb-8">
-          <div className="px-4 flex items-center gap-4"><Pair size={62} faces={[{ name: '', avatar: '/milestones/her.webp' }, { name: '', avatar: '/milestones/him.webp' }]} /><p className="font-display text-[2.1rem] leading-none text-slate-900 [word-break:keep-all]">{s.couple}</p></div>
+          <div className="px-4 flex items-center gap-4"><Pair size={62} faces={[{ name: '', avatar: two ? letterFace(two.me, 0) : '/milestones/her.webp' }, { name: '', avatar: two ? letterFace(two.them, 1) : '/milestones/him.webp' }]} /><p className="font-display text-[2.1rem] leading-none text-slate-900 [word-break:keep-all] [text-wrap:balance]">{d.common.me} & {d.common.partner}</p></div>
           <ul className="px-1 mt-5 space-y-1">{s.knows.map((k, i) => <li key={k} className="flex items-start gap-3 rounded-2xl px-3 py-1.5 text-[16.5px] leading-snug text-slate-900 transition-[background-color] duration-500" style={{ background: on === FROM[i] ? TONES.rose.bg : 'transparent' }}><Emoji e={SOURCE_EMOJI[FROM[i]]} size={22} className="shrink-0" /><span>{k}</span></li>)}</ul>
         </div>
         <div className="flex flex-col gap-2.5 max-w-[27.5rem] w-full mx-auto">

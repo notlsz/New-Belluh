@@ -13,13 +13,18 @@ import { widest } from '../../lib/ems';
 import PageLink from '../PageLink';
 import Title, { Lead } from './Title';
 import science from '../../i18n/ui/science';
+import names from '../../i18n/ui/two';
+import { letterFace, useTwo } from '../../lib/two';
+import { useDayOne } from '../../lib/dayOne';
+import { localDate } from '../../lib/deck';
 
 export const Between: React.FC = () => {
-  const T = useUi(hero), L = useUi(dates), K = useUi(deckUi);
+  const T = useUi(hero), L = useUi(dates), K = useUi(deckUi), W = useUi(names), two = useTwo();
   const { d, f, num } = useI18n();
-  const her = { name: d.common.me, avatar: '/milestones/her.webp' };
+  // The one who isn't reading: her, or whoever they named second
+  const her = two ? { name: two.them, avatar: letterFace(two.them, 1) } : { name: d.common.me, avatar: '/milestones/her.webp' };
   const cards = [
-    <LineFace key="line" who={her} when="" text={T.line} foot={f(K.loveKnows, { name: her.name })} />,
+    <LineFace key="line" who={her} when="" text={two ? W.line : T.line} foot={f(K.loveKnows, { name: her.name })} />,
     <QuestionFace key="question" question={L.evenings[0].ask} label={T.question} them={her} answered={her.name} note={K.bothAnswer} />,
     <MemoryFace key="memory" day={f(K.day, { n: num(47) })} date="" text={T.memory} photo="/moments/paris-seine.webp" by="" lazy />,
   ];
@@ -74,15 +79,18 @@ export const BringIt: React.FC<{ onStart: () => void }> = ({ onStart }) => {
 
 /** Thirty years on, the same laugh: the page ends on the card it began with */
 export const LastWord: React.FC<{ onStart: () => void; onLogin: () => void }> = ({ onStart, onLogin }) => {
-  const T = useUi(hero), L = useUi(dates), K = useUi(deckUi);
-  const { d, f, num } = useI18n();
-  const day = f(K.day, { n: num(10957) });
+  const T = useUi(hero), L = useUi(dates), K = useUi(deckUi), W = useUi(names);
+  const { d, f, num, date } = useI18n();
+  const day = f(K.day, { n: num(10957) }), one = localDate(useDayOne());
+  // Counted from their own day 1, once they've said which it is
+  const then = one && new Date(one.getFullYear(), one.getMonth(), one.getDate() + 10956);
   return (
     <section className="page-x py-20 md:py-28 overflow-hidden" style={{ background: TONES.lilac.bg }}>
       <div className="grid gap-10 lg:gap-16 lg:grid-cols-[minmax(0,1fr)_27.5rem] lg:items-center">
         <div>
-          <h2 className="last-day font-display text-slate-900" style={{ ['--ems' as any]: widest([day]) }}>{day}</h2>
+          <h2 id="day-last" className="last-day font-display text-slate-900" style={{ ['--ems' as any]: widest([day]) }}>{day}</h2>
           <p className="mt-4 md:mt-6 font-display text-[2.1rem] md:text-[3.2rem] leading-[1.05] text-slate-900 [text-wrap:balance]">{T.days[4]}</p>
+          {then && <p className="mt-4 text-[18px] md:text-[1.3rem] font-medium leading-snug text-slate-800">{f(W.on, { date: date(then, { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>}
           <div className="hidden lg:flex items-center gap-7 mt-10"><button type="button" onClick={onStart} className="deck-btn !px-9 bg-slate-900 text-white hover:bg-black">{L.cta}</button><button type="button" onClick={onLogin} className="h-12 text-[17px] font-semibold text-slate-900 hover:opacity-65">{d.common.haveAccount}</button></div>
         </div>
         <div className="deck-card relative w-full max-w-[27.5rem] mx-auto aspect-[928/1152] rounded-[2.6rem] overflow-hidden rotate-[-2deg] bg-[#1a1210]">

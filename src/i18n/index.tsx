@@ -80,6 +80,14 @@ export const I18nProvider: React.FC<{ children: React.ReactNode; locale?: Locale
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };
 
+/** The same words with two other people in them: whoever put their names on the page (src/lib/two.ts) */
+export const WithNames: React.FC<{ two: { me: string; them: string } | null; children: React.ReactNode }> = ({ two, children }) => {
+  const v = useContext(Ctx);
+  // Laid over the words, never copied from them: reading `d.app` to copy it would send for the signed-in app's
+  const named = useMemo(() => (v && two ? { ...v, d: Object.create(v.d, { common: { enumerable: true, value: { ...v.d.common, me: two.me, partner: two.them } } }) as Dict } : v), [v, two]);
+  return <Ctx.Provider value={named}>{children}</Ctx.Provider>;
+};
+
 /** The words and formats for where the reader lives. Works without a provider too (English, US), e.g. in tests. */
 export function useI18n(): I18n {
   const v = useContext(Ctx);

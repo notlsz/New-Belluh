@@ -53,6 +53,8 @@ const SiteNav: React.FC<{
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [hidden]);
+  // What hangs from the top of the page moves up while the bar is away (.day-bar in src/styles.css)
+  useEffect(() => { document.documentElement.dataset.nav = hidden ? 'away' : ''; return () => { delete document.documentElement.dataset.nav; }; }, [hidden]);
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
 

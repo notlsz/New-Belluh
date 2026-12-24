@@ -1,0 +1,103 @@
+// The front page with two names on it (src/components/front/Names.tsx) and the days running along the top (DayBar.tsx).
+// `line` is hero.line said so that it fits whoever is being talked about.
+import type { UiTable } from '../ui';
+
+const en = {
+  title: 'Put your names on it.', body: 'From here down, this page is about the two of you.',
+  got: '{name} put your names on this.',
+  you: 'Your name', them: 'Their name', span: 'Day {a} to day {b}',
+  stay: 'The names stay in this browser.',
+  share: 'I put our names on something.', copied: 'Link copied. Send it to {name}.',
+  add: 'Add your names', on: 'That’s {date}.',
+  line: 'Warmed my side of the bed and pretended it was an accident.',
+};
+const t: UiTable<typeof en> = {
+  en,
+  ja: {
+    title: 'ふたりの名前を、どうぞ。', body: 'ここから下は、おふたりのページになります。',
+    got: '{name}さんが、ふたりの名前を入れました。',
+    you: 'あなたの名前', them: '相手の名前', span: '{a}日目から{b}日目',
+    stay: '名前は、このブラウザの中だけに残ります。',
+    share: 'ふたりの名前、入れておいたよ。', copied: 'リンクをコピーしました。{name}さんに送ってください。',
+    add: '名前を入れる', on: 'それは、{date}。',
+    line: '先に布団をあたためておいて、たまたまだよ、と言い張る人。',
+  },
+  ko: {
+    title: '두 사람 이름을 넣어 보세요.', body: '여기서부터는 두 사람의 페이지예요.',
+    got: '{name}님이 두 사람 이름을 넣었어요.',
+    you: '내 이름', them: '그 사람 이름', span: '{a}일째부터 {b}일째까지',
+    stay: '이름은 이 브라우저에만 남아요.',
+    share: '우리 이름 넣어 놨어.', copied: '링크를 복사했어요. {name}님에게 보내세요.',
+    add: '이름 넣기', on: '그날은 {date}.',
+    line: '내 자리를 먼저 데워 놓고는 우연이라고 우기는 사람.',
+  },
+  zh: {
+    title: '把你们的名字写上去。', body: '从这里往下，这一页说的就是你们俩。',
+    got: '{name}把你们俩的名字写上去了。',
+    you: '你的名字', them: 'TA 的名字', span: '第 {a} 天到第 {b} 天',
+    stay: '名字只留在这个浏览器里。',
+    share: '我把我们俩的名字写上去了。', copied: '链接已复制，发给{name}吧。',
+    add: '写上名字', on: '那天是{date}。',
+    line: '先把我那半边被窝捂热了，还说是碰巧。',
+  },
+  fr: {
+    title: 'Mettez-y vos prénoms.', body: 'À partir d’ici, cette page parle de vous deux.',
+    got: '{name} y a mis vos deux prénoms.',
+    you: 'Ton prénom', them: 'Son prénom', span: 'Du jour {a} au {b}',
+    stay: 'Les prénoms restent dans ce navigateur.',
+    share: 'J’ai mis nos deux prénoms dessus.', copied: 'Lien copié. Envoie-le à {name}.',
+    add: 'Vos prénoms', on: 'Ce sera le {date}.',
+    line: 'Mon côté du lit était déjà chaud. Un accident, paraît-il.',
+  },
+  it: {
+    title: 'Metteteci i\u00a0vostri nomi.', body: 'Da qui in giù, questa pagina parla di voi due.',
+    got: '{name} ci ha messo i vostri nomi.',
+    you: 'Il tuo nome', them: 'Il suo nome', span: 'Dal giorno {a} al {b}',
+    stay: 'I nomi restano in questo browser.',
+    share: 'Ci ho messo i nostri nomi.', copied: 'Link copiato. Mandalo a {name}.',
+    add: 'I vostri nomi', on: 'Segnatevi la data: {date}.',
+    line: 'Mi ha scaldato il lato del letto e ha fatto finta che fosse un caso.',
+  },
+  de: {
+    title: 'Schreibt eure Namen drauf.', body: 'Ab hier geht es auf dieser Seite um euch zwei.',
+    got: '{name} hat eure Namen draufgeschrieben.',
+    you: 'Dein Name', them: 'Name deiner Liebe', span: 'Tag {a} bis Tag {b}',
+    stay: 'Die Namen bleiben in diesem Browser.',
+    share: 'Ich hab unsere Namen draufgeschrieben.', copied: 'Link kopiert. Schick ihn an {name}.',
+    add: 'Eure Namen', on: 'Das ist der {date}.',
+    line: 'Meine Bettseite war schon warm. Angeblich ein Versehen.',
+  },
+  es: {
+    title: 'Poned vuestros nombres.', body: 'De aquí para abajo, esta página habla de vosotros dos.',
+    got: '{name} ha puesto vuestros nombres.',
+    you: 'Tu nombre', them: 'Su nombre', span: 'Del día {a} al {b}',
+    stay: 'Los nombres se quedan en este navegador.',
+    share: 'He puesto nuestros nombres.', copied: 'Enlace copiado. Envíaselo a {name}.',
+    add: 'Vuestros nombres', on: 'Será el {date}.',
+    line: 'Calentó mi lado de la cama y fingió que era sin querer.',
+  },
+  'es-MX': {
+    title: 'Pongan sus nombres.', body: 'De aquí para abajo, esta página habla de ustedes dos.',
+    got: '{name} puso los nombres de los dos.',
+    share: 'Puse nuestros nombres.', copied: 'Enlace copiado. Mándaselo a {name}.',
+    add: 'Sus nombres',
+  },
+  pt: {
+    title: 'Coloquem os nomes de vocês.', body: 'Daqui pra baixo, esta página é sobre vocês dois.',
+    got: '{name} colocou os nomes de vocês aqui.',
+    you: 'Seu nome', them: 'O nome do seu amor', span: 'Do dia {a} ao {b}',
+    stay: 'Os nomes ficam só neste navegador.',
+    share: 'Coloquei os nossos nomes.', copied: 'Link copiado. Manda pra {name}.',
+    add: 'Os nomes de vocês', on: 'Vai ser em {date}.',
+    line: 'Esquentou meu lado da cama e fingiu que foi sem querer.',
+  },
+  'pt-PT': {
+    title: 'Ponham aqui os vossos nomes.', body: 'Daqui para baixo, esta página é sobre vocês os dois.',
+    got: '{name} pôs aqui os vossos nomes.',
+    you: 'O teu nome', them: 'O nome do teu amor',
+    share: 'Pus aqui os nossos nomes.', copied: 'Link copiado. Envia a {name}.',
+    add: 'Os vossos nomes', on: 'Será a {date}.',
+    line: 'Aqueceu o meu lado da cama e fingiu que foi sem querer.',
+  },
+};
+export default t;

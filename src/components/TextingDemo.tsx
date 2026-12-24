@@ -1,14 +1,14 @@
 // Bella in your messages: a phone showing a sample couple's thread with Bella in iMessage, drawn in HTML so it is
 // sharp at every size and speaks every language. The bubbles arrive one by one when the phone scrolls into view.
 import React, { useEffect, useRef, useState } from 'react';
-import { useUi } from '../i18n';
+import { useI18n, useUi } from '../i18n';
 import demo from '../i18n/ui/textingDemo';
 import DragonflyMark from './DragonflyMark';
 import Title from './front/Title';
 import { TONES } from '../lib/deck';
 
 const TextingDemo: React.FC = () => {
-  const T = useUi(demo);
+  const T = useUi(demo), { d, f } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -47,7 +47,7 @@ const TextingDemo: React.FC = () => {
                 <p className="text-center text-[10px] font-semibold text-slate-400 mb-1">{T.today}</p>
                 {thread.map((m, i) => (
                   <React.Fragment key={i}>
-                    <div className={`shrink-0 max-w-[78%] px-3.5 py-[7px] text-[13.5px] leading-snug transition-all duration-500 ${m.me ? 'self-end bg-[#0a84ff] text-white rounded-[18px] rounded-br-[6px]' : 'self-start bg-[#e9e9eb] text-slate-900 rounded-[18px] rounded-bl-[6px]'} ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>{m.text}</div>
+                    <div className={`shrink-0 max-w-[78%] px-3.5 py-[7px] text-[13.5px] leading-snug transition-all duration-500 ${m.me ? 'self-end bg-[#0a84ff] text-white rounded-[18px] rounded-br-[6px]' : 'self-start bg-[#e9e9eb] text-slate-900 rounded-[18px] rounded-bl-[6px]'} ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>{f(m.text, { name: d.common.partner })}</div>
                     {i === 3 && (
                       <div className={`shrink-0 self-start w-[78%] rounded-[18px] overflow-hidden border border-slate-200 bg-white transition-all duration-500 ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
                         <img src="/milestones/s/first-date.webp" alt="" loading="lazy" className="w-full h-16 object-cover" />

@@ -15,6 +15,7 @@ import { Art } from '../components/deck/faces';
 import Fit from '../components/deck/Fit';
 import { dayNumber, localDate, TONES } from '../lib/deck';
 import { peekDayOne } from '../lib/dayOne';
+import { keptTwo } from '../lib/two';
 import { widest } from '../lib/ems';
 import { backWithInvite, heldInvite, inviteIn } from '../lib/invite';
 import { giftIn, heldGift } from '../lib/gift';
@@ -145,7 +146,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
                 { 
                   id: data.user.id, 
                   email: data.user.email, 
-                  full_name: email.split('@')[0], 
+                  full_name: keptTwo()?.me ?? email.split('@')[0], 
                   avatar_url: avatarFor(data.user.email ?? data.user.id),
                   journal_streak: 0
                 }

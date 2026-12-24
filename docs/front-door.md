@@ -37,22 +37,30 @@ of the old page back in the new look. **Ask him before anything on it is taken a
 
 1. **A night out, and one line** (`src/components/front/HeroPhoto.tsx`): "{app} finds love. Belluh keeps it.", then the sentence that
    says what Belluh is, because a stranger has five seconds. The two of them are beside the words on a laptop and above them on
-   a phone; no word lies on a face. "Take your half" is first, "Start free" second.
+   a phone; no word lies on a face. "Take your half" is first, "Start free" second. Once the page is up the window behind them
+   moves: a few drops run down the glass and now and then a car's light passes over the rain (`rain.ts`, drawn with the photo's own
+   pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
 2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
    The seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
-3. **A deck you can play** (`DaysAfter.tsx`): day 1 (the photo from the top), day 9, an evening to say yes to, the ticket it
+3. **Put your names on it** (`Names.tsx`): two names, and every part of the page under it says them instead of the sample couple
+   (`WithNames` in `src/i18n/index.tsx` lays them over `d.common.me` and `d.common.partner`). They stay in the browser. "Send it to
+   Tom" passes the page on with the names after its #, which no server is ever sent (`src/lib/two.ts`), and Tom is told who it's
+   from before anything else. Signing up takes them along. A line that names somebody uses `{name}`, fits any name and never says
+   he or she; one that has to (hero.line) has a second version in `src/i18n/ui/two.ts`.
+   From here on a small bar counts the days while the page scrolls, 1 to 10,957, and leaves when the scrolling stops (`DayBar.tsx`).
+4. **A deck you can play** (`DaysAfter.tsx`): day 1 (the photo from the top), day 9, an evening to say yes to, the ticket it
    prints, and the days after that to day 10,957. The last card asks what day it is for the two of them; that date goes along to
    signing up (`src/lib/dayOne.ts`), where it's the first thing they see.
-4. **Who's the better half?** (`BetterHalf.tsx`): the visitor taps one, the crown goes on, and the other one owes a date.
-5. **What she does.** It's tonight and you forgot (`Tonight.tsx`): four things against a running clock, in the four cities a reader
+5. **Who's the better half?** (`BetterHalf.tsx`): the visitor taps one, the crown goes on, and the other one owes a date.
+6. **What she does.** It's tonight and you forgot (`Tonight.tsx`): four things against a running clock, in the four cities a reader
    there would know. A wall of tickets, a date a week. The days between two dates filling in (`RollGaps`). Then what all of it is
    for, on a screen of its own: "Built to get you off your phone and back to each other." The film, and who uses it.
-6. **What she notices.** The ordinary Tuesdays that slip away, the insight she leaves on one (`Noticed.tsx`), and ten weeks of the two
+7. **What she notices.** The ordinary Tuesdays that slip away, the insight she leaves on one (`Noticed.tsx`), and ten weeks of the two
    of them going quiet, with the note she sends one of them (`Quiet.tsx`, her real words from `_shared/quiet.ts`).
-7. **The story you already have** (`Roll.tsx`): a blank page and the photos that come in around it; what they remember, each kind on
+8. **The story you already have** (`Roll.tsx`): a blank page and the photos that come in around it; what they remember, each kind on
    its own color; the phone in airplane mode they never leave; where each piece comes from and the one story it becomes. Then
    the app you met on.
-8. For every first and every 78th (`Firsts.tsx`): a question asked there waits inside the app. Texting Bella, the studies, one price for
+9. For every first and every 78th (`Firsts.tsx`): a question asked there waits inside the app. Texting Bella, the studies, one price for
    two as a season ticket, a year as a gift, the questions, and day 10,957 again.
 
 What holds for every part: one solid color a screen and never the neighbor's, no lines, nothing pale to read, pictures drawn no larger than

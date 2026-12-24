@@ -10,6 +10,7 @@ import understood from '../../i18n/ui/understood';
 import { Emoji } from '../../lib/emoji3d';
 import { TONES } from '../../lib/deck';
 import { useSeen } from '../../lib/useSeen';
+import { useTwo } from '../../lib/two';
 
 /** Ten weeks, oldest first. A day one of them left something is their color: 1 is one of them, 2 the other. */
 const WEEKS = [[1, 2, 1], [2, 1, 2, 1], [1, 2], [2, 1, 1, 2], [1, 2, 1], [2, 1, 2, 1], [1, 2, 2], [2, 1, 2], [1], []];
@@ -20,9 +21,10 @@ const COLUMNS = 'lg:gap-x-12 xl:gap-x-16 lg:grid-cols-[minmax(0,1fr)_25rem] xl:g
 const SAID = 'font-display text-[1.6rem] md:text-[1.85rem] leading-[1.12] text-slate-900 [text-wrap:pretty]';
 
 const Quiet: React.FC = () => {
-  const { d, f } = useI18n(), T = useUi(table), U = useUi(understood);
+  const { d, f, lang } = useI18n(), two = useTwo(), T = useUi(table), U = useUi(understood);
   const [answer, setAnswer] = useState<'yes' | 'no' | null>(null), [box, play] = useSeen<HTMLDivElement>(0.4);
-  const who = { partner: d.common.partner }, weeks = answer === 'yes' ? [...WEEKS.slice(0, -1), [1, 2, 1]] : WEEKS;
+  // Any name takes 님 in Korean, and what follows it then fits every name
+  const who = { partner: two && lang === 'ko' ? `${two.them}님` : d.common.partner }, weeks = answer === 'yes' ? [...WEEKS.slice(0, -1), [1, 2, 1]] : WEEKS;
   return (
     <section id="quiet" className="page-x py-20 md:py-24 scroll-mt-0 overflow-hidden" style={{ background: TONES.lilac.bg }}>
       <div className={`grid gap-6 lg:items-end ${COLUMNS}`}>

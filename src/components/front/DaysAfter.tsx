@@ -15,6 +15,7 @@ import { sentences } from '../Lines';
 import { dateKey, dayNumber, localDate, TONES } from '../../lib/deck';
 import Title from './Title';
 import { keepDayOne } from '../../lib/dayOne';
+import { letterFace, useTwo } from '../../lib/two';
 import { useNear } from '../../lib/useNear';
 import { trackEvent } from '../../services/analytics';
 
@@ -30,7 +31,7 @@ const DaysAfter: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const [box, near] = useNear<HTMLElement>();                              // the photos are fetched on the way down to it
   const deck = useRef<DeckHandle>(null);
 
-  const him = '/milestones/him.webp', e = L.evenings[ev], day = dayNumber(localDate(one)), icons = e.stops.length ? e.stops.map(s => s.e) : [['🥟'], ['🥟'], ['🌇']][ev];
+  const two = useTwo(), him = two ? letterFace(two.them, 1) : '/milestones/him.webp', e = L.evenings[ev], day = dayNumber(localDate(one)), icons = e.stops.length ? e.stops.map(s => s.e) : [['🥟'], ['🥟'], ['🌇']][ev];
   const next = (n: number) => () => { setAt(n); trackEvent('hero_card', { n }); };
   const photo = (i: number, n: number): DeckItem => ({
     id: LIFE[i].src, label: `${f(K.day, { n: num(LIFE[i].day) })}. ${T.days[i]}`, left: { label: T.next, run: next(n) }, right: { label: T.keep, run: next(n) },
@@ -79,7 +80,7 @@ const DaysAfter: React.FC<{ onStart: () => void }> = ({ onStart }) => {
           <h2 className="font-display deck-title text-slate-900"><label htmlFor="which-day">{T.which}</label></h2>
           <p className="deck-more mt-3">{T.whichNote}</p>
           <div className="flex-1 min-h-0 flex flex-col justify-center text-center overflow-hidden">{day ? <Fit as="p" text={f(K.day, { n: num(day) })} max={84} min={34} one className="!leading-[1.05]" /> : <Art list={['🗓️', '💞']} />}</div>
-          <input id="which-day" type="date" value={one} min="1950-01-01" max={at === 7 ? dateKey(new Date()) : undefined} onChange={x => setOne(x.target.value)} className="w-full h-[3.6rem] rounded-2xl px-4 text-[18px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" style={{ background: TONES.rose.soft }} />
+          <input id="which-day" type="date" value={one} min="1950-01-01" max={at === 7 ? dateKey(new Date()) : undefined} onChange={x => { setOne(x.target.value); if (dayNumber(localDate(x.target.value))) keepDayOne(x.target.value); }} className="w-full h-[3.6rem] rounded-2xl px-4 text-[18px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" style={{ background: TONES.rose.soft }} />
         </div>
       ),
     } },
