@@ -1,10 +1,19 @@
 # Hosting: Cloudflare Pages
 
-belluh.com moved from Vercel to Cloudflare Pages on 2026-12-16, after the Vercel Hobby team was paused and every
-deployment answered `DEPLOYMENT_DISABLED`. placetta.com made the same move on 2026-12-12, in the same Cloudflare
-account.
+Vercel paused the Hobby team in December 2026 and every deployment, belluh.com's included, answers
+`DEPLOYMENT_DISABLED`. The site builds for Cloudflare Pages now.
 
-## The project
+## Where it is today (2026-12-23)
+
+**https://belluh.placetta.pages.dev**, a temporary home. The Cloudflare account's one connected project builds every branch
+of `notlsz/placetta`, so its branch `belluh` holds two small files: `COMMIT` (which commit of this repo to show) and a build
+script that clones that commit, runs `npm ci && npm run build:cloudflare` and hands over `dist`. To release: put the new
+commit in `COMMIT`, commit, push. Never merge that branch into Placetta's `main`. Search engines are told not to list it.
+
+What waits for belluh.com itself: signing in with Google and the links in confirmation and password emails, because
+Supabase only sends people back to `https://belluh.com` (Authentication, URL Configuration). Email and password work.
+
+## The project belluh.com should have
 
 Cloudflare, Workers & Pages, project `belluh`, connected to `notlsz/new-belluh`, production branch `main`.
 
@@ -18,9 +27,10 @@ Cloudflare, Workers & Pages, project `belluh`, connected to `notlsz/new-belluh`,
 
 `npm run build:cloudflare` is the normal build plus `scripts/cloudflare-pages.mjs`, which reads `vercel.json` (still
 the one place routes and headers are written) and writes `dist/_headers` and `dist/_redirects`. Pages does the rest
-by itself: `/about` is served from `about.html`, and every other path gets `index.html` (its single-page mode, the
-app's fallback). The script stops the build if a top-level `404.html` appears (that would switch single-page mode off),
-if there are more than 20,000 files, or if one file is over 25 MiB (the largest today is ONNX Runtime's 21 MB wasm).
+by itself: `/about` is served from `about.html`, `/ja/` from `ja/index.html`, and an address nobody has is a real 404
+(docs/front-door.md). Every address the app answers needs its rewrite in `vercel.json`; the script stops the build if one
+is missing, if there are more than 20,000 files, or if one file is over 25 MiB (the largest today is ONNX Runtime's 21 MB
+wasm).
 
 ## Variables (Settings, Variables and Secrets, for Production and Preview)
 
@@ -61,11 +71,11 @@ The other way, keeping DNS at IONOS: `www` as a CNAME to `belluh.pages.dev`, and
 
 ```bash
 curl -sI https://belluh.com/ | head -1                          # 200
-curl -s https://belluh.com/us/timeline | grep -o '<title>[^<]*' # the app's title (single-page mode)
-curl -s https://belluh.com/about | grep -o '<title>[^<]*'       # The Supermarket Moment
+curl -s https://belluh.com/ko/ | grep -o '<title>[^<]*'         # in Korean: each language has its own address
+curl -s -o /dev/null -w '%{http_code}\n' https://belluh.com/login      # 200, the app
+curl -s -o /dev/null -w '%{http_code}\n' https://belluh.com/nowhere    # 404
 curl -sI https://belluh.com/.well-known/apple-app-site-association | grep -i content-type  # application/json, once the team id is set
 curl -sI -H 'Range: bytes=0-99' https://belluh.com/film/belluh-film.mp4 | head -1           # 206, or Safari won't play the film
 ```
 
-What differs from Vercel: a `/.well-known/` file that doesn't exist now gets the app's page instead of a 404. Apple
-and Google read that as no link, the same as before.
+A `/.well-known/` file that doesn't exist answers 404. Apple and Google read that as no link.

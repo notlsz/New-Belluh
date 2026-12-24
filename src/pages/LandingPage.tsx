@@ -21,6 +21,8 @@ import science from '../i18n/ui/science';
 import clarityLanding from '../i18n/ui/clarityLanding';
 import { Emoji } from '../lib/emoji3d';
 import understood from '../i18n/ui/understood';
+import quietNotice from '../i18n/ui/quietNotice';
+import QuietNotice from '../components/QuietNotice';
 import AskMoments, { PENDING_ASK } from '../components/AskMoments';
 import logoStrip from '../i18n/ui/logoStrip';
 import { ORGANIZATIONS } from '../data/organizations';
@@ -425,6 +427,12 @@ const LogoMarquee = ({ title, orgs, note }: { title: string; orgs: Org[]; note: 
 const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShowLegal, onGoToAbout, onGoToCareers }) => {
   const { d, f, country, textApps } = useI18n();
   const c = d.common, n_ = d.nav;
+  // The headline is set to the longest of its two lines, so each stays on one line on a phone where it can, and the words
+  // never climb onto the couple's faces (characters of Chinese, Japanese and Korean are twice as wide)
+  const longest = Math.max(...[d.hero.line1, d.hero.line2].map(l => [...l].reduce((n, ch) => n + (ch > '\u2e80' ? 2 : 1), 0)));
+  const heroSize = longest <= 15 ? 'text-[clamp(2.4rem,12.3vw,3rem)] sm:text-[4.5rem] lg:text-[clamp(3.4rem,5.4vw,5.5rem)]'
+    : longest <= 18 ? 'text-[clamp(1.95rem,9.6vw,2.5rem)] sm:text-[4rem] lg:text-[clamp(3rem,4.7vw,4.9rem)]'
+      : 'text-[clamp(1.8rem,8.6vw,2.2rem)] sm:text-[3.4rem] lg:text-[clamp(2.7rem,4.2vw,4.4rem)]';
   const FAQ = d.faq.items.map(x => ({ q: x.q, a: f(x.a, { apps: textApps }) }));
   const PLANS = d.pricing.plans.map((p, i) => ({ ...p, featured: i === 1, team: i === 2, items: p.items.map(it => f(it, { apps: textApps })) }));
   const MOMENTS = d.stories.moments;
@@ -432,6 +440,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
   const SC = useUi(science);
   const CLA = useUi(clarityLanding);
   const LU = useUi(understood);
+  const QN = useUi(quietNotice);
   const LS = useUi(logoStrip);
   const ctaTap = useShapeTap();
   // Settled once the page is up, so its first drawing is the same everywhere
@@ -543,21 +552,25 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
           </div>
       </div>
 
-      {/* Hero, after hinge.co: one photo, edge to edge, and the line set large over it, bottom left */}
-      <section className="relative z-10 h-[100svh] min-h-[620px] overflow-hidden bg-[#0f172a]">
-          <picture>
-              <source type="image/avif" srcSet="/milestones/first-date.avif" />
-              <img src="/milestones/first-date.webp" alt="" {...{ fetchpriority: 'high' }} className="absolute inset-0 w-full h-full object-cover object-[60%_center] md:object-center" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }} />
-          </picture>
+      {/* Hero, after hinge.co: one photo and one line, set large. The couple keep their faces: they sit above the words on
+          a phone and to the right of them on a laptop, and the dark of the bar carries on behind the words. */}
+      <section className="relative z-10 h-[100svh] min-h-[620px] overflow-hidden bg-[#0b0b0c]">
+          <div className="absolute inset-x-0 top-0 h-[66%] lg:h-full lg:left-[36%]" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }}>
+              <picture>
+                  <source type="image/avif" srcSet="/milestones/first-date.avif" />
+                  <img src="/milestones/first-date.webp" alt="" {...{ fetchpriority: 'high' }} className="w-full h-full object-cover object-[center_24%] md:object-[center_40%] lg:object-[center_34%]" />
+              </picture>
+              <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/65 to-transparent lg:hidden" />
+              <div className="absolute inset-y-0 left-0 w-[42%] bg-gradient-to-r from-[#0b0b0c] to-transparent hidden lg:block" />
+          </div>
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
           <div className="absolute inset-x-0 bottom-0">
               <div className="max-w-[1440px] mx-auto px-5 md:px-20 pb-10 md:pb-16" style={{ animation: 'heroRise 1s 0.1s cubic-bezier(0.16,1,0.3,1) both' }}>
-                  <h1 className="font-serif font-bold text-white tracking-[-0.02em] leading-[1.02] text-[3rem] sm:text-[4.5rem] xl:text-[5.5rem] [text-wrap:balance]">
+                  <h1 className={`font-serif font-bold text-white tracking-[-0.02em] leading-[1.02] ${heroSize} lg:max-w-[44vw] [text-wrap:balance] [word-break:auto-phrase]`}>
                       {d.hero.line1}<br />{d.hero.line2}
                   </h1>
-                  <p className="mt-5 text-[17px] md:text-[1.3rem] text-white/85 leading-relaxed max-w-xl min-h-[3.4rem] [text-wrap:pretty]">
-                      <BelluhSpeech key={d.hero.sub} text={d.hero.sub} delay={600} />
+                  <p className="mt-5 text-[17px] md:text-[1.3rem] text-white/85 leading-relaxed max-w-xl lg:max-w-[min(36rem,41vw)] min-h-[3.4rem] [text-wrap:pretty]">
+                      <BelluhSpeech key={d.hero.sub} text={d.hero.sub} delay={150} pace={3.2} />
                   </p>
                   <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                       <button onClick={() => { rememberCta('hero'); onGetStarted(); }} className="group h-14 px-8 rounded-full bg-white text-[#1a1a1a] text-[16px] font-bold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition-colors">
@@ -567,7 +580,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
                           {c.haveAccount}
                       </button>
                   </div>
-                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] sm:text-sm text-white/80">
+                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] sm:text-sm text-white/80 [@media(max-height:780px)_and_(max-width:639px)]:hidden">
                       <span className="inline-flex items-center gap-2"><Heart size={15} /> {d.hero.chipFree}</span>
                       <span className="inline-flex items-center gap-2"><Lock size={15} /> {d.hero.chipPrivate}</span>
                       <span className="inline-flex items-center gap-2"><MessageCircle size={15} /> {d.hero.chipText}</span>
@@ -750,22 +763,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
         <div className="max-w-7xl mx-auto space-y-10 md:space-y-16">
             <div className="group relative bg-white rounded-[3rem] p-8 md:p-20 shadow-2xl shadow-slate-200/50 border border-white overflow-hidden transition-transform duration-700 hover:scale-[1.01]">
                 <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-b from-[#f0addd]/25 to-transparent rounded-full blur-[120px] -translate-y-1/2 translate-x-1/3 opacity-60 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
-                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] items-center gap-12 lg:gap-16">
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-12 lg:gap-16">
                     <div>
                         <div className="inline-flex items-center gap-2 h-9 px-4 bg-slate-100 rounded-full mb-8">
                              <Sparkles size={14} className="text-[#f0addd]" />
-                             <span className="text-xs font-bold uppercase tracking-widest text-slate-500">{LU.patternLabel}</span>
+                             <span className="text-xs font-bold uppercase tracking-widest text-slate-500">{QN.label}</span>
                         </div>
                         <h2 className="text-[2.6rem] md:text-7xl font-serif font-semibold tracking-tighter [word-break:auto-phrase] [text-wrap:balance] text-slate-900 mb-6 leading-[1.02]">{LU.pattern1}<br/><span className="text-[#9bbecb]">{LU.pattern2}</span></h2>
-                        <p className="text-xl md:text-2xl text-slate-500 leading-relaxed font-light max-w-lg">{LU.patternBody}</p>
+                        <p className="text-xl md:text-2xl text-slate-500 leading-relaxed font-light max-w-lg [word-break:auto-phrase] [text-wrap:pretty]">{QN.body}</p>
                     </div>
-                    <div className="bg-white/80 backdrop-blur-xl border border-white/60 p-6 md:p-7 rounded-3xl shadow-[0_30px_60px_-25px_rgba(240,173,221,0.55)] ring-1 ring-[#f0addd]/20 rotate-3 transition-transform duration-700 group-hover:rotate-0 group-hover:scale-105">
-                        <div className="flex items-center gap-2.5 mb-4">
-                            <Sparkles size={16} className="text-[#f0addd] fill-[#f0addd]" />
-                            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">{LU.detected}</div>
-                        </div>
-                        <p className="font-serif text-lg md:text-xl leading-relaxed text-slate-800">{LU.patternQuote}</p>
-                    </div>
+                    <QuietNotice />
                 </div>
             </div>
 

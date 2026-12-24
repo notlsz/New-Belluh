@@ -12,9 +12,11 @@ const block = (src, start) => { const i = src.indexOf(start); if (i < 0) return 
 const kits = new Set([...block(read('supabase/functions/_shared/region.ts'), 'export const KITS').matchAll(/^ {2}([A-Z]{2}): \{/gm)].map(m => m[1]));
 const love = new Set([...block(read('supabase/functions/_shared/jarvis.ts'), 'const LOVE_DAYS').matchAll(/^ {2}([A-Z]{2}): \[/gm)].map(m => m[1]));
 const crisis = new Set([...block(read('supabase/functions/_shared/safety.ts'), 'const LINES').matchAll(/^ {2}([A-Z]{2}): /gm)].map(m => m[1]));
-const core = read('src/i18n/core.ts');
-const langs = new Set([...core.matchAll(/id: '([a-zA-Z-]+)'/g)].map(m => m[1]));
-for (const v of ['es-MX', 'pt-PT', 'zh-Hant']) if (core.includes(`'${v}'`)) langs.add(v);
+const locale = read('src/i18n/locale.ts');
+const langs = new Set([...locale.matchAll(/id: '([a-zA-Z-]+)'/g)].map(m => m[1]));
+for (const v of ['es-MX', 'pt-PT', 'zh-Hant']) if (locale.includes(`'${v}'`)) langs.add(v);
+// The list has moved before; a playbook that says a shipped language isn't there is worse than no playbook
+if (langs.size < 11) { console.error(`growth-status: found only ${langs.size} languages (${[...langs].join(', ')}). Has the list in src/i18n/locale.ts moved?`); process.exit(1); }
 const channelSrc = read('supabase/functions/_shared/agentcore.ts').match(/export type Channel = ([^;]+);/)?.[1] ?? '';
 const channels = new Set([...channelSrc.matchAll(/'([a-z]+)'/g)].map(m => m[1]).filter(c => c !== 'app'));
 

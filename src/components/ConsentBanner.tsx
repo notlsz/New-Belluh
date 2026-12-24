@@ -1,39 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import DragonflyMark from './DragonflyMark';
 import { useUi } from '../i18n';
 import strings from '../i18n/ui/privacyCenter';
+import { splitPath } from '../i18n/locale';
 import { hasChosen, inGdprRegion, setConsent, openPrivacyCenter, CONSENT_EVENT } from '../lib/consent';
+
+/** Not over an invitation or a sign-up form, and not over the home page's first screen: it asks once someone starts
+ *  reading. Nothing that needs a yes is kept before the answer, so asking later changes nothing about their privacy. */
+const notYet = () => { const { page } = splitPath(window.location.pathname); return ['/invite', '/signup', '/login'].includes(page) || (page === '/' && window.scrollY < 160); };
 
 /**
  * First-visit choice for people in the EEA, the UK and Switzerland (GDPR asks first). Everywhere else there is no
  * banner: US privacy laws are opt out, so the footer's "Your privacy choices" opens the center instead.
- * Hides for good once a choice is saved here, in the center, or on the account.
+ * Hides for good once a choice is saved here, in the center, or on the account. No and yes are the same size.
  */
 const ConsentBanner: React.FC = () => {
   const T = useUi(strings);
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    setShow(!hasChosen() && inGdprRegion());
+    if (hasChosen() || !inGdprRegion()) return;
+    const look = () => { if (!notYet() && !hasChosen()) setShow(true); };
     const hide = () => setShow(false);
+    look();
+    window.addEventListener('scroll', look, { passive: true }); window.addEventListener('popstate', look);
     window.addEventListener(CONSENT_EVENT, hide);
-    return () => window.removeEventListener(CONSENT_EVENT, hide);
+    return () => { window.removeEventListener('scroll', look); window.removeEventListener('popstate', look); window.removeEventListener(CONSENT_EVENT, hide); };
   }, []);
 
   if (!show) return null;
+  const button = 'h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis border';
   return (
     <div role="region" aria-label={T.title} className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-5 pointer-events-none">
-      <div className="pointer-events-auto mx-auto max-w-3xl bg-white rounded-[2rem] border border-slate-100 shadow-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <DragonflyMark size={28} rippleOnMount={false} />
-          <p className="text-sm text-slate-600 leading-relaxed">{T.bannerText}</p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button type="button" onClick={openPrivacyCenter} className="h-11 px-4 rounded-full text-sm font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap">{T.manageChoices}</button>
-          <button type="button" onClick={() => setConsent({ preferences: false, usage: false, saleOptOut: true }, 'banner')}
-            className="h-11 px-5 rounded-full border border-slate-300 text-sm font-semibold text-slate-900 hover:bg-slate-50 whitespace-nowrap">{T.rejectAll}</button>
-          <button type="button" onClick={() => setConsent({ preferences: true, usage: true }, 'banner')}
-            className="h-11 px-5 rounded-full bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 whitespace-nowrap">{T.acceptAll}</button>
+      <div className="pointer-events-auto mx-auto max-w-md sm:max-w-3xl bg-white rounded-[1.6rem] border border-slate-100 shadow-xl p-4 sm:pl-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+        <p className="flex-1 min-w-0 text-[13px] sm:text-sm text-slate-600 leading-snug [text-wrap:pretty]">
+          {T.bannerText} <button type="button" onClick={openPrivacyCenter} className="font-semibold text-slate-900 underline underline-offset-2">{T.manageChoices}</button>
+        </p>
+        <div className="grid grid-cols-2 gap-2 shrink-0 sm:min-w-[19rem]">
+          <button type="button" onClick={() => setConsent({ preferences: false, usage: false, saleOptOut: true }, 'banner')} className={`${button} border-slate-300 text-slate-900 hover:bg-slate-50`}>{T.rejectAll}</button>
+          <button type="button" onClick={() => setConsent({ preferences: true, usage: true }, 'banner')} className={`${button} border-slate-900 bg-slate-900 text-white hover:bg-slate-800`}>{T.acceptAll}</button>
         </div>
       </div>
     </div>

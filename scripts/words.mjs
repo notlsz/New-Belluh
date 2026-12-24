@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 
 /** Which part of the site each table belongs to. Anything not named here is the signed-in app's. */
 export const GROUPS = {
-  front: ['site', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'science', 'receipt'],
+  front: ['site', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'quietNotice', 'science', 'receipt'],
   invite: ['invitePage'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],

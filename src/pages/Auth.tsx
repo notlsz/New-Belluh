@@ -190,14 +190,14 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
         </button>
       )}
       {/* Belluh's side: the living water, saying hello */}
-      <div className="relative flex flex-col items-center justify-center px-6 pt-16 pb-4 md:p-12 md:bg-gradient-to-br md:from-[#eef7fa] md:via-white md:to-[#fdf2f9] md:overflow-hidden">
+      <div className="relative flex flex-col items-center justify-center px-6 pt-14 pb-3 md:p-12 md:bg-gradient-to-br md:from-[#eef7fa] md:via-white md:to-[#fdf2f9] md:overflow-hidden">
         <div className="relative flex flex-col items-center text-center animate-slide-up">
           <div className="relative">
             <div className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(205,233,242,0.9)_0%,rgba(205,233,242,0)_65%)] blur-2xl pointer-events-none"></div>
-            <span className="md:hidden"><BelluhOrb size={92} onTap={() => {}} label="Belluh" /></span>
+            <span className="md:hidden"><BelluhOrb size={76} onTap={() => {}} label="Belluh" /></span>
             <span className="hidden md:inline-flex"><BelluhOrb size={230} onTap={() => {}} label="Belluh" /></span>
           </div>
-          <p className="mt-4 md:mt-8 min-h-[1.75rem] font-serif text-lg md:text-2xl text-slate-600 max-w-xs md:max-w-sm" aria-live="polite">
+          <p className="mt-3 md:mt-8 min-h-[1.75rem] font-serif text-lg md:text-2xl text-slate-600 max-w-xs md:max-w-sm [text-wrap:balance] [@media(max-height:700px)]:hidden md:!block" aria-live="polite">
             <BelluhSpeech key={line} text={line} delay={400} />
           </p>
           <p className="hidden md:block mt-10 font-serif text-4xl lg:text-5xl leading-[1.1] tracking-tight">
@@ -221,7 +221,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
           <h1 className="text-3xl md:text-4xl font-serif text-slate-900 mb-2 tracking-tight">
             {!isSignUp ? T.welcomeBack : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName}
           </h1>
-          <p className="text-slate-500 mb-7">{!isSignUp ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
+          <p className="text-slate-500 mb-6 md:mb-7 [text-wrap:balance] [word-break:auto-phrase]">{!isSignUp ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">

@@ -70,7 +70,7 @@ const SiteNav: React.FC<{
           {mark}
           <div className="flex items-center justify-end gap-1">
             <span className="hidden md:inline-flex"><Link p={all[3]} here={current === 'careers'} /></span>
-            <button onClick={onGetStarted} className={`h-10 px-3 sm:px-4 md:ml-2 inline-flex items-center whitespace-nowrap rounded-full text-[13px] sm:text-[14px] font-semibold transition-colors ${over ? 'bg-white text-[#1a1a1a] hover:bg-white/85' : 'bg-[#1a1a1a] text-white hover:bg-black'}`}>{d.common.startFree}</button>
+            <button onClick={onGetStarted} className={`h-10 px-3 sm:px-4 md:ml-2 inline-flex items-center whitespace-nowrap rounded-full text-[13px] sm:text-[14px] font-semibold transition-colors ${over ? 'bg-white text-[#1a1a1a] hover:bg-white/85' : 'bg-[#1a1a1a] text-white hover:bg-black'}`}><span className="sm:hidden">{T.start}</span><span className="hidden sm:inline">{d.common.startFree}</span></button>
           </div>
         </div>
       </header>
