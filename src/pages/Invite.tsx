@@ -60,7 +60,7 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
             <span className="truncate">{evening ? T.imIn : name ? f(T.join, { name }) : T.joinNoName}</span><ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
           </button>
           <button type="button" onClick={onLogin} className="mt-2 w-full h-12 rounded-full text-[15px] font-semibold text-white/90 hover:text-white underline-offset-4 hover:underline">{T.have}</button>
-          <p className="mt-1 text-center text-[13px] text-white/65">{evening ? T.inside : T.note}</p>
+          <p className="mt-1 text-center text-[13px] leading-snug text-white/65 [text-wrap:balance]">{evening ? T.inside : T.note}</p>
         </div>
       </div>
     </main>
