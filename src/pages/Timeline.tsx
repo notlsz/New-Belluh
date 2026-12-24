@@ -17,6 +17,8 @@ import { trackEvent } from '../services/analytics';
 import { belluhAgent, type WeekView, type AgentMessage } from '../services/belluhAgent';
 import WeeklyCard from '../components/WeeklyCard';
 import PlanCard from '../components/PlanCard';
+import DateNight from '../components/dates/DateNight';
+import { dates as datesOf, type DateView } from '../services/dates';
 import OurWeeks from '../components/OurWeeks';
 
 interface TimelineProps {
@@ -25,7 +27,6 @@ interface TimelineProps {
   partnerName?: string;
   /** The two of you, as bubbles beside your names */
   avatars?: string[];
-  onTriggerPremium: () => void;
   activeCircleId: string;
   circles: Circle[];
   onCircleChange: (circleId: string) => void;
@@ -101,6 +102,9 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   // one-off forecast and pattern cards, so there is one Belluh with one memory.
   const [belluhLive, setBelluhLive] = useState<boolean | null>(null);
   const [homePlans, setHomePlans] = useState<{ id: string }[]>([]);
+  // An evening on the date card is in both calendars as a plan too: it isn't shown a second time
+  const [dates, setDates] = useState<DateView | null>(() => datesOf.last(currentUserId));
+  const plansShown = homePlans.filter(p => p.id !== dates?.night?.plan);
   useEffect(() => { belluhAgent.homePlans().then(setHomePlans).catch(() => {}); }, [currentUserId, tick]);
   const [latest, setLatest] = useState<AgentMessage | null>(null);
   // Belluh's reply to an entry sits right under it, like a comment, instead of somewhere else
@@ -324,10 +328,10 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
            </div>
        )}
 
-       {/* Redesigned Header */}
-       <div className="sticky top-0 z-40 bg-paper backdrop-blur-xl border-b border-transparent transition-all duration-300">
+       {/* The two of you */}
+       <div className={`relative ${isCircleMenuOpen ? 'z-50' : ''}`}>
           <div className="px-6 pt-8 pb-4 max-w-3xl mx-auto">
-             <div className="flex items-start justify-between mb-6">
+             <div className="flex items-start justify-between">
                 <div className="relative">
                     <button 
                         onClick={() => setIsCircleMenuOpen(!isCircleMenuOpen)}
@@ -412,62 +416,9 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                 </div>
              </div>
 
-             {/* Belluh's latest word to you */}
-             {belluhLive && !isConstellation && !isArchived && showPatterns && (() => {
-                 const cards = waiting.length ? waiting : (latest && !(latest.meta?.kind === 'weekly' && week) ? [latest] : []);
-                 if (!cards.length) return null;
-                 const LABEL: Record<string, string> = a.cardLabels;
-                 const update = (id: string, next: AgentMessage | null) => setWaiting(prev => next ? prev.map(m => (m.id === id ? next : m)) : prev.filter(m => m.id !== id));
-                 const shown = stackOpen ? cards : cards.slice(0, 1);
-                 const hidden = cards.length - shown.length;
-                 return (
-                     <div className="mb-6">
-                         {cards.length > 1 && (
-                             <div className="flex items-center justify-between mb-2.5 px-1">
-                                 <p className="text-[13px] font-semibold text-slate-400">{f(a.bellaHas, { n: cards.length })}</p>
-                                 <button type="button" onClick={() => setStackOpen(o => !o)} className="text-xs font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{stackOpen ? T.showLess : f(T.showMore, { n: hidden })}</button>
-                             </div>
-                         )}
-                         <div className="relative space-y-3">
-                             {shown.map(m => (
-                                 <div key={m.id} className="relative z-10 w-full animate-scale-in">
-                                     <div className="bg-[#f3f8fa] border border-[#dcebf0] rounded-[1.75rem] p-5 flex items-start gap-4 hover:border-[#c5dde5] transition-colors">
-                                         <div className="shrink-0 pt-0.5"><BelluhOrb size={30} /></div>
-                                         <div className="min-w-0 flex-1">
-                                             <button type="button" onClick={() => onOpenBelluh?.()} className="w-full text-left">
-                                                 <span className="text-[13px] font-semibold text-[#7fa7b6]">{LABEL[m.meta?.kind] ?? 'Bella'}</span>
-                                                 <p className="mt-1 text-[16px] font-serif text-slate-800 leading-snug line-clamp-3">{m.meta?.kind === 'remind' ? m.body.replace(/^Reminder:\s*/, '') : m.body}</p>
-                                             </button>
-                                             <BelluhActions key={m.id + (m.meta?.status ?? '')} msg={m} partnerName={partnerName} onCompose={(p) => onCompose(p)}
-                                                 onAdded={(added, updated) => {
-                                                     if (waiting.length) update(m.id, updated.meta?.status === 'open' ? updated : null); else setLatest(added.length ? added[added.length - 1] : updated);
-                                                     if (added.length) onOpenBelluh?.();
-                                                 }} />
-                                             {!['offer', 'after_plan', 'plan_nudge'].includes(m.meta?.kind) && !(Array.isArray(m.meta?.links) && m.meta.links.length) && (
-                                                 <button type="button" onClick={() => onOpenBelluh?.()} className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{T.reply} <ArrowRight size={13} /></button>
-                                             )}
-                                         </div>
-                                         {waiting.length > 0 && m.meta?.kind !== 'offer' && (
-                                             <button type="button" aria-label={d0.app.acts.dismiss} onClick={() => { belluhAgent.dismiss(m.id); update(m.id, null); }} className="shrink-0 -mr-1 -mt-1 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-slate-600 hover:bg-slate-50"><X size={15} /></button>
-                                         )}
-                                     </div>
-                                 </div>
-                             ))}
-                             {/* The rest of the stack peeks out underneath */}
-                             {hidden > 0 && (
-                                 <button type="button" onClick={() => setStackOpen(true)} aria-label={f(T.showMoreFrom, { n: hidden })} className="block w-full" style={{ marginTop: -2 }}>
-                                     <div className="mx-4 h-3 rounded-b-[1.25rem] bg-white border border-t-0 border-slate-100 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.3)]" />
-                                     {hidden > 1 && <div className="mx-8 h-2.5 rounded-b-[1rem] bg-white/80 border border-t-0 border-slate-100" />}
-                                 </button>
-                             )}
-                         </div>
-                     </div>
-                 );
-             })()}
-
              {/* Forecast (before Belluh is live) */}
              {belluhLive === false && forecast && !isConstellation && !isArchived && showPatterns && (
-                 <div className="mb-6 animate-scale-in">
+                 <div className="mt-6 animate-scale-in">
                      <div className="bg-white border border-slate-100 rounded-[1.5rem] p-5 shadow-float flex items-center gap-5 relative overflow-hidden">
                          <div className="absolute top-0 left-0 w-1 h-full bg-belluh-300"></div>
                          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center shrink-0">
@@ -483,24 +434,86 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                      </div>
                  </div>
              )}
-
-             {/* Ask Belluh Search */}
-             <form 
-                onSubmit={handleSearchSubmit} 
-                className={`relative bg-white rounded-3xl transition-all duration-300 flex items-center px-4 py-4 ${
-                    isSearching || searchAnswer || searchQuery 
-                    ? 'shadow-2xl shadow-slate-200/50 ring-1 ring-slate-100 transform -translate-y-1' 
-                    : 'shadow-float hover:shadow-lg border border-transparent'
-                }`}
-             >
-                <div className="mr-3">{isSearching ? <Loader2 size={18} className="animate-spin text-belluh-400" /> : <BelluhOrb size={20} />}</div>
-                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={isArchived ? T.searchPast : isConstellation ? T.searchAll : a.askBella} className="flex-1 bg-transparent text-[16px] focus:outline-none font-normal placeholder:text-slate-400" />
-                {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setSearchAnswer(null); }}><X size={16} className="text-slate-400" /></button>}
-             </form>
-
-             {/* Search Result Display */}
-             {searchAnswer && <div className="mt-4 animate-slide-up bg-white rounded-3xl p-8 shadow-2xl border border-slate-50 relative overflow-hidden"><div className="absolute top-0 left-0 w-1.5 h-full bg-belluh-300"></div><p className="text-slate-800 font-serif leading-relaxed text-lg">{searchAnswer}</p></div>}
           </div>
+       </div>
+
+       {/* The date neither of you planned comes first */}
+       {!isArchived && !isConstellation && (
+          <div className="relative px-6 pt-2 md:pt-6 pb-6">
+             <DateNight me={{ id: currentUserId, name: '', avatar: avatars[0] ?? '' }} them={avatars[1] ? { name: partnerName ?? '', avatar: avatars[1] } : null} theirName={partnerName}
+                 onWrite={p => onCompose(p)} tick={tick} onView={setDates} />
+          </div>
+       )}
+       <div className="px-6 pb-8 space-y-6">
+          {/* Ask Belluh Search */}
+          <form 
+             onSubmit={handleSearchSubmit} 
+             className={`relative bg-white rounded-3xl transition-all duration-300 flex items-center px-4 py-4 ${
+                 isSearching || searchAnswer || searchQuery 
+                 ? 'shadow-2xl shadow-slate-200/50 ring-1 ring-slate-100 transform -translate-y-1' 
+                 : 'shadow-float hover:shadow-lg border border-transparent'
+             }`}
+          >
+             <div className="mr-3">{isSearching ? <Loader2 size={18} className="animate-spin text-belluh-400" /> : <BelluhOrb size={20} />}</div>
+             <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={isArchived ? T.searchPast : isConstellation ? T.searchAll : a.askBella} className="flex-1 bg-transparent text-[16px] focus:outline-none font-normal placeholder:text-slate-400" />
+             {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setSearchAnswer(null); }}><X size={16} className="text-slate-400" /></button>}
+          </form>
+
+          {/* Search Result Display */}
+          {searchAnswer && <div className="mt-4 animate-slide-up bg-white rounded-3xl p-8 shadow-2xl border border-slate-50 relative overflow-hidden"><div className="absolute top-0 left-0 w-1.5 h-full bg-belluh-300"></div><p className="text-slate-800 font-serif leading-relaxed text-lg">{searchAnswer}</p></div>}
+
+          {/* Belluh's latest word to you */}
+          {belluhLive && !isConstellation && !isArchived && showPatterns && (() => {
+              const cards = waiting.length ? waiting : (latest && !(latest.meta?.kind === 'weekly' && week) ? [latest] : []);
+              if (!cards.length) return null;
+              const LABEL: Record<string, string> = a.cardLabels;
+              const update = (id: string, next: AgentMessage | null) => setWaiting(prev => next ? prev.map(m => (m.id === id ? next : m)) : prev.filter(m => m.id !== id));
+              const shown = stackOpen ? cards : cards.slice(0, 1);
+              const hidden = cards.length - shown.length;
+              return (
+                  <div>
+                      {cards.length > 1 && (
+                          <div className="flex items-center justify-between mb-2.5 px-1">
+                              <p className="text-[13px] font-semibold text-slate-400">{f(a.bellaHas, { n: cards.length })}</p>
+                              <button type="button" onClick={() => setStackOpen(o => !o)} className="text-xs font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{stackOpen ? T.showLess : f(T.showMore, { n: hidden })}</button>
+                          </div>
+                      )}
+                      <div className="relative space-y-3">
+                          {shown.map(m => (
+                              <div key={m.id} className="relative z-10 w-full animate-scale-in">
+                                  <div className="bg-[#f3f8fa] border border-[#dcebf0] rounded-[1.75rem] p-5 flex items-start gap-4 hover:border-[#c5dde5] transition-colors">
+                                      <div className="shrink-0 pt-0.5"><BelluhOrb size={30} /></div>
+                                      <div className="min-w-0 flex-1">
+                                          <button type="button" onClick={() => onOpenBelluh?.()} className="w-full text-left">
+                                              <span className="text-[13px] font-semibold text-[#7fa7b6]">{LABEL[m.meta?.kind] ?? 'Bella'}</span>
+                                              <p className="mt-1 text-[16px] font-serif text-slate-800 leading-snug line-clamp-3">{m.meta?.kind === 'remind' ? m.body.replace(/^Reminder:\s*/, '') : m.body}</p>
+                                          </button>
+                                          <BelluhActions key={m.id + (m.meta?.status ?? '')} msg={m} partnerName={partnerName} onCompose={(p) => onCompose(p)}
+                                              onAdded={(added, updated) => {
+                                                  if (waiting.length) update(m.id, updated.meta?.status === 'open' ? updated : null); else setLatest(added.length ? added[added.length - 1] : updated);
+                                                  if (added.length) onOpenBelluh?.();
+                                              }} />
+                                          {!['offer', 'after_plan', 'plan_nudge'].includes(m.meta?.kind) && !(Array.isArray(m.meta?.links) && m.meta.links.length) && (
+                                              <button type="button" onClick={() => onOpenBelluh?.()} className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{T.reply} <ArrowRight size={13} /></button>
+                                          )}
+                                      </div>
+                                      {waiting.length > 0 && m.meta?.kind !== 'offer' && (
+                                          <button type="button" aria-label={d0.app.acts.dismiss} onClick={() => { belluhAgent.dismiss(m.id); update(m.id, null); }} className="shrink-0 -mr-1 -mt-1 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-slate-600 hover:bg-slate-50"><X size={15} /></button>
+                                      )}
+                                  </div>
+                              </div>
+                          ))}
+                          {/* The rest of the stack peeks out underneath */}
+                          {hidden > 0 && (
+                              <button type="button" onClick={() => setStackOpen(true)} aria-label={f(T.showMoreFrom, { n: hidden })} className="block w-full" style={{ marginTop: -2 }}>
+                                  <div className="mx-4 h-3 rounded-b-[1.25rem] bg-white border border-t-0 border-slate-100 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.3)]" />
+                                  {hidden > 1 && <div className="mx-8 h-2.5 rounded-b-[1rem] bg-white/80 border border-t-0 border-slate-100" />}
+                              </button>
+                          )}
+                      </div>
+                  </div>
+              );
+          })()}
        </div>
 
        <div className="relative min-h-[400px]">
@@ -515,10 +528,10 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
           )}
 
           {/* Plans: one waiting for you to pick a time, or one coming up */}
-          {homePlans.length > 0 && !isArchived && !isConstellation && (
+          {plansShown.length > 0 && !isArchived && !isConstellation && (
               <div className="relative pl-20 md:pl-24 pr-6 mb-10 animate-slide-up space-y-4">
                   <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-belluh-300 border-[2px] border-belluh-25 rounded-full z-10 -translate-x-[3.5px]"></div>
-                  {homePlans.slice(0, 2).map(p => <PlanCard key={p.id} planId={p.id} partnerName={(partnerName || '').split(' ')[0] || null} />)}
+                  {plansShown.slice(0, 2).map(p => <PlanCard key={p.id} planId={p.id} partnerName={(partnerName || '').split(' ')[0] || null} />)}
               </div>
           )}
 

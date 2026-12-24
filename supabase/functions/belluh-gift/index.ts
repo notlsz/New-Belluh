@@ -6,7 +6,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { serverKey } from '../_shared/keys.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), { auth: { persistSession: false } });
-const ORIGINS = ['https://belluh.com', 'https://www.belluh.com', 'http://localhost:5173', 'http://localhost:4173'];
+// belluh.placetta.pages.dev is where the site lives until belluh.com's DNS moves (docs/hosting.md)
+const ORIGINS = ['https://belluh.com', 'https://www.belluh.com', 'https://belluh.placetta.pages.dev', 'https://belluh-next.placetta.pages.dev', 'http://localhost:5173', 'http://localhost:4173'];
 const cors = (origin: string | null) => ({
   'Access-Control-Allow-Origin': origin && (ORIGINS.includes(origin) || /^https:\/\/([a-z0-9-]+\.)?belluh\.pages\.dev$/.test(origin)) ? origin : ORIGINS[0],
   'Access-Control-Allow-Methods': 'POST, OPTIONS',

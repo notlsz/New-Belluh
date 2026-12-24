@@ -1,14 +1,19 @@
-// Home until your partner joins. Belluh is for two, so the one thing to do here is bring your person: a link to send,
-// what opens once they're in, and a way to plan a surprise with Bella in the meantime.
+// Home until your partner joins. Belluh is for two, so the one thing to do here is bring your person: by asking them out
+// on an evening Bella plans (the date is the invitation), or with a plain link. Then what opens once they're in, and a
+// way to plan a surprise with Bella in the meantime.
 import React, { useState } from 'react';
 import { makeInviteLink } from '../services/invites';
 import { useI18n, useUi } from '../i18n';
 import strings from '../i18n/ui/inviteFirst';
 import onboarding from '../i18n/ui/onboarding';
 import { Emoji } from '../lib/emoji3d';
+import DateNight from './dates/DateNight';
+import { dates, type DateView } from '../services/dates';
 
 interface Pending { id: string; inviter: { id: string; name: string; avatar: string } }
 interface Props {
+  me: { id: string; name: string; avatar: string };
+  onWrite: (prompt?: string) => void;
   partnerName?: string | null;
   pendingInvites?: Pending[];
   onAcceptInvite?: (id: string) => void;
@@ -19,13 +24,15 @@ interface Props {
 
 const CARD_EMOJI = ['📖', '💬', '✨'];
 
-const InviteFirst: React.FC<Props> = ({ partnerName, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround }) => {
+const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround }) => {
   const T = useUi(strings);
   const O = useUi(onboarding);
   const { f, lang, country } = useI18n();
   const name = partnerName?.trim() || '';
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
   const [link, setLink] = useState<string | null>(null);
+  // Undefined until this server has answered; null when it has no dates to plan yet, and then it's the link alone
+  const [evening, setEvening] = useState<DateView | null | undefined>(() => dates.last(me.id) ?? undefined);
 
   const makeLink = async (): Promise<string | null> => {
     if (link) return link;
@@ -64,11 +71,13 @@ const InviteFirst: React.FC<Props> = ({ partnerName, pendingInvites = [], onAcce
         ))}
 
         <h1 className="font-serif text-[2.4rem] md:text-[3.6rem] leading-[1.06] tracking-tight text-slate-900 [text-wrap:balance]">{T.title}</h1>
-        <p className="mt-5 max-w-xl text-[17px] md:text-lg leading-relaxed text-slate-500 [text-wrap:pretty]">{name ? f(T.sub, { name }) : T.subNoName}</p>
+        {evening === null && <p className="mt-5 max-w-xl text-[17px] md:text-lg leading-relaxed text-slate-500 [text-wrap:pretty]">{name ? f(T.sub, { name }) : T.subNoName}</p>}
+        <div className={evening === null ? 'hidden' : 'mt-14'}><DateNight me={me} them={null} theirName={name || null} onWrite={onWrite} onView={setEvening} /></div>
 
-        <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+        <div className={`${evening ? 'mt-5' : 'mt-9'} flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5`}>
           <button onClick={send} disabled={state === 'making'}
-            className="h-14 px-8 rounded-full bg-[#5e9db3] hover:bg-[#4f8ea4] text-white text-[16px] font-bold inline-flex items-center justify-center gap-2.5 shadow-[0_14px_30px_-14px_rgba(63,116,134,0.8)] disabled:opacity-70">
+            className={evening ? 'h-11 self-start inline-flex items-center gap-2 text-[15px] font-semibold text-[#3f7486] hover:text-[#2f5f70] disabled:opacity-70'
+              : 'h-14 px-8 rounded-full bg-[#5e9db3] hover:bg-[#4f8ea4] text-white text-[16px] font-bold inline-flex items-center justify-center gap-2.5 shadow-[0_14px_30px_-14px_rgba(63,116,134,0.8)] disabled:opacity-70'}>
             <Emoji e="💌" size={22} />{name ? f(T.send, { name }) : T.sendNoName}
           </button>
           <p aria-live="polite" className={`text-sm leading-snug ${state === 'error' ? 'text-[#b4537f]' : 'text-slate-500'}`}>{status}</p>

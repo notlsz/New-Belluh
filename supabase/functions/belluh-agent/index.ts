@@ -13,6 +13,11 @@
 //            { action: 'offer_respond', message_id: string, accept: boolean }
 //            { action: 'booking', booking_id: string, done: boolean }   ("I booked it" / "Not now")
 //            { action: 'ideas' }   what Bella could take on now; { action: 'activity' } what she did and has lined up
+//            { action: 'dates' }   the standing date: what's set up, the evening ahead, the ones they've had, and where they stand on Duo
+//            { action: 'dates_place', place }   is it on the map? (and has what's around it ready)
+//            { action: 'dates_start', every, evenings, hour, budget, place, their_place, avoid }   set it up or change it; only what's sent changes
+//            { action: 'dates_answer', night_id, answer: 'in' | 'other' | 'no', hint? } / { action: 'dates_felt', night_id, felt: 'loved' | 'fine' | 'not_us' }
+//            { action: 'dates_pause', paused } / { action: 'dates_booked', night_id } / { action: 'dates_call', night_id }   Bella phones the restaurant
 //            { action: 'goal_step', goal_id, index, done }   tick a step of a goal's plan
 //            { action: 'goal_log', goal_id, amount } / { action: 'goal_stop', goal_id } / { action: 'watch_stop', watch_id }
 
@@ -21,6 +26,7 @@ import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
 import { chat, underLimit, sendNote, planRespond, planCancel, checkin, ownPhoto, usHistory, usSend, offerRespond, bookingDone, placeCall, bookingAnswer, type Result } from '../_shared/agentcore.ts';
 import { ideasFor, goalLog, goalStop, watchStop, goalStep, activityFor } from '../_shared/goalsdb.ts';
+import { datesView, startDates, answerDate, feltDate, pauseDates, bookedDate, callForDate, lookAround } from '../_shared/datesdb.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -81,6 +87,18 @@ Deno.serve(async (req) => {
       case 'booking_answer': return out(await bookingAnswer(ctx, String(body.booking_id ?? ''), String(body.answer ?? ''), typeof body.message_id === 'string' ? body.message_id : null));
       case 'us_history': return out(await usHistory(ctx));
       case 'us_send': return out(await usSend(ctx, String(body.message ?? ''), body.ask_belluh !== false));
+      case 'dates': return json({ dates: await datesView(ctx) });
+      case 'dates_place': return out(await lookAround(ctx, String(body.place ?? '')));
+      case 'dates_start': return (await underLimit(user.id)) ? out(await startDates(ctx, body)) : json({ error: 'limit' }, 429);
+      case 'dates_answer': return body.answer !== 'other' || (await underLimit(user.id)) ? out(await answerDate(ctx, String(body.night_id ?? ''), String(body.answer ?? ''), typeof body.hint === 'string' ? body.hint.slice(0, 120) : null)) : json({ error: 'limit' }, 429);
+      case 'dates_felt': return out(await feltDate(ctx, String(body.night_id ?? ''), String(body.felt ?? '')));
+      case 'dates_pause': return out(await pauseDates(ctx, body.paused !== false));
+      case 'dates_booked': return out(await bookedDate(ctx, String(body.night_id ?? '')));
+      case 'dates_call': {
+        const booking = await callForDate(ctx, String(body.night_id ?? ''));
+        const said = booking ? (await placeCall(ctx, booking)).body?.message?.body ?? null : null;
+        return json({ dates: await datesView(ctx), said });
+      }
       case 'ideas': return json(await ideasFor(ctx));
       case 'activity': return json(await activityFor(ctx));
       case 'goal_step': return out(await goalStep(ctx, String(body.goal_id ?? ''), Number(body.index), body.done !== false));

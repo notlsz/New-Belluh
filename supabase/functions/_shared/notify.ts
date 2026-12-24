@@ -64,9 +64,9 @@ async function pushToApps(userId: string, message: { title: string; body: string
   }
 }
 
-export async function notify(userId: string | null, text: string, opts: { pushOnly?: boolean; title?: string; tag?: string; push?: string } = {}): Promise<boolean> {
+export async function notify(userId: string | null, text: string, opts: { pushOnly?: boolean; title?: string; tag?: string; push?: string; url?: string } = {}): Promise<boolean> {
   if (!userId) return false;
-  const pushed = await pushTo(userId, { title: opts.title ?? 'Belluh', body: (opts.push ?? text).replace(/\s+/g, ' ').slice(0, 300), url: '/?tab=belluh', tag: opts.tag });
+  const pushed = await pushTo(userId, { title: opts.title ?? 'Belluh', body: (opts.push ?? text).replace(/\s+/g, ' ').slice(0, 300), url: opts.url ?? '/?tab=belluh', tag: opts.tag });
   if (opts.pushOnly) return pushed > 0;
   try {
     const { data: link } = await db.from('whatsapp_links')

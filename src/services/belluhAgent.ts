@@ -189,7 +189,8 @@ export const belluhAgent = {
   async latest(): Promise<{ live: boolean; message: AgentMessage | null; waiting: AgentMessage[] }> {
     const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
     const [last, open] = await Promise.all([
-      supabase.from('agent_messages').select('id, role, body, meta, created_at').eq('role', 'belluh').order('created_at', { ascending: false }).limit(1),
+      // What she says about their date is the date card's to show, above this (src/components/dates)
+      supabase.from('agent_messages').select('id, role, body, meta, created_at').eq('role', 'belluh').or('meta->>kind.is.null,meta->>kind.neq.date').order('created_at', { ascending: false }).limit(1),
       // Something Belluh is waiting on you for (an offer, a plan to pick, how last night went, a reminder) stays on Home for a few days
       supabase.from('agent_messages').select('id, role, body, meta, created_at').eq('role', 'belluh').gte('created_at', since)
         .in('meta->>kind', ['offer', 'plan_nudge', 'after_plan', 'remind']).order('created_at', { ascending: false }).limit(12),

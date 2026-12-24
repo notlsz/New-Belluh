@@ -75,6 +75,9 @@ html[data-boot='app'] #root { visibility: hidden; }
 html:not([data-drawn]) #root[data-page] > div > section ~ section,
 html:not([data-drawn]) #root[data-page] main > section ~ section,
 html:not([data-drawn]) #root[data-page] footer { content-visibility: auto; contain-intrinsic-size: auto 1100px; }
+/* Bella's orb steps aside while the date on Home is under it (src/components/dates/DateNight.tsx) */
+[data-saudade] { transition: opacity .25s ease-out, transform .25s ease-out; }
+@media (max-width: 1023px) { html[data-date] [data-saudade=''] { opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s; } }
 /* An invitation's heading and button wait for the sender's name when the link carries one */
 .invite-hello { transition: opacity .35s ease-out; }
 html[data-named] .invite-hello { opacity: 0; }

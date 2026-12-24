@@ -8,17 +8,25 @@ import invitePage from '../i18n/ui/invitePage';
 import DragonflyMark from '../components/DragonflyMark';
 import FirstPhoto from '../components/FirstPhoto';
 import { Emoji } from '../lib/emoji3d';
-import { holdInvite, inviteIn } from '../lib/invite';
+import { holdInvite, inviteIn, sayYes } from '../lib/invite';
+import { eveningOf, type Evening } from '../lib/evening';
 
 const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onGetStarted, onLogin }) => {
   const T = useUi(invitePage);
-  const { f } = useI18n();
+  const { f, tag } = useI18n();
   const [name, setName] = useState('');
+  const [evening, setEvening] = useState<Evening | null>(null);
   useEffect(() => {
     const invite = inviteIn(window.location.search);
     if (invite) { holdInvite(invite.token); setName(invite.from); }
     // The heading waits for the name when the link carries one (src/boot/head.ts, src/styles.css)
-    delete document.documentElement.dataset.named;
+    const show = () => { delete document.documentElement.dataset.named; };
+    if (!invite?.evening) { show(); return; }
+    // It asks them out, so it waits for the day too: a second and a half at most, and then it stays an invitation
+    let over = false;
+    const late = setTimeout(() => { over = true; show(); }, 1500);
+    eveningOf(invite.token, tag).then(e => { if (over) return; over = true; clearTimeout(late); if (e) setEvening(e); show(); });
+    return () => { over = true; clearTimeout(late); show(); };
   }, []);
   const facts: [string, string][] = [['✍️', T.write], ['🔒', name ? f(T.sees, { name }) : T.seesNoName], ['🗓️', T.bella]];
   return (
@@ -35,18 +43,24 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
           <DragonflyMark size={24} rippleOnMount={false} /><span className="font-serif text-[22px] lg:text-[24px] font-bold tracking-tight">Belluh</span>
         </p>
         <div className="mt-auto lg:my-auto pt-[max(33svh,236px)] [@media(max-height:780px)]:pt-[190px] lg:!pt-10 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:pb-14 lg:pb-16 [word-break:auto-phrase]">
-          <h1 className="invite-hello font-serif font-bold tracking-[-0.02em] leading-[1.04] text-[2.9rem] [@media(max-height:780px)]:text-[2.5rem] md:text-[4rem] lg:!text-[clamp(3.25rem,5.2vw,4.75rem)] break-words [text-wrap:balance]">{name ? f(T.hello, { name }) : T.helloNoName}</h1>
-          <p className="mt-4 text-[17px] [@media(max-height:780px)]:text-[16px] [@media(max-height:780px)]:leading-normal md:text-[1.2rem] leading-relaxed text-white/85 [text-wrap:balance]">{T.sub}</p>
+          <h1 className="invite-hello font-serif font-bold tracking-[-0.02em] leading-[1.04] text-[2.9rem] [@media(max-height:780px)]:text-[2.5rem] md:text-[4rem] lg:!text-[clamp(3.25rem,5.2vw,4.75rem)] break-words [text-wrap:balance]">{evening ? (name ? f(T.asksOut, { name }) : T.asksOutNoName) : name ? f(T.hello, { name }) : T.helloNoName}</h1>
+          {evening && (
+            <div className="invite-hello mt-6 rounded-[1.75rem] bg-[#fdeaf5] px-6 py-5 text-slate-900">
+              <p className="text-[15px] font-semibold leading-snug text-[#9a3f7a]">{evening.when}</p>
+              {evening.title && <p className="mt-1.5 font-serif text-[1.5rem] leading-[1.2] tracking-tight [text-wrap:balance]">{evening.title}</p>}
+            </div>
+          )}
+          {!evening && <><p className="mt-4 text-[17px] [@media(max-height:780px)]:text-[16px] [@media(max-height:780px)]:leading-normal md:text-[1.2rem] leading-relaxed text-white/85 [text-wrap:balance]">{T.sub}</p>
           <ul className="mt-6 space-y-3 [@media(max-height:780px)]:mt-5 [@media(max-height:780px)]:space-y-2">
             {facts.map(([e, line]) => (
               <li key={e} className="flex items-center gap-3 text-[15px] md:text-base leading-snug text-white/90"><Emoji e={e} size={22} className="shrink-0" /><span>{line}</span></li>
             ))}
-          </ul>
-          <button type="button" onClick={onGetStarted} className="invite-hello group mt-8 [@media(max-height:780px)]:mt-6 w-full h-14 px-8 rounded-full bg-white text-[#1a1a1a] text-[16px] font-bold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition-colors">
-            <span className="truncate">{name ? f(T.join, { name }) : T.joinNoName}</span><ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
+          </ul></>}
+          <button type="button" onClick={() => { if (evening) sayYes(); onGetStarted(); }} className="invite-hello group mt-8 [@media(max-height:780px)]:mt-6 w-full h-14 px-8 rounded-full bg-white text-[#1a1a1a] text-[16px] font-bold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition-colors">
+            <span className="truncate">{evening ? T.imIn : name ? f(T.join, { name }) : T.joinNoName}</span><ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
           </button>
           <button type="button" onClick={onLogin} className="mt-2 w-full h-12 rounded-full text-[15px] font-semibold text-white/90 hover:text-white underline-offset-4 hover:underline">{T.have}</button>
-          <p className="mt-1 text-center text-[13px] text-white/65">{T.note}</p>
+          <p className="mt-1 text-center text-[13px] text-white/65">{evening ? T.inside : T.note}</p>
         </div>
       </div>
     </main>

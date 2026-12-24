@@ -6,6 +6,7 @@ import { prettyPhone } from '../lib/phone';
 import { trackEvent } from '../services/analytics';
 import { useI18n, useUi } from '../i18n';
 import planActions from '../i18n/ui/planActions';
+import datesUi from '../i18n/ui/dates';
 
 
 /**
@@ -22,7 +23,7 @@ const BelluhActions: React.FC<{
   onBusy?: (busy: boolean) => void;
 }> = ({ msg, partnerName, onAdded, onCompose, onAsk, onBusy }) => {
   const { d, f } = useI18n(); const A = d.app.acts;
-  const T = useUi(planActions).acts;
+  const T = useUi(planActions).acts, { yours: yourDates, duo } = useUi(datesUi);
   const [status, setStatus] = useState<string | undefined>(msg.meta?.status);
   const [busy, setBusy] = useState(false);
   // Orders they said no to, remembered on this device so they stay closed
@@ -248,6 +249,7 @@ const BelluhActions: React.FC<{
       )}
       {kind === 'offer' && status === 'dismissed' && <p className="mt-2 text-xs text-slate-300">{A.okayNot}</p>}
       {kind === 'plan_nudge' && msg.meta?.plan_id && <div className="mt-3"><PlanCard planId={msg.meta.plan_id} partnerName={partnerName ?? null} /></div>}
+      {(kind === 'date' || kind === 'duo') && <button type="button" onClick={() => window.dispatchEvent(new Event(kind === 'duo' ? 'belluh:duo' : 'belluh:dates'))} className="mt-3 h-10 px-4 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-black">{kind === 'duo' ? duo : yourDates}</button>}
       {kind === 'after_plan' && onCompose && (
         <button onClick={() => onCompose(msg.meta?.prompt || A.howWasIt)} className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-[#f0addd] shadow-sm">
           <PenLine size={14} /> {d.app.writeAboutIt}

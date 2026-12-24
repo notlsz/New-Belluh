@@ -71,10 +71,11 @@ export function detect(languages: readonly string[], timeZone: string): { lang: 
   return { lang: byCountry[country] ?? 'en', country };
 }
 
-/** BCP 47 tag for dates and numbers: en-GB writes 30 October, de-CH writes 30.10., ja-JP writes 10月30日. */
+/** BCP 47 tag for dates and numbers: en-GB writes 30 October, de-CH writes 24.50, ja-JP writes 10月30日. Where the country
+ *  isn't one we know by name, it's the country most readers of that language are in. */
 export function localeTag(lang: Lang, country: Country): string {
   const c = country === 'OTHER' ? '' : country;
-  const fallback: Record<Lang, string> = { en: 'en-US', ja: 'ja-JP', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', zh: 'zh-CN', de: 'de-CH', es: 'es-ES', ko: 'ko-KR' };
+  const fallback: Record<Lang, string> = { en: 'en-US', ja: 'ja-JP', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR', zh: 'zh-CN', de: 'de-DE', es: 'es-ES', ko: 'ko-KR' };
   if (!c) return fallback[lang];
   const tag = `${lang}-${c}`;
   try { return Intl.DateTimeFormat.supportedLocalesOf([tag]).length ? tag : fallback[lang]; } catch { return fallback[lang]; }

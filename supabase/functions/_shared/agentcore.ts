@@ -14,6 +14,9 @@ import { searchShopify, type ShopProduct } from './shopify.ts';
 import { readyOrder, parseUsAddress, NOT_FRESH_FLOWERS, shopStyle, checkoutOrder, type ReadyOrder } from './shopcheckout.ts';
 import { confirmVia, decideCall, callLine, bookingName, doneHeadline, discreetLine, partnerLine, followUpDue, followUpAsk, readConfirmation, matchBooking, sameShop, type DoneDetail, type OrderConfirmation } from './confirms.ts';
 import { localized } from './localize.ts';
+import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, dateStatus } from './datesdb.ts';
+import type { DateView } from './dates.ts';
+import { whenText as dateWhen } from './datewords.ts';
 import { findSpots, type Spot } from './places.ts';
 import { regionLinks, osmCountry, KITS } from './region.ts';
 import { playlistLinks } from './jarvis.ts';
@@ -142,7 +145,8 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   const roundsDone = devRounds.length / 2;
   const paused: { parts: any[] | null } = { parts: null };
 
-  const system = (await buildSystem(ctx)) + (channel !== 'app' ? TEXTING : '') + (deviceOn ? DEVICE_INSTRUCTION : '') + (crisis ? crisisInstruction(ctx.country) : '') + (unsafe ? dvInstruction(ctx.country) : '');
+  const standing = await dateStatus(ctx).catch(() => null);
+  const system = (await buildSystem(ctx)) + (standing ? `\n\nTheir standing date\n${standing}` : '') + (channel !== 'app' ? TEXTING : '') + (deviceOn ? DEVICE_INSTRUCTION : '') + (crisis ? crisisInstruction(ctx.country) : '') + (unsafe ? dvInstruction(ctx.country) : '');
   // Memory changes must come from the person, not from text Belluh is reading (a shared entry, a partner's note)
   const askedToForget = /\b(forget|remove|delete|erase|don'?t remember|stop remembering)\b/i.test(text);
   const saved: string[] = [];
@@ -434,6 +438,35 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           const r = await bookingDone(ctx, b.id, true, undefined, { by: 'person', ref: read.ref, people: read.people, time: read.time });
           if (r.body?.message) created.push(r.body.message);
           return { ok: true, confirmed: { title: b.title, ref: read.ref, time: read.time, people: read.people }, note: 'It is confirmed and the confirmation line is shown separately. In one short line say it is in their calendar; do not repeat the details.' };
+        }
+        case 'date_night': {
+          // One line on where it stands now, so Bella says what happened and not what she meant to do
+          const tell = (v: DateView | undefined): string => {
+            const n = v?.night;
+            if (!v?.setup) return 'There is no standing date.';
+            if (v.setup.paused) return 'The standing date is paused.';
+            if (!n) return v.pay.stopped ? 'Their free dates are used up; Duo keeps them coming, from the Belluh app.' : 'The next idea comes about four days ahead.';
+            return `${dateWhen(n.starts_at, n.tz, 'en-US')}: "${n.title}"${n.stops.length ? `, ${n.stops.map(s => s.name).join(' then ')}` : ''}${n.cost ? `, about ${n.cost} for both` : ''}. ${n.status === 'on' ? 'Both are in: it is on.' : `${n.mine ? 'They are in' : "They haven't answered"}; ${v.partner ?? 'their partner'} ${n.partner ? 'is in' : "hasn't answered"}.`}`;
+          };
+          const has = await rhythmOf(ctx);
+          if (!has && call.do !== 'start' && call.do !== 'change') return { ok: false, error: 'They have no standing date yet. Offer to start one: how often, which evenings suit them, and the neighborhood and city they go out in.' };
+          if (call.do === 'start' || call.do === 'change') {
+            const r = await startDates(ctx, call.setup, { resume: call.do === 'start' });
+            if (r.body?.need === 'place') return { ok: false, error: r.status === 422 ? "That place isn't on the map. Ask for the city, or a bigger neighborhood." : 'Ask which neighborhood and city they usually go out in, in one short question.' };
+            if (r.body?.need === 'their_place') return { ok: false, error: "The partner's city isn't on the map. Ask for the nearest big city." };
+            if (!r.body?.dates) return { ok: false, error: "Couldn't set it up just now." };
+            return { ok: true, now: tell(r.body.dates), note: `Say what is planned in one or two lines, and that ${ctx.partnerName ?? 'their partner'} hears about it once they say they're in. It's on Home in the app too. Never mention what either of them asked to avoid.` };
+          }
+          if (call.do === 'pause' || call.do === 'resume') { const r = await pauseDates(ctx, call.do === 'pause'); return { ok: true, now: tell(r.body?.dates), note: 'Say so in one line.' }; }
+          if (call.do === 'move') {
+            const r = await moveDate(ctx, call.day!, call.hour);
+            return r.body?.dates ? { ok: true, now: tell(r.body.dates), note: `Say the new evening in one line. ${ctx.partnerName ?? 'Their partner'} hears about it once they say they're in, or now if they knew about the old one.${r.body.said ? ` Then say this: ${r.body.said}` : ''}` } : { ok: false, error: r.body?.error ?? "Couldn't move it." };
+          }
+          const v = await datesView(ctx);
+          if (!v.night) return { ok: false, error: tell(v) };
+          const r = await answerDate(ctx, v.night.id, call.do === 'in' ? 'in' : call.do === 'another' ? 'other' : 'no', call.hint);
+          if (r.body?.no_more) return { ok: false, error: 'No more ideas for that evening. Suggest leaving it to another one.' };
+          return r.body?.dates ? { ok: true, now: tell(r.body.dates), note: `Say where it stands now in one or two lines. Never say it is on unless both are in.${r.body.said ? ` Then say this: ${r.body.said}` : ''}` } : { ok: false, error: "Couldn't do that just now." };
         }
         case 'set_proactivity': {
           await db.from('agent_settings').upsert({ user_id: ctx.userId, timezone: ctx.timezone, proactivity: call.level, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
@@ -872,7 +905,7 @@ export async function checkOpenOrders(onlyUser: string | null = null, fetchImpl:
  */
 export async function askIfDone(ctx: Ctx, now = new Date()): Promise<number> {
   const { data } = await db.from('bookings').select('id, kind, title, status, surprise, confirm_via, call_status, created_at, starts_at, follow_up_at')
-    .eq('user_id', ctx.userId).eq('status', 'prepared').is('follow_up_at', null)
+    .eq('user_id', ctx.userId).eq('status', 'prepared').is('follow_up_at', null).is('night_id', null)
     .gte('created_at', new Date(now.getTime() - 7 * 86_400_000).toISOString()).order('created_at', { ascending: true }).limit(10);
   for (const b of data ?? []) {
     if (!followUpDue(b, now)) continue;
@@ -940,7 +973,7 @@ export async function bookingDone(ctx: Ctx, bookingId: string, done: boolean, le
   const { error: memErr } = await db.from('agent_memories').insert({ user_id: ctx.userId, fact });
   if (!memErr || memErr.code === '23505') done_.push('remembered');
   // A reminder before it happens, for them and (unless it's a surprise) their partner
-  const r = reminderFor(row, ctx.timezone);
+  const r = row.night_id ? null : reminderFor(row, ctx.timezone);   // a standing date has its own word on the day
   if (r) {
     await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at });
     if (!row.surprise && ctx.partnerId) {

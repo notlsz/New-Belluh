@@ -20,22 +20,28 @@ export function senderName(fullName: string | null | undefined, email: string | 
 
 /** belluh.com/ja/invite?invite=...&from=Yuki. The address is in the sender's language, which is the one the link's
  *  preview shows in the chat; the page itself opens in the reader's own (src/boot/head.ts). */
-export function inviteLink(origin: string, token: string, from: string, locale: Locale): string {
+export function inviteLink(origin: string, token: string, from: string, locale: Locale, evening = false): string {
   const q = new URLSearchParams({ invite: token });
   if (nameFrom(from)) q.set('from', nameFrom(from));
+  if (evening) q.set('date', '1');                              // it asks them out: the page looks up the day and what it is
   return `${origin}${pathIn('/invite', locale)}?${q}`;
 }
 
 /** The invite in this address, if there is one */
-export function inviteIn(search: string): { token: string; from: string } | null {
+export function inviteIn(search: string): { token: string; from: string; evening?: true } | null {
   const q = new URLSearchParams(search), token = q.get('invite') ?? '';
-  return /^[\w-]{6,128}$/.test(token) ? { token, from: nameFrom(q.get('from')) } : null;
+  return /^[\w-]{6,128}$/.test(token) ? { token, from: nameFrom(q.get('from')), ...(q.get('date') === '1' ? { evening: true as const } : {}) } : null;
 }
 
 /** Keeps the token on this device while they sign up or log in */
 export const holdInvite = (token: string) => { try { localStorage.setItem(WAITING, token); } catch { /* storage blocked */ } };
 export const heldInvite = (): string | null => { try { return localStorage.getItem(WAITING); } catch { return null; } };
 export const dropInvite = () => { try { localStorage.removeItem(WAITING); } catch { /* storage blocked */ } };
+
+/** "I'm in", said on the invitation. It's their answer once the two of them are connected (src/components/dates/DateNight.tsx). */
+const SAID_YES = 'belluh_im_in';
+export const sayYes = () => { try { localStorage.setItem(SAID_YES, '1'); } catch { /* storage blocked: they say it inside */ } };
+export const saidYes = (): boolean => { try { const y = localStorage.getItem(SAID_YES) === '1'; localStorage.removeItem(SAID_YES); return y; } catch { return false; } };
 
 /** Where the confirmation email brings them back to: with the invite still in hand, whichever browser opens it */
 export const backWithInvite = (origin: string, invite: { token: string; from: string } | null): string =>

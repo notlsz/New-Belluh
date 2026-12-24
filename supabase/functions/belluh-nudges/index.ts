@@ -4,12 +4,14 @@
 //   and, checked hourly in the daytime (each sent once), an offer to plan a birthday or anniversary 10 to 14 days out, one nudge on a plan
 //   waiting for your answer, and "how was it?" the day after a plan you made together;
 //   and in the early evening, at most once a month, a light word to one of them when the two have gone quieter than their
-//   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not).
+//   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not);
+//   and the standing date (../_shared/dates.ts): the next evening planned about four days ahead, a word to each of them,
+//   a word on the day, and how it was the morning after.
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
 //
 // Deploy with: supabase functions deploy belluh-nudges --no-verify-jwt
 // Called by pg_cron with the x-cron-secret header (see docs/belluh-agent.md).
-// Testing: ?force=daily&user=<uuid> ignores the time of day.
+// Testing: ?force=daily&user=<uuid> ignores the time of day; ?force=dates does the standing dates only.
 
 import { readyForFollowUp, followUpText } from '../_shared/bookings.ts';
 import { cleanReply } from '../_shared/agent.ts';
@@ -26,7 +28,9 @@ import { searchShopify } from '../_shared/shopify.ts';
 import { parseTicketmaster, eventFound, priceFound, ticketmasterUrl, foundText, type Watch } from '../_shared/watches.ts';
 import { planChoices, logActivity, askIfDone, checkOpenOrders } from '../_shared/agentcore.ts';
 import { proactivityOf, offerWindow, type Proactivity } from '../_shared/activity.ts';
-import { quietSpell, maySayQuiet, myTurn, quietHour, somethingWrong, quietInstruction, quietLine, quietAsk, type Sign, type PastWord } from '../_shared/quiet.ts';
+import { quietSpell, maySayQuiet, myTurn, quietHour, quietInstruction, quietLine, quietAsk, type Sign, type PastWord } from '../_shared/quiet.ts';
+import { eitherMayBeUnsafe } from '../_shared/unsafe.ts';
+import { dateRounds, datePlanIds, renewalRounds, rhythmOf } from '../_shared/datesdb.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -123,21 +127,6 @@ async function offer(ctx: Ctx, plans: NudgePlan[], today: ReturnType<typeof loca
   return !!msg;
 }
 
-/**
- * The one place a partner's private words are looked at outside their own conversation, and only as a yes or no: has
- * either of them written anything that signals fear, violence or a crisis? If so Bella says nothing to either, and
- * nothing anywhere records that she didn't. The text goes to no model and into no message.
- */
-async function eitherMayBeUnsafe(ids: string[]): Promise<boolean> {
-  const since = new Date(Date.now() - 120 * 86_400_000).toISOString();
-  const [{ data: entries, error: e1 }, { data: said, error: e2 }] = await Promise.all([
-    db.from('journal_entries').select('content').in('user_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(800),
-    db.from('agent_messages').select('body').in('user_id', ids).eq('role', 'user').gte('created_at', since).order('created_at', { ascending: false }).limit(800),
-  ]);
-  if (e1 || e2) return true; // can't tell: stay silent
-  return somethingWrong([...(entries ?? []).map(x => x.content), ...(said ?? []).map(x => x.body)]);
-}
-
 type Said = { user_id: string; created_at: string; meta: { kind?: string; status?: string; week?: string } | null };
 const word = (m: Said): PastWord => ({ at: m.created_at, status: m.meta?.status });
 
@@ -148,6 +137,8 @@ async function quiet(ctx: Ctx, plans: NudgePlan[], today: string, timezone: stri
   const ours = plans.filter(p => p.created_by === them || p.partner_id === them);
   const coming = (p: NudgePlan) => p.status !== 'declined' && p.status !== 'cancelled' && p.options.some(o => Date.parse(o.starts_at) > Date.now() && (p.status !== 'confirmed' || o.id === p.chosen_option));
   if (ours.some(coming)) return false; // something is already ahead of them, or waiting for a yes
+  const standing = await rhythmOf(ctx);
+  if (standing && !standing.paused_at) return false; // she's already planning their evenings
   const [{ data: days, error }, { data: conn }] = await Promise.all([
     db.rpc('couple_days', { p_a: me, p_b: them, p_tz: timezone }),
     db.from('partner_connections').select('created_at').eq('status', 'connected')
@@ -209,7 +200,7 @@ async function nudgePlans(ctx: Ctx, plans: NudgePlan[]): Promise<number> {
 async function afterBookings(ctx: Ctx): Promise<number> {
   let n = 0;
   const since = new Date(Date.now() - 10 * 86_400_000).toISOString();
-  const { data } = await db.from('bookings').select('id, user_id, kind, title, starts_at, ends_at, all_day, surprise').eq('status', 'booked')
+  const { data } = await db.from('bookings').select('id, user_id, kind, title, starts_at, ends_at, all_day, surprise').eq('status', 'booked').is('night_id', null)
     .gte('starts_at', since).or(`user_id.eq.${ctx.userId},and(partner_id.eq.${ctx.userId},surprise.eq.false)`);
   for (const b of data ?? []) {
     if (!readyForFollowUp(b)) continue;
@@ -223,7 +214,9 @@ async function afterBookings(ctx: Ctx): Promise<number> {
 
 async function afterPlans(ctx: Ctx, plans: NudgePlan[]): Promise<number> {
   let n = 0;
-  for (const p of plansJustHappened(plans, ctx.userId)) {
+  const happened = plansJustHappened(plans, ctx.userId), standing = await datePlanIds(happened.map(p => p.id));
+  for (const p of happened) {
+    if (standing.has(p.id)) continue; // a standing date asks in its own way (datesdb.ts)
     if (await posted(ctx.userId, 'after_plan', p.id)) continue;
     const body = await say(ctx.userId, `How was "${p.title}"? Tell me a line or two while it's fresh and I'll keep it in your journal.`);
     const msg = await addMessage(ctx.userId, 'belluh', body, { kind: 'after_plan', week: p.id, plan_id: p.id, prompt: `How was ${p.title}?` });
@@ -246,8 +239,12 @@ Deno.serve(async (req) => {
   if (error) return new Response(error.message, { status: 500 });
   const now = new Date();
   // The daily checks run once an hour (the job itself runs every 5 minutes for reminders)
-  if (force !== 'daily' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
+  if (force !== 'daily' && force !== 'dates' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
   { const w = await checkWatches(onlyUser); results.watches_checked = w.checked; results.watches_found = w.found; }
+  // The standing dates, couple by couple
+  try { Object.assign(results, await dateRounds(onlyUser, force === 'daily' || force === 'dates')); } catch (e) { console.error('dates', e); }
+  try { results.renewals_told = await renewalRounds(onlyUser, force === 'dates'); } catch (e) { console.error('renewals', e); }
+  if (force === 'dates') return Response.json({ people: 0, ...results });
   // Orders Bella opened a checkout for: the shop's word that they're placed, if its webhook hasn't come
   try { results.orders_confirmed = await checkOpenOrders(onlyUser); } catch (e) { console.error('order check', e); }
   for (const p of people ?? []) {

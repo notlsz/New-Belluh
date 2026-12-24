@@ -1,3 +1,4 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { useI18n, useUi } from '../i18n';
 import profile from '../i18n/ui/profile';
@@ -12,13 +13,13 @@ const TILE_COLORS = [{ bg: 'bg-[#fde7f3]', ink: 'text-[#8f2a66]' }, { bg: 'bg-[#
 import DragBento, { type BentoItem } from '../components/DragBento';
 import ProfileStudio from '../components/ProfileStudio';
 const OurWorld = React.lazy(() => import('../components/OurWorld'));
-import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt, ColorTheme } from '../types';
 import { Settings, Heart, Plus, X, Trash2, Shield, ChevronRight, Users, Check, Send, Trophy, Activity, Lock, Flame, Download, CheckCircle2, Mail, Archive, Star, FileText, Film, Edit3, Camera, UserPlus, LogOut, Infinity, ArrowRight, Play, Receipt, Share2, Instagram, Facebook, Copy, MessageCircle, Twitter, Camera as CameraIcon, Link as LinkIcon, Upload, Calendar, Clock, Gift, MoreHorizontal, PenLine, Sparkles, Maximize2, Eye, EyeOff, MoveDiagonal, RefreshCw, Palette } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { makeInviteLink } from '../services/invites';
 import { generateRelationshipReceipt } from '../services/geminiService';
 import { THEMES } from '../constants';
+import Duo from '../components/dates/Duo';
 import WhatsAppDates from '../components/WhatsAppDates';
 import CalendarSync from '../components/CalendarSync';
 import YourData from '../components/YourData';
@@ -38,7 +39,6 @@ interface ProfileProps {
   onCreateCircle?: (name: string) => void; 
   onArchiveCircle?: (circleId: string) => void;
   onRenameCircle?: (circleId: string, newName: string) => void;
-  onTriggerPremium?: () => void;
   onUpdateUser: (updates: Partial<User>) => void;
   onShowLegal: (type: 'tos' | 'privacy') => void;
   onViewArtifact: (type: 'reel' | 'letter') => void;
@@ -202,7 +202,7 @@ const StatCard = ({ id, label, value, subtext, icon: Icon, theme, config, onTogg
     );
 };
 
-const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite, onTriggerPremium }) => {
+const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite }) => {
   const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
   const M = L.app.me;
   const T = useUi(profile);
@@ -667,6 +667,8 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                               })()}
                           </div>
                       )}
+
+                      <Duo partnerName={(user.partnerName || '').split(' ')[0] || null} />
 
                       {datesReady && <button onClick={() => setShowSettingsModal(true)} className="w-full mb-12 bg-white rounded-[2rem] border border-slate-100 shadow-sm p-5 flex items-center justify-between text-left hover:border-slate-200 transition-colors">
                           <div>

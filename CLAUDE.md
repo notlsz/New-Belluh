@@ -16,6 +16,10 @@ for links that need it. A new public page goes in `src/site/routes.ts` and `src/
 page uses goes in `GROUPS` in `scripts/words.mjs`; an address of the app needs a rewrite in `vercel.json`. The first
 drawing in the browser must match the HTML. After changing a public page run the checks listed there, in every language.
 
+## The standing date and Duo
+
+One evening, planned by Bella for the two of them, is the first thing on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.
+
 ## Hosting
 
 The site builds for Cloudflare Pages with `npm run build:cloudflare`; where it is live today and how to release is in docs/hosting.md. `vercel.json` is still where routes and headers are written; `scripts/cloudflare-pages.mjs` carries them to Pages and stops the build on anything Pages can't take.

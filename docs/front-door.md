@@ -41,6 +41,10 @@ address, because that's what the chat's preview shows; the page opens in the rea
 token survives signing up, including when the confirmation email opens in another browser. A `from` that isn't a name is
 never shown.
 
+With `&date=1` it asks them out instead: "Sam asked you out.", the day and what it is (`invite_date` in the database, which
+answers anyone who holds the token), and never where. When that can't be looked up, the page is the plain invitation. Their
+"I'm in" is kept in the browser and given for them once the two are connected (`src/lib/invite.ts`, `saidYes`).
+
 ## The first photo
 
 Two faces, on `/` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the page). No

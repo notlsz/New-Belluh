@@ -1,6 +1,7 @@
 
 
 import MetOnApp from '../components/MetOnApp';
+import DateDemo from '../components/dates/DateDemo';
 import BelluhFilm from '../components/BelluhFilm';
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Lock, Menu, Sparkles, Activity, TrendingUp, Fingerprint, X, ChevronDown, Heart, MessageCircle, CalendarCheck, Plus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -8,6 +9,7 @@ import Receipt from '../components/Receipt';
 import TextingDemo from '../components/TextingDemo';
 import { rememberCta } from '../services/analytics';
 import { useNear } from '../lib/useNear';
+import { usePrices } from '../lib/prices';
 import { supabaseUrl } from '../lib/supabaseUrl';
 import BelluhOrb from '../components/BelluhOrb';
 import BellaAtWork from '../components/BellaAtWork';
@@ -30,7 +32,7 @@ import { ORGANIZATIONS } from '../data/organizations';
 import { RollSteps, RollLearns, RollPrivacy, RollGaps, RollEverywhere } from '../components/CameraRollStory';
 
 
-// Priced in line with Hinge+ ($29.99 a month), but for the couple, not each person: one Duo covers both partners.
+// Duo is one price for the couple, in the reader's own money (src/lib/prices.ts): the first two dates are free, and one of them pays for both.
 // Running a couple costs roughly $1.80 a month (active) to $3.60 (heavy): AI for both, texting, the odd restaurant call, hosting.
 /**
  * Give a couple a year of Duo. The gift is a paper envelope, lined in the occasion's colour, with the card standing half
@@ -127,6 +129,7 @@ function GiftCalendar({ min, value, ink, onPick }: { min: Date; value: string; i
 
 
 function GiftSection() {
+  const price = usePrices().gift;
   const { d, f, date } = useI18n();
   const g = d.gift;
   const OCCASIONS: Occasion[] = g.occasions.map((o, i) => ({ ...o, ...OCCASION_INK[i % OCCASION_INK.length] }));
@@ -240,7 +243,7 @@ function GiftSection() {
         {picking && <GiftCalendar min={minDay} value={when} ink={tone.ink} onPick={k => { setWhen(k); setPicking(false); }} />}
         <button onClick={give} disabled={!detailsReady || sending}
           className="group mt-2 h-14 w-full rounded-full bg-slate-900 text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 hover:bg-black disabled:opacity-25 transition-colors">
-          {sending ? g.sealing : <>{f(g.give, { price: g.price })} <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" /></>}
+          {sending ? g.sealing : <>{f(g.give, { price })} <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" /></>}
         </button>
         {failed && <p className="text-sm text-[#b4547f] text-center" role="alert">{failed}</p>}
       </div>);
@@ -260,7 +263,7 @@ function GiftSection() {
           <div className="relative rounded-[2rem] bg-white border border-white shadow-[0_40px_100px_-40px_rgba(15,23,42,0.35)] overflow-hidden">
             <div className="flex items-center justify-between px-6 md:px-7 pt-5 pb-4">
               <span className="inline-flex items-center gap-2.5"><BelluhOrb size={22} /><span className="font-serif text-[17px] text-slate-900">Bella</span></span>
-              <span className="text-sm text-slate-500"><span className="font-semibold text-slate-900">{g.price}</span> {g.priceLine}</span>
+              <span className="text-sm text-slate-500"><span className="font-semibold text-slate-900">{price}</span> {g.priceLine}</span>
             </div>
             <div ref={scroller} className="h-[300px] md:h-[360px] overflow-y-auto overscroll-contain px-5 md:px-7 py-6 flex flex-col gap-4">
               <div className="flex gap-3 items-start">
@@ -434,8 +437,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
   const heroSize = longest <= 15 ? 'text-[clamp(2.4rem,12.3vw,3rem)] sm:text-[4.5rem] lg:text-[clamp(3.4rem,5.4vw,5.5rem)]'
     : longest <= 18 ? 'text-[clamp(1.95rem,9.6vw,2.5rem)] sm:text-[4rem] lg:text-[clamp(3rem,4.7vw,4.9rem)]'
       : 'text-[clamp(1.8rem,8.6vw,2.2rem)] sm:text-[3.4rem] lg:text-[clamp(2.7rem,4.2vw,4.4rem)]';
-  const FAQ = d.faq.items.map(x => ({ q: x.q, a: f(x.a, { apps: textApps }) }));
-  const PLANS = d.pricing.plans.map((p, i) => ({ ...p, featured: i === 1, team: i === 2, items: p.items.map(it => f(it, { apps: textApps })) }));
+  const price = usePrices(), says = { apps: textApps, month: price.month, year: price.year };
+  // The weekly date is the last of the questions in the list (the help center counts them) and the third one asked
+  const asked = d.faq.items, FAQ = [...asked.slice(0, 2), asked[asked.length - 1], ...asked.slice(2, -1)].map(x => ({ q: x.q, a: f(x.a, says) }));
+  const PLANS = d.pricing.plans.map((p, i) => ({ ...p, price: [price.none, price.month][i] ?? ('price' in p ? p.price : ''), alt: f(p.alt, says), featured: i === 1, team: i === 2, items: p.items.map(it => f(it, says)) }));
   const MOMENTS = d.stories.moments;
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const SC = useUi(science);
@@ -590,6 +595,9 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
           {/* The words move but never fade: they can be read from the first moment the page is on screen */}
           <style dangerouslySetInnerHTML={{ __html: `@keyframes heroIn { from { transform: scale(1.06); opacity: .6; } to { transform: scale(1); opacity: 1; } } @keyframes heroRise { from { transform: translateY(18px); } to { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="heroIn"], [style*="heroRise"] { animation: none !important; } }` }} />
       </section>
+
+      {/* "Life gets busy. Love drifts." answered at once: the evening itself, on a card that works */}
+      <DateDemo onStart={() => { rememberCta('dates'); onGetStarted(); }} />
 
       {/* The promise in one line, the way Hinge leads with its mission */}
       <section className="relative z-10 px-6 pt-16 pb-4 md:pt-24">
@@ -912,16 +920,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
                   </h2>
                   <p className="mt-6 text-lg text-slate-500 font-light leading-relaxed">{d.pricing.sub}</p>
               </div>
-              <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Every line of the three cards sits on one line across them: names, prices, what's in it, the buttons */}
+              <div className="mt-14 grid grid-cols-1 md:grid-cols-3 md:grid-rows-[repeat(5,auto)_1fr_auto] gap-5 md:gap-y-0">
                   {PLANS.map(plan => (
-                      <div key={plan.name} className={`relative rounded-[2rem] p-8 flex flex-col ${plan.featured ? 'bg-white border-2 border-slate-900 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.45)]' : 'bg-white/70 border border-slate-100'}`}>
-                          {plan.featured && <span className="absolute -top-3 left-8 h-6 px-3 rounded-full bg-slate-900 text-white text-[11px] font-bold tracking-wide inline-flex items-center">{d.pricing.mostCouples}</span>}
+                      <div key={plan.name} className={`relative rounded-[2rem] p-8 flex flex-col md:grid md:row-span-7 md:grid-rows-subgrid ${plan.featured ? 'bg-white border-2 border-slate-900 shadow-[0_30px_80px_-40px_rgba(15,23,42,0.45)]' : 'bg-white/70 border-2 border-slate-100'}`}>
+                          {plan.featured && <span className="absolute -top-3 left-8 h-6 px-3 rounded-full bg-slate-900 text-white text-[11px] font-bold tracking-wide inline-flex items-center">{d.pricing.badge}</span>}
                           <p className="font-serif text-2xl text-slate-900">{plan.name}</p>
-                          <p className="mt-1 text-sm text-slate-500">{plan.blurb}</p>
-                          <p className="mt-7 flex items-baseline gap-2 flex-wrap"><span className={`font-serif ${plan.team ? 'text-3xl' : 'text-5xl'} text-slate-900 tracking-tight`}>{plan.price}</span><span className="text-sm text-slate-400">{plan.per}</span></p>
-                          {plan.alt ? <p className="mt-1 text-sm text-[#3f7486] font-semibold">{plan.alt}</p> : <p className="mt-1 text-sm">&nbsp;</p>}
+                          <p className="mt-1 text-sm text-slate-500 [text-wrap:pretty]">{plan.blurb}</p>
+                          <p className="mt-6 h-12 flex items-end font-serif tracking-tight text-slate-900"><span className={plan.team ? 'text-3xl leading-[1.15]' : 'text-5xl leading-none'}>{plan.price}</span></p>
+                          <p className="mt-2 text-sm text-slate-500">{plan.per}</p>
+                          <p className="mt-1 text-sm text-[#3f7486] font-semibold">{plan.alt || '\u00a0'}</p>
                           <ul className="mt-7 space-y-3 flex-1">
-                              {plan.items.map(it => <li key={it} className="flex items-start gap-3 text-[15px] text-slate-600"><Check size={17} className="mt-0.5 shrink-0 text-[#9bbecb]" />{it}</li>)}
+                              {plan.items.map(it => <li key={it} className="flex items-start gap-3 text-[15px] text-slate-600"><Check size={17} className="mt-0.5 shrink-0 text-[#9bbecb]" /><span className="[text-wrap:pretty]">{it}</span></li>)}
                           </ul>
                           {plan.team ? (
                               <a href="mailto:hello@belluh.com?subject=Belluh%20for%20teams" className="mt-8 h-12 rounded-full border border-slate-200 text-slate-800 text-sm font-bold inline-flex items-center justify-center gap-2 hover:border-slate-400 transition-colors">{plan.cta} <ArrowRight size={15} /></a>
@@ -931,7 +941,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
                       </div>
                   ))}
               </div>
-              <p className="mt-8 text-sm text-slate-400">{d.pricing.note}{country !== 'US' ? ` ${d.pricing.billedUsd}` : ''}</p>
+              <p className="mt-8 text-sm text-slate-400">{d.pricing.note}{price.dollars ? ` ${d.pricing.billedUsd}` : ''}</p>
           </div>
       </section>
 

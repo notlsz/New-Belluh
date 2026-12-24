@@ -6,7 +6,7 @@ The order below ranks each build by accessible value unlocked per unit of effort
 |---|---|---|---|
 | **P0: before Wave 1 scales (Nov to Jan)** | | | |
 | 1 | Privacy and discreet baseline: per-partner Art. 9 consent, private entries, neutral notifications, app lock, no plaintext orientation, EU residency, DPIA | All; legally required for 11, 13, 18 | One build protects every market and is the precondition for the Gulf |
-| 2 | SB 243 safety page, 18+ age assurance, Kündigungsbutton and 3-click cancel on web billing | 1, 3, 4, 10, 11 | Cheap; directly reduces legal exposure in Wave 1 |
+| 2 | SB 243 safety page, 18+ age assurance, Kündigungsbutton, the EU withdrawal button and 3-click cancel on web billing (cancelling takes two taps on Me since Dec 24 2026; **still needed: a cancel page that works without signing in, and email to confirm it**) | 1, 3, 4, 10, 11 | Cheap; directly reduces legal exposure in Wave 1. Until it ships Duo isn't sold in the EEA, where the dates are simply free (docs/payments.md) |
 | 3 | Machine-readable marking of Bella-generated images/cards | All EU | Art. 50 deadline Dec 2 2026 |
 | 4 | Finish IE, NZ, AT kits (in build); verify CJK fallback fonts for shipped ja and zh | 6, 22, 25, 33 | Completes Wave 1 |
 | **P1: Wave 2 gates (Dec to Apr)** | | | |

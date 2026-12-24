@@ -16,7 +16,6 @@ import mapUi from '../i18n/ui/map';
 interface JournalProps {
   onAddEntry: (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => void;
   partnerName: string;
-  onTriggerPremium: () => void;
   initialPrompt?: string;
   /** Words already said (Saudade's "write this down ..."): the entry starts with them, for the person to finish and save. */
   initialText?: string;
@@ -24,7 +23,7 @@ interface JournalProps {
   partnerHasEntry?: boolean;
 }
 
-const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, onTriggerPremium, initialPrompt, initialText }) => {
+const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPrompt, initialText }) => {
   const { d, f, date } = useI18n();
   const a = d.app, c = d.app.compose;
   const J = useUi(journalEntry), T = J.compose;

@@ -1,11 +1,13 @@
 // Scripted stand-in for Gemini. Records every request so the test can check what Belluh sent.
 import http from 'node:http';
 import fs from 'node:fs';
+import { world, ideasFrom } from './fake-world.mjs';
 const LOG = process.env.GEMINI_LOG;
 const reply = (res, parts) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts } }] })); };
 http.createServer((req, res) => {
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
     const rawBody = Buffer.concat(chunks).toString();
+    if (world(req, res, rawBody, x => fs.appendFileSync(LOG, JSON.stringify(x) + '\n'))) return;
     // Stand-in for a browser push service: record the encrypted message and its headers
     if (req.url.startsWith('/push/')) {
       fs.appendFileSync(LOG, JSON.stringify({ url: req.url, push: Buffer.concat(chunks).toString('base64'), headers: { authorization: req.headers.authorization, encoding: req.headers['content-encoding'], ttl: req.headers.ttl, topic: req.headers.topic } }) + '\n');
@@ -83,6 +85,9 @@ http.createServer((req, res) => {
     if (lastText.includes('older key') && !req.url.includes('gemini-2.5')) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"error":{"code":404,"message":"model not found"}}'); }
     if (lastText.includes('talk like a person')) return reply(res, [{ text: '**Sure!** Here is the plan:\n- Ramen on 5th 🍜\n- Then a walk → home' }]);
     const props = body.generationConfig?.responseSchema?.properties ?? {};
+    // An evening for two, from the places it was given; and the same words in the other one's language. "No model tonight" says nothing.
+    if (props.ideas) return reply(res, [{ text: /no model tonight/i.test(rawBody) ? '{"ideas":[]}' : JSON.stringify(ideasFrom(last.map(p => p.text ?? '').join(' '))) }]);
+    if (props.title && props.kinds) { const from = JSON.parse(last.map(p => p.text ?? '').join(' ').split('\n').at(-1)), to = /in ([A-Z]\w+)/.exec(lastText.length ? last[0].text : '')?.[1] ?? 'English'; return reply(res, [{ text: JSON.stringify({ ...from, title: `[${to}] ${from.title}` }) }]); }
     if (props.occasions) return reply(res, [{ text: JSON.stringify({ occasions: [{ label: "Dan's birthday", kind: 'birthday', month: 10, day: 20, year: null, repeats_yearly: true }] }) }]);
     if (props.action) return reply(res, [{ text: JSON.stringify({ action: 'Take a twenty-minute walk after dinner, phones at home.', why: 'You both wrote about quiet dinners this week.' }) }]);
     if (props.line && /usually leave each other something here/.test(rawBody)) return reply(res, [{ text: JSON.stringify({ line: "It's been a little quieter here than usual for you two, and that's all right. Shall I find a night for the noodle place you both keep writing about?" }) }]);
@@ -94,6 +99,10 @@ http.createServer((req, res) => {
     const said = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').join(' ').toLowerCase();
     if (lastText.includes('in your own words')) return reply(res, [{ text: said.includes('mute') ? '{"ok":true}' : "Pho is ready to order below, from the place you both loved. You just check out." }]);
     if (body.tools && !hasToolResult) {
+      if (lastText.includes('plan us something every week')) return reply(res, [{ functionCall: { name: 'date_night', args: { do: 'start', every: 'week', evenings: ['Thu', 'Fri', 'Sat'], place: 'Mission District, San Francisco' } } }]);
+      const to = /move our date to (\d{4}-\d{2}-\d{2})/.exec(lastText);
+      if (to) return reply(res, [{ functionCall: { name: 'date_night', args: { do: 'move', day: to[1] } } }]);
+      if (lastText.includes('somewhere cheaper this time')) return reply(res, [{ functionCall: { name: 'date_night', args: { do: 'another', hint: 'cheaper' } } }]);
       if (lastText.includes('plan a dinner')) {
         const day = (n) => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T19:00`; };
         return reply(res, [{ functionCall: { name: 'plan_with_partner', args: { title: 'Dinner at the Thai place', details: 'The one you both wrote about.', options: [{ start: day(3), minutes: 120 }, { start: day(4), minutes: 120, label: 'Saturday' }, { start: '2001-01-01T19:00', minutes: 60 }] } } }]);

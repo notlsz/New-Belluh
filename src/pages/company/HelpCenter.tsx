@@ -4,6 +4,7 @@
 // names inside them are filled from the app's own strings, so they always match what the reader sees.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, X } from 'lucide-react';
+import { usePrices } from '../../lib/prices';
 import { useI18n, useUi } from '../../i18n';
 import table from '../../i18n/ui/helpCenter';
 import profileUi from '../../i18n/ui/profile';
@@ -24,13 +25,13 @@ const CATS: { id: CatId; emoji: string; items: Ref[] }[] = [
   { id: 'start', emoji: '👋', items: ['faq-2', 'faq-1', 'firstEntry', 'tabs', 'language'] },
   { id: 'partner', emoji: '💞', items: ['invite', 'faq-3', 'usThread', 'circles', 'archive'] },
   { id: 'bella', emoji: '✨', items: ['faq-4', 'faq-5', 'asksFirst', 'reachOut', 'faq-6', 'textSetup', 'faq-7', 'forget'] },
-  { id: 'plans', emoji: '📅', items: ['planTogether', 'yourDates', 'calendar', 'weekly', 'goals'] },
+  { id: 'plans', emoji: '📅', items: ['faq-11', 'planTogether', 'yourDates', 'calendar', 'weekly', 'goals'] },
   { id: 'map', emoji: '🗺️', items: ['loveMap', 'makeGuide', 'shareGuide', 'community'] },
   { id: 'profile', emoji: '🎨', items: ['customize', 'blocks', 'littleThings', 'theme', 'notifications'] },
   { id: 'privacy', emoji: '🔒', items: ['faq-0', 'sharedOrPrivate', 'faq-8', 'guidesPrivacy', 'report'] },
   { id: 'account', emoji: '💳', items: ['faq-9', 'faq-10', 'logout'] },
 ];
-const PROMOTED: Ref[] = ['faq-0', 'invite', 'planTogether', 'shareGuide', 'textSetup', 'faq-9'];
+const PROMOTED: Ref[] = ['faq-0', 'invite', 'faq-11', 'shareGuide', 'textSetup', 'faq-9'];
 const TINT = '#EEF4F6';
 
 type View = { kind: 'home' } | { kind: 'cat'; id: CatId } | { kind: 'article'; id: Ref };
@@ -56,6 +57,7 @@ const HelpCenter: React.FC<PageProps> = (p) => {
   const H = useUi(table);
   const P = useUi(profileUi), S = useUi(studioUi), G = useUi(guidesUi), D = useUi(deviceUi), M = useUi(mapUi);
   const { d, f, textApps } = useI18n();
+  const price = usePrices();
   const [view, setView] = useState<View>(() => (firstDraw.on ? { kind: 'home' } : readHash()));
   const [q, setQ] = useState('');
   const top = useRef<HTMLDivElement>(null);
@@ -80,8 +82,8 @@ const HelpCenter: React.FC<PageProps> = (p) => {
     customize: S.customize, guides: G.guidesTab, newGuide: G.newGuide, community: G.community,
     visUs: G.vis.us, visLink: G.vis.link, visPublic: G.vis.public, calendarAdd: D.calendar.add,
     addDates: d.app.me.inviteButton, edit: d.common.edit, quiet: d.app.act.quiet, normal: d.app.act.normal, more: d.app.act.more,
-    textBella: d.app.me.textBella, apps: textApps,
-  }), [d, M, P, S, G, D, textApps]);
+    textBella: d.app.me.textBella, apps: textApps, month: price.month, year: price.year,
+  }), [d, M, P, S, G, D, textApps, price.month, price.year]);
 
   const article = (id: Ref): { q: string; a: string } | null => {
     if (id.startsWith('faq-')) { const it = d.faq.items[Number(id.slice(4))]; return it ? { q: f(it.q, names), a: f(it.a, names) } : null; }

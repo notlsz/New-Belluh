@@ -73,6 +73,8 @@ const Report = later(() => import('./pages/Report'), true);
 import { useI18n, useUi } from './i18n';
 import shell from './i18n/ui/shell';
 import Saudade from './components/Saudade';
+import datesUi from './i18n/ui/dates';
+import { dates, duo } from './services/dates';
 
 // Toast Component
 const Toast = ({ message, type, onClose }: { message: string, type: 'success' | 'error' | 'info', onClose: () => void }) => {
@@ -123,6 +125,7 @@ const loadSavedSettings = (): Record<string, unknown> => {
 const App: React.FC = () => {
   const { f, lang, country } = useI18n();
   const T = useUi(shell).app;
+  const paid = useUi(datesUi).thanks;
   const loadedUserId = useRef<string | null>(null);
   // Auth State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -170,18 +173,17 @@ const App: React.FC = () => {
   useEffect(() => { if (authView !== 'auth' && authView !== 'acquisition' && authView !== 'report' && authView !== 'resource' && authView !== 'legal' && authView !== 'faq' && authView !== 'press' && authView !== 'notfound') lastPublicView.current = authView; }, [authView]);
   
   // App State
-  // A notification opens Home with Belluh's panel up (?tab=belluh), then the address is tidied
-  const [openedFromLink] = useState(() => {
-    try {
-      const url = new URL(window.location.href);
-      if (url.searchParams.get('tab') !== 'belluh') return false;
-      url.searchParams.delete('tab');
-      window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-      return true;
-    } catch { return false; }
-  });
+  // A notification opens Home with Belluh's panel up (?tab=belluh), and Stripe's page with your card and receipts comes
+  // back to your own page, where Duo is (?tab=me). Then the address is tidied.
+  const [openedTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
+  useEffect(() => {
+    if (openedTab !== 'belluh' && openedTab !== 'me') return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('tab');
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  }, [openedTab]);
   // /afterglow opens Our Afterglow, called Heartprint outside English (the QR code a partner scans points here); /locket, /heartprint and /passport still work
-  const [currentTab, setCurrentTab] = useState(() => (['/afterglow', '/locket', '/heartprint', '/passport'].includes(window.location.pathname.replace(/\/+$/, '')) ? 'afterglow' : 'timeline'));
+  const [currentTab, setCurrentTab] = useState(() => (['/afterglow', '/locket', '/heartprint', '/passport'].includes(window.location.pathname.replace(/\/+$/, '')) ? 'afterglow' : openedTab === 'me' ? 'profile' : 'timeline'));
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [composePrompt, setComposePrompt] = useState<string | undefined>(undefined);
   // Saudade (src/components/Saudade.tsx): words said for the journal, and Bella opened as a mediator
@@ -213,7 +215,7 @@ const App: React.FC = () => {
   // A question asked from Home or an entry card, waiting for the Belluh tab to send it
   const [belluhAsk, setBelluhAsk] = useState<string | null>(null);
   // Asking Belluh from Home opens the conversation as a panel over Home, instead of sending you to another tab
-  const [belluhSheet, setBelluhSheet] = useState(openedFromLink);
+  const [belluhSheet, setBelluhSheet] = useState(openedTab === 'belluh');
   const askBelluh = (message: string) => { setBelluhAsk(message || null); setBelluhReply(null); setNewFromBelluh(false); setBelluhSheet(true); };
   // A question asked on the landing page before signing up: Bella answers it once they're in
   useEffect(() => {
@@ -240,9 +242,12 @@ const App: React.FC = () => {
   const currentTabRef = useRef(currentTab);
   useEffect(() => { currentTabRef.current = currentTab; if (currentTab === 'ai-coach') setBelluhReply(null); }, [currentTab]);
   const [inviteBusy, setInviteBusy] = useState(false);
+  // An invitation is asked about once: the link stays in this page's memory, and loading the journal again would ask again
+  const answeredInvite = useRef<string | null>(null);
 
   const answerInvite = async (accept: boolean) => {
     if (!inviteOffer) return;
+    answeredInvite.current = inviteOffer.token;
     setInviteBusy(true);
     if (accept) {
       const { error } = await supabase.rpc('accept_partner_invite', { p_token: inviteOffer.token });
@@ -289,7 +294,6 @@ const App: React.FC = () => {
       detectedPersona: CURRENT_USER.detectedPersona
   });
   
-  const [showPremiumOverlay, setShowPremiumOverlay] = useState(false);
 
   // Legal Modal State
   const [legalModalOpen, setLegalModalOpen] = useState<'tos' | 'privacy' | null>(null);
@@ -417,7 +421,7 @@ const App: React.FC = () => {
         // From the address, from this device, or from the account itself: the confirmation email may have been opened in
         // another browser than the one the invite was opened in
         const kept = sessionUser.user_metadata?.pending_invite as string | undefined;
-        const inviteToken = openedInvite?.token || heldInvite() || kept || null;
+        const inviteToken = [openedInvite?.token, heldInvite(), kept].find(t => !!t && t !== answeredInvite.current) ?? null;
         if (kept) { holdInvite(inviteToken!); void supabase.auth.updateUser({ data: { pending_invite: null } }).then(() => {}, () => {}); }
 
         // Invite links carry a one-time token. We ask before connecting: opening a link alone never links accounts.
@@ -442,7 +446,7 @@ const App: React.FC = () => {
         try {
             const url = new URL(window.location.href);
             if (url.searchParams.has('invite')) {
-                url.searchParams.delete('invite'); url.searchParams.delete('from');
+                url.searchParams.delete('invite'); url.searchParams.delete('from'); url.searchParams.delete('date');
                 if (splitPath(url.pathname).page === '/invite') url.pathname = '/';
                 window.history.replaceState({}, document.title, url.toString());
             }
@@ -862,6 +866,29 @@ const App: React.FC = () => {
     };
   }, []);
 
+  // Back from the checkout: Belluh looks the payment up itself before saying so, and the next date is planned right away
+  useEffect(() => {
+    if (!isAuthenticated || !user.id) return;
+    const url = new URL(window.location.href), back = url.searchParams.get('duo');
+    if (!back) return;
+    url.searchParams.delete('duo');
+    window.history.replaceState({}, document.title, url.toString());
+    if (!back.startsWith('cs_')) return;
+    void duo.done(back).then(async r => {
+      if (!r?.done) return;
+      showNotification(paid, 'success');
+      await dates.pause(user.id, false);
+      window.dispatchEvent(new Event('belluh:refresh'));
+    });
+  }, [isAuthenticated, user.id]);
+
+  // The button under something Bella wrote: your dates are on Home, Duo is on your own page
+  useEffect(() => {
+    const go = (e: Event) => { setBelluhSheet(false); setCurrentTab(e.type === 'belluh:duo' ? 'profile' : 'timeline'); window.scrollTo({ top: 0 }); };
+    window.addEventListener('belluh:dates', go); window.addEventListener('belluh:duo', go);
+    return () => { window.removeEventListener('belluh:dates', go); window.removeEventListener('belluh:duo', go); };
+  }, []);
+
   const partnerHasEntry = useMemo(() => {
     const today = new Date();
     return entries.some(e => 
@@ -872,11 +899,6 @@ const App: React.FC = () => {
         e.timestamp.getFullYear() === today.getFullYear()
     );
   }, [entries, user.id, user.activeCircleId]);
-
-  const handleTriggerPremium = () => {
-    trackEvent('premium_trigger_clicked');
-    setShowPremiumOverlay(true);
-  };
 
   const handleLogin = () => {};
 
@@ -1439,16 +1461,16 @@ const App: React.FC = () => {
 
   return (
     <div data-app className="bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300">
-      {inviteFirst && <InviteFirst partnerName={user.partnerName || null} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
+      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
-      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} onTriggerPremium={handleTriggerPremium} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} streak={streak} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)}
+      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} streak={streak} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
       {!inviteFirst && currentTab === 'map' && <React.Suspense fallback={<div className="fixed inset-0 bg-[#fbe3f1]" />}><LoveMap entries={readableEntries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} myName={user.name} onPhotos={() => setPhotosOpen(true)} /></React.Suspense>}
-      {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} onTriggerPremium={handleTriggerPremium} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
+      {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
       {belluhSheet && (
         <div className="fixed inset-0 z-[70] bg-paper animate-slide-up" role="dialog" aria-label="Bella">
-          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} onTriggerPremium={handleTriggerPremium} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet startMediating={belluhMediate} onClose={() => { setBelluhSheet(false); setBelluhMediate(false); }} />
+          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet startMediating={belluhMediate} onClose={() => { setBelluhSheet(false); setBelluhMediate(false); }} />
         </div>
       )}
       {!inviteFirst && currentTab === 'afterglow' && <React.Suspense fallback={null}><PassportPage userName={user.name} partnerName={user.partnerName || null} hasPartner={hasPartner} onHowWeMet={() => setHowWeMetOpen(true)} /></React.Suspense>}
@@ -1475,7 +1497,7 @@ const App: React.FC = () => {
           onWrite={text => { setComposeText(text || undefined); handleCompose(); }} onFight={() => { setBelluhMediate(true); askBelluh(''); }} onAsk={askBelluh} />
       )}
       {!inviteFirst && <TabBar currentTab={currentTab} usTab={hasPartner} collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed(c => !c)} badges={{ 'ai-coach': unreadNotes > 0 || newFromBelluh }} onTabChange={(tab) => { trackEvent('tab_changed', { tab }); if (tab === 'ai-coach') { setTabSpace(unreadNotes > 0 || newFromBelluh ? 'me' : 'us'); setUnreadNotes(0); setNewFromBelluh(false); setBelluhReply(null); } const onPassport = window.location.pathname.replace(/\/+$/, '') === '/passport'; if (tab === 'passport' && !onPassport) window.history.pushState({}, '', '/passport'); else if (tab !== 'passport' && onPassport) window.history.replaceState({}, '', '/'); setCurrentTab(tab); }} onCompose={() => handleCompose()} />}
-      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-5 right-4 w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 z-50 transition-colors"><X size={22} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} onTriggerPremium={handleTriggerPremium} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
+      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-5 right-4 w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 z-50 transition-colors"><X size={22} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
       
       {showIntro && <IntroGuide onClose={() => setShowIntro(false)} />}
       {howWeMetOpen && <React.Suspense fallback={null}><HowWeMet userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setHowWeMetOpen(false)} onSave={saveHowWeMet} /></React.Suspense>}
@@ -1484,7 +1506,6 @@ const App: React.FC = () => {
       {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
       
       {artifactModalOpen && <ArtifactModal type={artifactModalOpen} onClose={() => setArtifactModalOpen(null)} entries={readableEntries} currentUserId={user.id} userName={user.name} partnerName={user.partnerName || T.partner} />}
-      {showPremiumOverlay && <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[100] flex items-center justify-center p-6 animate-fade-in" onClick={() => setShowPremiumOverlay(false)}><div className="bg-white rounded-[2.5rem] p-10 max-w-sm w-full text-center relative overflow-hidden shadow-2xl animate-scale-in" onClick={e => e.stopPropagation()}><div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-belluh-300 via-purple-300 to-indigo-300" /><div className="w-20 h-20 bg-belluh-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-apple animate-float"><Sparkles size={32} className="text-belluh-500" /></div><h2 className="text-3xl font-serif text-slate-900 mb-3 tracking-tight">Belluh Premium</h2><p className="text-slate-500 mb-8 text-sm leading-relaxed font-medium">{T.premiumBody}</p><button onClick={() => setShowPremiumOverlay(false)} className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold text-sm hover:bg-black transition-transform active:scale-95 shadow-xl shadow-slate-200">{T.startTrial}</button><button onClick={() => setShowPremiumOverlay(false)} className="w-full py-3 text-xs text-slate-400 hover:text-slate-600 font-bold uppercase tracking-widest">{T.maybeLater}</button></div></div>}
     </div>
   );
 };

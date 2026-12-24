@@ -11,20 +11,22 @@ import { routeFor } from '../site/pages';
 import { PUBLIC_PAGES } from '../site/routes';
 import { firstDraw } from '../lib/firstDraw';
 import { fill } from '../i18n/locale';
+import { priceCountry, pricesIn } from '../lib/prices';
 import { Boundary } from './Boundary';
 
 export { LOCALES, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId };
 
-export type Drawn = Meta & { html: string; faq?: { q: string; a: string }[]; plans?: { name: string; price: string }[] };
+export type Drawn = Meta & { html: string; faq?: { q: string; a: string }[]; plans?: { name: string; price: string; currency: string }[] };
 
 export async function draw(page: string, locale: Locale): Promise<Drawn> {
   firstDraw.on = true;
   const first = await openPage(page, locale), d = dictOf(locale.lang, locale.country);
   const html = renderToString(<Boundary><I18nProvider locale={locale}><Site first={first} locale={locale} onApp={() => {}} /></I18nProvider></Boundary>);
+  const price = pricesIn(priceCountry(locale.lang, locale.country), locale.lang);
   const meta = metaFor(page, { d, ui: t => uiOf(t, locale.lang, locale.country) });
   return {
     ...meta, html,
     // The home page's questions and prices, for search engines and assistants that read structured data
-    ...(page === '/' ? { faq: d.faq.items.map(x => ({ q: x.q, a: fill(x.a, { apps: d.textApps }) })), plans: d.pricing.plans.slice(0, 2).map(p => ({ name: p.name, price: p.price })) } : {}),
+    ...(page === '/' ? { faq: d.faq.items.map(x => ({ q: x.q, a: fill(x.a, { apps: d.textApps, month: price.month, year: price.year }) })), plans: d.pricing.plans.slice(0, 2).map((p, i) => ({ name: p.name, price: String(i ? price.amount : 0), currency: price.currency })) } : {}),
   };
 }

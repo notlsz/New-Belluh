@@ -45,9 +45,6 @@ const en = {
     reply: "Reply",
     dismiss: "Dismiss",
     close: "Close",
-    premiumBody: "Unlock deeper intimacy.",
-    startTrial: "Start Free Trial",
-    maybeLater: "Maybe Later",
   },
   tabs: {
     newNote: "New note",
@@ -103,9 +100,6 @@ const es: typeof en = {
     reply: "Responder",
     dismiss: "Cerrar",
     close: "Cerrar",
-    premiumBody: "Más intimidad entre los dos.",
-    startTrial: "Empezar la prueba gratis",
-    maybeLater: "Quizá más tarde",
   },
   tabs: {
     newNote: "Nota nueva",
@@ -162,9 +156,6 @@ const shell: UiTable<typeof en> = {
       reply: "返信する",
       dismiss: "閉じる",
       close: "閉じる",
-      premiumBody: "ふたりの距離を、もっと近くに。",
-      startTrial: "無料で試してみる",
-      maybeLater: "あとで",
     },
     tabs: {
       newNote: "新しいメモ",
@@ -218,9 +209,6 @@ const shell: UiTable<typeof en> = {
       reply: "Répondre",
       dismiss: "Fermer",
       close: "Fermer",
-      premiumBody: "Pour une intimité plus profonde.",
-      startTrial: "Commencer l’essai gratuit",
-      maybeLater: "Plus tard",
     },
     tabs: {
       newNote: "Nouveau mot",
@@ -274,9 +262,6 @@ const shell: UiTable<typeof en> = {
       reply: "Rispondi",
       dismiss: "Chiudi",
       close: "Chiudi",
-      premiumBody: "Per un’intimità più profonda.",
-      startTrial: "Inizia la prova gratuita",
-      maybeLater: "Più tardi",
     },
     tabs: {
       newNote: "Nuovo messaggio",
@@ -330,9 +315,6 @@ const shell: UiTable<typeof en> = {
       reply: "Responder",
       dismiss: "Fechar",
       close: "Fechar",
-      premiumBody: "Mais intimidade entre vocês.",
-      startTrial: "Começar teste grátis",
-      maybeLater: "Depois",
     },
     tabs: {
       newNote: "Recado novo",
@@ -386,9 +368,6 @@ const shell: UiTable<typeof en> = {
       reply: "回复",
       dismiss: "关闭",
       close: "关闭",
-      premiumBody: "让你们更亲密。",
-      startTrial: "开始免费试用",
-      maybeLater: "以后再说",
     },
     tabs: {
       newNote: "新消息",
@@ -442,9 +421,6 @@ const shell: UiTable<typeof en> = {
       reply: "Antworten",
       dismiss: "Schliessen",
       close: "Schliessen",
-      premiumBody: "Für mehr Nähe zu zweit.",
-      startTrial: "Gratis testen",
-      maybeLater: "Vielleicht später",
     },
     tabs: {
       newNote: "Neue Nachricht",
@@ -499,9 +475,6 @@ const shell: UiTable<typeof en> = {
       reply: '답장',
       dismiss: '닫기',
       close: '닫기',
-      premiumBody: '두 사람, 더 깊이 가까워지기.',
-      startTrial: '무료 체험 시작',
-      maybeLater: '다음에 할게요',
     },
     tabs: { newNote: '새 글', expandPanel: '사이드 패널 펼치기', collapsePanel: '사이드 패널 접기', expand: '펼치기', collapse: '접기' },
   },
@@ -517,7 +490,6 @@ const shell: UiTable<typeof en> = {
       declineFailed: "No se pudo rechazar la invitación. Inténtalo de nuevo.",
       saveFailed: "No se pudo guardar. Inténtalo de nuevo.",
       inviteBody: "Cada uno va a ver las entradas que el otro decida compartir. Las privadas siguen siendo privadas. Se pueden desconectar cuando quieran.",
-      maybeLater: "Tal vez después",
     },
     tabs: {
       ...es.tabs,
@@ -571,9 +543,6 @@ const shell: UiTable<typeof en> = {
       reply: "Responder",
       dismiss: "Fechar",
       close: "Fechar",
-      premiumBody: "Mais intimidade entre os dois.",
-      startTrial: "Começar o teste gratuito",
-      maybeLater: "Fica para depois",
     },
     tabs: {
       newNote: "Recado novo",

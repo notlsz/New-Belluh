@@ -1,5 +1,5 @@
 export const TOS_TEXT = `BELLUH AI - TERMS OF SERVICE
-Effective Date: December 9, 2025
+Effective Date: December 24, 2026
 
 1. ACCEPTANCE OF TERMS
 By accessing or using Belluh AI ("Service," "Platform," "we," "us," or "our"), you ("User," "you," or "your") agree to be bound by these Terms of Service ("Terms"). If you do not agree, do not use the Service.
@@ -99,20 +99,18 @@ Remove or alter any proprietary notices or labels; or
 Access the Service to build a competitive product.
 
 9. PAYMENT AND SUBSCRIPTIONS
-9.1 Pricing
-Certain features require paid subscriptions.
-Prices are subject to change with 30 days' notice.
+9.1 Duo
+Duo is a paid subscription. One subscription covers two connected accounts.
+The first two dates Bella plans for you are free and need no payment method. A free date never turns into a charge.
+The price, in your currency, and whether you pay by the month or by the year are shown before you pay and again on Stripe's payment page, with any tax.
+Prices may change with 30 days' notice before your next renewal.
 All fees are non-refundable unless required by law.
 
-9.2 Auto-Renewal
-Subscriptions automatically renew unless canceled before the renewal date.
-You may cancel anytime through your account settings.
-Cancellation takes effect at the end of the current billing period.
-
-9.3 Free Trial
-Free trials are available for new users only.
-We may charge your payment method if you don't cancel before trial expiration.
-One free trial per user.
+9.2 Auto-Renewal and Cancellation
+Duo renews automatically, each month or each year, until it is canceled. We remind whoever pays before a yearly renewal, and once a year when it is monthly.
+Whoever pays may cancel anytime on their own page in Belluh (Me, Duo), without contacting us.
+Cancellation takes effect at the end of the current billing period. Until then both of you keep Duo.
+Where the law gives you a right to withdraw from a purchase, these Terms do not limit it.
 
 10. PROHIBITED CONDUCT
 You agree NOT to:

@@ -34,7 +34,6 @@ import { Emoji } from '../lib/emoji3d';
 interface AICoachProps {
   insights: Insight[];
   entryTexts: string[];
-  onTriggerPremium: () => void;
   userName?: string;
   /** A question asked from elsewhere in the app (the home "Ask Belluh" bar, an entry card), sent on open. */
   initialMessage?: string | null;
@@ -135,7 +134,7 @@ const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string
   );
 };
 
-const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremium, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
+const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
   const { d, f, lang } = useI18n(); const ch = d.app.chat;
   const T = useUi(bellaUi);
   const F = useUi(fromPhotosUi);

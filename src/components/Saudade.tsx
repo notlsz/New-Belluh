@@ -118,7 +118,7 @@ const Saudade: React.FC<Props> = ({ partnerName, hasPartner, currentTab, onGo, o
   const submit = (text: string) => { const t = text.trim(); if (!t) return; setHeard(t); setTyped(''); act(t, true, `typed:${Date.now()}`, false); };
 
   return (
-    <div className="fixed right-4 bottom-28 z-[56] flex flex-col items-end gap-3 lg:right-8 lg:bottom-8" data-saudade>
+    <div className="fixed right-4 bottom-28 z-[56] flex flex-col items-end gap-3 lg:right-8 lg:bottom-8" data-saudade={open ? 'open' : ''}>
       {open && (
         <div className="w-[min(360px,calc(100vw-2rem))] bg-white rounded-3xl shadow-2xl shadow-slate-900/10 border border-slate-100 p-5 flex flex-col gap-3 animate-slide-up" role="dialog" aria-label={T.title}>
           <div className="flex items-center justify-between">

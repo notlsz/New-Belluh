@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: November 2, 2026
+Effective Date: December 24, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -68,6 +68,15 @@ What it never does: nothing from Clarity is shown to your partner, put in your s
 Safety: if your writing shows signs that a partner may hurt, threaten or control you, Clarity shows a domestic abuse helpline for your country first and does not offer guidance on confronting or leaving, because leaving can be the most dangerous time. If you mention wanting to harm yourself, it shows a crisis line; and
 Turning it off: turning Clarity off in Settings or on the page deletes your answers and your conversation with Bella there, right away. Deleting your account deletes them too.
 
+2.7 Your Dates
+Dates are optional. When one of you sets them up, Belluh keeps how often you want one, the evenings that suit each of you, the neighborhood you go out in (or one for each of you when you live apart), the hour and what you like to spend. You both see these and can change them;
+What either of you asks Bella to avoid is used to choose, and is sent to the AI provider with the rest for that. It is never shown to your partner and never given as a reason;
+To find real places, Belluh's server sends the neighborhood you typed to OpenStreetMap's search (Nominatim), and a point rounded to about 1 km to an OpenStreetMap server run by private.coffee. Neither receives your name, your account or anything about who asked. The places around that point are kept for up to 30 days, without any link to you;
+To choose between them, Bella sends Google's Gemini API (or a backup AI provider) the places, the evening, your first names, what you like to spend, the dates she planned before, and recent entries that you have both chosen to share with each other. Private entries are never used;
+How a date was is for Bella. Your partner sees it only when you both loved it;
+An invitation that asks someone out shows whoever opens the link the day and the title of the date, never the place, until they join you; and
+Pausing, or disconnecting from your partner, stops the planning. Your dates are deleted when you delete your account, or on request.
+
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
 Deliver core features: Process journal entries, generate AI insights, create relationship summaries;
@@ -119,8 +128,9 @@ Backup AI providers (Groq, Cerebras, OpenRouter) - used only when Gemini cannot 
 Google Analytics and Mixpanel - usage analytics, only if you allow "Improving Belluh";
 Messaging providers you choose to connect (Meta for WhatsApp, Twilio for SMS, LINE, Telegram, Linq for iMessage) - delivering messages between you and Bella;
 Vapi - placing a phone call you ask Bella to make;
-Ticketmaster and Instacart - only when you ask Bella about tickets or groceries; and
-Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze) - they receive only the place, book or title you search for.
+Ticketmaster and Instacart - only when you ask Bella about tickets or groceries;
+Stripe - payments for Duo: your card is typed on Stripe's own page, and Belluh receives your subscription's status, price and dates, never your card; and
+Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for.
 These providers may use your data only to provide their service to us.
 
 4.3 Third-Party AI Services

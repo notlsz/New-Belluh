@@ -2,11 +2,13 @@
 // Deploy with: supabase functions deploy delete-account   (JWT verification ON)
 //
 // POST body: { confirm: true }  → { deleted: true }
-// Order: their files in storage, then rows in the older tables that may not cascade, then the auth user, which
+// Order: anything they pay for stops first (if Stripe can't be reached, nothing is deleted and they're told to try again:
+// an account that's gone must never be charged), then their files in storage, then rows in the older tables that may not cascade, then the auth user, which
 // cascades to every table that references auth.users on delete cascade (occasions, plans, guides, privacy_consent...).
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { serverKey } from '../_shared/keys.ts';
+import { stopAll } from '../_shared/pay.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -58,6 +60,8 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Bad JSON' }, 400); }
   if (body?.confirm !== true) return json({ error: 'Confirmation required' }, 400);
+
+  try { await stopAll(db, user.id); } catch { return json({ error: "Couldn't stop your subscription just now, so nothing was deleted. Please try again in a few minutes." }, 503); }
 
   await removeFiles(user.id);
   for (const [table, col] of OWNED) {

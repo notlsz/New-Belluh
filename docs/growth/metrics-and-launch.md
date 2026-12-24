@@ -10,7 +10,9 @@ There are no published couples-app retention or conversion benchmarks, so the ga
 | Bella channel opt-in | % of active couples with both partners connected to Bella on the local channel | ≥ 60% | Proves the channel choice is right |
 | Occasion capture | % of couples with 3+ occasions saved by day 7 (anniversary, birthdays, a local day) | ≥ 70% | Fuels every later transaction |
 | Couple D30 retention | Both partners active on day 30 | ≥ 35% | Ritual strength |
-| Trial to paid | At the local tier price | ≥ 8% | Tests the ladder; A/B one tier up and down |
+| First date on | % of connected couples whose first planned date gets two yeses within 7 days (`date_nights.status = 'on'`) | ≥ 40% | The moment Duo is sold on; everything after depends on it |
+| Date went well | % of dates that happened where neither said "not us", and % both loved | ≥ 85%, ≥ 40% | Quality of the plans in that city's map data |
+| Trial to paid | After two free dates, at the local tier price | ≥ 8% | Tests the ladder; A/B one tier up and down |
 | Transaction attach | % of paying couples with 1+ Bella booking or gift in 90 days; GMV per couple | ≥ 40% | Gift revenue carries T5/T6 markets |
 | Unit cost | LLM tokens + channel template fees per paying couple, as a share of local price | ≤ 30% | Non-English tokens and WhatsApp templates vary by country† |
 | Safety | Disclosure delivered on 100% of threads; crisis triggers routed within SLA; zero regulator contacts | 100% / 100% / 0 | Non-negotiable |

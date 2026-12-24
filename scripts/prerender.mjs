@@ -73,7 +73,7 @@ function meta(page, locale, m) {
       { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Belluh', url: SITE, logo: `${SITE}/icon-512.png`, email: 'elizabeth@belluh.com' },
       { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'Belluh', url: SITE, inLanguage: LOCALES.map(l => l.hreflang), publisher: { '@id': `${SITE}/#org` } },
       { '@type': 'WebApplication', name: 'Belluh', url, description: m.description, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', inLanguage: locale.hreflang, publisher: { '@id': `${SITE}/#org` },
-        offers: m.plans.map(p => ({ '@type': 'Offer', name: p.name, price: (p.price.match(/[\d.]+/) ?? ['0'])[0], priceCurrency: 'USD' })) },
+        offers: m.plans.map(p => ({ '@type': 'Offer', name: p.name, price: p.price, priceCurrency: p.currency })) },
       { '@type': 'FAQPage', inLanguage: locale.hreflang, mainEntity: m.faq.map(x => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
     ],
   }).replace(/</g, '\\u003c')}</script>`);
