@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import type { Country, Lang } from '../i18n/locale';
-import { duoIn, money } from '../../supabase/functions/_shared/prices';
+import { duoIn, eachOf, money, SEASON } from '../../supabase/functions/_shared/prices';
 
 /** The countries on the price list that the site has no way of writing of its own (src/i18n/locale.ts, Country) */
 const ZONES: Record<string, string> = {
@@ -22,7 +22,7 @@ const GIFT = 179.99;
 export function pricesIn(where: string, lang: Lang) {
   const p = duoIn(where), own = `${lang}-${where}`;
   let tag = lang as string; try { if (Intl.NumberFormat.supportedLocalesOf([own]).length) tag = own; } catch { /* the language alone */ }
-  return { where, currency: p.currency, amount: p.month, month: money(p.month, p.currency, tag), year: money(p.year, p.currency, tag), none: money(0, p.currency, tag), dollars: p.currency === 'USD' && where !== 'US', gift: money(GIFT, 'USD', tag) };
+  return { where, currency: p.currency, amount: p.month, month: money(p.month, p.currency, tag), year: money(p.year, p.currency, tag), each: money(eachOf(p.year, SEASON.week, p.currency), p.currency, tag), none: money(0, p.currency, tag), dollars: p.currency === 'USD' && where !== 'US', gift: money(GIFT, 'USD', tag) };
 }
 
 export function usePrices() {

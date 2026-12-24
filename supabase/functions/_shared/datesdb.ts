@@ -14,7 +14,7 @@ import { tableLinks } from './actions.ts';
 import { callsOn } from './vapi.ts';
 import { proactivityOf } from './activity.ts';
 import { eitherMayBeUnsafe } from './unsafe.ts';
-import { currencyOf, minor, money, spends } from './prices.ts';
+import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './prices.ts';
 import { payView, subsOf, covers, paymentsOn, remindNow, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
@@ -317,6 +317,12 @@ export async function priceFor(ctx: Ctx): Promise<{ country: string; sold: boole
   return { country: (s.lead.id === ctx.userId ? s.lead : s.other).country, sold: soldTo(s) };
 }
 
+/** A year of dates at their rhythm, and what each comes to */
+function season(country: string, every: Every, tag: string): { season: number; each: string } {
+  const p = duoIn(country), n = SEASON[every] ?? SEASON.week;
+  return { season: n, each: money(eachOf(p.year, n, p.currency), p.currency, tag) };
+}
+
 export async function datesView(ctx: Ctx, now = new Date()): Promise<DateView> {
   const r = await rhythmOf(ctx);
   const { data: s } = await db.from('agent_settings').select('lang').eq('user_id', ctx.userId).maybeSingle();
@@ -324,7 +330,7 @@ export async function datesView(ctx: Ctx, now = new Date()): Promise<DateView> {
   const base = { partner: ctx.partnerName, solo: !ctx.partnerId, country: ctx.country, currency: currencyOf(ctx.country), spends: spends(ctx.country).map(n => ({ n, text: money(n, currencyOf(ctx.country), tagFor(tag)) })), out_at: outAt(ctx.country) };
   if (!r) {
     const pay = await payView(db, ctx.userId, ctx.partnerId, ctx.country, tagFor(tag));
-    return { ...base, setup: null, night: null, after: null, past: [], count: 0, pay: { ...pay, left: pay.on && !pay.duo ? FREE_DATES : null, stopped: false } };
+    return { ...base, setup: null, night: null, after: null, past: [], count: 0, pay: { ...pay, left: pay.on && !pay.duo ? FREE_DATES : null, stopped: false, ...season(ctx.country, 'week', tagFor(tag)) } };
   }
   const [sides, ns] = await Promise.all([sidesOf(r), nightsOf(r)]);
   const me = sides.lead.id === ctx.userId ? sides.lead : sides.other, them = me === sides.lead ? sides.other : sides.lead;
@@ -341,7 +347,7 @@ export async function datesView(ctx: Ctx, now = new Date()): Promise<DateView> {
     night: cur ? await nightView(cur, ctx.userId, sides, tag) : null,
     after: !cur || cur.status !== 'on' || Date.parse(cur.starts_at) - now.getTime() > 86_400_000 ? (waiting ? { id: waiting.id, title: wordsIn(waiting.idea, lang).title, starts_at: waiting.starts_at, tz: me.tz } : null) : null,
     past: done.slice(0, 30).map(n => ({ title: wordsIn(n.idea, lang).title, starts_at: n.starts_at, tz: me.tz, places: [...n.idea.stops, ...(n.idea.theirs ? [n.idea.theirs] : [])].map(x => x.name), loved: n.felt_a === 'loved' && n.felt_b === 'loved', icon: (n.idea.stops[0] ?? n.idea.theirs)?.icon ?? null })),
-    count: done.length, pay: { ...pay, left, stopped: left === 0 && !cur },
+    count: done.length, pay: { ...pay, left, stopped: left === 0 && !cur, ...season(me.country, r.every, tagFor(tag)) },
   };
 }
 

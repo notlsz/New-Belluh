@@ -106,15 +106,16 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
           <div className="mt-12 md:mt-16 [filter:drop-shadow(0_40px_50px_rgba(110,20,80,.2))]">
             <div className="season relative bg-white">
               <div className="px-6 pt-9 pb-9 md:px-12 md:py-14">
-                <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+                <div className="flex flex-col md:flex-row items-start justify-between gap-x-10 gap-y-5">
                   <div>
                     <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{duo.name}</p>
                     <p className="mt-3 text-[17px] leading-snug text-slate-600 max-w-sm [text-wrap:pretty]">{duo.blurb}</p>
                   </div>
-                  <div className="md:text-right">
+                  <div className="md:text-right md:shrink-0">
                     <p className="font-display text-[2.6rem] md:text-[3.6rem] leading-none text-slate-900">{price.month}</p>
                     <p className="mt-3 text-[16px] leading-snug text-slate-600">{duo.per}</p>
                     <p className="mt-0.5 text-[16px] font-semibold leading-snug" style={{ color: TONES.rose.ink }}>{duo.alt}</p>
+                    <p className="mt-0.5 text-[16px] font-semibold leading-snug text-slate-900">{f(K.each, { price: price.each })}</p>
                   </div>
                 </div>
                 <ul className="mt-9 grid gap-x-10 gap-y-3.5 md:grid-cols-2">{duo.items.map(it => <li key={it} className="flex items-start gap-3 text-[17px] leading-snug text-slate-800"><Check size={20} className="shrink-0 mt-px" /><span className="[text-wrap:pretty]">{it}</span></li>)}</ul>

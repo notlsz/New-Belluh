@@ -105,10 +105,10 @@ export function memoryOf<T extends DeckEntry>(entries: T[], now = new Date()): T
 
 /** Enough for two minutes. What asks something of you comes first, what only looks back comes last. */
 export const DECK_MAX = 6;
-export type CardKind = 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'offer' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
-const ORDER: CardKind[] = ['reply', 'day', 'after', 'wrote', 'tonight', 'evening', 'keep', 'offer', 'plan', 'loved', 'line', 'both', 'question', 'dayone', 'bella', 'week', 'story', 'memory'];
+export type CardKind = 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
+const ORDER: CardKind[] = ['reply', 'day', 'after', 'wrote', 'tonight', 'evening', 'keep', 'season', 'offer', 'plan', 'loved', 'line', 'both', 'question', 'dayone', 'bella', 'week', 'story', 'memory'];
 export interface Card { id: string; kind: CardKind; tone: Tone }
-const TONE: Record<CardKind, Tone> = { reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', offer: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
+const TONE: Record<CardKind, Tone> = { reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
 export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, 'has'>): Card[] {
   const rank = (k: CardKind) => ORDER.indexOf(k);
   return has.filter(c => !seen.has(c.id)).map((c, i) => ({ ...c, i })).sort((a, b) => rank(a.kind) - rank(b.kind) || a.i - b.i).slice(0, DECK_MAX).map(({ id, kind }) => ({ id, kind, tone: TONE[kind] }));
@@ -118,7 +118,7 @@ export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, '
 
 const KEY = 'belluh_deck';
 /** Swiped once is enough for these; the rest comes back tomorrow if it still matters */
-const EVER = /^(line|loved|day|wrote|story|offer|dayone|keep):/;
+const EVER = /^(line|loved|day|wrote|story|offer|dayone|keep|season):/;
 interface Kept { day: string; today: string[]; ever: string[] }
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
 const box = (): Store => { try { return globalThis.localStorage ?? null; } catch { return null; } };

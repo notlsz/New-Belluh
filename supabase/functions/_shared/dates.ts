@@ -488,5 +488,6 @@ export interface DateView {
   setup: { every: Every; evenings: number[]; hour: string | null; budget: number | null; place: string | null; their_place: string | null; avoid: string | null; apart: boolean; paused: boolean; mine: boolean; picked: boolean } | null;
   night: NightView | null; after: { id: string; title: string; starts_at: string; tz: string } | null;
   past: { title: string; starts_at: string; tz: string; places: string[]; loved: boolean; /** Its picture; older servers don't say */ icon?: string | null }[]; count: number;
-  pay: PayView & { left: number | null; stopped: boolean };
+  /** `season`: the dates in a year at their rhythm; `each`: what one of them comes to when the year is paid at once */
+  pay: PayView & { left: number | null; stopped: boolean; season: number; each: string };
 }

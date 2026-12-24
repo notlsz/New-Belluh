@@ -49,6 +49,11 @@ export function money(amount: number, currency: string, tag = 'en-US'): string {
   } catch { return `${amount} ${currency}`; }
 }
 
+/** How many dates a year holds, by how often they go out */
+export const SEASON = { week: 52, two_weeks: 26, month: 12 } as const;
+/** What each date of a year comes to, rounded up so it's never less than what they pay */
+export const eachOf = (year: number, dates: number, currency: string): number => (WHOLE.has(currency) ? Math.ceil(year / dates) : Math.ceil(Math.round(year * 100) / dates) / 100);
+
 /** The amount in Stripe's units: hundredths, or the amount itself where money has no cents */
 export const minor = (amount: number, currency: string): number => (WHOLE.has(currency) ? Math.round(amount) : Math.round(amount * 100));
 

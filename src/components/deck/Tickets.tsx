@@ -18,7 +18,10 @@ export interface Stub { id: string; when: string; title: string; icon: string | 
 /** Each on its own color of stock, the same one every time */
 const STOCK = (['rose', 'sky', 'butter', 'peach', 'mint', 'lilac'] as const).map(t => TONES[t]);
 
-const Tickets: React.FC<{ coming: Stub[]; past: Stub[]; count: number; name: string; started: boolean; onClose: () => void; onSetup?: () => void }> = ({ coming, past, count, name, started, onClose, onSetup }) => {
+/** The year of them, where it can be bought: `each` is what one date comes to */
+export interface SeasonOffer { n: number; year: string; month: string; each: string; state: 'opening' | 'failed' | null; buy: (every: 'year' | 'month') => void }
+
+const Tickets: React.FC<{ coming: Stub[]; past: Stub[]; count: number; name: string; started: boolean; season?: SeasonOffer | null; onClose: () => void; onSetup?: () => void }> = ({ coming, past, count, name, started, season, onClose, onSetup }) => {
   const T = useUi(words), C = useUi(card), D = useUi(datesUi);
   const { f, num, lang } = useI18n();
   const [note, setNote] = useState<string | null>(null);
@@ -34,7 +37,18 @@ const Tickets: React.FC<{ coming: Stub[]; past: Stub[]; count: number; name: str
         <div className="py-8 text-center"><Emoji e="🎟️" size={84} className="mx-auto" /><p className="mt-6 text-[17px] leading-relaxed text-slate-600 [text-wrap:balance]">{T.noTickets}</p></div>
       )}
       <ul className="space-y-3.5">
-        {[...coming, ...past].map((s, i) => {
+        {[...coming, ...(season ? [null] : []), ...past].map((s, i) => {
+          if (!s) return season && (
+            <li key="season" className="rounded-[1.9rem] p-6 text-slate-900" style={{ background: '#f7a8d3' }} data-testid="season">
+              <div className="flex items-start justify-between gap-4"><p className="font-display text-[1.9rem] leading-[1.04] [text-wrap:balance] [word-break:auto-phrase]">{D.seasonTitle}</p><Emoji e="🎟️" size={44} className="shrink-0 rotate-[8deg]" /></div>
+              <p className="mt-2.5 text-[16px] leading-[1.45] [text-wrap:pretty]">{f(D.seasonBody, { n: num(season.n) })}</p>
+              <p className="mt-4 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-[2.1rem] leading-none">{season.year}</span><span className="text-[15px]">{D.perYear}</span></p>
+              <p className="mt-1.5 text-[15px] font-semibold">{f(T.each, { price: season.each })}</p>
+              <button type="button" disabled={season.state === 'opening'} onClick={() => season.buy('year')} className="deck-btn w-full mt-5 bg-slate-900 text-white hover:bg-black">{season.state === 'opening' ? D.opening : D.seasonCta}</button>
+              <button type="button" disabled={season.state === 'opening'} onClick={() => season.buy('month')} className="w-full h-12 mt-1 text-[16px] font-semibold hover:opacity-65">{f(D.orMonth, { price: season.month })}</button>
+              <p className="mt-1 text-[13.5px] leading-snug text-center [text-wrap:balance]" role={season.state === 'failed' ? 'alert' : undefined}>{season.state === 'failed' ? D.failed : D.keepNote}</p>
+            </li>
+          );
           const c = STOCK[(s.n ?? i) % STOCK.length], body = <Ticket when={s.when} title={s.title} n={s.n} icon={s.icon} ink={c.ink} paper={c.bg} line="#ffffff" stub={s.half ? <span className="text-[13px] font-semibold leading-snug text-slate-600 [text-wrap:balance]">{f(C.waiting, { name })}</span> : undefined} />;
           return (
             <li key={s.id} className="relative">

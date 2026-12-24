@@ -105,6 +105,32 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
   await p.context().close(); await q.context().close();
 }
 
+// ---------- The season ticket ----------
+{
+  const [kai, noa] = await couple(['Kai', 'Noa']);
+  // Two yeses greet whoever opens the app next; the wall is behind that
+  const wall = async p => { await its(p).waitFor({ timeout: 9000 }).then(() => close(p)).catch(() => {}); await btn(p, 'Your tickets').click(); await tickets(p).waitFor(); };
+  const n = (await kai.call('dates_start', { every: 'week', evenings: EVERY_DAY, budget: 80, place: SF }, 'paid-agent')).dates.night;
+  for (const x of [kai, noa]) await x.call('dates_answer', { night_id: n.id, answer: 'in' }, 'paid-agent');
+  let p = await open(kai, { paid: true }); await wall(p);
+  check('The season ticket is on the wall from the first date on, with what each evening comes to', await says(tickets(p), 'Want the whole season?') && await says(tickets(p), '$179.99') && await says(tickets(p), 'That’s $3.47 a date.') && await says(tickets(p), /renews until you stop it/), await tickets(p).innerText()); await p.waitForTimeout(700); await pic(p, '19-season-wall');
+  await p.context().close();
+  p = await open(kai); await wall(p); await p.waitForTimeout(600);
+  check('Nobody is asked where payments are off', await p.getByTestId('season').count() === 0); await p.context().close();
+  await shift(n.id, -30); for (const x of [kai, noa]) await x.call('dates_felt', { night_id: n.id, felt: 'loved' }, 'paid-agent');
+  p = await open(noa, { paid: true }); await p.locator('[data-card]').first().waitFor();
+  for (let i = 0; i < 6 && !(await p.locator('[data-card^="season:"]').first().isVisible().catch(() => false)) && await p.locator('.deck-btn').count(); i++) { const top = await p.evaluate(() => document.querySelector('[data-card]')?.dataset.card); if (top?.startsWith('season:')) break; await swipe(p, 'left'); await p.waitForTimeout(500); }
+  check('Once they’ve both loved one, the season is a card', await says(card(p), 'Want the whole season?') && await says(card(p), '52 evenings neither of you has to plan.') && await says(card(p), 'That’s $3.47 a date.'), await card(p).innerText().catch(() => 'no card')); await pic(p, '20-season-card');
+  await btn(p, 'Get the season ticket').click(); await p.waitForURL('**/stripe/pay/**', { timeout: 9000 }).catch(() => {});
+  const cs = p.url().match(/cs_\w+/)?.[0]; check('It opens Stripe', !!cs, p.url());
+  await fetch(`http://127.0.0.1:3002/stripe/__pay/${cs}`, { method: 'POST' }); await p.context().close();
+  p = await open(noa, { paid: true, path: `/?duo=${cs}` }); check('Back, it’s on for both', await says(p, 'You’re both on Duo.'));
+  await wall(p); await p.waitForTimeout(600); check('Bought, it isn’t offered again', await p.getByTestId('season').count() === 0);
+  await p.goto(`${APP}/?tab=me`); check('At the year’s price', await says(p.locator('section[aria-label=Duo]'), /\$179\.99 a year\. Renews /), await p.locator('section[aria-label=Duo]').innerText().catch(() => '')); await p.context().close();
+  p = await open(kai, { paid: true, path: '/?tab=me' }); const duo = p.locator('section[aria-label=Duo]'); await duo.waitFor({ timeout: 25000 }).catch(() => {});
+  check('And it’s the year, for both', /Noa has you both covered\./.test(await duo.innerText()), await duo.innerText()); await p.context().close();
+}
+
 // ---------- Duo ----------
 {
   const [sam, maya] = await couple();

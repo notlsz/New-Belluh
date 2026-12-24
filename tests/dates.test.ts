@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { openAt } from '../supabase/functions/_shared/hours.ts';
-import { duoIn, money, minor, spends, currencyOf } from '../supabase/functions/_shared/prices.ts';
+import { duoIn, eachOf, SEASON, money, minor, spends, currencyOf } from '../supabase/functions/_shared/prices.ts';
 import { zoneAt } from '../supabase/functions/_shared/zones.ts';
 import { zonedToUtc } from '../supabase/functions/_shared/plans.ts';
 import { KITS } from '../supabase/functions/_shared/region.ts';
@@ -254,6 +254,9 @@ test('Bella’s tool passes on only what they said, checked', () => {
 test('Prices: one ladder for the site, the app and the checkout, a year at about six months', () => {
   const doc = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs/growth/global-decisions.md'), 'utf8');
   assert.deepEqual(duoIn('US'), { country: 'US', currency: 'USD', month: 29.99, year: 179.99 }); assert.deepEqual(duoIn('ZZ'), duoIn('US'));
+  // What each evening of the year comes to is never said lower than what's paid
+  assert.equal(eachOf(179.99, SEASON.week, 'USD'), 3.47); assert.equal(eachOf(17400, SEASON.week, 'JPY'), 335); assert.equal(eachOf(179.99, SEASON.month, 'USD'), 15);
+  for (const c of Object.keys(KITS)) { const d = duoIn(c); for (const n of Object.values(SEASON)) assert.ok(eachOf(d.year, n, d.currency) * n >= d.year - 0.001, `${c} ${n}`); }
   for (const c of Object.keys(KITS)) { const d = duoIn(c); assert.ok(d.year / d.month > 5.9 && d.year / d.month < 6.1, `${c} ${d.year / d.month}`); assert.ok(Number.isInteger(minor(d.month, d.currency))); assert.equal(spends(c).length, 4); assert.ok(currencyOf(c)); }
   for (const s of ['JP ¥2,900', 'KR ₩27,000', 'UK £22.99', 'CA C$39.99', 'DE/FR/NL/BE/AT/FI €24.99', 'IT/ES €19.99', 'IN ₹599']) assert.ok(doc.includes(s), `the ladder still says ${s}`);
   assert.equal(money(29.99, 'USD', 'en-US'), '$29.99'); assert.equal(money(2900, 'JPY', 'ja-JP'), '¥2,900'); assert.match(money(24.99, 'EUR', 'de-DE'), /^24,99\s€$/); assert.equal(minor(2900, 'JPY'), 2900); assert.equal(minor(24.99, 'EUR'), 2499);

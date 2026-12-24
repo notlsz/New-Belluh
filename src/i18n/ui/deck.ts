@@ -10,7 +10,7 @@ const en = {
   talk: 'Talk to Bella', tonight: 'Tonight', seeIt: 'See the evening',
   done: 'That’s today.', be: 'Go be with {name}.', alone: 'See you tomorrow.', soonOne: 'Tomorrow is day {n}.', soon: 'Day {n} is {d} days away.', again: 'Look again', story: 'Our story',
   admit: 'Admit', two: 'two', no: 'No. {n}', tickets: 'Your tickets', noTickets: 'A ticket prints the moment you’re both in.', itsOn: 'It’s on.', sendTicket: 'Send it to {name}', shareTicket: 'Share the ticket', shareText: 'It’s on. {when}: {title}.',
-  swipe: 'Swipe right, like you used to.',
+  each: 'That’s {price} a date.', swipe: 'Swipe right, like you used to.',
 };
 const deck: UiTable<typeof en> = {
   en,
@@ -22,7 +22,7 @@ const deck: UiTable<typeof en> = {
     talk: 'Bellaに話す', tonight: '今夜', seeIt: '予定を見る',
     done: '今日は、ここまで。', be: 'あとは、{name}さんと。', alone: 'また明日。', soonOne: '明日で{n}日目。', soon: 'あと{d}日で、{n}日目。', again: 'もう一度見る', story: 'ふたりの物語',
     admit: 'ふたり', two: '一枚', no: 'No. {n}', tickets: 'ふたりのチケット', noTickets: 'ふたりが「行く」と言うと、チケットができます。', itsOn: '決まり。', sendTicket: '{name}さんに送る', shareTicket: 'チケットを共有', shareText: '決まり。{when}、{title}。',
-    swipe: '右へスワイプ。あの頃みたいに。',
+    each: 'デート1回あたり{price}。', swipe: '右へスワイプ。あの頃みたいに。',
   },
   ko: {
     today: '오늘', day: '{n}일째',
@@ -32,7 +32,7 @@ const deck: UiTable<typeof en> = {
     talk: '벨라와 이야기하기', tonight: '오늘 밤', seeIt: '일정 보기',
     done: '오늘은 여기까지.', be: '이제 {name}님 곁으로 가요.', alone: '내일 또 만나요.', soonOne: '내일은 {n}일째예요.', soon: '{n}일까지 {d}일 남았어요.', again: '다시 보기', story: '우리 이야기',
     admit: '두 사람', two: '한 장', no: 'No. {n}', tickets: '우리 티켓', noTickets: '둘 다 좋다고 하면 티켓이 나와요.', itsOn: '정해졌어요.', sendTicket: '{name}님에게 보내기', shareTicket: '티켓 공유하기', shareText: '정해졌어요. {when}, {title}.',
-    swipe: '오른쪽으로 밀어요. 그때처럼.',
+    each: '데이트 한 번에 {price}이에요.', swipe: '오른쪽으로 밀어요. 그때처럼.',
   },
   zh: {
     today: '今天', day: '第 {n} 天',
@@ -42,7 +42,7 @@ const deck: UiTable<typeof en> = {
     talk: '和 Bella 聊聊', tonight: '今晚', seeIt: '看看安排',
     done: '今天就到这儿。', be: '去陪{name}吧。', alone: '明天见。', soonOne: '明天是第 {n} 天。', soon: '再过 {d} 天，就是第 {n} 天。', again: '再看一遍', story: '我们的故事',
     admit: '双人', two: '一票', no: 'No. {n}', tickets: '你们的票', noTickets: '两个人都说去，票就出来了。', itsOn: '定了。', sendTicket: '发给{name}', shareTicket: '分享这张票', shareText: '定了。{when}，{title}。',
-    swipe: '往右划，像当初那样。',
+    each: '算下来，每次约会 {price}。', swipe: '往右划，像当初那样。',
   },
   fr: {
     today: 'Aujourd’hui', day: 'Jour {n}',
@@ -52,7 +52,7 @@ const deck: UiTable<typeof en> = {
     talk: 'Parler à Bella', tonight: 'Ce soir', seeIt: 'Voir la soirée',
     done: 'C’est tout pour aujourd’hui.', be: 'Va retrouver {name}.', alone: 'À demain.', soonOne: 'Demain, c’est le jour {n}.', soon: 'Le jour {n}, c’est dans {d} jours.', again: 'Revoir', story: 'Notre histoire',
     admit: 'Pour', two: 'deux', no: 'N° {n}', tickets: 'Vos billets', noTickets: 'Un billet s’imprime dès que vous en êtes tous les deux.', itsOn: 'C’est dit.', sendTicket: 'L’envoyer à {name}', shareTicket: 'Partager le billet', shareText: 'C’est dit. {when} : {title}.',
-    swipe: 'Vers la droite, comme avant.',
+    each: 'Soit {price} par sortie.', swipe: 'Vers la droite, comme avant.',
   },
   it: {
     today: 'Oggi', day: 'Giorno {n}',
@@ -62,7 +62,7 @@ const deck: UiTable<typeof en> = {
     talk: 'Parla con Bella', tonight: 'Stasera', seeIt: 'Vedi la serata',
     done: 'Per oggi è tutto.', be: 'Vai da {name}.', alone: 'A domani.', soonOne: 'Domani è il giorno {n}.', soon: 'Il giorno {n} è tra {d} giorni.', again: 'Rivedi', story: 'La nostra storia',
     admit: 'Per', two: 'due', no: 'N. {n}', tickets: 'I vostri biglietti', noTickets: 'Il biglietto si stampa appena ci state tutti e due.', itsOn: 'È deciso.', sendTicket: 'Mandalo a {name}', shareTicket: 'Condividi il biglietto', shareText: 'È deciso. {when}: {title}.',
-    swipe: 'A destra, come una volta.',
+    each: 'Fanno {price} a uscita.', swipe: 'A destra, come una volta.',
   },
   de: {
     today: 'Heute', day: 'Tag {n}',
@@ -72,7 +72,7 @@ const deck: UiTable<typeof en> = {
     talk: 'Mit Bella reden', tonight: 'Heute Abend', seeIt: 'Abend ansehen',
     done: 'Das war’s für heute.', be: 'Und jetzt zu {name}.', alone: 'Bis morgen.', soonOne: 'Morgen ist Tag {n}.', soon: 'Tag {n} ist in {d} Tagen.', again: 'Noch mal ansehen', story: 'Unsere Geschichte',
     admit: 'Für', two: 'zwei', no: 'Nr. {n}', tickets: 'Eure Tickets', noTickets: 'Ein Ticket kommt, sobald ihr beide dabei seid.', itsOn: 'Es steht.', sendTicket: 'An {name} schicken', shareTicket: 'Ticket teilen', shareText: 'Es steht. {when}: {title}.',
-    swipe: 'Nach rechts, wie früher.',
+    each: 'Das sind {price} pro Date.', swipe: 'Nach rechts, wie früher.',
   },
   es: {
     today: 'Hoy', day: 'Día {n}',
@@ -82,7 +82,7 @@ const deck: UiTable<typeof en> = {
     talk: 'Hablar con Bella', tonight: 'Esta noche', seeIt: 'Ver el plan',
     done: 'Eso es todo por hoy.', be: 'Ve con {name}.', alone: 'Hasta mañana.', soonOne: 'Mañana es el día {n}.', soon: 'El día {n} es en {d} días.', again: 'Volver a verlo', story: 'Nuestra historia',
     admit: 'Para', two: 'dos', no: 'N.º {n}', tickets: 'Vuestras entradas', noTickets: 'La entrada sale en cuanto os apuntéis los dos.', itsOn: 'Hecho.', sendTicket: 'Enviar a {name}', shareTicket: 'Compartir la entrada', shareText: 'Hecho. {when}: {title}.',
-    swipe: 'A la derecha, como antes.',
+    each: 'Sale a {price} por cita.', swipe: 'A la derecha, como antes.',
   },
   pt: {
     today: 'Hoje', day: 'Dia {n}',
@@ -92,9 +92,10 @@ const deck: UiTable<typeof en> = {
     talk: 'Falar com a Bella', tonight: 'Hoje à noite', seeIt: 'Ver o plano',
     done: 'Por hoje é só.', be: 'Vai ficar com {name}.', alone: 'Até amanhã.', soonOne: 'Amanhã é o dia {n}.', soon: 'O dia {n} é daqui a {d} dias.', again: 'Ver de novo', story: 'Nossa história',
     admit: 'Para', two: 'dois', no: 'Nº {n}', tickets: 'Os ingressos de vocês', noTickets: 'O ingresso sai assim que os dois toparem.', itsOn: 'Fechado.', sendTicket: 'Mandar pra {name}', shareTicket: 'Compartilhar o ingresso', shareText: 'Fechado. {when}: {title}.',
-    swipe: 'Pra direita, como antes.',
+    each: 'Dá {price} por encontro.', swipe: 'Pra direita, como antes.',
   },
   'es-MX': {
+    each: 'Sale en {price} por cita.',
     gotIt: 'Va', bothAnswer: 'Responden los dos. Luego cada uno lee al otro.', oneBody: 'El día que se conocieron, o el del match. Todo se cuenta desde ahí.',
     tickets: 'Sus boletos', noTickets: 'El boleto sale en cuanto los dos digan que sí.', itsOn: 'Ya quedó.', shareTicket: 'Compartir el boleto', shareText: 'Ya quedó. {when}: {title}.',
   },

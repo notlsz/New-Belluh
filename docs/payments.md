@@ -45,6 +45,12 @@ Two dates are free, no card. Then Duo, by the ladder in docs/growth/global-decis
 the price charged. A year is six months' price. A country without a line pays the US price in dollars. Changing a price
 changes it for new subscriptions; whoever has Duo keeps the price they started with.
 
+The year is also said by the date ("That's $3.47 a date"): the year's price over the dates in it at their rhythm, rounded up,
+so it's never less than what they pay (`eachOf`).
+
+It's asked for in three places, always with what it costs, that it renews and how to stop: when the two free dates are had,
+as the season ticket once they've both loved one, and on Me.
+
 ## How it works
 
 - `belluh-pay`: where the two of them stand, a checkout, stop, keep, cards and receipts. Cards are typed on Stripe's page

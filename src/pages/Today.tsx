@@ -32,6 +32,7 @@ import Ticket from '../components/deck/Ticket';
 import Tickets, { type Stub } from '../components/deck/Tickets';
 import ItsOn, { sawIt } from '../components/deck/ItsOn';
 import KeepFace from '../components/deck/KeepFace';
+import SeasonFace from '../components/deck/SeasonFace';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
 interface Props {
@@ -126,6 +127,8 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
   // ---------- What's in it ----------
   const lines = newLines(entries, me.id, seen, theirs?.id ?? null, now), loved = lovedLine(entries, me.id, seen, now), memory = memoryOf(entries, now);
   const toPick = plans.filter(p => p.status === 'proposed'), sayings = waiting.filter(m => !(m.meta?.kind === 'plan_nudge' && toPick.some(p => p.id === m.meta?.plan_id)));
+  /** The season ticket can be bought here: payments are on where they are, neither has it, and this isn't a store's app */
+  const sellable = !!view?.setup && !view.setup.paused && view.pay.on && !view.pay.duo && !view.pay.stopped && !!view.pay.each && !isNative();
   const few = entries.filter(e => e.userId === me.id).length < 3;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
     reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
@@ -135,6 +138,8 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
     onToday && night && { kind: 'tonight', id: `tonight:${night.id}` },
     night?.status === 'open' && (solo || !night.mine) && { kind: 'evening', id: `evening:${night.id}:${night.title}` },
     view?.setup && !view.setup.paused && view.pay.stopped && !isNative() && { kind: 'keep', id: `keep:${period(3, now)}` },
+    // They both loved one, and the free ones aren't used up: the year of them, once a fortnight at most
+    sellable && view?.past.some(p => p.loved) && { kind: 'season', id: `season:${period(14, now)}` },
     view && !view.setup && { kind: 'offer', id: `offer:${period(2, now)}` },
     ...toPick.map(p => ({ kind: 'plan' as const, id: `plan:${p.id}` })),
     loved && !solo && { kind: 'loved', id: `loved:${loved.id}` },
@@ -192,6 +197,7 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
       return { id, tone, label: night.title, open: () => setSheet('evening'), face: <EveningFace night={night} them={them} name={name} />, left: other, right: { label: C.imIn, run: () => void answer(id, 'in') }, third: night.more ? { label: C.notThis, run: () => void answer(id, 'no') } : later };
     }
     if (kind === 'keep' && view?.setup) return { id, tone, label: D.keepTitle, face: <KeepFace every={D.everyWords[view.setup.every]} price={view.pay.month} failed={d.pay === 'failed'} />, left: later, right: { label: d.pay === 'opening' ? D.opening : D.keepCta, stay: true, run: () => void d.checkout('month') }, third: { label: f(D.orYear, { price: view.pay.year }), run: () => void d.checkout('year') } };
+    if (kind === 'season' && view) return { id, tone, label: D.seasonTitle, face: <SeasonFace n={view.pay.season} price={view.pay.year} each={view.pay.each} failed={d.pay === 'failed'} />, left: later, right: { label: d.pay === 'opening' ? D.opening : D.seasonCta, stay: true, run: () => void d.checkout('year') }, third: { label: f(D.orMonth, { price: view.pay.month }), run: () => void d.checkout('month') } };
     if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
     if (kind === 'dayone') return { id, tone, label: T.oneTitle, face: <DayOneFace value={one} onChange={setOne} max={dateKey(now)} />, left: later, right: { label: T.oneYes, stay: true, run: () => { if (one) void saveOne(one); else { const i = document.getElementById('day-one') as HTMLInputElement | null; i?.focus(); try { i?.showPicker?.(); } catch { /* the field is enough */ } } } } };
     if (kind === 'loved' && loved) return { id, tone, label: f(T.lovedYours, { name }), open: () => onStory(loved.id), face: <LineFace who={them} title={f(T.lovedYours, { name })} when={ago(loved.timestamp)} text={loved.content} photo={loved.mediaUrl} foot="" />, left: next, right: { label: T.write, run: () => { gone(id); onCompose(); } } };
@@ -296,7 +302,7 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
 
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
-      {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} />}
+      {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} season={sellable && view ? { n: view.pay.season, year: view.pay.year, month: view.pay.month, each: view.pay.each, state: d.pay, buy: every => void d.checkout(every) } : null} />}
       {sheet === 'dayone' && (
         <Sheet title={T.oneTitle} onClose={() => setSheet(null)} testid="day-one">
           <p className="text-[16px] leading-relaxed text-slate-600">{T.oneBody}</p>
