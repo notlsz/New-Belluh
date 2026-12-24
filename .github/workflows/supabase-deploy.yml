@@ -302,6 +302,26 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
             --data @- "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" > /dev/null
 
+      - name: Where sign-in may come back to
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          # belluh.com is always allowed (it's the Site URL). While it's being moved the site lives at MEANWHILE, and Google
+          # sign-in and the links in emails have to be able to return there (docs/hosting.md). This only adds to the list.
+          MEANWHILE="https://belluh.placetta.pages.dev"
+          api="https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth"
+          # The answer holds other settings too, some of them secret: it goes to a file and only the list is read from it
+          if ! curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api" -o "$RUNNER_TEMP/auth.json"; then
+            echo "::warning::Couldn't read the sign-in settings; add $MEANWHILE/** by hand (Supabase, Authentication, URL Configuration)."; exit 0
+          fi
+          jq -c --arg a "$MEANWHILE" -f scripts/sign-in-addresses.jq "$RUNNER_TEMP/auth.json" > "$RUNNER_TEMP/patch.json"
+          rm -f "$RUNNER_TEMP/auth.json"
+          if [ ! -s "$RUNNER_TEMP/patch.json" ]; then echo "Sign-in can already come back to $MEANWHILE."; exit 0; fi
+          if curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @"$RUNNER_TEMP/patch.json" "$api" -o /dev/null; then
+            echo "Sign-in can now come back to $MEANWHILE."
+          else
+            echo "::warning::Couldn't add $MEANWHILE/** to the sign-in addresses; add it by hand (Supabase, Authentication, URL Configuration)."
+          fi
+
       - name: Schedule the weekly loop (hourly) and nudges (every 5 minutes)
         if: steps.setup.outputs.ready == 'true'
         run: |

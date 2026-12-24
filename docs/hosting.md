@@ -10,8 +10,10 @@ of `notlsz/placetta`, so its branch `belluh` holds two small files: `COMMIT` (wh
 script that clones that commit, runs `npm ci && npm run build:cloudflare` and hands over `dist`. To release: put the new
 commit in `COMMIT`, commit, push. Never merge that branch into Placetta's `main`. Search engines are told not to list it.
 
-What waits for belluh.com itself: signing in with Google and the links in confirmation and password emails, because
-Supabase only sends people back to `https://belluh.com` (Authentication, URL Configuration). Email and password work.
+Signing in with Google and the links in confirmation and password emails come back there too: the deploy workflow adds the
+address to Belluh's sign-in settings (`scripts/sign-in-addresses.jq`, approved by the founder on 2026-12-23). Once belluh.com
+is back, take that step out and delete the two `belluh.placetta.pages.dev` lines in Supabase, Authentication, URL
+Configuration. Previews of other branches offer email and password only.
 
 ## The project belluh.com should have
 

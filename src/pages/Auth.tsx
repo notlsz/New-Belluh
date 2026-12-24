@@ -10,10 +10,10 @@ import authStrings from '../i18n/ui/auth';
 import { backWithInvite, heldInvite, inviteIn } from '../lib/invite';
 import { isNative } from '../lib/native/platform';
 
-// Google and the reset link come back to belluh.com, the only address Belluh's sign-in accepts. On any other one (a
-// preview, or belluh.placetta.pages.dev while belluh.com is being moved) Google would drop people off elsewhere, so
-// only email and password are offered there.
-const homeAddress = () => isNative() || /^((www\.)?belluh\.com|localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+// Google and the links in emails come back only to addresses Belluh's sign-in accepts: belluh.com, and its home while that
+// is being moved (.github/workflows/supabase-deploy.yml adds it). On any other one, like a preview, Google would drop
+// people off elsewhere, so only email and password are offered there.
+const homeAddress = () => isNative() || /^((www\.)?belluh\.com|belluh\.placetta\.pages\.dev|localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
 /** A translated sentence with {slots} filled by links or styled text, so word order stays the language's own. */
 const withSlots = (s: string, slots: Record<string, React.ReactNode>) =>
