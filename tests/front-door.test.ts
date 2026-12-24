@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { PUBLIC_PAGES, APP_PAGES, knownPath, wantsApp, isPublic, tidy } from '../src/site/routes.ts';
+import { PERSONAL, PUBLIC_PAGES, APP_PAGES, knownPath, wantsApp, isPublic, tidy } from '../src/site/routes.ts';
 import { LOCALES, detect, localeFor, pathIn, splitPath } from '../src/i18n/locale.ts';
+import { giftIn, giftToOpen, paidIn } from '../src/lib/gift.ts';
 import { backWithInvite, inviteIn, inviteLink, nameFrom, senderName } from '../src/lib/invite.ts';
 // @ts-ignore: a build script, plain JavaScript
 import { GROUPS, LANGUAGES, groupOf, packs } from '../scripts/words.mjs';
@@ -40,6 +41,17 @@ test('Only people and links that need the app load it', () => {
   for (const search of ['?code=x', '?token_hash=x&type=signup', '?tab=belluh', '?error_code=otp_expired']) assert.ok(at('/', { search }), search);
   for (const hash of ['#access_token=x&refresh_token=y', '#error_code=otp_expired&error_description=x']) assert.ok(at('/', { hash }), hash);
   assert.ok(at('/', { native: true }), 'the iPhone and Android apps are always the app');
+});
+
+test('A gift is for whoever holds its link: opened on the site, never in a search, and never by the app on its own', () => {
+  const at = (path: string, o: Partial<Parameters<typeof wantsApp>[0]> = {}) => wantsApp({ path, search: `?g=${'a'.repeat(20)}`, hash: '', signedIn: false, ...o });
+  assert.ok(!at('/gift')); assert.ok(!at('/gift', { signedIn: true }), 'a couple who are signed in unwrap it like anyone'); assert.ok(at('/signup'));
+  assert.deepEqual(PERSONAL, ['/invite', '/gift']); for (const p of PERSONAL) assert.ok(isPublic(p)); assert.ok(isPublic('/give'));
+  const code = 'abcdefghjkmnpqrstuvw'; assert.equal(giftIn(`?g=${code}&s=cs_test_12345678`), code); assert.equal(paidIn(`?g=${code}&s=cs_test_12345678`), 'cs_test_12345678');
+  for (const no of ['', '?g=', '?g=abc', `?g=${code}x`, '?g=<script>', `?g=${'A'.repeat(20)}`]) assert.equal(giftIn(no), null, no); assert.equal(paidIn(`?g=${code}`), null); assert.equal(paidIn('?s=../x'), null);
+  assert.equal(giftToOpen(null, undefined, 7, 'nope', code, 'bcdefghjkmnpqrstuvwx'), code);
+  // The app must not pick a gift up just by being fetched ahead on its page: whoever gave it would open it for themselves
+  assert.ok(!/giftIn\(window\.location\.search\)/.test(read('src/App.tsx').split('const App: React.FC')[0]));
 });
 
 test('Every page has one address per language, and every address leads back to its page', () => {

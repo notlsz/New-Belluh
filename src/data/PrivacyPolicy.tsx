@@ -25,6 +25,10 @@ Partner/Circle Data:
 When you invite partners to shared Circles, we collect their email addresses and any information they provide; and
 Shared journal entries and mutual relationship data.
 
+Gifts:
+If you give two people a year of Belluh, with or without an account: the names you write, your own name and email address, the occasion and your note. Whoever holds the gift's link sees the names and the note, never your email address; and
+If you ask for a card by mail, the address it goes to. It is kept with the payment at Stripe, for whoever mails the card, and not by Belluh.
+
 2.2 Information We Collect Automatically
 Usage Data:
 Device information (device type, operating system, browser type, device identifiers);
@@ -129,7 +133,7 @@ Google Analytics and Mixpanel - usage analytics, only if you allow "Improving Be
 Messaging providers you choose to connect (Meta for WhatsApp, Twilio for SMS, LINE, Telegram, Linq for iMessage) - delivering messages between you and Bella;
 Vapi - placing a phone call you ask Bella to make;
 Ticketmaster and Instacart - only when you ask Bella about tickets or groceries;
-Stripe - payments for Duo: your card is typed on Stripe's own page, and Belluh receives your subscription's status, price and dates, never your card; and
+Stripe - payments for Duo and for gifts: your card is typed on Stripe's own page, and Belluh receives the payment's status, price and dates, never your card. For a gift, Stripe also receives your email address, for the receipt, the names on it and, if you ask for a card by mail, the address it goes to; and
 Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for.
 These providers may use your data only to provide their service to us.
 
@@ -184,7 +188,10 @@ Nothing Memory sends to answer a question or fill your Afterglow is kept after t
 5.5 Clarity
 Clarity's patterns are never stored. Your answers and your conversation with Bella on the Clarity page are kept until you delete an answer, turn Clarity off (which deletes both at once) or delete your account.
 
-5.6 Legal Holds
+5.6 Gifts
+A gift that was never paid for is deleted after about a month. One that was paid for is kept so that its link works and a refund can be made; write to privacy@belluh.com to have yours deleted.
+
+5.7 Legal Holds
 Data subject to legal holds, investigations, or disputes will be retained until the matter is resolved, regardless of account deletion.
 
 6. DATA SECURITY

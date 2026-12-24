@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fields, readSub, covers, signed, subOf, checkoutLocale, checkoutFields, homeOrigin, remindNow, soldIn } from '../supabase/functions/_shared/pay.ts';
+import { fields, readSub, covers, signed, subOf, checkoutLocale, checkoutFields, homeOrigin, remindNow, soldAt, soldIn } from '../supabase/functions/_shared/pay.ts';
+import { giftOf } from '../supabase/functions/_shared/gifts.ts';
 import { duoIn, money } from '../supabase/functions/_shared/prices.ts';
 
 const ME = '11111111-1111-4111-8111-111111111111', NOW = new Date('2026-12-24T12:00:00Z'), sec = (d: number) => Math.floor(NOW.getTime() / 1000) + d * 86400;
@@ -73,6 +74,9 @@ test('Whoever pays is told before it renews: once, in time for a year, once a ye
 test('Duo isn’t sold in the European Economic Area until its cancel page exists', () => {
   for (const c of ['DE', 'FR', 'IT', 'ES', 'PT', 'NO', 'IE']) assert.ok(!soldIn(c), c);
   for (const c of ['US', 'GB', 'JP', 'KR', 'CH', 'BR', 'MX', 'CN']) assert.ok(soldIn(c), c);
+  // Belluh doesn't know Croatia by name, so it's taken for the US everywhere else. Not here.
+  for (const tz of ['Europe/Zagreb', 'Europe/Sofia', 'Europe/Tallinn', 'Atlantic/Reykjavik', 'Europe/Luxembourg', 'Atlantic/Azores']) assert.ok(!soldAt('US', tz), tz);
+  assert.ok(soldAt('US', 'America/New_York')); assert.ok(soldAt('US', null)); assert.ok(soldAt('GB', 'Europe/London')); assert.ok(!soldAt('DE', 'America/New_York'), 'someone who told Bella they live in Germany');
 });
 
 test('Deleting an account stops what it pays for before anything else is touched', () => {
@@ -97,5 +101,10 @@ test('The deploy makes one webhook at Stripe, keeps it while we hold its secret,
   const again = await run(sha('we_gone')); assert.equal(again!.id, 'we_2');
   assert.deepEqual(at.map(e => [e.id, e.status]), [['we_other', 'enabled'], ['we_1', 'disabled'], ['we_2', 'enabled']], 'the old one is off, nobody else’s is touched');
   // Everything it asks for is something the webhook knows how to read
-  for (const type of EVENTS) assert.equal(subOf({ type, data: { object: type.startsWith('customer.') ? { id: 'sub_1' } : type.startsWith('checkout.') ? { subscription: 'sub_1' } : { parent: { subscription_details: { subscription: 'sub_1' } } } } }), 'sub_1', type);
+  const object = (type: string) => (type.startsWith('customer.') ? { id: 'sub_1' } : type.startsWith('checkout.') ? { subscription: 'sub_1' } : type.startsWith('charge.') ? { id: 'ch_1', metadata: { gift: 'g1' } } : { parent: { subscription_details: { subscription: 'sub_1' } } });
+  for (const type of EVENTS) { const e = { type, data: { object: object(type) } }; assert.ok(subOf(e) === 'sub_1' || giftOf(e), type); }
+  // One made before there was so much to hear about is told to send the rest, and keeps its secret
+  const old = [{ id: 'we_9', url, status: 'enabled', enabled_events: ['invoice.paid'] }], told: string[][] = [];
+  const ask = async (u: string, o: any) => { if (o.method === 'GET') return Response.json({ data: old }); told.push([u.split('/v1/')[1], ...new URLSearchParams(o.body).getAll('enabled_events[]')]); return Response.json({}); };
+  assert.equal(await register({ key: 'sk_test_x', url, version: '2026-12-16.endive', keptId: sha('we_9'), fetch: ask as any }), null); assert.deepEqual(told, [['webhook_endpoints/we_9', ...EVENTS]]);
 });

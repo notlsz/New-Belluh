@@ -7,17 +7,19 @@ import { isNative } from '../../lib/native/platform';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/dates';
 import { duo, type PayView } from '../../services/dates';
+import { useReturned } from '../../lib/useReturned';
 import { trackEvent } from '../../services/analytics';
 import { MAIN, QUIET } from './DateCard';
 
 const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
   const T = useUi(words);
-  const { d, f, date } = useI18n();
+  const { d, f, date, at } = useI18n();
   const [pay, setPay] = useState<PayView | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => { let off = false; duo.status().then(p => { if (!off) setPay(p); }); return () => { off = true; }; }, []);
+  useReturned(() => setBusy(false));
   if (!pay?.on || (!pay.duo && isNative())) return null;
 
   const day = (iso: string | null) => (iso ? date(new Date(iso), { month: 'long', day: 'numeric', year: 'numeric' }) : '');
@@ -34,7 +36,10 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
     setBusy(false); setSure(false);
     if (p) setPay(p); else setFailed(true);
   };
+  // From someone who gave it to them: nothing to stop, nothing to renew, whichever of them opened it
+  const given = pay.duo && pay.gift != null;
   const line = !pay.duo ? null
+    : given ? `${pay.gift ? `${f(T.giftOn, { name: pay.gift })} ` : ''}${f(T.giftUntil, { date: day(pay.until) })}`
     : !pay.mine ? f(T.theyPay, { name: partnerName || d.common.partner })
     : `${f(pay.every === 'year' ? T.coversYear : T.covers, { price: pay.paid ?? '' })} ${f(pay.ending ? T.ends : T.renews, { date: day(pay.until) })}`;
 
@@ -48,7 +53,7 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
         <>
           <p className="mt-3 text-[15px] leading-relaxed text-slate-700 [text-wrap:pretty]">{line}</p>
           {pay.failed && <p className="mt-1 text-[15px] font-semibold text-[#9a3f7a]">{T.cardFailed}</p>}
-          {pay.mine && (sure ? (
+          {pay.mine && !given && (sure ? (
             <div className="mt-4">
               <p className="text-[15px] font-semibold text-slate-900">{f(T.stopSure, { date: day(pay.until) })}</p>
               <div className="mt-3 flex items-center gap-2">
@@ -62,6 +67,7 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
               <button type="button" disabled={busy} onClick={() => go(async () => ({ url: await duo.portal() }))} className={QUIET}>{T.receipts}</button>
             </div>
           ))}
+          {!isNative() && <p className="-mx-3 mt-1"><a href={at('/give')} className={`${QUIET} inline-flex items-center`}>{T.giveOne}</a></p>}
         </>
       ) : (
         <>

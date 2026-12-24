@@ -1,8 +1,9 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
-// the pages (its first line, and day 1) and public/og/invite-<words>.jpg for an invitation (a ticket for two). They're
-// committed, so the build doesn't draw them; run this after changing hero.ts, deck.ts or invitePage.ts. It needs
+// the pages (its first line, and day 1), public/og/invite-<words>.jpg for an invitation (a ticket for two) and
+// public/og/gift-<words>.jpg for a gift (its envelope, closed). They're committed, so the build doesn't draw them; run this
+// after changing hero.ts, deck.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
-//   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words]
+//   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this]
 import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,16 +40,24 @@ const invite = (id, I, D) => page(id, '#f7a8d3', `
    .t::after{content:'';position:absolute;top:52px;bottom:52px;right:313px;border-left:7px dotted #f3b6d8} .m{padding:0 32px 0 56px;display:flex;flex-direction:column;justify-content:center} .m p{margin-top:24px}
    .a{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:${CJK[id] ? 66 : 84}px;line-height:${CJK[id] ? 1.2 : 1}}`);
 
+const gift = (id, G) => page(id, '#cfe9f3', `
+  <div class="w"><h1 class="d fit" data-room="500" data-max="104" ${CJK[id] ? '' : 'data-lines="2"'}>${CJK[id] ? G.docTitle.split(id === 'ko' ? / (?=\S+ \S+$)/ : /(?<=[の的])(?=.)/).map(x => `<span>${x}</span>`).join('') : esc(G.docTitle)}</h1><p>${esc(G.docLine)}</p></div>
+  <svg class="e" viewBox="0 0 460 286"><path d="M0 26 A26 26 0 0 1 26 0 H434 a26 26 0 0 1 26 26 V260 a26 26 0 0 1 -26 26 H26 a26 26 0 0 1 -26 -26 Z" fill="#63b5d5"/><path d="M7 277 L204 119 Q230 99 256 119 L453 277 Q445 286 434 286 H26 Q15 286 7 277 Z" fill="#88c7df"/><path d="M8 7 Q14 0 26 0 H434 Q446 0 452 7 L256 150 Q230 168 204 150 Z" fill="#76bedb" style="filter:drop-shadow(0 6px 8px rgba(15,23,42,.18))"/></svg>
+  <img class="h" src="${photo('public/emoji/big/1f49e.webp')}">`,
+  `.w{position:absolute;left:72px;top:118px;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center} .w h1{text-wrap:balance} .w p{margin-top:24px}
+   .e{position:absolute;right:64px;top:170px;width:510px;transform:rotate(-4deg);filter:drop-shadow(0 40px 40px rgba(20,70,95,.28))} .h{position:absolute;right:252px;top:296px;width:132px;transform:rotate(-4deg);filter:drop-shadow(0 8px 8px rgba(15,23,42,.2))}`);
+
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
-  const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero, W.deck)], [`invite-${id}`, invite(lang, I, W.deck)]]) {
+  const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
+  for (const [name, html] of [[id, home(lang, W.hero, W.deck)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)]]) {
+    if (process.argv[3] && !name.startsWith(process.argv[3])) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
-    // The heading is as large as its longest line allows
-    await tab.evaluate(() => { const h = document.querySelector('.fit'), room = +h.dataset.room; let px = +h.dataset.max; const wide = () => Math.max(...[...h.querySelectorAll('span')].map(s => s.getBoundingClientRect().width)) > room; h.style.fontSize = `${px}px`; while (px > 40 && wide()) { px -= 1; h.style.fontSize = `${px}px`; } });
+    // The heading is as large as its longest line, or the lines it may take, allow
+    await tab.evaluate(() => { const h = document.querySelector('.fit'), room = +h.dataset.room; let px = +h.dataset.max; const wide = () => (h.dataset.lines ? h.scrollWidth > room || h.offsetHeight > +h.dataset.lines * px * 1.25 : Math.max(...[...h.querySelectorAll('span')].map(s => s.getBoundingClientRect().width)) > room); h.style.fontSize = `${px}px`; while (px > 40 && wide()) { px -= 1; h.style.fontSize = `${px}px`; } });
     const file = join(out, `${name}.jpg`); await tab.screenshot({ path: file, type: 'jpeg', quality: 90 }); console.log(`${name}.jpg ${Math.round(statSync(file).size / 1024)} KB`);
   }
 }

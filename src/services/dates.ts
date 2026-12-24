@@ -48,6 +48,8 @@ export const duo = {
   status: async (): Promise<PayView | null> => (await ask<{ pay?: PayView }>('belluh-pay', { action: 'status' }))?.pay ?? null,
   checkout: (every: 'month' | 'year') => ask<{ url?: string; already?: true }>('belluh-pay', { action: 'checkout', every }),
   done: (session: string) => ask<{ done?: boolean; pay?: PayView }>('belluh-pay', { action: 'done', session }),
+  /** A year someone gave them (src/lib/gift.ts), opened for the two of them. Null when the server can't be reached. */
+  open: (code: string) => ask<{ state?: 'open' | 'later' | 'opened' | 'unpaid' | 'gone' | 'unknown'; from?: string }>('belluh-gift', { action: 'open', code }),
   stop: async (): Promise<PayView | null> => (await ask<{ pay?: PayView }>('belluh-pay', { action: 'stop' }))?.pay ?? null,
   keep: async (): Promise<PayView | null> => (await ask<{ pay?: PayView }>('belluh-pay', { action: 'keep' }))?.pay ?? null,
   portal: async (): Promise<string | null> => (await ask<{ url?: string }>('belluh-pay', { action: 'portal' }))?.url ?? null,

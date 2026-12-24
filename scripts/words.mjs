@@ -11,6 +11,7 @@ import { build } from 'esbuild';
 export const GROUPS = {
   front: ['site', 'hero', 'deck', 'datesLanding', 'dateCard', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'quietNotice', 'science', 'receipt'],
   invite: ['invitePage'],
+  gift: ['giftPage'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],
   careers: ['careersPage'],

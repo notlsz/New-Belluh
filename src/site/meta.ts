@@ -6,6 +6,7 @@ import type { UiTable } from '../i18n/ui';
 import { legalAt, resourceAt } from './routes';
 import siteMeta from '../i18n/ui/siteMeta';
 import invitePage from '../i18n/ui/invitePage';
+import giftPage from '../i18n/ui/giftPage';
 import aboutPage from '../i18n/ui/aboutPage';
 import careersPage from '../i18n/ui/careersPage';
 import companyPages from '../i18n/ui/companyPages';
@@ -35,6 +36,8 @@ export function metaFor(page: string, { d, ui }: Words): Meta {
   if (page === '/') return { title: home.title, description: home.description };
   if (page === '/inside') return { title: named(d.nav.inside), description: brief(d.hero.sub) };
   if (page === '/invite') { const I = ui(invitePage); return { title: I.docTitle, description: I.docLine }; }
+  if (page === '/gift') { const G = ui(giftPage); return { title: G.docTitle, description: G.docLine }; }
+  if (page === '/give') return { title: named(`${d.gift.title1}${/[\u3040-\u9fff]/.test(d.gift.title1) ? '' : ' '}${d.gift.title2}`), description: brief(d.gift.sub, 220) };
   if (page === '/about') { const A = ui(aboutPage); return { title: named(A.docTitle), description: brief(A.lede) }; }
   if (page === '/careers') { const C = ui(careersPage); return { title: named(C.pageTitle), description: brief(`${C.hero.title} ${C.hero.body}`) }; }
   if (page === '/careers/fellows') { const C = ui(careersPage); return { title: C.roles.fellow.title, description: brief(C.fellow.body1) }; }

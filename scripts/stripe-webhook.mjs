@@ -8,15 +8,18 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** Every change to a subscription, a finished checkout, and money that did or didn't arrive (_shared/pay.ts, subOf) */
-export const EVENTS = ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'customer.subscription.paused', 'customer.subscription.resumed', 'invoice.paid', 'invoice.payment_failed'];
+/** Every change to a subscription, a finished checkout, money that did or didn't arrive (_shared/pay.ts, subOf), and a gift
+ *  given back (_shared/gifts.ts, giftOf) */
+export const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'charge.refunded', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'customer.subscription.paused', 'customer.subscription.resumed', 'invoice.paid', 'invoice.payment_failed'];
 export const sha = s => createHash('sha256').update(s).digest('hex');
 
-/** What to do, given the endpoints at Stripe and the fingerprint of the id we kept (Supabase shows only fingerprints) */
+/** What to do, given the endpoints at Stripe and the fingerprint of the id we kept (Supabase shows only fingerprints). `add`:
+ *  the one we hold was made when there was less to hear about; it keeps its secret and is told to send the rest. */
 export function decide(endpoints, url, keptId) {
   const ours = endpoints.filter(e => e.url === url && e.status === 'enabled');
   const held = ours.find(e => keptId && sha(e.id) === keptId);
-  return { make: !held, off: ours.filter(e => e !== held).map(e => e.id) };
+  const hears = held?.enabled_events ?? EVENTS, add = held && !hears.includes('*') && EVENTS.some(e => !hears.includes(e)) ? held.id : null;
+  return { make: !held, add, off: ours.filter(e => e !== held).map(e => e.id) };
 }
 
 export async function register({ key, url, version, keptId, api = 'https://api.stripe.com', fetch: go = fetch }) {
@@ -26,7 +29,8 @@ export async function register({ key, url, version, keptId, api = 'https://api.s
     if (!r.ok) throw new Error(`Stripe answered ${r.status} ${j?.error?.code ?? j?.error?.type ?? ''} to ${path.split('?')[0]}`);
     return j;
   };
-  const { make, off } = decide((await ask('GET', 'webhook_endpoints?limit=100')).data ?? [], url, keptId);
+  const { make, add, off } = decide((await ask('GET', 'webhook_endpoints?limit=100')).data ?? [], url, keptId);
+  if (add) await ask('POST', `webhook_endpoints/${add}`, EVENTS.map(e => ['enabled_events[]', e]));
   if (!make) return null;
   const made = await ask('POST', 'webhook_endpoints', [['url', url], ['api_version', version], ['description', 'Belluh Duo: who is covered (made by the deploy)'], ...EVENTS.map(e => ['enabled_events[]', e])]);
   if (!made.secret) throw new Error('Stripe made the endpoint without a secret');

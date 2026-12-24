@@ -482,6 +482,7 @@ export interface NightView {
 export interface PayView {
   on: boolean; duo: boolean; mine: boolean; month: string; year: string;
   every: 'month' | 'year' | null; paid: string | null; until: string | null; ending: boolean; failed: boolean;
+  /** Who gave it to them, when it was a gift */ gift?: string | null;
 }
 export interface DateView {
   partner: string | null; solo: boolean; country: string; currency: string; spends: { n: number; text: string }[]; out_at: string;

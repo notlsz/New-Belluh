@@ -18,7 +18,7 @@ contentful paint" leaves out a photo that fills the screen, as the old first pho
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 24 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 26 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
@@ -76,6 +76,17 @@ With `&date=1` it asks them out instead: "Sam asked you out.", the day and what 
 answers anyone who holds the token), and never where. When that can't be looked up, the page is the plain invitation. Their
 "I'm in" is kept in the browser and given for them once the two are connected (`src/lib/invite.ts`, `saidYes`).
 
+## The gift
+
+`belluh.com/gift?g=CODE` (`src/pages/Gift.tsx`): what two people see when someone has given them a year. The envelope from the
+front page, closed, with their names on it, in the colors of what's being celebrated. It opens in the reader's own
+language, and only by hand; what it is comes after. Whoever gave it comes back from Stripe to the same page with `&s=`, in the
+language they bought it in, and finds the link to send. `belluh.com/gift` with nothing in it goes to `/give`, the gift section
+on a page of its own. How it's paid for and opened is in docs/payments.md.
+
+The app's code is fetched ahead on this page too, so **nothing in it may pick the gift up by itself**: whoever gave it would
+open it for themselves. Only "Start our year" and "I have an account" keep the code.
+
 ## The first photo
 
 Two faces, on `/`, `/inside` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the
@@ -103,5 +114,7 @@ node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /         # and /invite: no 
 
 Copy `dist` somewhere else before serving it if you'll rebuild meanwhile.
 
-Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first line or an
-invitation's. An invitation's card is a ticket for two, because in a chat that picture is the invitation.
+Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first line, an
+invitation's or a gift's. An invitation's card is a ticket for two and a gift's is its envelope, because in a chat that
+picture is what was sent. Those two pages say `noindex` and are not in robots.txt, which some chat apps ask before they
+draw a preview.

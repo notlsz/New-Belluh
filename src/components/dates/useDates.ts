@@ -9,6 +9,7 @@ import { makeInviteLink } from '../../services/invites';
 import { saidYes } from '../../lib/invite';
 import { trackEvent } from '../../services/analytics';
 import { whenText } from '../../../supabase/functions/_shared/datewords';
+import { useReturned } from '../../lib/useReturned';
 
 export interface Dates {
   view: DateView | null;
@@ -82,6 +83,8 @@ export function useDates(me: string, o: { tick?: number; joined?: boolean; onVie
   // While Bella is on the phone with the restaurant, look again now and then
   const calling = n?.book?.state === 'calling';
   useEffect(() => { if (!calling) return; const t = setInterval(() => { dates.view(me).then(v => { if (v) show(v); }); }, 12_000); return () => clearInterval(t); }, [calling, me, show]);
+
+  useReturned(() => setPay(null));
 
   return {
     view, known, busy, looking, note, pay, asked, answer,

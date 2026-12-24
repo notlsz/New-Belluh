@@ -3,9 +3,9 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 const SECRET = process.env.JWT_SECRET;
 const FN = { 'belluh-agent': 8101, 'gemini-proxy': 8102, 'belluh-weekly': 8103, 'whatsapp-webhook': 8104, 'occasion-reminders': 8105, 'belluh-calendar': 8106, 'sms-webhook': 8107, 'belluh-push': 8108, 'belluh-nudges': 8109, 'telegram-webhook': 8110, 'linq-webhook': 8111, 'vapi-webhook': 8112,
-  'belluh-pay': 8113, 'stripe-webhook': 8114, 'delete-account': 8115, 'paid-agent': 8116, 'paid-nudges': 8117 };   // paid-*: the same functions with payments on
+  'belluh-pay': 8113, 'stripe-webhook': 8114, 'delete-account': 8115, 'paid-agent': 8116, 'paid-nudges': 8117, 'belluh-gift': 8118, 'free-gift': 8119 };   // paid-*: the same functions with payments on
 const STORE = new Map(); // bucket/path -> { type, body }
-const NO_VERIFY_JWT = new Set(['belluh-weekly', 'whatsapp-webhook', 'occasion-reminders', 'belluh-calendar', 'sms-webhook', 'belluh-nudges', 'telegram-webhook', 'linq-webhook', 'vapi-webhook', 'stripe-webhook', 'paid-nudges']); // cron jobs check their own secret; the calendar feed checks its token
+const NO_VERIFY_JWT = new Set(['belluh-weekly', 'whatsapp-webhook', 'occasion-reminders', 'belluh-calendar', 'sms-webhook', 'belluh-nudges', 'telegram-webhook', 'linq-webhook', 'vapi-webhook', 'stripe-webhook', 'paid-nudges', 'belluh-gift', 'free-gift']); // cron jobs check their own secret; the calendar feed checks its token
 const verify = (tok) => {
   const [h, p, s] = (tok || '').split('.');
   if (!s) return null;

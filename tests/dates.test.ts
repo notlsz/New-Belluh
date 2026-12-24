@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openAt } from '../supabase/functions/_shared/hours.ts';
 import { duoIn, eachOf, SEASON, money, minor, spends, currencyOf } from '../supabase/functions/_shared/prices.ts';
-import { zoneAt } from '../supabase/functions/_shared/zones.ts';
+import { countryOfZone, zoneAt } from '../supabase/functions/_shared/zones.ts';
 import { zonedToUtc } from '../supabase/functions/_shared/plans.ts';
 import { KITS } from '../supabase/functions/_shared/region.ts';
 import { ALL_DATE_WORDS, whenText, readDateReply, wordsIdOf, type WordsId } from '../supabase/functions/_shared/datewords.ts';
@@ -268,6 +268,7 @@ test('A partner who has not joined yet: their city still has the right clock', (
   for (const [a, b, c, z] of T) assert.equal(zoneAt(a, b, c), z);
   for (const c of Object.keys(KITS)) { const z = zoneAt(0, 0, c); assert.ok(z, c); new Intl.DateTimeFormat('en', { timeZone: z! }); }
   assert.equal(zoneAt(1, 1, 'XX'), null);
+  assert.deepEqual(['Europe/Zagreb', 'Asia/Nicosia', 'Europe/Madrid', 'Atlantic/Canary', 'America/Chicago', 'Asia/Tokyo', 'Mars/Olympus', '', null].map(countryOfZone), ['HR', 'CY', 'ES', 'ES', 'US', 'JP', null, null, null]);
 });
 
 test('Distances: a walk is a walk', () => {

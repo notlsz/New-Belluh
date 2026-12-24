@@ -38,10 +38,11 @@ export async function couple(names = ['Sam', 'Maya'], settings = [], lines = tru
 export const shift = (id, hours) => must(service.from('date_nights').update({ starts_at: new Date(Date.now() + hours * HOUR).toISOString(), on_day: new Date(Date.now() + hours * HOUR).toISOString().slice(0, 10) }).eq('id', id));
 
 const b = await chromium.launch();
-/** `fresh`: an account made a moment ago, which signs up from the beginning. `paid`: the same functions with a payment key. */
-export async function open(who, { path = '/', locale = 'en-US', tz = 'America/Los_Angeles', w = 390, h = 844, paid = false, fresh = false, storage = {} } = {}) {
+/** `fresh`: an account made a moment ago, which signs up from the beginning. `paid`: the same functions with a payment key.
+ *  `meta`: what's kept with the account itself. */
+export async function open(who, { path = '/', locale = 'en-US', tz = 'America/Los_Angeles', w = 390, h = 844, paid = false, fresh = false, storage = {}, meta = {} } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, locale, timezoneId: tz, deviceScaleFactor: 2, isMobile: w < 700, hasTouch: w < 700, permissions: ['clipboard-read', 'clipboard-write'] });
-  const session = who && JSON.stringify({ access_token: jwt('authenticated', who.id, who.email), token_type: 'bearer', expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, refresh_token: 'local', user: { id: who.id, email: who.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { full_name: `${who.name} Test` }, created_at: fresh ? new Date().toISOString() : '2026-01-01T00:00:00Z' } });
+  const session = who && JSON.stringify({ access_token: jwt('authenticated', who.id, who.email), token_type: 'bearer', expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, refresh_token: 'local', user: { id: who.id, email: who.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: { full_name: `${who.name} Test`, ...meta }, created_at: fresh ? new Date().toISOString() : '2026-01-01T00:00:00Z' } });
   const consent = JSON.stringify({ preferences: false, analytics: false, marketing: false, at: Date.now(), v: 1 });
   await ctx.addInitScript(([s, id, more]) => { if (sessionStorage.getItem('set')) return; sessionStorage.setItem('set', '1'); if (s) { localStorage.setItem('sb-127-auth-token', s); if (id) localStorage.setItem(`belluh_onboarded:${id}`, '1'); } for (const [k, v] of Object.entries(more)) localStorage.setItem(k, v); }, [session, fresh ? null : who?.id, { belluh_consent: consent, ...storage }]);
   if (paid) await ctx.route('**/functions/v1/belluh-agent', r => r.continue({ url: r.request().url().replace('belluh-agent', 'paid-agent') }));

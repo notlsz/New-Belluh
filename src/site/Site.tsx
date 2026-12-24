@@ -11,7 +11,7 @@ import { guardPhotos } from '../lib/guardPhotos';
 import { go } from '../lib/go';
 import { metaFor } from './meta';
 import { routeFor, type View } from './pages';
-import { hasSession, tidy, wantsApp } from './routes';
+import { hasSession, PERSONAL, tidy, wantsApp } from './routes';
 
 export type Shown = { page: string; View: View };
 
@@ -57,8 +57,8 @@ const Site: React.FC<{ first: Shown; locale: Locale; onApp: () => void }> = ({ f
   }, [now, first, lang, country]);
 
   const start = useCallback((page: '/signup' | '/login') => {
-    // An invite in the address stays with them through signing up
-    window.history.pushState({ from: 'site' }, '', page + (now.page === '/invite' ? window.location.search : ''));
+    // An invite or a gift in the address stays with them through signing up
+    window.history.pushState({ from: 'site' }, '', page + (PERSONAL.includes(now.page) ? window.location.search : ''));
     onApp();
   }, [now.page, onApp]);
   const props = {

@@ -15,7 +15,7 @@ import { callsOn } from './vapi.ts';
 import { proactivityOf } from './activity.ts';
 import { eitherMayBeUnsafe } from './unsafe.ts';
 import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './prices.ts';
-import { payView, subsOf, covers, paymentsOn, remindNow, soldIn } from './pay.ts';
+import { payView, subsOf, covers, paymentsOn, remindNow, soldAt, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
 import {
@@ -312,7 +312,7 @@ const soldTo = (s: { lead: Side; other: Side }): boolean => soldIn(s.lead.countr
  *  checkout both ask here, so what's shown is what's paid. */
 export async function priceFor(ctx: Ctx): Promise<{ country: string; sold: boolean }> {
   const r = await rhythmOf(ctx);
-  if (!r) return { country: ctx.country, sold: soldIn(ctx.country) };
+  if (!r) return { country: ctx.country, sold: soldAt(ctx.country, ctx.timezone) };
   const s = await sidesOf(r);
   return { country: (s.lead.id === ctx.userId ? s.lead : s.other).country, sold: soldTo(s) };
 }
@@ -329,7 +329,7 @@ export async function datesView(ctx: Ctx, now = new Date()): Promise<DateView> {
   const tag = s?.lang ?? null;
   const base = { partner: ctx.partnerName, solo: !ctx.partnerId, country: ctx.country, currency: currencyOf(ctx.country), spends: spends(ctx.country).map(n => ({ n, text: money(n, currencyOf(ctx.country), tagFor(tag)) })), out_at: outAt(ctx.country) };
   if (!r) {
-    const pay = await payView(db, ctx.userId, ctx.partnerId, ctx.country, tagFor(tag));
+    const pay = await payView(db, ctx.userId, ctx.partnerId, ctx.country, tagFor(tag), soldAt(ctx.country, ctx.timezone));
     return { ...base, setup: null, night: null, after: null, past: [], count: 0, pay: { ...pay, left: pay.on && !pay.duo ? FREE_DATES : null, stopped: false, ...season(ctx.country, 'week', tagFor(tag)) } };
   }
   const [sides, ns] = await Promise.all([sidesOf(r), nightsOf(r)]);

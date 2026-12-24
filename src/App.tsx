@@ -28,6 +28,7 @@ import { hasSession, isPublic, knownPath, legalAt, resourceAt, type LegalDoc } f
 import { isNative } from './lib/native/platform';
 import { splitPath, localeFor, pathIn } from './i18n/locale';
 import { inviteIn, holdInvite, heldInvite, dropInvite } from './lib/invite';
+import { dropGift, giftIn, giftToOpen, heldGift, holdGift } from './lib/gift';
 const ResourcePage = React.lazy(() => import('./pages/company/Resources'));
 const HelpCenter = React.lazy(() => import('./pages/company/HelpCenter'));
 const PressPage = React.lazy(() => import('./pages/company/Press'));
@@ -82,9 +83,10 @@ import { dates, duo } from './services/dates';
 // Toast Component
 const Toast = ({ message, type, onClose }: { message: string, type: 'success' | 'error' | 'info', onClose: () => void }) => {
   useEffect(() => {
-    const timer = setTimeout(onClose, 4000);
+    // Long enough to read it
+    const timer = setTimeout(onClose, 4000 + Math.max(0, message.length - 40) * 55);
     return () => clearTimeout(timer);
-  }, [onClose]);
+  }, [message]);
 
   const bgColors = {
     success: 'bg-slate-900 text-white',
@@ -101,9 +103,11 @@ const Toast = ({ message, type, onClose }: { message: string, type: 'success' | 
   const Icon = Icons[type];
 
   return (
-    <div className={`fixed top-6 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-3 px-6 py-4 rounded-full shadow-2xl animate-slide-up ${bgColors[type]}`}>
-      <Icon size={18} strokeWidth={2.5} />
-      <span className="text-sm font-bold">{message}</span>
+    <div className="fixed top-[max(1.25rem,env(safe-area-inset-top))] inset-x-0 z-[200] flex justify-center px-5 pointer-events-none">
+      <div role="status" className={`max-w-[27rem] flex items-center gap-3 px-6 py-4 rounded-[1.8rem] shadow-[0_18px_40px_-16px_rgba(15,23,42,0.45)] animate-slide-up pointer-events-auto [word-break:auto-phrase] ${bgColors[type]}`}>
+        <Icon size={20} strokeWidth={2.5} className="shrink-0" />
+        <span className="text-[15.5px] font-semibold leading-snug [text-wrap:pretty]">{message}</span>
+      </div>
     </div>
   );
 };
@@ -128,7 +132,7 @@ const loadSavedSettings = (): Record<string, unknown> => {
 const App: React.FC = () => {
   const { f, lang, country } = useI18n();
   const T = useUi(shell).app;
-  const paid = useUi(datesUi).thanks;
+  const DW = useUi(datesUi), paid = DW.thanks;
   const loadedUserId = useRef<string | null>(null);
   // Auth State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -248,6 +252,7 @@ const App: React.FC = () => {
   const [inviteBusy, setInviteBusy] = useState(false);
   // An invitation is asked about once: the link stays in this page's memory, and loading the journal again would ask again
   const answeredInvite = useRef<string | null>(null);
+  const openedGift = useRef<string | null>(null);
 
   const answerInvite = async (accept: boolean) => {
     if (!inviteOffer) return;
@@ -447,8 +452,26 @@ const App: React.FC = () => {
             }
         }
 
+        // A year someone gave them, which they chose to start (src/pages/Gift.tsx): opened as soon as they're in, once, for
+        // the two of them. If the server can't be reached it stays in hand for the next visit.
+        const keptGift = sessionUser.user_metadata?.pending_gift, giftCode = giftToOpen(giftIn(window.location.search), heldGift(), keptGift);
+        if (giftCode && openedGift.current !== giftCode) {
+            openedGift.current = giftCode; holdGift(giftCode);
+            if (keptGift) void supabase.auth.updateUser({ data: { pending_gift: null } }).then(() => {}, () => {});
+            void duo.open(giftCode).then(async r => {
+                if (!r?.state) { openedGift.current = null; return; }
+                dropGift();
+                const said = { open: f(DW.giftOn, { name: r.from ?? '' }), later: DW.giftLater, opened: DW.giftUsed, unpaid: DW.giftUnpaid, gone: DW.giftGone, unknown: '' }[r.state];
+                if (said) showNotification(said, r.state === 'open' ? 'success' : 'info');
+                if (r.state !== 'open') return;
+                await dates.pause(sessionUser.id, false);
+                window.dispatchEvent(new CustomEvent('belluh:refresh', { detail: { first: true } }));
+            });
+        }
+
         try {
             const url = new URL(window.location.href);
+            if (url.searchParams.has('g')) { url.searchParams.delete('g'); window.history.replaceState({}, document.title, url.toString()); }
             if (url.searchParams.has('invite')) {
                 url.searchParams.delete('invite'); url.searchParams.delete('from'); url.searchParams.delete('date');
                 if (splitPath(url.pathname).page === '/invite') url.pathname = '/';

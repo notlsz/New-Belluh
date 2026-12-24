@@ -37,13 +37,15 @@ const SiteNav: React.FC<{
   onGetStarted: () => void;
   /** The top of this page is a dark photo: the bar is clear over it, with light letters */
   onDark?: boolean;
-}> = ({ links = [], current, onHome, onLogin, onGetStarted, onDark = false }) => {
+  /** The top of this page is one color, and the bar is clear over it */
+  clear?: boolean;
+}> = ({ links = [], current, onHome, onLogin, onGetStarted, onDark = false, clear = false }) => {
   const { d } = useI18n();
   const T = useUi(siteUi);
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
   // Over the top of the home page the bar takes the color of the deck's own ground
-  const over = (current === 'home' || onDark) && atTop, light = over && onDark;
+  const over = (current === 'home' || onDark || clear) && atTop, light = over && onDark;
   const [open, setOpen] = useState(false);
   const last = useRef(0);
   useEffect(() => {

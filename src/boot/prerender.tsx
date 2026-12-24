@@ -8,13 +8,13 @@ import { LOCALES, localeTag, pathIn, wordsId, type Locale } from '../i18n/locale
 import Site, { openPage } from '../site/Site';
 import { metaFor, type Meta } from '../site/meta';
 import { routeFor } from '../site/pages';
-import { PUBLIC_PAGES } from '../site/routes';
+import { PERSONAL, PUBLIC_PAGES } from '../site/routes';
 import { firstDraw } from '../lib/firstDraw';
 import { fill } from '../i18n/locale';
 import { priceCountry, pricesIn } from '../lib/prices';
 import { Boundary } from './Boundary';
 
-export { LOCALES, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId };
+export { LOCALES, PERSONAL, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId };
 
 /** Every table of words by its name, to say which ones a page read */
 const TABLES = new Map(Object.entries(import.meta.glob('../i18n/ui/*.ts', { eager: true, import: 'default' })).map(([file, table]) => [table, file.replace(/^.*\/|\.ts$/g, '')]));

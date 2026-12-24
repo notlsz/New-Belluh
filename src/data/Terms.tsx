@@ -112,6 +112,13 @@ Whoever pays may cancel anytime on their own page in Belluh (Me, Duo), without c
 Cancellation takes effect at the end of the current billing period. Until then both of you keep Duo.
 Where the law gives you a right to withdraw from a purchase, these Terms do not limit it.
 
+9.3 Gifts
+A gift is one year of Duo for two people, paid once by whoever gives it. It never renews, and nobody else is charged for it.
+Whoever holds the gift's link can open it, once. The year starts on the day it is opened, and covers whoever opened it and the partner they are connected with.
+Until it is opened, whoever paid can have it refunded in full: write to support@belluh.com from the email address on the receipt. Once refunded, it can no longer be opened.
+If one of the couple already pays for Duo, the gift can be opened when that ends.
+A gift cannot be exchanged for money by the people who receive it.
+
 10. PROHIBITED CONDUCT
 You agree NOT to:
 Use the Service for any illegal purpose;

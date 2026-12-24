@@ -49,6 +49,8 @@ export function money(amount: number, currency: string, tag = 'en-US'): string {
   } catch { return `${amount} ${currency}`; }
 }
 
+/** A year for two, as a gift: one price everywhere, in dollars (the giver may be in another country) */
+export const GIFT_USD = 179.99;
 /** How many dates a year holds, by how often they go out */
 export const SEASON = { week: 52, two_weeks: 26, month: 12 } as const;
 /** What each date of a year comes to, rounded up so it's never less than what they pay */

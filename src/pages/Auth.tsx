@@ -17,6 +17,7 @@ import { dayNumber, localDate, TONES } from '../lib/deck';
 import { peekDayOne } from '../lib/dayOne';
 import { widest } from '../lib/ems';
 import { backWithInvite, heldInvite, inviteIn } from '../lib/invite';
+import { giftIn, heldGift } from '../lib/gift';
 import { isNative } from '../lib/native/platform';
 
 // Google and the links in emails come back only to addresses Belluh's sign-in accepts: belluh.com, and its home while that
@@ -55,6 +56,8 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
   const [one] = useState(peekDayOne);
   // Came from their partner's link: say so, and keep the invite with them through signing up
   const [invite] = useState(() => { const here = inviteIn(window.location.search), held = heldInvite(); return here ?? (held ? { token: held, from: '' } : null); });
+  // Opened a gift, and wants to start their year: it's theirs as soon as they're in
+  const [gift] = useState(() => giftIn(window.location.search) ?? heldGift());
   const [google] = useState(homeAddress);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -113,12 +116,12 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
 
     try {
       if (isSignUp) {
-        // The confirmation email may be opened in another browser (a mail app's own, a laptop), so the invite goes with
-        // the account as well as with the link
+        // The confirmation email may be opened in another browser (a mail app's own, a laptop), so the invite, and a gift,
+        // go with the account as well as with the link
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: backWithInvite(window.location.origin, invite), ...(invite ? { data: { pending_invite: invite.token } } : {}) },
+          options: { emailRedirectTo: backWithInvite(window.location.origin, invite), ...(invite || gift ? { data: { ...(invite ? { pending_invite: invite.token } : {}), ...(gift ? { pending_gift: gift } : {}) } } : {}) },
         });
         
         if (error) throw error;
@@ -186,9 +189,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
   const field = 'w-full h-[3.6rem] text-ellipsis bg-white rounded-2xl px-5 text-[17px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900';
   // The page they came from, still beside the form: day 1 for someone starting, day 10,957 for someone coming back, and
   // their own day if they counted it on the front page
-  const day = isSignUp && !invite ? dayNumber(localDate(one)) : 0, said = (n: number) => f(K.day, { n: num(n) }), old = !isSignUp && !sentTo;
-  const bg = TONES[old ? 'lilac' : invite ? 'sky' : 'rose'].bg, link = 'font-semibold text-slate-900 underline decoration-2 underline-offset-[5px] hover:opacity-65';
-  const title = sentTo ? T.check.title : old ? T.welcomeBack : day ? said(day) : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName, wide = +widest([title]);
+  const given = !!gift && !invite, day = isSignUp && !invite && !given ? dayNumber(localDate(one)) : 0, said = (n: number) => f(K.day, { n: num(n) }), old = !isSignUp && !sentTo;
+  const bg = TONES[old ? 'lilac' : invite ? 'sky' : given ? 'butter' : 'rose'].bg, link = 'font-semibold text-slate-900 underline decoration-2 underline-offset-[5px] hover:opacity-65';
+  const title = sentTo ? T.check.title : old ? T.welcomeBack : given ? T.giftTitle : day ? said(day) : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName, wide = +widest([title]);
   const google_ = google && !sentTo && (
     <>
       <button type="button" onClick={handleGoogleLogin} disabled={loading} className="deck-btn w-full bg-white text-slate-900 hover:bg-slate-50 !flex items-center justify-center gap-3 disabled:opacity-70"><GoogleIcon /><span>{T.google}</span></button>
@@ -212,7 +215,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
           </div>
         ) : (
           <>
-            <p className="mt-3 text-[17px] leading-[1.45] text-slate-800 [text-wrap:balance] [word-break:auto-phrase]">{old ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
+            <p className="mt-3 text-[17px] leading-[1.45] text-slate-800 [text-wrap:balance] [word-break:auto-phrase]">{old ? T.pickUp : invite ? T.joinSub : given ? T.giftSub : T.freeToStart}</p>
             <div className="mt-6 lg:mt-7">
               {google_}
               <form onSubmit={handleSubmit} className="space-y-2.5">
@@ -248,6 +251,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
         <div className="relative h-[min(35rem,calc(100svh-14rem))]">
           <div key={`${old}-${!!sentTo}-${day}`} className="deck-card absolute inset-0 rounded-[2.75rem] overflow-hidden bg-white rotate-[-1.6deg] shadow-[0_34px_60px_-38px_rgba(30,20,60,0.5)] animate-fade-in">
             {sentTo ? <div className="deck-face"><Art list={['💌']} /><p className="font-display deck-title text-slate-900">{T.check.title}</p></div>
+              : given && !old ? <div className="deck-face text-center"><Art list={['🎟️', '💌']} /><p className="font-display text-[4rem] leading-[1.02] text-slate-900">{K.admit}<br />{K.two}</p></div>
               : day ? <div className="deck-face text-center"><Art list={['🗓️', '💞']} /><div className="h-[7rem] flex flex-col justify-end overflow-hidden"><Fit as="p" text={said(day)} max={92} min={34} one className="!leading-[1.05]" /></div><p className="deck-more mt-2">{T.freeToStart}</p></div>
                 : <DayCard photo={old ? '30th-anniversary' : null} day={said(old ? 10957 : 1)} line={H.days[old ? 4 : 0]} />}
           </div>

@@ -29,3 +29,10 @@ export function zoneAt(lat: number, lng: number, country: string): string | null
   }
   return (best as { zone: string } | null)?.zone ?? null;
 }
+
+/** The country a clock is in, every one of them: Europe/Zagreb is Croatia. Null for a zone that isn't on the list. */
+export function countryOfZone(tz: string | null | undefined): string | null {
+  if (!tz) return null;
+  const one = ONE.split(' ').find(x => x.slice(3) === tz);
+  return one ? one.slice(0, 2) : Object.keys(MANY).find(c => MANY[c].some(([zone]) => zone === tz)) ?? null;
+}
