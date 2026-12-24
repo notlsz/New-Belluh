@@ -83,7 +83,7 @@ const Vote: React.FC<{ onGetStarted: () => void }> = ({ onGetStarted }) => {
   const side = (i: 0 | 1, ref: React.RefObject<HTMLSpanElement>) => (
     <button type="button" key={i} disabled={!v!.open || picked !== null} onClick={() => void tap(i)} aria-label={`${v!.names[i]}. ${say(v!.told[i])}`} aria-pressed={picked === i} data-testid={`side-${i}`}
       className={`absolute inset-y-0 ${i ? 'left-1/2' : 'right-[calc(50%_-_1px)]' /* a pixel under the other half: no color between them */} w-1/2 focus-visible:outline focus-visible:outline-[4px] focus-visible:-outline-offset-4 focus-visible:outline-slate-900 transition-[filter,opacity] duration-500 ${picked !== null && picked !== i ? 'opacity-90' : ''}`}>
-      <span ref={ref} className={`absolute bottom-0 block overflow-hidden transition-transform duration-500 ease-out ${i ? 'left-0 origin-bottom-left' : 'right-0 origin-bottom-right'} ${picked === i ? 'scale-[1.035]' : ''}`} style={{ height: `calc(${tall} / ${cut.toFixed(3)})`, aspectRatio: `${SHEET.w / 2} / ${SHEET.h}`, marginBottom: `calc(${tall} / ${cut.toFixed(3)} * ${(cut - 1).toFixed(3)})` }} />
+      <span ref={ref} className={`absolute bottom-0 block overflow-hidden ${i ? 'left-0' : 'right-0'}`} style={{ height: `calc(${tall} / ${cut.toFixed(3)})`, aspectRatio: `${SHEET.w / 2} / ${SHEET.h}`, marginBottom: `calc(${tall} / ${cut.toFixed(3)} * ${(cut - 1).toFixed(3)})` }} />
     </button>
   );
   // The question is on screen before the picture is, in the place it stays
