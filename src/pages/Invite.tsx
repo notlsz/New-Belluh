@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { useI18n, useUi } from '../i18n';
 import invitePage from '../i18n/ui/invitePage';
 import DragonflyMark from '../components/DragonflyMark';
+import FirstPhoto from '../components/FirstPhoto';
 import { Emoji } from '../lib/emoji3d';
 import { holdInvite, inviteIn } from '../lib/invite';
 
@@ -23,11 +24,8 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
   return (
     <main className="relative min-h-[100svh] flex flex-col overflow-hidden bg-[#0b0b0c] text-white">
       {/* The two of them get their own space: above the words on a phone, beside them on a laptop. Never under them. */}
-      <div className="absolute inset-x-0 top-0 h-[56svh] min-h-[380px] lg:left-[45%] lg:h-full">
-        <picture>
-          <source type="image/avif" srcSet="/milestones/first-date.avif" />
-          <img src="/milestones/first-date.webp" alt="" {...{ fetchpriority: 'high' }} className="w-full h-full object-cover object-[center_24%] md:object-[center_44%] lg:object-[center_36%]" />
-        </picture>
+      <div className="absolute inset-x-0 top-0 h-[56svh] min-h-[380px] lg:left-[45%] lg:h-full overflow-hidden">
+        <FirstPhoto className="object-[center_24%] bg-[position:center_24%] md:object-[center_44%] md:bg-[position:center_44%] lg:object-[center_36%] lg:bg-[position:center_36%]" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0b0b0c]/70 to-transparent lg:hidden" />
         <div className="absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/75 to-transparent lg:hidden" />
         <div className="absolute inset-y-0 left-0 w-[38%] bg-gradient-to-r from-[#0b0b0c] to-transparent hidden lg:block" />

@@ -5,10 +5,13 @@ arrive as finished HTML, one address per language, and the app (`src/App.tsx`) i
 
 | Same phone, 4G, same test | Before | After |
 |---|---|---|
-| First words on the home page | 7.1 s | 0.7 s |
-| The photo and headline in place | 9.4 s | 0.7 s |
-| Phone frozen while scripts run | 2.7 s | 0.3 s |
-| Downloaded | 1,972 KB in 59 requests | 770 KB in 44 requests |
+| First words on the home page | 7.1 s | 0.6 s |
+| The photo, sharp (a soft blur of it is there with the first words) | 9.0 s | 1.9 s |
+| Phone frozen while scripts run | 2.7 s | 0.2 to 0.3 s |
+| Downloaded | 1,972 KB in 59 requests | 774 KB in 46 requests |
+
+Measured on this machine at 1.6 Mbps, 150 ms and a processor slowed four times, median of three. Chrome's "largest
+contentful paint" leaves out a photo that fills the screen, as the old first photo did, so the photo is timed on its own.
 
 ## How a page gets there
 
@@ -40,7 +43,8 @@ never shown.
 
 ## The first photo
 
-Two faces, on `/` and `/invite`. No word goes over them: the couple are above the words on a phone and beside them on a
+Two faces, on `/` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the page). No
+word goes over them: the couple are above the words on a phone and beside them on a
 laptop. The headline is sized to its longest line in each language so it can't climb. `tests/e2e/site/faces.mjs` measures it.
 
 ## The notice in Europe

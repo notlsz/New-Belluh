@@ -23,6 +23,7 @@ import { Emoji } from '../lib/emoji3d';
 import understood from '../i18n/ui/understood';
 import quietNotice from '../i18n/ui/quietNotice';
 import QuietNotice from '../components/QuietNotice';
+import FirstPhoto from '../components/FirstPhoto';
 import AskMoments, { PENDING_ASK } from '../components/AskMoments';
 import logoStrip from '../i18n/ui/logoStrip';
 import { ORGANIZATIONS } from '../data/organizations';
@@ -555,11 +556,10 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
       {/* Hero, after hinge.co: one photo and one line, set large. The couple keep their faces: they sit above the words on
           a phone and to the right of them on a laptop, and the dark of the bar carries on behind the words. */}
       <section className="relative z-10 h-[100svh] min-h-[620px] overflow-hidden bg-[#0b0b0c]">
-          <div className="absolute inset-x-0 top-0 h-[66%] lg:h-full lg:left-[36%]" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }}>
-              <picture>
-                  <source type="image/avif" srcSet="/milestones/first-date.avif" />
-                  <img src="/milestones/first-date.webp" alt="" {...{ fetchpriority: 'high' }} className="w-full h-full object-cover object-[center_24%] md:object-[center_40%] lg:object-[center_34%]" />
-              </picture>
+          <div className="absolute inset-x-0 top-0 h-[66%] lg:h-full lg:left-[36%] overflow-hidden">
+              <div className="relative h-full" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }}>
+                  <FirstPhoto className="object-[center_24%] bg-[position:center_24%] md:object-[center_40%] md:bg-[position:center_40%] lg:object-[center_34%] lg:bg-[position:center_34%]" />
+              </div>
               <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/65 to-transparent lg:hidden" />
               <div className="absolute inset-y-0 left-0 w-[42%] bg-gradient-to-r from-[#0b0b0c] to-transparent hidden lg:block" />
           </div>
