@@ -2,14 +2,19 @@
 // no email. Nothing is here while payments are off, and in the iPhone and Android apps, where the stores don't allow it,
 // only what someone already has.
 import React, { useEffect, useState } from 'react';
-import { Emoji } from '../../lib/emoji3d';
+import { Big } from '../../lib/emoji3d';
+import { TONES } from '../../lib/deck';
+import Ticket from '../deck/Ticket';
+import { PRESS, PRESS_QUIET } from '../SettingCard';
 import { isNative } from '../../lib/native/platform';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/dates';
 import { duo, type PayView } from '../../services/dates';
 import { useReturned } from '../../lib/useReturned';
 import { trackEvent } from '../../services/analytics';
-import { MAIN, QUIET } from './DateCard';
+
+/** The stock season tickets are printed on, here and in the wallet (deck/Tickets.tsx) */
+const PINK = '#f7a8d3';
 
 const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
   const T = useUi(words);
@@ -43,43 +48,49 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
     : !pay.mine ? f(T.theyPay, { name: partnerName || d.common.partner })
     : `${f(pay.every === 'year' ? T.coversYear : T.covers, { price: pay.paid ?? '' })} ${f(pay.ending ? T.ends : T.renews, { date: day(pay.until) })}`;
 
-  return (
-    <section aria-label={T.duo} className="mb-12 rounded-[2rem] bg-[#e1f0f5] px-6 py-6 md:px-8 md:py-7 [word-break:auto-phrase]">
-      <div className="flex items-center gap-3">
-        <Emoji e="💞" size={32} />
-        <h3 className="font-serif text-xl text-slate-900">{T.duo}</h3>
-      </div>
-      {pay.duo ? (
-        <>
-          <p className="mt-3 text-[15px] leading-relaxed text-slate-700 [text-wrap:pretty]">{line}</p>
-          {pay.failed && <p className="mt-1 text-[15px] font-semibold text-[#9a3f7a]">{T.cardFailed}</p>}
-          {pay.mine && !given && (sure ? (
-            <div className="mt-4">
-              <p className="text-[15px] font-semibold text-slate-900">{f(T.stopSure, { date: day(pay.until) })}</p>
-              <div className="mt-3 flex items-center gap-2">
-                <button type="button" disabled={busy} onClick={() => change('stop')} className={MAIN}>{T.stopYes}</button>
-                <button type="button" disabled={busy} onClick={() => setSure(false)} className={QUIET}>{T.stopNo}</button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-2 -mx-3 flex flex-wrap items-center gap-x-1">
-              {pay.ending ? <button type="button" disabled={busy} onClick={() => change('keep')} className={`${QUIET} !text-slate-900`}>{T.keep}</button> : <button type="button" disabled={busy} onClick={() => setSure(true)} className={QUIET}>{T.stop}</button>}
-              <button type="button" disabled={busy} onClick={() => go(async () => ({ url: await duo.portal() }))} className={QUIET}>{T.receipts}</button>
-            </div>
-          ))}
-          {!isNative() && <p className="-mx-3 mt-1"><a href={at('/give')} className={`${QUIET} inline-flex items-center`}>{T.giveOne}</a></p>}
-        </>
-      ) : (
-        <>
-          <p className="mt-3 flex flex-wrap items-baseline gap-x-2.5"><span className="font-serif text-[1.9rem] leading-none text-slate-900">{pay.month}</span><span className="text-[15px] text-slate-600">{T.perMonth}</span></p>
-          <div className="mt-5 flex flex-col md:flex-row md:items-center gap-1 md:gap-2">
-            <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'month', from: 'me' }); void go(() => duo.checkout('month')); }} className={`${MAIN} w-full md:w-auto`}>{busy ? T.opening : T.start}</button>
-            <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'year', from: 'me' }); void go(() => duo.checkout('year')); }} className={QUIET}>{f(T.orYear, { price: pay.year })}</button>
+  const sorry = failed && <p role="alert" className="mt-3 text-[15px] font-semibold text-slate-900">{T.failed}</p>;
+
+  // What they have: the ticket itself, and under it what can be done with it
+  if (pay.duo) return (
+    <section aria-label={T.duo} className="mb-12">
+      <Ticket big paper={PINK} line="#ffffff" ink="#0f172a" icon="💞" when={T.duo} title={line ?? ''} />
+      {pay.failed && <p className="mt-3 px-1 text-[16px] leading-snug font-semibold text-slate-900">{T.cardFailed}</p>}
+      {pay.mine && !given && sure ? (
+        <div className="mt-3 rounded-[1.7rem] p-5" style={{ background: TONES.paper.bg }}>
+          <p className="text-[17px] leading-snug font-semibold text-slate-900 [text-wrap:pretty]">{f(T.stopSure, { date: day(pay.until) })}</p>
+          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+            <button type="button" disabled={busy} onClick={() => change('stop')} className={PRESS}>{T.stopYes}</button>
+            <button type="button" disabled={busy} onClick={() => setSure(false)} className={PRESS_QUIET}>{T.stopNo}</button>
           </div>
-          <p className="mt-3 text-[14px] leading-snug text-slate-600">{T.keepNote}</p>
-        </>
+        </div>
+      ) : (
+        <div className="mt-1.5 -mx-2 flex flex-wrap items-center gap-x-1">
+          {!isNative() && <a href={at('/give')} className={`${PRESS_QUIET} !text-slate-900 inline-flex items-center`}>{T.giveOne}</a>}
+          {pay.mine && !given && <>
+            {pay.ending ? <button type="button" disabled={busy} onClick={() => change('keep')} className={`${PRESS_QUIET} !text-slate-900`}>{T.keep}</button> : <button type="button" disabled={busy} onClick={() => setSure(true)} className={PRESS_QUIET}>{T.stop}</button>}
+            <button type="button" disabled={busy} onClick={() => go(async () => ({ url: await duo.portal() }))} className={PRESS_QUIET}>{T.receipts}</button>
+          </>}
+        </div>
       )}
-      {failed && <p role="alert" className="mt-3 text-[14px] text-[#9a3f7a]">{T.failed}</p>}
+      {sorry}
+    </section>
+  );
+
+  // What they could have: the season ticket, with its stub to press
+  return (
+    <section aria-label={T.duo} className="season mb-12 [--cut:12.75rem] md:[--cut:19rem] [word-break:auto-phrase]" style={{ background: PINK, ['--line' as any]: '#fff' }}>
+      <div className="px-6 md:px-8 pt-5 md:py-8 pb-5 flex flex-col justify-between">
+        <div>
+          <p className="flex items-center gap-2 text-[16px] font-semibold text-slate-900"><Big e="🎟️" size={26} className="shrink-0" now={false} />{T.duo}</p>
+          <h3 className="mt-1.5 font-display text-[1.8rem] md:text-[2.5rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{T.offerTitle}</h3>
+        </div>
+        <p className="mt-3 md:mt-5 flex flex-wrap items-baseline gap-x-2.5"><span className="font-display text-[2.1rem] md:text-[3.2rem] leading-none text-slate-900">{pay.month}</span><span className="text-[16.5px] text-slate-900">{T.perMonth}</span></p>
+      </div>
+      <div className="season-stub px-6 md:py-8 flex flex-col items-center justify-center text-center">
+        <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'month', from: 'me' }); void go(() => duo.checkout('month')); }} className="deck-btn w-full bg-slate-900 text-white hover:bg-black">{busy ? T.opening : T.start}</button>
+        <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'year', from: 'me' }); void go(() => duo.checkout('year')); }} className="min-h-[3rem] mt-1 text-[16.5px] font-semibold text-slate-900 hover:opacity-65">{f(T.orYear, { price: pay.year })}</button>
+        <p role={failed ? 'alert' : undefined} className={`mt-1 text-[14px] leading-snug text-slate-900 [text-wrap:balance] ${failed ? 'font-semibold' : ''}`}>{failed ? T.failed : T.keepNote}</p>
+      </div>
     </section>
   );
 };

@@ -20,7 +20,7 @@ const MemoryConsent: React.FC<{ onAllow: () => void; onClose: () => void }> = ({
         {[['📷', C.body1], ['🔒', C.body2], ['⚙️', C.body3], ['🙂', C.adults]].map(([e, t]) => (
           <div key={e} className="flex items-center gap-3">
             <Emoji e={e} size={26} className="shrink-0" />
-            <p className="text-[15px] text-slate-600 leading-relaxed">{t}</p>
+            <p className="text-[16px] text-slate-600 leading-[1.45]">{t}</p>
           </div>
         ))}
       </div>

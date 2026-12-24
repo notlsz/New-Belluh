@@ -6,9 +6,9 @@ export type Tone = 'sky' | 'rose' | 'butter' | 'peach' | 'mint' | 'lilac' | 'pap
 /** The solid color behind each card, and the ink that reads on white and on it */
 export const TONES: Record<Tone, { bg: string; ink: string; soft: string }> = {
   sky: { bg: '#cfe9f3', ink: '#2b6c84', soft: '#e6f4f9' },
-  rose: { bg: '#fbd5ea', ink: '#b03a86', soft: '#fdeaf5' },
+  rose: { bg: '#fbd5ea', ink: '#a4317c', soft: '#fdeaf5' },
   butter: { bg: '#fde9a9', ink: '#876300', soft: '#fff5d3' },
-  peach: { bg: '#ffd9c7', ink: '#a8502a', soft: '#ffece2' },
+  peach: { bg: '#ffd9c7', ink: '#9b4722', soft: '#ffece2' },
   mint: { bg: '#cdeedb', ink: '#227049', soft: '#e5f7ed' },
   lilac: { bg: '#e2dafc', ink: '#5f45ab', soft: '#f0ebfe' },
   paper: { bg: '#f3f6f8', ink: '#475569', soft: '#ffffff' },
@@ -26,6 +26,8 @@ export function dayNumber(one: Date | null | undefined, now = new Date()): numbe
 /** The days worth a card of their own: every hundredth in the first year, the ones couples in Korea and Japan mark, each
  *  year, and every thousandth after */
 export const isBigDay = (n: number): boolean => n === 100 || n === 200 || n === 300 || n === 500 || (n > 0 && n % 1000 === 0);
+/** The next one, however far off */
+export function nextBigDay(n: number): { day: number; days: number } { let d = 1; while (!isBigDay(n + d)) d++; return { day: n + d, days: d }; }
 /** The next one, when it's close enough to look forward to */
 export function bigDaySoon(n: number, within = 10): { day: number; days: number } | null {
   for (let d = 1; d <= within; d++) if (isBigDay(n + d)) return { day: n + d, days: d };

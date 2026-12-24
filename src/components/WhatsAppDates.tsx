@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n';
 import React, { useEffect, useState, useCallback } from 'react';
-import { MessageCircle, MessageSquare, Send, Trash2, Copy, Check } from 'lucide-react';
+import { Trash2, Copy, Check } from 'lucide-react';
+import SettingCard, { PRESS, PRESS_SOFT, PRESS_QUIET } from './SettingCard';
 import { supabase } from '../lib/supabaseClient';
 
 // Belluh's WhatsApp Business number, digits only, e.g. 15551234567. Set VITE_BELLUH_WHATSAPP_NUMBER in Cloudflare Pages.
@@ -140,94 +141,75 @@ const WhatsAppDates: React.FC<{ onShowToast: (m: string, t: 'success' | 'error' 
 
   const openLink = !code ? null : via === 'line' && LINE_ID ? lineHref(code) : via === 'imessage' && IMESSAGE_NUMBER ? imHref(code) : via === 'telegram' && TG_BOT ? tgHref(code) : via === 'sms' && SMS_NUMBER ? smsHref(code) : BELLUH_NUMBER ? waHref(code) : null;
   const appName = via === 'line' ? 'LINE' : via === 'telegram' ? 'Telegram' : via === 'sms' || via === 'imessage' ? T.messages : 'WhatsApp';
-  const btn = 'shrink-0 h-11 px-5 rounded-full font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors bg-white text-slate-900 border border-slate-200 hover:border-slate-400';
 
   return (
-    <div className={compact ? '' : 'mb-12'}>
-      <div className={`flex items-center justify-between ${compact ? 'mb-3' : 'mb-4'}`}>
-        <h3 className={compact ? 'text-[13px] font-semibold text-slate-400' : 'font-serif text-xl text-slate-900 pl-1'}>{M.textBella}</h3>
-        {phone && <button onClick={disconnect} className="text-xs font-bold text-slate-400 hover:text-slate-700">{T.disconnect}</button>}
-      </div>
-
-      <div className={compact ? '' : 'bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6'}>
-        {!phone && !code && (
-          <div className="flex flex-col gap-4">
-            <div>
-              <p className="font-serif text-lg text-slate-900">{M.textTitle}</p>
-              <p className="text-sm text-slate-500 mt-1">{M.textBody}</p>
+    <SettingCard e="💬" tone={compact ? undefined : 'mint'} title={M.textBella} aside={phone && <button onClick={disconnect} className={`shrink-0 ${PRESS_QUIET}`}>{T.disconnect}</button>}>
+      {!phone && !code && (
+        <>
+          <p className="font-semibold text-slate-900">{M.textTitle}</p>
+          <p className="mt-0.5">{M.textBody}</p>
+          {BELLUH_NUMBER || SMS_NUMBER || TG_BOT || IMESSAGE_NUMBER || LINE_ID ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {channelOrder().map(id => {
+                const c = {
+                  line: { on: !!LINE_ID, href: lineHref, label: fill(M.connect, { app: 'LINE' }), external: true },
+                  imessage: { on: !!IMESSAGE_NUMBER, href: imHref, label: fill(M.connect, { app: 'iMessage' }), external: false },
+                  whatsapp: { on: !!BELLUH_NUMBER, href: waHref, label: fill(M.connect, { app: 'WhatsApp' }), external: true },
+                  telegram: { on: !!TG_BOT, href: tgHref, label: fill(M.connect, { app: 'Telegram' }), external: true },
+                  sms: { on: !!SMS_NUMBER, href: smsHref, label: M.connectText, external: false },
+                }[id];
+                if (!c.on) return null;
+                const btn = compact ? 'min-h-[3.25rem] px-5 py-2 rounded-full bg-slate-100 text-slate-900 text-[16.5px] leading-tight font-semibold inline-flex items-center justify-center text-center' : PRESS_SOFT;
+                return readyCode ? (
+                  <a key={id} href={c.href(readyCode)} target={c.external ? '_blank' : undefined} rel="noreferrer" onClick={() => connect(id)} className={btn}>{c.label}</a>
+                ) : (
+                  <button key={id} onClick={() => connect(id)} className={btn}>{c.label}</button>
+                );
+              })}
             </div>
-            {BELLUH_NUMBER || SMS_NUMBER || TG_BOT || IMESSAGE_NUMBER || LINE_ID ? (
-              <div className="flex flex-wrap gap-2">
-                {channelOrder().map(id => {
-                  const c = {
-                    line: { on: !!LINE_ID, href: lineHref, label: fill(M.connect, { app: 'LINE' }), icon: <MessageCircle size={17} className="text-[#06C755]" />, external: true },
-                    imessage: { on: !!IMESSAGE_NUMBER, href: imHref, label: fill(M.connect, { app: 'iMessage' }), icon: <MessageCircle size={17} className="text-[#0A84FF]" />, external: false },
-                    whatsapp: { on: !!BELLUH_NUMBER, href: waHref, label: fill(M.connect, { app: 'WhatsApp' }), icon: <MessageCircle size={17} className="text-[#25D366]" />, external: true },
-                    telegram: { on: !!TG_BOT, href: tgHref, label: fill(M.connect, { app: 'Telegram' }), icon: <Send size={16} className="text-[#229ED9]" />, external: true },
-                    sms: { on: !!SMS_NUMBER, href: smsHref, label: M.connectText, icon: <MessageSquare size={16} className="text-[#3f7486]" />, external: false },
-                  }[id];
-                  if (!c.on) return null;
-                  return readyCode ? (
-                    <a key={id} href={c.href(readyCode)} target={c.external ? '_blank' : undefined} rel="noreferrer" onClick={() => connect(id)} className={btn}>{c.icon} {c.label}</a>
-                  ) : (
-                    <button key={id} onClick={() => connect(id)} className={btn}>{c.icon} {c.label}</button>
-                  );
-                })}
+          ) : (
+            <p className="mt-3 font-semibold text-slate-900">{T.soon}</p>
+          )}
+        </>
+      )}
+
+      {!phone && code && (
+        <div className="mt-4 rounded-[1.5rem] bg-white p-5 text-center">
+          <p>{openLink && via === 'telegram' ? T.openedTg : openLink ? fill(T.opened, { app: appName }) : fill(T.sendTo, { app: appName })}</p>
+          <div className="mt-2 flex items-center justify-center gap-1">
+            <span className="font-display text-[2.1rem] tracking-[0.06em] text-slate-900">LINK {code}</span>
+            <button
+              aria-label={T.copy}
+              onClick={async () => { try { await navigator.clipboard.writeText(`LINK ${code}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}
+              className="w-12 h-12 flex items-center justify-center text-slate-900 hover:opacity-60"
+            >
+              {copied ? <Check size={22} /> : <Copy size={22} />}
+            </button>
+          </div>
+          {openLink && <a href={openLink} target={via === 'sms' || via === 'imessage' ? undefined : '_blank'} rel="noreferrer" className={`mt-3 ${PRESS}`}>{fill(T.openApp, { app: appName })}</a>}
+          <p className="text-[15px] mt-3">{T.codeWorks}</p>
+        </div>
+      )}
+
+      {phone && <p>{fill(T.connectedTo, { where: phone.startsWith('tg:') ? 'Telegram' : phone.startsWith('line:') ? 'LINE' : phone })}</p>}
+
+      {!compact && sorted.length > 0 && (
+        <ul className="mt-4 rounded-[1.5rem] bg-white pl-5 pr-2 py-2">
+          {sorted.map(({ o, days }) => (
+            <li key={o.id} className="flex items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <p className="text-[16.5px] font-semibold text-slate-900 leading-snug">{o.label}</p>
+                <p className="text-[15px] text-slate-600 mt-0.5 leading-snug">
+                  {fill(P.withDate, { line: fmtDate(new Date(o.year && !o.repeats_yearly ? o.year : 2000, o.month - 1, o.day), { month: 'long', day: 'numeric', ...(!o.repeats_yearly && o.year ? { year: 'numeric' } : {}) }), by: days === 0 ? P.today : days === 1 ? P.tomorrow : fill(P.inDays, { n: days as number }) })}
+                  {' '}{o.source_message === 'Planned together in Belluh' ? T.planned : o.source_message === 'From your About us dates' ? T.fromFacts : fill(T.toldUs, { date: fmtDate(new Date(o.mentioned_at), { month: 'short', day: 'numeric', year: 'numeric' }) })}
+                </p>
               </div>
-            ) : (
-              <span className="shrink-0 px-4 py-2 rounded-full bg-slate-50 text-slate-400 text-xs font-bold">{T.soon}</span>
-            )}
-          </div>
-        )}
-
-        {!phone && code && (
-          <div className="text-center py-2">
-            <p className="text-sm text-slate-500">{openLink && via === 'telegram' ? T.openedTg : openLink ? fill(T.opened, { app: appName }) : fill(T.sendTo, { app: appName })}</p>
-            <div className="mt-3 flex items-center justify-center gap-3">
-              <span className="font-mono text-3xl font-bold tracking-[0.2em] text-slate-900">LINK {code}</span>
-              <button
-                aria-label={T.copy}
-                onClick={async () => { try { await navigator.clipboard.writeText(`LINK ${code}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } }}
-                className="w-9 h-9 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-900"
-              >
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-              </button>
-            </div>
-            {openLink && (
-              <a href={openLink} target={via === 'sms' || via === 'imessage' ? undefined : '_blank'} rel="noreferrer" className={`inline-flex mt-5 px-6 py-3 ${via === 'line' ? 'bg-[#06C755]' : via === 'imessage' ? 'bg-[#0A84FF]' : via === 'sms' ? 'bg-slate-900' : via === 'telegram' ? 'bg-[#229ED9]' : 'bg-[#25D366]'} text-white rounded-full font-bold text-sm items-center gap-2 hover:brightness-105`}>
-                <MessageCircle size={16} /> {fill(T.openApp, { app: appName })}
-              </a>
-            )}
-            <p className="text-xs text-slate-400 mt-4">{T.codeWorks}</p>
-          </div>
-        )}
-
-        {phone && (
-          <p className="text-sm text-slate-500 mb-2 leading-relaxed">
-            {fill(T.connectedTo, { where: phone.startsWith('tg:') ? 'Telegram' : phone.startsWith('line:') ? 'LINE' : phone })}
-          </p>
-        )}
-
-        {!compact && sorted.length > 0 && (
-          <ul className="mt-4 space-y-1">
-            {sorted.map(({ o, days }) => (
-              <li key={o.id} className="flex items-center justify-between gap-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-serif text-slate-900 truncate">{o.label}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    {fill(P.withDate, { line: fmtDate(new Date(o.year && !o.repeats_yearly ? o.year : 2000, o.month - 1, o.day), { month: 'long', day: 'numeric', ...(!o.repeats_yearly && o.year ? { year: 'numeric' } : {}) }), by: days === 0 ? P.today : days === 1 ? P.tomorrow : fill(P.inDays, { n: days as number }) })}
-                    {' '}{o.source_message === 'Planned together in Belluh' ? T.planned : o.source_message === 'From your About us dates' ? T.fromFacts : fill(T.toldUs, { date: fmtDate(new Date(o.mentioned_at), { month: 'short', day: 'numeric', year: 'numeric' }) })}
-                  </p>
-                </div>
-                <button aria-label={fill(T.remove, { label: o.label })} onClick={() => remove(o)} className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50">
-                  <Trash2 size={14} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </div>
+              <button aria-label={fill(T.remove, { label: o.label })} onClick={() => remove(o)} className="shrink-0 w-12 h-12 flex items-center justify-center hover:opacity-60"><Trash2 size={20} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SettingCard>
   );
 };
 

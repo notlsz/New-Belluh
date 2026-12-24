@@ -241,7 +241,7 @@ const zh: Dict = {
     },
     chat: {
       justYou: '只有你', you: '你和{partner}', memory: '记忆', placeholder: '给 Bella 发消息...', conflictPlaceholder: '发生了什么？说实话就好...',
-      mediate: '调解矛盾', mediating: '调解中，点一下停止', thinking: '思考中', findingWords: '正在组织语言', lookingPhoto: '正在看你的照片',
+      mediate: '我们吵架了', mediating: '调解中，点一下停止', thinking: '思考中', findingWords: '正在组织语言', lookingPhoto: '正在看你的照片',
       disclaimerPartner: 'Bella 永远看不到{partner}的私密内容，她也可能出错。', disclaimer: 'Bella 也可能出错。',
       starterMind: '{partner}最近在想些什么？', starterSay: '帮我想想怎么跟{partner}说', starterPatterns: '我的日记里有什么规律？',
       starterPlan: '这周末帮我们安排点小事', starterWrite: '今天写点什么好？',

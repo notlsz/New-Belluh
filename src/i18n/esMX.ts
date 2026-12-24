@@ -265,7 +265,7 @@ const esMX: Dict = {
     },
     chat: {
       justYou: 'Solo tú', you: 'Tú y {partner}', memory: 'Memoria', placeholder: 'Escríbele a Bella...', conflictPlaceholder: '¿Qué pasó? Sé honesto...',
-      mediate: 'Mediar un conflicto', mediating: 'Mediando, toca para parar', thinking: 'Pensando', findingWords: 'Buscando las palabras', lookingPhoto: 'Viendo tu foto',
+      mediate: 'Nos peleamos', mediating: 'Mediando, toca para parar', thinking: 'Pensando', findingWords: 'Buscando las palabras', lookingPhoto: 'Viendo tu foto',
       disclaimerPartner: 'Bella nunca ve las entradas privadas de {partner}, y se puede equivocar.', disclaimer: 'Bella se puede equivocar.',
       starterMind: '¿Qué ha traído {partner} en la cabeza últimamente?', starterSay: 'Ayúdame a decirle algo a {partner}', starterPatterns: '¿Qué patrones ves en mi diario?',
       starterPlan: 'Planea algo sencillo para nosotros este fin de semana', starterWrite: '¿Sobre qué escribo hoy?',

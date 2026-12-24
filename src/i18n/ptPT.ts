@@ -265,7 +265,7 @@ const ptPT: Dict = {
     },
     chat: {
       justYou: 'Só tu', you: 'Tu e {partner}', memory: 'Memória', placeholder: 'Mensagem para a Bella...', conflictPlaceholder: 'O que aconteceu? Sê sincero...',
-      mediate: 'Mediar um conflito', mediating: 'A mediar, toca para parar', thinking: 'A pensar', findingWords: 'À procura das palavras', lookingPhoto: 'A ver a tua foto',
+      mediate: 'Discutimos', mediating: 'A mediar, toca para parar', thinking: 'A pensar', findingWords: 'À procura das palavras', lookingPhoto: 'A ver a tua foto',
       disclaimerPartner: 'A Bella nunca vê os registos privados de {partner}, e pode enganar-se.', disclaimer: 'A Bella pode enganar-se.',
       starterMind: 'O que tem andado na cabeça de {partner}?', starterSay: 'Ajuda-me a dizer uma coisa a {partner}', starterPatterns: 'Que padrões vês no meu diário?',
       starterPlan: 'Planeia algo simples para nós este fim de semana', starterWrite: 'Sobre o que devo escrever hoje?',

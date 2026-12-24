@@ -16,6 +16,7 @@ import {
 } from '../lib/memory/passport';
 import { qrMatrix, qrPath } from '../lib/qr';
 import { Emoji } from '../lib/emoji3d';
+import { TONES } from '../lib/deck';
 import { Switch } from '../components/PrivacyCenter';
 import MemoryConsent from '../components/memory/MemoryConsent';
 import TurnOnMemory, { IndexStatus } from '../components/memory/TurnOnMemory';
@@ -161,37 +162,37 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
   // ---------- the Afterglow card ----------
   const passportCard = draft && (hasLines || draft.title) && (
     <article className={`${card} overflow-hidden`}>
-      <div className="bg-[#9bbecb] px-6 pt-6 pb-5 sm:px-8">
+      <div className="px-6 pt-6 pb-6 sm:px-8" style={{ background: TONES.butter.bg }}>
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-white/90 text-xs font-bold tracking-wide uppercase"><Emoji e="📘" size={16} />{T.cardLabel}</span>
+          <span className="flex items-center gap-2.5 text-[16px] font-semibold text-slate-900"><Emoji e="🌅" size={28} />{T.cardLabel}</span>
           <AiBadge label={T.aiShort} title={T.ai} />
         </div>
-        <h2 className="font-serif text-[28px] sm:text-[34px] leading-tight text-white mt-4">{userName}</h2>
+        <h2 className="mt-5 font-display text-[2.6rem] sm:text-[3.4rem] leading-[1.01] text-slate-900 [text-wrap:balance]">{userName}</h2>
         {editing === 'title'
           ? <input autoFocus aria-label={T.titleLabel} value={draft.title} maxLength={120} onChange={e => { setDraft({ ...draft, title: e.target.value }); setDirty(true); }} onBlur={() => setEditing(null)} onKeyDown={e => { if (e.key === 'Enter') setEditing(null); }}
-              className="mt-2 w-full bg-white/20 rounded-xl px-3 py-2 font-serif italic text-[17px] text-white placeholder:text-white/60 focus:outline-none" />
-          : <button type="button" onClick={() => setEditing('title')} className="mt-1 text-left font-serif italic text-[17px] text-white/95 hover:underline decoration-white/50 underline-offset-4">{draft.title || T.titleLabel}</button>}
-        <p className="text-white/80 text-sm mt-3">{fillT(T.issued, { date: date(new Date(stored?.updated_at ?? Date.now()), { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
+              className="mt-2 w-full h-[3.25rem] bg-white rounded-full px-5 text-[17px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          : <button type="button" onClick={() => setEditing('title')} className="mt-1.5 block text-left text-[18px] leading-[1.35] font-medium text-slate-900 hover:opacity-65">{draft.title || T.titleLabel}</button>}
+        <p className="text-slate-700 text-[15px] mt-3">{fillT(T.issued, { date: date(new Date(stored?.updated_at ?? Date.now()), { day: 'numeric', month: 'short', year: 'numeric' }) })}</p>
       </div>
       <div className="px-6 py-5 sm:px-8 flex flex-col gap-6">
         {SECTION_KEYS.map(k => (
           <section key={k}>
-            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-400"><Emoji e={SECTION_EMOJI[k]} size={18} />{T.sections[k]}</h3>
-            {draft.sections[k].length === 0 && <p className="mt-2 text-[15px] text-slate-300">{T.nothingIn}</p>}
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-600"><Emoji e={SECTION_EMOJI[k]} size={18} />{T.sections[k]}</h3>
+            {draft.sections[k].length === 0 && <p className="mt-2 text-[16px] text-slate-500">{T.nothingIn}</p>}
             <div className="mt-1 flex flex-col">
               {draft.sections[k].map(l => (
                 <div key={l.id} className="group flex items-center gap-3 min-h-[52px] py-1.5">
                   {editing === l.id
                     ? <input autoFocus aria-label={fillT(T.lineLabel, { section: T.sections[k] })} value={l.text} maxLength={160} onChange={e => editLine(k, l.id, e.target.value)} onBlur={() => setEditing(null)} onKeyDown={e => { if (e.key === 'Enter') setEditing(null); }}
-                        className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-[#f4f8fa] text-[16px] text-slate-900 focus:outline-none focus:ring-4 focus:ring-[#cfe3ea]" />
-                    : <button type="button" onClick={() => setEditing(l.id)} title={T.edit} className="flex-1 min-w-0 text-left text-[16px] text-slate-800 leading-snug hover:text-slate-950">{l.text}</button>}
+                        className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-slate-100 text-[16.5px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    : <button type="button" onClick={() => setEditing(l.id)} title={T.edit} className="flex-1 min-w-0 text-left text-[16.5px] text-slate-900 leading-snug hover:text-slate-900">{l.text}</button>}
                   {l.evidence.length > 0 && (
                     <span className="flex items-center -space-x-3 shrink-0" title={T.photosBehind} aria-label={T.photosBehind}>
                       {l.evidence.slice(0, 3).map(id => <Thumb key={id} engine={engine} id={id} className="w-10 h-10 rounded-xl ring-2 ring-white" />)}
                     </span>
                   )}
                   <button type="button" onClick={() => editLine(k, l.id, null)} aria-label={`${T.remove}: ${l.text}`} title={T.remove}
-                    className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full text-slate-300 hover:text-[#9d3f7a] hover:bg-[#fde8f5] text-base leading-none">✕</button>
+                    className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full text-slate-500 hover:text-[#9d3f7a] hover:bg-[#fde8f5] text-base leading-none">✕</button>
                 </div>
               ))}
             </div>
@@ -205,13 +206,13 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
     <div className="flex flex-col gap-4">
       {making ? (
         <div className={`${card} p-6`} aria-live="polite">
-          <p className="font-serif text-xl text-slate-900">{T.making}</p>
-          <p className="flex items-center gap-2 mt-3 text-[15px] text-slate-500"><Emoji e="⏳" size={16} className="animate-pulse" />{making[making.length - 1] ?? T.progress.thinking}</p>
+          <p className="font-display text-[1.7rem] leading-[1.08] text-slate-900">{T.making}</p>
+          <p className="flex items-center gap-2 mt-3 text-[16px] text-slate-600"><Emoji e="⏳" size={16} className="animate-pulse" />{making[making.length - 1] ?? T.progress.thinking}</p>
         </div>
       ) : passportCard ? (
         <>
           {passportCard}
-          {dirty && <p className="text-sm text-slate-500 px-2">{T.unsaved}</p>}
+          {dirty && <p className="text-[15px] text-slate-600 px-2">{T.unsaved}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {dirty && <button type="button" className={btnDark} onClick={() => save()}>{T.save}</button>}
             <button type="button" className={btnSoft} disabled={!searchable} onClick={make}><Emoji e="🔄" size={16} />{T.regenerate}</button>
@@ -220,28 +221,28 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
       ) : (
         <div className={`${card} p-6 sm:p-8`}>
           <Emoji e="📘" size={44} />
-          <h2 className="font-serif text-2xl text-slate-900 mt-4">{T.empty.title}</h2>
-          <p className="text-[15px] text-slate-600 leading-relaxed mt-2 max-w-prose">{T.empty.body}</p>
+          <h2 className="font-display text-[1.9rem] leading-[1.06] text-slate-900 mt-4">{T.empty.title}</h2>
+          <p className="text-[16px] text-slate-600 leading-[1.45] mt-2 max-w-prose">{T.empty.body}</p>
           <button type="button" className={`${btnDark} mt-6`} disabled={!searchable} onClick={make}>{T.empty.make}</button>
         </div>
       )}
-      {note && <p role="status" className="text-sm font-semibold text-[#3f7486] px-2">{note}</p>}
+      {note && <p role="status" className="text-[15px] font-semibold text-slate-900 px-2">{note}</p>}
     </div>
   );
 
   const merged = useMemo(() => mergePassports(stored, partner), [stored, partner]);
   const usTab = !hasPartner ? <Empty emoji="💞" text={T.us.noPartner} /> : !Object.keys(merged.sections).length ? <Empty emoji="💞" text={fillT(T.us.none, { name: pName })} /> : (
     <article className={`${card} p-6 sm:p-8`}>
-      <p className="text-xs font-bold text-slate-400">{T.us.sharedBy}</p>
-      {merged.title && <h2 className="font-serif italic text-[22px] text-slate-900 mt-2">{merged.title}</h2>}
+      <p className="text-[14px] font-semibold text-slate-600">{T.us.sharedBy}</p>
+      {merged.title && <h2 className="font-display text-[1.9rem] leading-[1.06] text-slate-900 mt-2 [text-wrap:balance]">{merged.title}</h2>}
       <div className="mt-5 flex flex-col gap-6">
         {SECTION_KEYS.filter(k => merged.sections[k]).map(k => (
           <section key={k}>
-            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-400"><Emoji e={SECTION_EMOJI[k]} size={18} />{T.sections[k]}</h3>
+            <h3 className="flex items-center gap-2 text-[15px] font-semibold text-slate-600"><Emoji e={SECTION_EMOJI[k]} size={18} />{T.sections[k]}</h3>
             {merged.sections[k]!.map(l => (
               <div key={l.text} className="flex items-center justify-between gap-3 min-h-[44px]">
-                <span className="text-[16px] text-slate-800 leading-snug">{l.text}</span>
-                <span className={`shrink-0 h-7 px-3 inline-flex items-center rounded-full text-xs font-bold ${l.who === 'both' ? 'bg-[#fde8f5] text-[#9d3f7a]' : l.who === 'me' ? 'bg-[#e3eef2] text-[#3f7486]' : 'bg-[#f1f5f9] text-slate-600'}`}>
+                <span className="text-[16.5px] text-slate-900 leading-snug">{l.text}</span>
+                <span className={`shrink-0 h-7 px-3 inline-flex items-center rounded-full text-[14px] font-semibold ${l.who === 'both' ? 'bg-[#fde8f5] text-slate-900' : l.who === 'me' ? 'bg-[#e3eef2] text-slate-900' : 'bg-[#f1f5f9] text-slate-600'}`}>
                   {l.who === 'both' ? T.us.both : l.who === 'me' ? T.us.you : pName}
                 </span>
               </div>
@@ -255,11 +256,11 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
   const sharingTab = !stored ? <Empty emoji="📘" text={T.sharing.needSave} /> : (
     <div className="flex flex-col gap-4">
       <div className={`${card} p-5 sm:p-6`}>
-        <p className="text-[15px] text-slate-600 leading-relaxed">{fillT(T.sharing.intro, { name: pName })}</p>
+        <p className="text-[16px] text-slate-600 leading-[1.45]">{fillT(T.sharing.intro, { name: pName })}</p>
         <div className="mt-4 flex items-center gap-3 min-h-8">
           <span className="flex-1" />
-          <span className="w-14 text-center text-xs font-bold text-slate-400 truncate">{hasPartner ? pName : T.sharing.partnerFallback}</span>
-          <span className="w-14 text-center text-xs font-bold text-slate-400">{T.sharing.bella}</span>
+          <span className="w-14 text-center text-[14px] font-semibold text-slate-600 truncate">{hasPartner ? pName : T.sharing.partnerFallback}</span>
+          <span className="w-14 text-center text-[14px] font-semibold text-slate-600">{T.sharing.bella}</span>
         </div>
         {SECTION_KEYS.map(k => (
           <div key={k} className="flex items-center gap-3 min-h-[52px]">
@@ -272,16 +273,16 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
       </div>
       <div className="grid sm:grid-cols-2 gap-4">
         <div className={`${card} p-5 sm:p-6 flex flex-col`}>
-          <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="📤" size={22} />{T.sharing.anywhere}</h3>
-          <p className="text-sm text-slate-500 leading-relaxed mt-1 flex-1">{T.sharing.anywhereBody}</p>
+          <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="📤" size={22} />{T.sharing.anywhere}</h3>
+          <p className="text-[15px] text-slate-600 leading-[1.45] mt-1 flex-1">{T.sharing.anywhereBody}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button type="button" className={btnSoft} onClick={() => download('belluh-afterglow.md', 'text/markdown', toMarkdown(stored, userName, labels))}>{T.sharing.markdown}</button>
             <button type="button" className={btnSoft} onClick={() => download('belluh-afterglow.json', 'application/json', toJson(stored, userName))}>{T.sharing.json}</button>
           </div>
         </div>
         <div className={`${card} p-5 sm:p-6 flex flex-col`}>
-          <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="💬" size={22} />{T.sharing.assistants}</h3>
-          <p className="text-sm text-slate-500 leading-relaxed mt-1 flex-1">{T.sharing.assistantsBody}</p>
+          <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="💬" size={22} />{T.sharing.assistants}</h3>
+          <p className="text-[15px] text-slate-600 leading-[1.45] mt-1 flex-1">{T.sharing.assistantsBody}</p>
           <div className="mt-4"><button type="button" className={btnSoft} onClick={copy}>{copied ? T.sharing.copied : T.sharing.copy}</button></div>
         </div>
       </div>
@@ -289,8 +290,8 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
         <div className={`${card} p-5 sm:p-6 flex items-center gap-5`}>
           <svg viewBox={`0 0 ${qr.size} ${qr.size}`} role="img" aria-label={T.sharing.qrLabel} className="w-32 h-32 shrink-0 rounded-xl bg-white" shapeRendering="crispEdges"><path d={qr.d} fill="#0f172a" /></svg>
           <div className="min-w-0">
-            <h3 className="font-serif text-lg text-slate-900">{T.sharing.qr}</h3>
-            <p className="text-sm text-slate-500 leading-relaxed mt-1">{fillT(T.sharing.qrBody, { name: pName })}</p>
+            <h3 className="font-display text-[1.5rem] leading-[1.1] text-slate-900">{T.sharing.qr}</h3>
+            <p className="text-[15px] text-slate-600 leading-[1.45] mt-1">{fillT(T.sharing.qrBody, { name: pName })}</p>
           </div>
         </div>
       )}
@@ -299,14 +300,14 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
 
   const activityTab = (
     <div className={`${card} p-5 sm:p-6`}>
-      <p className="text-sm text-slate-500">{fillT(T.activity.intro, { name: pName })}</p>
-      {activity && !activity.length && <p className="mt-4 text-[15px] text-slate-400">{T.activity.none}</p>}
+      <p className="text-[15px] text-slate-600">{fillT(T.activity.intro, { name: pName })}</p>
+      {activity && !activity.length && <p className="mt-4 text-[16px] text-slate-600">{T.activity.none}</p>}
       <div className="mt-3 flex flex-col">
         {(activity ?? []).map(a => (
           <div key={a.id} className="flex items-center gap-3 min-h-[56px]">
             <Emoji e={a.actor === 'bella' ? '✨' : '💞'} size={24} className="shrink-0" />
-            <span className="flex-1 min-w-0 text-[15px] text-slate-800 leading-snug">{fillT(a.actor === 'bella' ? T.activity.bella : T.activity.partner, { name: pName, sections: sectionNames(a.sections) })}</span>
-            <span className="shrink-0 text-sm text-slate-400">{date(new Date(a.created_at), { month: 'short', day: 'numeric' })}</span>
+            <span className="flex-1 min-w-0 text-[16px] text-slate-900 leading-snug">{fillT(a.actor === 'bella' ? T.activity.bella : T.activity.partner, { name: pName, sections: sectionNames(a.sections) })}</span>
+            <span className="shrink-0 text-[15px] text-slate-600">{date(new Date(a.created_at), { month: 'short', day: 'numeric' })}</span>
           </div>
         ))}
       </div>
@@ -314,12 +315,13 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
   );
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 pb-36 lg:pt-12">
+    <div className="min-h-screen" style={{ background: TONES.peach.bg }}>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-36 lg:pt-10">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="font-serif text-[30px] sm:text-[36px] leading-tight text-slate-900">{T.title}</h1>
-        <button type="button" onClick={() => setSettings(true)} aria-label={T.settings} title={T.settings} className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full hover:bg-white"><Emoji e="⚙️" size={24} /></button>
+        <h1 className="font-display text-[2.9rem] sm:text-[3.6rem] leading-[1.02] text-slate-900 [text-wrap:balance]">{T.title}</h1>
+        <button type="button" onClick={() => setSettings(true)} aria-label={T.settings} title={T.settings} className="shrink-0 w-12 h-12 -mr-2 flex items-center justify-center hover:opacity-65"><Emoji e="⚙️" size={27} /></button>
       </header>
-      <p className="text-[15px] text-slate-500 leading-relaxed mt-2 max-w-prose">{T.sub}</p>
+      <p className="text-[17px] leading-[1.45] text-slate-700 mt-2.5 max-w-prose [text-wrap:pretty]">{T.sub}</p>
 
       <div className="mt-6 flex flex-col gap-4">
         {engine !== undefined && !memoryOn && <TurnOnMemory engine={engine} state={state} />}
@@ -343,6 +345,7 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
       {consentFor && <MemoryConsent onClose={() => setConsentFor(null)} onAllow={() => { const f = consentFor; setConsentFor(null); f(); }} />}
       {settings && <MemorySettings engine={engine ?? null} state={state} onClose={() => setSettings(false)} onDeletePassport={async () => { const ok = await (store?.remove() ?? Promise.resolve(false)); if (ok) { setStored(null); setDraft(null); } return ok; }} />}
     </div>
+    </div>
   );
 };
 
@@ -351,21 +354,21 @@ const Firsts: React.FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const H = useUi(howWeMetUi);
   return (
     <div className={`${card} p-5 sm:p-6 mb-4`} data-testid="afterglow-firsts">
-      <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="✨" size={22} />{H.firsts}</h3>
+      <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="✨" size={22} />{H.firsts}</h3>
       <button type="button" onClick={onOpen} className="mt-3 w-full min-h-[64px] flex items-center gap-4 text-left">
         <Emoji e="💞" size={40} className="shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block text-[15px] font-bold text-slate-900 leading-snug">{H.nudgeTitle}</span>
-          <span className="block text-[14px] text-slate-500 leading-snug">{H.nudgeBody}</span>
+          <span className="block text-[16px] font-semibold text-slate-900 leading-snug">{H.nudgeTitle}</span>
+          <span className="block text-[15px] text-slate-600 leading-snug">{H.nudgeBody}</span>
         </span>
-        <span className="shrink-0 hidden sm:inline-flex items-center h-12 px-6 rounded-full bg-slate-900 text-white text-[15px] font-semibold">{H.open}</span>
+        <span className="shrink-0 hidden sm:inline-flex items-center h-12 px-6 rounded-full bg-slate-900 text-white text-[16px] font-semibold">{H.open}</span>
       </button>
     </div>
   );
 };
 
 const Empty: React.FC<{ emoji: string; text: string }> = ({ emoji, text }) => (
-  <div className={`${card} p-6 flex items-center gap-4`}><Emoji e={emoji} size={32} className="shrink-0" /><p className="text-[15px] text-slate-600 leading-relaxed">{text}</p></div>
+  <div className={`${card} p-6 flex items-center gap-4`}><Emoji e={emoji} size={32} className="shrink-0" /><p className="text-[16px] text-slate-600 leading-[1.45]">{text}</p></div>
 );
 
 /** Sends one message to Bella in the app chat; true when she answered */
@@ -401,13 +404,13 @@ const TimelineTab: React.FC<{ engine: MemoryEngine | null; searchable: boolean; 
   if (!engine || !searchable) return <Empty emoji="🗺️" text={T.none} />;
   const block = (emoji: string, title: string, items: { text: string; id?: string }[]) => (
     <div className={`${card} p-5 sm:p-6`}>
-      <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e={emoji} size={22} />{title}</h3>
-      {!items.length && <p className="mt-3 text-[15px] text-slate-400">{T.none}</p>}
+      <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e={emoji} size={22} />{title}</h3>
+      {!items.length && <p className="mt-3 text-[16px] text-slate-600">{T.none}</p>}
       <div className="mt-2 flex flex-col">
         {items.slice(0, 24).map((r, i) => (
           <div key={i} className="flex items-center gap-3 min-h-[56px]">
             {r.id ? <Thumb engine={engine} id={r.id} className="w-11 h-11 rounded-xl" /> : <span className="w-11 shrink-0" />}
-            <span className="flex-1 min-w-0 text-[15px] text-slate-800 leading-snug">{r.text}</span>
+            <span className="flex-1 min-w-0 text-[16px] text-slate-900 leading-snug">{r.text}</span>
           </div>
         ))}
       </div>
@@ -416,8 +419,8 @@ const TimelineTab: React.FC<{ engine: MemoryEngine | null; searchable: boolean; 
   return (
     <div className="flex flex-col gap-4">
       {fp && <FromPhotosPanel gaps={fp.gaps} shots={fp.shots} engine={engine} busy={busy} onNextDate={summary => void send(F.gaps.ask, { gaps: summary })} onPlanShot={planShot} />}
-      {sent && <p role="status" className="text-sm font-semibold text-[#3f7486] px-2">{sent}</p>}
-      {!fp && <p className="flex items-center gap-2 text-sm text-slate-500 px-2"><Emoji e="🔒" size={14} />{T.local}</p>}
+      {sent && <p role="status" className="text-[15px] font-semibold text-slate-900 px-2">{sent}</p>}
+      {!fp && <p className="flex items-center gap-2 text-[15px] text-slate-600 px-2"><Emoji e="🔒" size={14} />{T.local}</p>}
       <EventsBlock engine={engine} />
       {data && block('✈️', T.trips, data.trips)}
       {data && block('📅', T.months, data.months)}

@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Square, CheckSquare, Bell, Lock, Send, CreditCard, CalendarCheck, Phone, Brain as BrainIcon, Clock, X, Gift, Heart, Sparkles, Star, CalendarClock, Target, Eye, Compass, Plus, ArrowUpRight, PiggyBank, Wallet, PhoneOff, Ticket, UtensilsCrossed, Flower2, ShoppingBasket, Car, BookOpen, CalendarPlus, Check } from 'lucide-react';
+import { Bell, Lock, Send, CreditCard, CalendarCheck, Phone, Brain as BrainIcon, X, Gift, Heart, Sparkles, Star, CalendarClock, Target, Eye, Compass, Plus, PiggyBank, Wallet, PhoneOff, Ticket, UtensilsCrossed, Flower2, ShoppingBasket, Car, Check } from 'lucide-react';
+import { TONES } from '../lib/deck';
+import Page from './deck/Sheet';
+import SettingCard, { PRESS, PRESS_QUIET } from './SettingCard';
 import { belluhAgent, type Idea, type CoupleGoal, type BellaWatch, type BellaActivity, type BellaPlanned, type Proactivity } from '../services/belluhAgent';
 import { current } from '../../supabase/functions/_shared/goals';
-import { useI18n } from '../i18n';
+import { useI18n, useUi } from '../i18n';
+import daysUi from '../i18n/ui/days';
 import { LOCAL_APPS, RESEARCH_SOURCES, type AppCategory } from '../lib/localApps';
 import WhatsAppDates from './WhatsAppDates';
 import { trackEvent } from '../services/analytics';
@@ -27,7 +31,7 @@ const BellaPlate: React.FC<{
   const { d, f, tag, country, date, lang } = useI18n();
   // Names in a row the way people there write them: 食べログ、ホットペッパー; TheFork, Uber Eats
   const list = (xs: string[]) => xs.join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
-  const P = d.app.plate;
+  const P = d.app.plate, DAYS = useUi(daysUi);
   const partner = partnerName ?? d.app.compose.yourPartner;
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [goals, setGoals] = useState<CoupleGoal[] | null>(null);
@@ -67,10 +71,6 @@ const BellaPlate: React.FC<{
   useEffect(() => { belluhAgent.ideas().then(r => setIdeas(r?.ideas ?? [])); }, []);
   useEffect(() => { if (view === 'goals' && goals === null) { belluhAgent.goals().then(setGoals); belluhAgent.watches().then(setWatches); } }, [view, goals]);
   useEffect(() => { if (view === 'apps' && !feed) belluhAgent.calendarFeed().then(x => x && setFeed(x)); }, [view, feed]);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
 
   const money = (n: number, cur: string | null) => {
     if (!cur) return n.toLocaleString(tag);
@@ -78,6 +78,7 @@ const BellaPlate: React.FC<{
   };
   const when = (n: number) => (n === 0 ? P.today : n === 1 ? P.tomorrow : f(P.inDays, { n }));
   const day = (iso: string) => date(new Date(`${iso}T12:00:00`), { month: 'short', day: 'numeric' });
+  const up = (t: string) => t.charAt(0).toLocaleUpperCase(tag) + t.slice(1);
 
   const CATEGORY: Record<Idea['kind'], string> = {
     occasion: A.catOccasions, love_day: A.catOccasions, milestone: A.catOccasions, wish: A.catSurprises, plan_waiting: A.catPlans, goal: A.catGoals, watching: A.catWatching, novelty: A.catDates,
@@ -85,7 +86,7 @@ const BellaPlate: React.FC<{
   const ideaText = (i: Idea): { title: string; body: string; ask: string | null } => {
     switch (i.kind) {
       case 'occasion': return { title: f(P.occasionTitle, { label: i.label }), body: f(P.occasionBody, { when: when(i.inDays) }), ask: f(P.occasionAsk, { label: i.label }) };
-      case 'love_day': { const name = lang !== 'en' && i.local ? i.local : i.name; return { title: f(P.loveTitle, { name }), body: f(P.loveBody, { when: when(i.inDays) }), ask: f(P.loveAsk, { name }) }; }
+      case 'love_day': { const name = lang !== 'en' && i.local ? i.local : (DAYS as Record<string, string>)[i.name] ?? i.name; return { title: up(f(P.loveTitle, { name })), body: f(P.loveBody, { when: when(i.inDays) }), ask: f(P.loveAsk, { name }) }; }
       case 'milestone': return { title: f(P.milestoneTitle, { day: i.day.toLocaleString(tag) }), body: f(P.milestoneBody, { when: when(i.inDays) }), ask: f(P.milestoneAsk, { day: i.day.toLocaleString(tag) }) };
       case 'wish': return { title: f(P.wishTitle, { partner }), body: f(P.wishBody, { fact: i.fact }), ask: f(P.wishAsk, { partner, fact: i.fact }) };
       case 'plan_waiting': return { title: f(P.planTitle, { partner }), body: f(P.planBody, { title: i.title }), ask: f(P.planAsk, { title: i.title }) };
@@ -125,40 +126,42 @@ const BellaPlate: React.FC<{
     { icon: Ticket, label: P.startWatch, text: P.startWatchAsk, send: false },
   ];
 
+  // One color a view, everything on it on white
+  const ROOM: Record<PlateView, string> = { ideas: TONES.butter.bg, goals: TONES.mint.bg, activity: TONES.sky.bg, apps: TONES.lilac.bg };
   const tabBtn = (v: PlateView, label: string) => (
     <button role="tab" aria-selected={view === v} onClick={() => onView(v)}
-      className={`h-8 px-3.5 rounded-full whitespace-nowrap text-xs font-bold transition-colors ${view === v ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>{label}</button>
+      className={`h-10 px-4 rounded-full whitespace-nowrap text-[15px] font-semibold transition-colors ${view === v ? 'bg-white text-slate-900' : 'text-slate-700 hover:text-slate-900'}`}>{label}</button>
   );
-  const sectionTitle = (t: string) => <h3 className="text-[13px] font-semibold text-slate-400 mb-3">{t}</h3>;
+  const lead = (t: string) => <p className="font-display text-[2.1rem] md:text-[2.4rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{t}</p>;
+  const title = (t: string) => <h3 className="font-display text-[1.6rem] leading-[1.08] text-slate-900 mb-2 [text-wrap:balance]">{t}</h3>;
+  const card = 'rounded-[1.7rem] bg-white p-5', wait = (n: number, h: string) => <div className="mt-5 space-y-2.5">{Array.from({ length: n }, (_, i) => <div key={i} className={`${h} rounded-[1.7rem] bg-white/50 animate-pulse`} />)}</div>;
+  const row = 'flex items-center gap-4 py-2.5';
 
   return (
-    <div className="fixed inset-0 z-[90] bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 animate-fade-in" onClick={onClose}>
-      <div role="dialog" aria-label={P.open} onClick={e => e.stopPropagation()}
-        className="w-full sm:max-w-lg h-[92vh] sm:h-[84vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="shrink-0 px-5 pt-5 pb-3 flex items-center gap-3">
-          <div role="tablist" aria-label={P.open} className="flex items-center bg-slate-100 rounded-full p-0.5">
-            {tabBtn('ideas', P.ideas)}{tabBtn('goals', P.goals)}{tabBtn('activity', A.activity)}{tabBtn('apps', P.apps)}
-          </div>
-          <button onClick={onClose} aria-label={d.app.acts.dismiss} className="ml-auto w-9 h-9 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 hover:text-slate-900"><X size={18} /></button>
+    <Page title={P.open} heading={false} onClose={onClose} bg={ROOM[view]} flush>
+      <div className="sticky top-0 z-[1] pt-4 pb-3 pl-4 md:pl-7 pr-16" style={{ background: ROOM[view] }}>
+        <div role="tablist" aria-label={P.open} className="w-fit max-w-full flex items-center bg-white/45 rounded-full p-1 overflow-x-auto no-scrollbar">
+          {tabBtn('ideas', P.ideas)}{tabBtn('goals', P.goals)}{tabBtn('activity', A.activity)}{tabBtn('apps', P.apps)}
         </div>
+      </div>
 
-        <div key={view} className="flex-1 overflow-y-auto px-5 pb-8">
+      <div key={view} className="px-5 md:px-8 pt-3 min-h-[70dvh] md:min-h-[34rem]">
           {view === 'ideas' && (
             <>
-              <p className="mt-2 font-serif text-2xl text-slate-900 leading-snug">{P.ideasLead}</p>
-              {ideas === null && <div className="mt-6 space-y-5">{[0, 1, 2].map(i => <div key={i} className="h-14 rounded-2xl bg-slate-50 animate-pulse" />)}</div>}
-              {ideas?.length === 0 && <p className="mt-6 text-[15px] text-slate-500 leading-relaxed">{P.noIdeas}</p>}
-              <div className="mt-5 space-y-1">
+              {lead(P.ideasLead)}
+              {ideas === null && wait(3, 'h-24')}
+              {ideas?.length === 0 && <p className="mt-4 text-[16.5px] leading-[1.45] text-slate-700">{P.noIdeas}</p>}
+              <div className="mt-5 space-y-2.5">
                 {ideas?.map(i => {
                   const t = ideaText(i), Icon = IDEA_ICON[i.kind];
                   return (
                     <button key={i.key} onClick={() => { trackEvent('idea_tapped', { kind: i.kind }); if (t.ask) onAsk(t.ask); else onView('goals'); }}
-                      className="w-full text-left flex items-start gap-3.5 -mx-3 px-3 py-3.5 rounded-2xl hover:bg-slate-50 transition-colors">
-                      <Icon size={20} className="mt-0.5 shrink-0 text-[#9bbecb]" />
+                      className={`w-full text-left flex items-start gap-4 ${card}`}>
+                      <Icon size={40} className="shrink-0" />
                       <span className="min-w-0">
-                        <span className="block text-[15px] font-semibold text-slate-900 leading-snug">{t.title}</span>
-                        <span className="mt-1 block text-sm text-slate-500 leading-relaxed">{t.body}</span>
-                        <span className="mt-1 block text-xs text-slate-400">{CATEGORY[i.kind]}</span>
+                        <span className="block text-[18px] font-semibold text-slate-900 leading-[1.25]">{t.title}</span>
+                        <span className="mt-1 block text-[16px] text-slate-700 leading-[1.4]">{t.body}</span>
+                        <span className="mt-1.5 block text-[14.5px] text-slate-600">{CATEGORY[i.kind]}</span>
                       </span>
                     </button>
                   );
@@ -169,32 +172,32 @@ const BellaPlate: React.FC<{
 
           {view === 'goals' && (
             <>
-              <p className="mt-2 font-serif text-2xl text-slate-900 leading-snug">{P.goalsLead}</p>
-              {goals === null && <div className="mt-6 space-y-4">{[0, 1].map(i => <div key={i} className="h-20 rounded-2xl bg-slate-50 animate-pulse" />)}</div>}
-              {goals?.length === 0 && <p className="mt-4 text-[15px] text-slate-500 leading-relaxed">{P.noGoals}</p>}
-              <div className="mt-5 space-y-3">
+              {lead(P.goalsLead)}
+              {goals === null && wait(2, 'h-32')}
+              {goals?.length === 0 && <p className="mt-3 text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:pretty]">{P.noGoals}</p>}
+              <div className="mt-5 space-y-2.5">
                 {goals?.map(g => {
                   const { line, pct, over } = goalLine(g);
                   return (
-                    <div key={g.id} className="rounded-2xl border border-slate-100 p-4">
+                    <div key={g.id} className={card}>
                       <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-[15px] font-semibold text-slate-900 truncate">{g.title}</p>
-                        {g.status === 'done' && <span className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#3f7486]"><Check size={13} /> {P.reached}</span>}
+                        <p className="text-[18px] font-semibold leading-[1.25] text-slate-900">{g.title}</p>
+                        {g.status === 'done' && <span className="shrink-0 inline-flex items-center gap-1.5 text-[15px] font-semibold text-slate-900"><Check size={18} /> {P.reached}</span>}
                       </div>
-                      <p className="mt-0.5 text-sm text-slate-500">{line}</p>
-                      <div className="mt-3 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                        <div className={`h-full rounded-full ${over ? 'bg-[#e58bbf]' : 'bg-[#9bbecb]'}`} style={{ width: `${Math.max(pct, 2)}%` }} />
+                      <p className="mt-0.5 text-[16px] text-slate-700">{line}</p>
+                      <div className="mt-3.5 h-3 rounded-full overflow-hidden" style={{ background: over ? TONES.rose.bg : TONES.mint.bg }}>
+                        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 4)}%`, background: over ? TONES.rose.ink : '#0f172a' }} />
                       </div>
                       {(g.steps?.length ?? 0) > 0 && (
-                        <div className="mt-3">
-                          <p className="text-xs font-semibold text-slate-400">{A.plan}</p>
+                        <div className="mt-4">
+                          <p className="text-[15px] font-semibold text-slate-600">{A.plan}</p>
                           <ul className="mt-1">
                             {g.steps!.map((st, i) => (
                               <li key={i}>
                                 <button disabled={g.status !== 'active'} onClick={() => tick(g, i)} aria-pressed={st.done}
-                                  className="w-full flex items-center gap-2.5 py-1.5 text-left disabled:cursor-default">
-                                  {st.done ? <CheckSquare size={17} className="shrink-0 text-[#3f7486]" /> : <Square size={17} className="shrink-0 text-slate-300" />}
-                                  <span className={`text-sm leading-snug ${st.done ? 'text-slate-400 line-through' : 'text-slate-700'}`}>{st.text}</span>
+                                  className="w-full flex items-center gap-3 py-2 text-left disabled:cursor-default">
+                                  <span aria-hidden className={`shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-[15px] font-bold ${st.done ? 'bg-slate-900 text-white' : 'bg-slate-100'}`}>{st.done ? '✓\uFE0E' : ''}</span>
+                                  <span className={`text-[16px] leading-snug ${st.done ? 'text-slate-500 line-through' : 'text-slate-900'}`}>{st.text}</span>
                                 </button>
                               </li>
                             ))}
@@ -202,19 +205,16 @@ const BellaPlate: React.FC<{
                         </div>
                       )}
                       {g.status === 'active' && (adding === g.id ? (
-                        <form className="mt-3 flex items-center gap-2" onSubmit={e => { e.preventDefault(); log(g, Number(amount.replace(',', '.'))); }}>
+                        <form className="mt-4 flex items-center gap-2" onSubmit={e => { e.preventDefault(); log(g, Number(amount.replace(',', '.'))); }}>
                           <input autoFocus inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder={P.howMuch} aria-label={P.howMuch}
-                            className="min-w-0 flex-1 h-10 px-4 rounded-full bg-slate-50 border border-slate-100 text-sm outline-none focus:border-slate-300" />
-                          <button type="submit" disabled={busy === g.id || !amount} className="h-10 px-4 rounded-full bg-slate-900 text-white text-xs font-bold disabled:opacity-50">{P.add}</button>
-                          <button type="button" onClick={() => { setAdding(null); setAmount(''); }} aria-label={d.app.acts.dismiss} className="w-10 h-10 shrink-0 flex items-center justify-center text-slate-400 hover:text-slate-700"><X size={16} /></button>
+                            className="min-w-0 flex-1 h-[3.25rem] px-5 rounded-full bg-slate-100 text-[16px] text-slate-900 placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-slate-900" />
+                          <button type="submit" disabled={busy === g.id || !amount} className={PRESS}>{P.add}</button>
+                          <button type="button" onClick={() => { setAdding(null); setAmount(''); }} aria-label={d.app.acts.dismiss} className="w-11 h-12 shrink-0 flex items-center justify-center text-slate-600 hover:text-slate-900"><X size={20} /></button>
                         </form>
                       ) : (
-                        <div className="mt-3 flex items-center gap-2">
-                          <button disabled={busy === g.id} onClick={() => (g.kind === 'habit' ? log(g, 1) : setAdding(g.id))}
-                            className="h-9 px-4 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50">
-                            {g.kind === 'habit' ? <><Check size={13} /> {P.didIt}</> : <><Plus size={13} /> {P.add}</>}
-                          </button>
-                          <button disabled={busy === g.id} onClick={() => stopGoal(g)} className="h-9 px-2 text-xs font-bold text-slate-400 hover:text-slate-700">{P.stop}</button>
+                        <div className="mt-4 flex items-center gap-1.5">
+                          <button disabled={busy === g.id} onClick={() => (g.kind === 'habit' ? log(g, 1) : setAdding(g.id))} className={PRESS}>{g.kind === 'habit' ? P.didIt : P.add}</button>
+                          <button disabled={busy === g.id} onClick={() => stopGoal(g)} className={PRESS_QUIET}>{P.stop}</button>
                         </div>
                       ))}
                     </div>
@@ -223,160 +223,133 @@ const BellaPlate: React.FC<{
               </div>
 
               {watches.length > 0 && (
-                <div className="mt-8">
-                  {sectionTitle(P.watching)}
-                  <div className="space-y-1">
-                    {watches.map(w => (
-                      <div key={w.id} className="flex items-center gap-3.5 py-2.5">
-                        <Eye size={18} className="shrink-0 text-[#9bbecb]" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[15px] font-semibold text-slate-900 truncate">{w.what}</p>
-                          <p className="text-xs text-slate-500 truncate">{w.status === 'found' && w.found ? f(P.foundOf, { title: w.found.title }) : f(P.until, { date: day(w.until_on) })}</p>
-                        </div>
-                        {w.status === 'found' && w.found
-                          ? <a href={w.found.url} target="_blank" rel="noopener noreferrer" className="shrink-0 h-9 px-4 rounded-full bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1">{P.see} <ArrowUpRight size={13} /></a>
-                          : <button disabled={busy === w.id} onClick={() => stopWatch(w)} className="shrink-0 h-9 px-2 text-xs font-bold text-slate-400 hover:text-slate-700">{P.stop}</button>}
+                <div className={`mt-2.5 ${card}`}>
+                  {title(P.watching)}
+                  {watches.map(w => (
+                    <div key={w.id} className={row}>
+                      <Eye size={28} className="shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{w.what}</p>
+                        <p className="text-[15px] leading-snug text-slate-600">{w.status === 'found' && w.found ? f(P.foundOf, { title: w.found.title }) : f(P.until, { date: day(w.until_on) })}</p>
                       </div>
-                    ))}
-                  </div>
+                      {w.status === 'found' && w.found
+                        ? <a href={w.found.url} target="_blank" rel="noopener noreferrer" className={`shrink-0 ${PRESS}`}>{P.see}</a>
+                        : <button disabled={busy === w.id} onClick={() => stopWatch(w)} className={`shrink-0 ${PRESS_QUIET}`}>{P.stop}</button>}
+                    </div>
+                  ))}
                 </div>
               )}
 
-              <div className="mt-8">
-                {sectionTitle(P.start)}
-                <div className="space-y-1">
-                  {STARTS.map(s => (
-                    <button key={s.label} onClick={() => (s.send ? onAsk(s.text) : onPrefill(s.text))}
-                      className="w-full flex items-center gap-3.5 -mx-3 px-3 py-3 rounded-2xl hover:bg-slate-50 text-left">
-                      <s.icon size={18} className="shrink-0 text-[#9bbecb]" />
-                      <span className="flex-1 text-[15px] text-slate-800">{s.label}</span>
-                      <Plus size={16} className="shrink-0 text-slate-300" />
-                    </button>
-                  ))}
-                </div>
+              <div className={`mt-2.5 ${card}`}>
+                {title(P.start)}
+                {STARTS.map(s => (
+                  <button key={s.label} onClick={() => (s.send ? onAsk(s.text) : onPrefill(s.text))} className={`w-full text-left hover:opacity-65 ${row}`}>
+                    <s.icon size={28} className="shrink-0" />
+                    <span className="flex-1 text-[16.5px] leading-snug font-medium text-slate-900">{s.label}</span>
+                    <Plus size={18} className="shrink-0 text-slate-900" />
+                  </button>
+                ))}
               </div>
             </>
           )}
 
           {view === 'activity' && (
-            <>
-              <div className="mt-2">
-                {sectionTitle(A.dial)}
-                <div role="radiogroup" aria-label={A.dial} className="grid grid-cols-3 bg-slate-100 rounded-full p-0.5">
+            <div className="space-y-2.5">
+              <div className={card}>
+                {title(A.dial)}
+                <div role="radiogroup" aria-label={A.dial} className="mt-3 grid grid-cols-3 bg-slate-100 rounded-full p-1">
                   {(['quiet', 'normal', 'more'] as Proactivity[]).map(l => (
                     <button key={l} role="radio" aria-checked={level === l} onClick={() => pickLevel(l)}
-                      className={`h-9 rounded-full text-xs font-bold transition-colors ${level === l ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>{A[l]}</button>
+                      className={`min-h-[2.75rem] px-2 rounded-full text-[15px] leading-tight font-semibold transition-colors ${level === l ? 'bg-slate-900 text-white' : 'text-slate-700 hover:text-slate-900'}`}>{A[l]}</button>
                   ))}
                 </div>
-                <p className="mt-2.5 text-sm text-slate-500 leading-relaxed">{A[`${level}Body` as const]}</p>
+                <p className="mt-3 text-[16px] text-slate-700 leading-[1.45] [text-wrap:pretty]">{A[`${level}Body` as const]}</p>
               </div>
 
-              <div className="mt-8">
-                {sectionTitle(A.asks)}
-                <div className="space-y-1">
-                  {([[Send, f(A.askSend, { partner })], [CreditCard, A.askPay], [CalendarCheck, A.askBook], [Phone, A.askCall], [BrainIcon, A.askMemory]] as [React.ElementType, string][]).map(([Icon, label]) => (
-                    <div key={label} className="flex items-center gap-3.5 py-2">
-                      <Icon size={17} className="shrink-0 text-[#9bbecb]" />
-                      <span className="flex-1 text-[15px] text-slate-800">{label}</span>
-                      <Lock size={14} className="shrink-0 text-slate-300" />
+              <div className={card}>
+                {title(A.asks)}
+                {([[Send, f(A.askSend, { partner })], [CreditCard, A.askPay], [CalendarCheck, A.askBook], [Phone, A.askCall], [BrainIcon, A.askMemory]] as [React.ElementType, string][]).map(([Icon, label]) => (
+                  <div key={label} className={row}>
+                    <Icon size={28} className="shrink-0" />
+                    <span className="flex-1 text-[16.5px] leading-snug text-slate-900">{label}</span>
+                    <Lock size={20} className="shrink-0" />
+                  </div>
+                ))}
+              </div>
+
+              <div className={card}>
+                {title(A.lined)}
+                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.planned.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingLined}</p> : acts.planned.map(x => {
+                  const Icon = x.kind === 'reminder' ? Bell : x.kind === 'watch' ? Eye : CalendarClock;
+                  const sub = x.kind === 'reminder' && x.at ? at(x.at) : x.kind === 'watch' && x.at ? f(A.watchUntil, { date: day(x.at.slice(0, 10)) }) : f(A.planWaiting, { partner });
+                  return (
+                    <div key={`${x.kind}${x.id}`} className={row}>
+                      <Icon size={28} className="shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{x.detail}</p>
+                        <p className="text-[15px] leading-snug text-slate-600">{sub}</p>
+                      </div>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
 
-              <div className="mt-8">
-                {sectionTitle(A.lined)}
-                {acts === null ? <div className="h-12 rounded-2xl bg-slate-50 animate-pulse" /> : acts.planned.length === 0 ? <p className="text-sm text-slate-500">{A.nothingLined}</p> : (
-                  <div className="space-y-1">
-                    {acts.planned.map(x => {
-                      const Icon = x.kind === 'reminder' ? Bell : x.kind === 'watch' ? Eye : CalendarClock;
-                      const sub = x.kind === 'reminder' && x.at ? at(x.at) : x.kind === 'watch' && x.at ? f(A.watchUntil, { date: day(x.at.slice(0, 10)) }) : f(A.planWaiting, { partner });
-                      return (
-                        <div key={`${x.kind}${x.id}`} className="flex items-center gap-3.5 py-2.5">
-                          <Icon size={17} className="shrink-0 text-[#9bbecb]" />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[15px] font-semibold text-slate-900 truncate">{x.detail}</p>
-                            <p className="text-xs text-slate-500">{sub}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+              <div className={card}>
+                {title(A.did)}
+                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.done.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingDone}</p> : collapse(acts.done).map(({ x, n }) => {
+                  const detail = x.action === 'set_proactivity' && (x.detail === 'quiet' || x.detail === 'normal' || x.detail === 'more') ? A[x.detail] : x.action === 'set_reminders' ? null : x.detail;
+                  const sub = [x.ok ? null : A.failed, detail].filter(Boolean).join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
+                  return (
+                    <div key={x.id} className="flex items-start gap-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[16.5px] leading-snug font-semibold ${x.ok ? 'text-slate-900' : 'text-slate-600'}`}>{f(DID[x.action] ?? x.action, { partner })}{n > 1 ? ` ×${n}` : ''}</p>
+                        {sub && <p className="text-[15px] leading-snug text-slate-600 line-clamp-2">{sub}</p>}
+                      </div>
+                      <span className="shrink-0 text-[14.5px] leading-[1.55] text-slate-600">{ago(x.created_at)}</span>
+                    </div>
+                  );
+                })}
               </div>
-
-              <div className="mt-8">
-                {sectionTitle(A.did)}
-                {acts === null ? <div className="h-12 rounded-2xl bg-slate-50 animate-pulse" /> : acts.done.length === 0 ? <p className="text-sm text-slate-500">{A.nothingDone}</p> : (
-                  <div className="space-y-1">
-                    {collapse(acts.done).map(({ x, n }) => {
-                      const detail = x.action === 'set_proactivity' && (x.detail === 'quiet' || x.detail === 'normal' || x.detail === 'more') ? A[x.detail] : x.action === 'set_reminders' ? null : x.detail;
-                      const sub = [x.ok ? null : A.failed, detail].filter(Boolean).join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
-                      return (
-                        <div key={x.id} className="flex items-center gap-3.5 py-2.5">
-                          <Clock size={17} className="shrink-0 text-slate-300" />
-                          <div className="min-w-0 flex-1">
-                            <p className={`text-[15px] font-semibold truncate ${x.ok ? 'text-slate-900' : 'text-slate-400'}`}>{f(DID[x.action] ?? x.action, { partner })}{n > 1 ? ` ×${n}` : ''}</p>
-                            {sub && <p className="text-xs text-slate-500 truncate">{sub}</p>}
-                          </div>
-                          <span className="shrink-0 text-xs text-slate-400">{ago(x.created_at)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </>
+            </div>
           )}
 
           {view === 'apps' && (
-            <>
-              <div className="mt-2"><WhatsAppDates onShowToast={onShowToast} compact /></div>
-
-              <div className="mt-8">
-                {sectionTitle(P.calendar)}
-                <p className="text-sm text-slate-500 leading-relaxed">{P.calendarBody}</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={feed?.google ?? '#'} target="_blank" rel="noopener noreferrer" aria-disabled={!feed} className={`h-10 px-4 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 hover:border-slate-400 ${feed ? '' : 'pointer-events-none opacity-50'}`}><CalendarPlus size={15} /> {P.addGoogle}</a>
-                  <a href={feed?.webcal ?? '#'} aria-disabled={!feed} className={`h-10 px-4 rounded-full border border-slate-200 text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 hover:border-slate-400 ${feed ? '' : 'pointer-events-none opacity-50'}`}><CalendarPlus size={15} /> {P.addOther}</a>
+            <div className="space-y-2.5">
+              <WhatsAppDates onShowToast={onShowToast} compact />
+              <SettingCard e="📅" title={P.calendar}>
+                <p>{P.calendarBody}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {([[feed?.google, P.addGoogle, true], [feed?.webcal, P.addOther, false]] as [string | undefined, string, boolean][]).map(([href, label, out]) => (
+                    <a key={label} href={href ?? '#'} {...(out ? { target: '_blank', rel: 'noopener noreferrer' } : {})} aria-disabled={!feed} className={`min-h-[3.25rem] px-5 py-2 rounded-full bg-slate-100 text-[16.5px] leading-tight font-semibold text-slate-900 inline-flex items-center justify-center text-center ${feed ? '' : 'pointer-events-none opacity-50'}`}>{label}</a>
+                  ))}
                 </div>
-              </div>
-
-              <div className="mt-8">
-                {sectionTitle(P.books)}
-                <p className="text-sm text-slate-500 leading-relaxed">{P.booksBody}</p>
-                <div className="mt-3 space-y-1">
+              </SettingCard>
+              <SettingCard e="🎟️" title={P.books}>
+                <p>{P.booksBody}</p>
+                <div className="mt-2">
                   {(Object.keys(CAT_ICON) as AppCategory[]).map(c => {
                     const Icon = CAT_ICON[c];
                     return (
-                      <div key={c} className="flex items-center gap-3.5 py-2.5">
-                        <Icon size={18} className="shrink-0 text-[#9bbecb]" />
+                      <div key={c} className={row}>
+                        <Icon size={28} className="shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[15px] font-semibold text-slate-900">{P[`cat_${c}` as const]}</p>
-                          <p className="text-xs text-slate-500 truncate">{list(LOCAL_APPS[country][c])}</p>
+                          <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{P[`cat_${c}` as const]}</p>
+                          <p className="text-[15px] leading-snug text-slate-600">{list(LOCAL_APPS[country][c])}</p>
                         </div>
-                        <span className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#3f7486]"><Check size={13} /> {P.ready}</span>
+                        <span className="shrink-0 text-[15px] font-semibold text-slate-900">{P.ready}</span>
                       </div>
                     );
                   })}
                 </div>
-              </div>
-
-              <div className="mt-8">
-                {sectionTitle(P.studies)}
-                <div className="flex items-center gap-3.5 py-1">
-                  <BookOpen size={18} className="shrink-0 text-[#9bbecb]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-semibold text-slate-900">{RESEARCH_SOURCES.join(', ')}</p>
-                    <p className="text-xs text-slate-500">{P.studiesBody}</p>
-                  </div>
-                </div>
-              </div>
-            </>
+              </SettingCard>
+              <SettingCard e="📖" title={P.studies}>
+                <p className="font-semibold text-slate-900">{RESEARCH_SOURCES.join(', ')}</p>
+                <p className="mt-0.5">{P.studiesBody}</p>
+              </SettingCard>
+            </div>
           )}
-        </div>
       </div>
-    </div>
+    </Page>
   );
 };
 

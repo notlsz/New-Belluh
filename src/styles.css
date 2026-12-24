@@ -27,12 +27,20 @@
     html:lang(ko) .italic, html:lang(ko) em, html:lang(ko) i { font-style: normal; }
     /* The big voice: one line on a card, the day count, every headline (h1 to h3 set in the serif). Tight and tall in Latin
        letters; each system's own serif, heavy enough to hold the same weight, in Japanese, Chinese and Korean */
-    .font-display, :is(h1, h2, h3).font-serif { font-family: 'Belluh Display', 'Belluh Display Soon', Merriweather, Georgia, serif; font-weight: 400; letter-spacing: -0.022em; font-feature-settings: 'lnum'; font-synthesis: none; }
+    .font-display, :is(h1, h2, h3).font-serif, [data-app] .font-serif { font-family: 'Belluh Display', 'Belluh Display Soon', Merriweather, Georgia, serif; font-weight: 400; letter-spacing: -0.022em; font-feature-settings: 'lnum'; font-synthesis: none; }
     :is(h1, h2, h3).font-serif .italic { font-style: normal; }
-    html:lang(ja) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-weight: 700; letter-spacing: 0; }
+    html:lang(ja) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-weight: 700; letter-spacing: 0; }
     html:lang(ja) :is(h1, h2, h3).font-serif { word-break: auto-phrase; text-wrap: balance; }
-    html:lang(zh) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif; font-weight: 700; letter-spacing: 0; }
-    html:lang(ko) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; font-weight: 700; letter-spacing: -0.02em; }
+    html:lang(zh) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif; font-weight: 700; letter-spacing: 0; }
+    html:lang(ko) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif, [data-app] .font-serif) { font-family: 'Belluh Display', AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; font-weight: 700; letter-spacing: -0.02em; }
+    /* Two voices in the app: the big one for what's said out loud, Inter for what's read. Anything set in the serif at
+       reading size is read. */
+    [data-app] .font-serif:is(.text-xs, .text-sm, .text-base, .text-lg, [class*='text-[13'], [class*='text-[14'], [class*='text-[15'], [class*='text-[16'], [class*='text-[17']) { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: inherit; letter-spacing: 0; }
+    html:lang(ko) [data-app] .font-serif:is(.text-xs, .text-sm, .text-base, .text-lg, [class*='text-[13'], [class*='text-[14'], [class*='text-[15'], [class*='text-[16'], [class*='text-[17']) { font-family: Inter, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; }
+    /* What a one-line box asks stays on its line */
+    .one-line::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* Japanese breaks between phrases, never inside a word */
+    html:lang(ja) [data-app] { word-break: auto-phrase; }
     /* Ensure inputs don't have default ugly outlines */
     input:focus, textarea:focus {
       outline: none;
@@ -139,17 +147,20 @@ html:lang(ja) .fit, html:lang(zh) .fit, html:lang(ko) .fit { line-height: 1.27; 
 @container (max-height: 26rem) { .deck-face { padding: 1.35rem 1.5rem; } .deck-more { font-size: .9375rem; line-height: 1.4; } .deck-optional { display: none !important; } }
 @container (max-height: 21rem) { .deck-more { display: none !important; } }
 @media (min-width: 1024px) { .deck-face { padding: 2.1rem 2.1rem 2rem; } }
+/* A date on its tile: one line of it, however the language writes it */
+.tile-day { font-size: 1.36rem; } html:lang(ja) .tile-day, html:lang(zh) .tile-day { font-size: 1.12rem; } html:lang(ko) .tile-day { font-size: 1.03rem; }
+@media (min-width: 640px) { .tile-day { font-size: 1.6rem; } html:lang(ja) .tile-day, html:lang(zh) .tile-day { font-size: 1.35rem; } html:lang(ko) .tile-day { font-size: 1.25rem; } }
 /* A ticket: white stock, a bite out of each long side, and the dotted line you'd tear along */
 .ticket { --stub: 6.6rem; --bite: 12px; background: #fff; border-radius: 1.6rem; -webkit-mask: radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
 .ticket::after { content: ''; position: absolute; top: calc(var(--bite) + 8px); bottom: calc(var(--bite) + 8px); right: calc(var(--stub) - 1.5px); border-left: 3px dotted var(--line, #e2e8f0); }
 /* The season ticket on the pricing section: the same stock, as wide as the page, with its stub beside it or, on a phone, under it */
 .season { --bite: 15px; --cut: 19rem; border-radius: 2.2rem; display: grid; -webkit-mask: radial-gradient(circle var(--bite) at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--bite) at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle var(--bite) at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--bite) at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat; }
 .season-stub { position: relative; height: var(--cut); }
-.season-stub::before { content: ''; position: absolute; left: calc(var(--bite) + 10px); right: calc(var(--bite) + 10px); top: -1.5px; border-top: 3px dotted #f3b6d8; }
+.season-stub::before { content: ''; position: absolute; left: calc(var(--bite) + 10px); right: calc(var(--bite) + 10px); top: -1.5px; border-top: 3px dotted var(--line, #f3b6d8); }
 @media (min-width: 768px) {
   .season { --cut: 18.5rem; grid-template-columns: minmax(0, 1fr) var(--cut); -webkit-mask: radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
   .season-stub { height: auto; }
-  .season-stub::before { left: -1.5px; right: auto; top: calc(var(--bite) + 10px); bottom: calc(var(--bite) + 10px); border-top: 0; border-left: 3px dotted #f3b6d8; }
+  .season-stub::before { left: -1.5px; right: auto; top: calc(var(--bite) + 10px); bottom: calc(var(--bite) + 10px); border-top: 0; border-left: 3px dotted var(--line, #f3b6d8); }
 }
 @keyframes ticket-print { from { clip-path: inset(0 -40px 100% -40px); transform: translateY(-34%); } to { clip-path: inset(0 -40px -60px -40px); transform: none; } }
 .ticket-print { animation: ticket-print .85s cubic-bezier(.25, .8, .3, 1) both; }

@@ -105,6 +105,9 @@ const DragBento: React.FC<{
     handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   };
 
+  // On a phone, two to a row: one left over at the end takes the row, so nothing stands beside a gap
+  const one = (it: BentoItem) => !wide && it.w < 4 && it.h === 1, odd = !wide && items.reduce((a, it) => a + (it.w >= 4 ? 2 : 1) * it.h, 0) % 2 === 1;
+  const lone = odd ? items.map(one).lastIndexOf(true) : -1;
   return (
     <div ref={grid} className="grid grid-flow-row-dense" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: `minmax(${ROW}px, auto)`, gap: GAP }}>
       <style>{`
@@ -116,7 +119,7 @@ const DragBento: React.FC<{
       {items.map((it, i) => (
         <div key={it.id} data-tile={it.id} onPointerDown={onDown(it.id)}
           className={`relative ${editing ? 'cursor-grab select-none' : ''} ${dragId === it.id ? 'z-30 cursor-grabbing drop-shadow-[0_24px_30px_rgba(15,23,42,0.25)]' : ''}`}
-          style={{ gridColumn: `span ${wide ? Math.min(6, Math.max(2, it.w)) : it.w >= 4 ? 2 : 1}`, gridRow: `span ${it.h}`, transition: dragId === it.id ? 'none' : undefined }}>
+          style={{ gridColumn: `span ${wide ? Math.min(6, Math.max(2, it.w)) : it.w >= 4 || i === lone ? 2 : 1}`, gridRow: `span ${it.h}`, transition: dragId === it.id ? 'none' : undefined }}>
           <div className={`h-full ${editing && dragId !== it.id ? 'bento-jiggle' : ''}`} style={{ animationDelay: `${-(i % 4) * 0.07}s` }}>{it.node}</div>
           {editing && (
             <button type="button" data-resize aria-label={resizeLabel} onPointerDown={resize(it)}

@@ -44,12 +44,12 @@ export const IndexStatus: React.FC<{ engine: MemoryEngine; state: IndexingState 
       <div className="flex items-center justify-between gap-4 min-h-12">
         <div className="min-w-0">
           <p className="font-semibold text-slate-900 leading-snug">{line}</p>
-          {sub && <p className="text-sm text-slate-500 mt-0.5">{sub}</p>}
+          {sub && <p className="text-[15px] text-slate-600 mt-0.5">{sub}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </div>
-      {fraction != null && <div className="mt-3 h-2 rounded-full bg-[#eaf2f5] overflow-hidden"><div className="h-full rounded-full bg-[#9bbecb] transition-[width] duration-500" style={{ width: `${Math.max(3, Math.min(100, fraction * 100))}%` }} /></div>}
-      {state.type === 'indexing' && state.progress.searchable && <p className="mt-3 text-sm text-[#3f7486]">{T.searchable}</p>}
+      {fraction != null && <div className="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full rounded-full bg-[#9bbecb] transition-[width] duration-500" style={{ width: `${Math.max(3, Math.min(100, fraction * 100))}%` }} /></div>}
+      {state.type === 'indexing' && state.progress.searchable && <p className="mt-3 text-[15px] text-slate-900">{T.searchable}</p>}
       {(state.type === 'indexing' || state.type === 'downloadingModels') && <JustIndexed engine={engine} />}
     </div>
   );
@@ -76,7 +76,7 @@ const TurnOnMemory: React.FC<{ engine: MemoryEngine | null; state: IndexingState
   const row = (emoji: string, title: string, body: string, on: boolean, set: (v: boolean) => void) => (
     <div className="flex items-center gap-4 py-3">
       <Emoji e={emoji} size={28} className="shrink-0" />
-      <div className="flex-1 min-w-0"><p className="font-semibold text-slate-900 leading-snug">{title}</p><p className="text-sm text-slate-500 leading-relaxed mt-0.5">{body}</p></div>
+      <div className="flex-1 min-w-0"><p className="font-semibold text-slate-900 leading-snug">{title}</p><p className="text-[15px] text-slate-600 leading-[1.45] mt-0.5">{body}</p></div>
       <Switch on={on} onChange={set} label={title} />
     </div>
   );
@@ -85,19 +85,19 @@ const TurnOnMemory: React.FC<{ engine: MemoryEngine | null; state: IndexingState
     <div className={`${card} p-6 sm:p-8`}>
       {step === 'intro' && <>
         <Emoji e="🧠" size={44} />
-        <h2 className="font-serif text-2xl text-slate-900 mt-4">{T.title}</h2>
-        <p className="text-[15px] text-slate-600 leading-relaxed mt-2 max-w-prose">{T.body}</p>
-        <p className="flex items-center gap-2 text-sm font-semibold text-[#3f7486] mt-4"><Emoji e="🔒" size={16} />{T.private}</p>
+        <h2 className="font-display text-[1.9rem] leading-[1.06] text-slate-900 mt-4">{T.title}</h2>
+        <p className="text-[16px] text-slate-600 leading-[1.45] mt-2 max-w-prose">{T.body}</p>
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-slate-900 mt-4"><Emoji e="🔒" size={16} />{T.private}</p>
         <button type="button" className={`${btnDark} mt-6`} onClick={() => setStep('options')}>{T.start}</button>
       </>}
       {step === 'options' && <>
-        <h2 className="font-serif text-2xl text-slate-900">{T.options}</h2>
+        <h2 className="font-display text-[1.9rem] leading-[1.06] text-slate-900">{T.options}</h2>
         <div className="mt-3">
           {row('📍', T.places, T.placesBody, places, setPlaces)}
           {row('📄', T.readText, T.readTextBody, readText, setReadText)}
           {row('🙂', T.people, T.peopleBody, people, v => { setPeople(v); if (!v) setAgree(false); })}
           {people && (
-            <label className="flex items-center gap-3 ml-11 mt-1 mb-2 text-sm text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-3 ml-11 mt-1 mb-2 text-[15px] text-slate-700 cursor-pointer">
               <input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} className="w-5 h-5 accent-slate-900 shrink-0" />
               <span>{T.peopleAgree}</span>
             </label>
@@ -107,8 +107,8 @@ const TurnOnMemory: React.FC<{ engine: MemoryEngine | null; state: IndexingState
       </>}
       {step === 'pick' && <>
         <Emoji e="📷" size={44} />
-        <h2 className="font-serif text-2xl text-slate-900 mt-4">{T.pick}</h2>
-        <p className="text-[15px] text-slate-600 leading-relaxed mt-2 max-w-prose">{T.pickBody}</p>
+        <h2 className="font-display text-[1.9rem] leading-[1.06] text-slate-900 mt-4">{T.pick}</h2>
+        <p className="text-[16px] text-slate-600 leading-[1.45] mt-2 max-w-prose">{T.pickBody}</p>
         <div className="mt-6"><PickPhotos engine={engine} label={T.pick} /></div>
         <div className="mt-4"><KeepAdding engine={engine} /></div>
       </>}

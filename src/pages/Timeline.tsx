@@ -336,7 +336,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                             {!isConstellation && avatars.length > 0 && (
                                 <span className="flex items-center mb-3" aria-hidden>
                                     {avatars.map((src, i) => (
-                                        <span key={i} className="belluh-pop belluh-wiggle block w-11 h-11 md:w-12 md:h-12 rounded-full ring-[3px] ring-white overflow-hidden bg-[#eef7fa] shadow-[0_10px_22px_-12px_rgba(15,23,42,0.35)]" style={{ marginLeft: i ? -14 : 0, zIndex: 5 - i, ['--r' as any]: i ? '6deg' : '-6deg', animationDelay: `${i * 90}ms` }}>
+                                        <span key={i} className="belluh-pop belluh-wiggle block w-11 h-11 md:w-12 md:h-12 rounded-full ring-[3px] ring-white overflow-hidden bg-[#eef7fa]" style={{ marginLeft: i ? -14 : 0, zIndex: 5 - i, ['--r' as any]: i ? '6deg' : '-6deg', animationDelay: `${i * 90}ms` }}>
                                             <img src={src} alt="" className="w-full h-full object-cover" />
                                         </span>
                                     ))}
@@ -355,38 +355,23 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                     </button>
 
                     {isCircleMenuOpen && (
-                        <div className="absolute top-full left-0 mt-4 bg-belluh-25 rounded-[2rem] shadow-2xl border border-belluh-100 p-2 w-72 animate-scale-in z-50 origin-top-left ring-1 ring-black/5 max-h-[60vh] overflow-y-auto">
-                            <div className="text-[12px] font-semibold text-slate-400 px-3 py-2">{T.activeCircles}</div>
-                            {circles.filter(c => c.status === CircleStatus.Active).map(c => (
-                                <button key={c.id} className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group" onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}>
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${activeCircleId === c.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white border border-slate-200'}`}>
-                                        {c.name[0]}
-                                    </div>
-                                    <span className={`font-medium text-sm ${activeCircleId === c.id ? 'text-slate-900' : 'text-slate-600'}`}>{c.name}</span>
-                                    {activeCircleId === c.id && <div className="ml-auto w-1.5 h-1.5 bg-belluh-300 rounded-full"></div>}
-                                </button>
-                            ))}
-                            {circles.some(c => c.status === CircleStatus.Archived) && (
-                                <>
-                                    <div className="text-[12px] font-semibold text-slate-400 px-3 py-2 mt-2">{T.pastChapters}</div>
-                                    {circles.filter(c => c.status === CircleStatus.Archived).map(c => (
-                                        <button key={c.id} className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group grayscale opacity-80" onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}>
-                                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold bg-slate-100 text-slate-400 border border-slate-200">
-                                                {c.name[0]}
-                                            </div>
-                                            <span className="font-medium text-sm text-slate-500">{c.name}</span>
+                        <div className="absolute top-full left-0 mt-3 w-[19rem] max-h-[60vh] overflow-y-auto rounded-[1.7rem] bg-white shadow-2xl p-2 animate-scale-in z-50 origin-top-left">
+                            {[
+                                { title: T.activeCircles, list: circles.filter(c => c.status === CircleStatus.Active) },
+                                { title: T.pastChapters, list: circles.filter(c => c.status === CircleStatus.Archived) },
+                                { title: T.universal, list: [{ id: 'constellation', name: T.myConstellation }] },
+                            ].filter(g => g.list.length).map(g => (
+                                <div key={g.title}>
+                                    <p className="px-4 pt-3 pb-1 text-[14px] font-medium text-slate-600">{g.title}</p>
+                                    {g.list.map(c => (
+                                        <button key={c.id} aria-current={activeCircleId === c.id || undefined} onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}
+                                            className={`w-full min-h-[3.25rem] px-4 rounded-[1.2rem] flex items-center gap-3 text-left text-[17px] font-semibold text-slate-900 ${activeCircleId === c.id ? 'bg-slate-100' : 'hover:bg-slate-100'}`}>
+                                            <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                                            {activeCircleId === c.id && <span aria-hidden className="shrink-0 font-bold">✓&#xFE0E;</span>}
                                         </button>
                                     ))}
-                                </>
-                            )}
-                            {/* Constellation Option */}
-                            <div className="text-[12px] font-semibold text-slate-400 px-3 py-2 mt-2">{T.universal}</div>
-                            <button className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group" onClick={() => { onCircleChange('constellation'); setIsCircleMenuOpen(false); }}>
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${isConstellation ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white border border-slate-200'}`}>
-                                    <Star size={14} className={isConstellation ? "fill-current" : ""} />
                                 </div>
-                                <span className={`font-medium text-sm ${isConstellation ? 'text-slate-900' : 'text-slate-600'}`}>{T.myConstellation}</span>
-                            </button>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -403,10 +388,10 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                          <button 
                             onClick={() => { setShowWeeklyReport(true); trackEvent('weekly_report_opened'); }}
                             aria-label={T.ourWeeks} title={T.ourWeeks}
-                            className="h-11 min-w-[2.75rem] px-3 rounded-full flex items-center justify-center gap-2 text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors group"
+                            className="h-11 min-w-[2.75rem] px-3 rounded-full flex items-center justify-center gap-2 text-slate-900 hover:opacity-65 group"
                          >
-                            <BookOpen size={20} strokeWidth={1.5} className="group-hover:scale-110 transition-transform"/>
-                            <span className="hidden md:inline text-sm font-medium">{T.ourWeeks}</span>
+                            <BookOpen size={26} />
+                            <span className="hidden md:inline text-[16px] font-semibold">{T.ourWeeks}</span>
                          </button>
                      )}
                 </div>

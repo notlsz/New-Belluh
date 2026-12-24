@@ -609,7 +609,7 @@ const App: React.FC = () => {
                     members: allMembers,
                     memberProfiles: profiles,
                     themeColor: '#f0addd',
-                    avatar: calmAvatar(pProfile.avatar_url) ?? pProfile.avatar_url,
+                    avatar: calmAvatar(pProfile.avatar_url) || avatarFor(String(pProfile.id)),
                     startDate: new Date()
                 });
             });
@@ -804,9 +804,10 @@ const App: React.FC = () => {
             ...prev, 
             id: sessionUser.id, 
             name: myProfile?.full_name || sessionUser.email?.split('@')[0] || T.user,
-            avatar: calmAvatar(myProfile?.avatar_url) || prev.avatar,
+            avatar: calmAvatar(myProfile?.avatar_url) || avatarFor(sessionUser.id),
             partnerName: displayPartnerName,
-            partnerAvatar: calmAvatar(primaryPartner?.avatar_url) || undefined,
+            // No picture yet: the same drawn face here as beside what they write
+            partnerAvatar: calmAvatar(primaryPartner?.avatar_url) || (primaryPartner ? avatarFor(String(primaryPartner.id)) : undefined),
             circles: newCircles as any,
             // Stay in the circle you were in, if it still exists
             activeCircleId: newCircles.some((c: any) => c.id === prev.activeCircleId) ? prev.activeCircleId : 'c1',

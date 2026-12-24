@@ -57,14 +57,14 @@ export const NativeLibrary: React.FC<{ engine: MemoryEngine | null }> = ({ engin
 
   const on = access === 'granted' || access === 'limited';
   const body = note ?? (access === 'granted' ? T.on : access === 'limited' ? T.limited : access === 'denied' ? T.denied : T.body);
-  const btn = `${btnSoft} h-10 px-4 text-sm`;
+  const btn = `${btnSoft} h-10 px-4 text-[15px]`;
   return (
     <div className="py-3">
       <div className="flex items-center gap-4">
         <Emoji e="📸" size={26} className="shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-slate-900 leading-snug">{T.title}</p>
-          <p className="text-sm text-slate-500 leading-relaxed mt-0.5" aria-live="polite">{body}</p>
+          <p className="text-[15px] text-slate-600 leading-[1.45] mt-0.5" aria-live="polite">{body}</p>
         </div>
       </div>
       <div className="mt-3 ml-[42px] flex flex-wrap items-center gap-2">

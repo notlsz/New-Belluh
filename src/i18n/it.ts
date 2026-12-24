@@ -240,7 +240,7 @@ const it: Dict = {
     },
     chat: {
       justYou: 'Solo tu', you: 'Tu e {partner}', memory: 'Memoria', placeholder: 'Scrivi a Bella...', conflictPlaceholder: 'Cos’è successo? Sii sincero...',
-      mediate: 'Media un litigio', mediating: 'Mediazione in corso, tocca per fermare', thinking: 'Ci penso', findingWords: 'Cerco le parole', lookingPhoto: 'Guardo la tua foto',
+      mediate: 'Abbiamo litigato', mediating: 'Mediazione in corso, tocca per fermare', thinking: 'Ci penso', findingWords: 'Cerco le parole', lookingPhoto: 'Guardo la tua foto',
       disclaimerPartner: 'Bella non vede mai le note private di {partner}, e può sbagliare.', disclaimer: 'Bella può sbagliare.',
       starterMind: 'Cosa passa per la testa a {partner} in questi giorni?', starterSay: 'Aiutami a dire una cosa a {partner}', starterPatterns: 'Che schemi vedi nel mio diario?',
       starterPlan: 'Organizza qualcosa di piccolo per noi questo weekend', starterWrite: 'Di cosa potrei scrivere oggi?',

@@ -199,7 +199,7 @@ const ProfileStudio: React.FC<{ userId: string; name: string; avatar: string; su
       `}</style>
       <div ref={board} className="relative rounded-[1.75rem]" style={{ paddingBottom: look.extra, minHeight: look.bare ? 1100 : undefined, background: look.bare && editing ? 'radial-gradient(#d7dee6 1.2px, transparent 1.4px) 0 0 / 22px 22px' : undefined }}>
         <button type="button" onClick={() => { setEditing(v => !v); if (editing) saveLook(userId, look); }}
-          className="absolute top-3 right-3 z-40 h-10 px-4 rounded-full bg-white/90 backdrop-blur text-[14px] font-bold text-slate-900 inline-flex items-center gap-2 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.5)]">
+          className="absolute top-3 right-3 z-40 h-11 px-5 rounded-full bg-white text-[15px] font-semibold text-slate-900 inline-flex items-center gap-2">
           {editing ? <>✓&#xFE0E; {T.done}</> : <><Emoji e="🎨" size={18} />{T.customize}</>}
         </button>
         {/* Banner */}
@@ -216,18 +216,18 @@ const ProfileStudio: React.FC<{ userId: string; name: string; avatar: string; su
           </div>
           {look.nameInk?.strokes.length
             ? <h2 className="mt-4 flex justify-center"><InkName ink={look.nameInk} label={name} /></h2>
-            : <h2 className="mt-5 text-4xl md:text-5xl tracking-tight text-center px-4 leading-tight" style={{ ...FONT[look.nameFont], color: look.nameColor }}>{name}</h2>}
+            : <h2 className="mt-5 text-[2.9rem] md:text-[3.8rem] text-center px-4 leading-[1.02] [text-wrap:balance]" style={{ ...FONT[look.nameFont], color: look.nameColor }}>{name}</h2>}
           {editing
             ? <input value={look.bio} onChange={e => set({ bio: e.target.value.slice(0, 140) })} placeholder={T.bioPh} aria-label={T.bioPh} className="mt-3 w-full max-w-md h-11 rounded-full bg-white/85 px-4 text-center text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#9bbecb]" />
             : look.bio && <p className="mt-2 max-w-md text-center text-[16px] leading-relaxed" style={{ color: look.nameColor, opacity: 0.75 }}>{look.bio}</p>}
-          <p className="mt-2 text-sm font-semibold" style={{ color: look.accent }}>{subtitle}</p>
+          <p className="mt-2 text-[16px] font-semibold" style={{ color: look.nameColor, opacity: 0.75 }}>{subtitle}</p>
         </div>}
 
       {/* Blocks, arranged like iPhone apps */}
       {!look.bare && <div className="mt-8 px-1 md:px-2">
         {items.length > 0
           ? <DragBento items={items} editing={editing} resizeLabel={T.customize} onMove={(d, o) => setLook(l => { const ids = l.blocks.map(b => b.id); const from = ids.indexOf(d), to = ids.indexOf(o); const next = [...l.blocks]; const [x] = next.splice(from, 1); next.splice(to, 0, x); return { ...l, blocks: next }; })} onSize={(id, w, h) => setBlock(id, { w, h })} />
-          : !look.blank && <button type="button" onClick={() => { setEditing(true); setTab('add'); }} className="w-full rounded-[1.75rem] border-2 border-dashed border-slate-200 bg-white/60 p-6 text-center text-[15px] text-slate-500 hover:border-slate-300">{T.empty}</button>}
+          : !look.blank && <button type="button" onClick={() => { setEditing(true); setTab('add'); }} className="w-full rounded-[1.7rem] bg-slate-900/[.05] px-6 py-7 text-center text-[16.5px] leading-[1.45] font-semibold text-slate-900 [text-wrap:balance]">{T.empty}</button>}
       </div>}
         <FreeCanvas layers={look.layers} editing={editing} height={boardH} pen={pen} onChange={setLayers} show={u => show(u)} S={{ ...T.cv, dup: T.face.dup, opacity: T.face.opacity }} />
       </div>

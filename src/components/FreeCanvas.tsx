@@ -7,7 +7,7 @@ import type { Layer, NameFont, Shape } from '../services/look';
 import { FaceSprite } from './FaceRecorder';
 
 export const FONT: Record<NameFont, React.CSSProperties> = {
-  serif: { fontFamily: 'Merriweather, Georgia, serif' },
+  serif: { fontFamily: '"Belluh Display", Merriweather, Georgia, serif', letterSpacing: '-0.022em' },
   rounded: { fontFamily: 'ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif', fontWeight: 800 },
   bold: { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: 900, letterSpacing: '-0.03em' },
   script: { fontFamily: '"Caveat", cursive', fontWeight: 700 },

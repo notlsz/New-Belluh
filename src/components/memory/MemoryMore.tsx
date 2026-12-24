@@ -16,7 +16,7 @@ import { isNative } from '../../lib/native/platform';
 import { NativeLibrary } from './NativeLibrary';
 
 const Text: React.FC<{ title: string; body?: React.ReactNode }> = ({ title, body }) => (
-  <div className="flex-1 min-w-0"><p className="font-semibold text-slate-900 leading-snug">{title}</p>{body && <p className="text-sm text-slate-500 leading-relaxed mt-0.5">{body}</p>}</div>
+  <div className="flex-1 min-w-0"><p className="font-semibold text-slate-900 leading-snug">{title}</p>{body && <p className="text-[15px] text-slate-600 leading-[1.45] mt-0.5">{body}</p>}</div>
 );
 
 /** Keep adding: in the iOS and Android apps, the phone's photo library; on the web, a folder picked once */
@@ -64,7 +64,7 @@ const FolderKeepAdding: React.FC<{ engine: MemoryEngine | null; supported?: bool
   };
   const stop = async () => { await (await import('../../lib/memory/folder')).forgetFolder(); setNote(null); void load(); };
 
-  const btn = `${btnSoft} h-10 px-4 text-sm`;
+  const btn = `${btnSoft} h-10 px-4 text-[15px]`;
   return (
     <div className="py-3">
       <div className="flex items-center gap-4">
@@ -100,21 +100,21 @@ export const RunReports: React.FC<{ engine: MemoryEngine | null }> = ({ engine }
         <Text title={T.title} body={T.body} />
       </div>
       <div className="mt-3 ml-[42px] flex flex-col gap-2">
-        {list && !list.length && <p className="text-sm text-slate-400">{T.none}</p>}
+        {list && !list.length && <p className="text-[15px] text-slate-600">{T.none}</p>}
         {(list ?? []).slice(0, 5).map((r, i) => (
-          <div key={`${r.at}${i}`} className="rounded-2xl bg-[#f4f8fa] px-4 py-3">
+          <div key={`${r.at}${i}`} className="rounded-2xl bg-slate-100 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-slate-900">{date(new Date(`${r.at}:00Z`), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
-              <span className="text-sm text-slate-500">{fillT(T.time, { time: time(r.seconds), outcome: T.outcomes[r.outcome] })}</span>
+              <span className="text-[15px] font-semibold text-slate-900">{date(new Date(`${r.at}:00Z`), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+              <span className="text-[15px] text-slate-600">{fillT(T.time, { time: time(r.seconds), outcome: T.outcomes[r.outcome] })}</span>
             </div>
-            <p className="text-sm text-slate-600 mt-1">{fillT(T.line, { read: num(r.read), skipped: num(r.skipped), located: num(r.located), labels: num(r.labels) })}</p>
-            {r.modelMB > 0 && <p className="text-sm text-slate-500 mt-0.5">{fillT(T.models, { mb: num(r.modelMB) })}</p>}
+            <p className="text-[15px] text-slate-600 mt-1">{fillT(T.line, { read: num(r.read), skipped: num(r.skipped), located: num(r.located), labels: num(r.labels) })}</p>
+            {r.modelMB > 0 && <p className="text-[15px] text-slate-600 mt-0.5">{fillT(T.models, { mb: num(r.modelMB) })}</p>}
           </div>
         ))}
       </div>
       <div className="flex items-center gap-4 mt-4">
         <Emoji e="📤" size={26} className="shrink-0" />
-        <Text title={T.share} body={<>{T.shareBody}{!usage && <> {T.needsUsage} <button type="button" onClick={openPrivacyCenter} className="font-semibold text-[#3f7486] hover:underline">{T.privacy}</button></>}</>} />
+        <Text title={T.share} body={<>{T.shareBody}{!usage && <> {T.needsUsage} <button type="button" onClick={openPrivacyCenter} className="font-semibold text-slate-900 hover:underline">{T.privacy}</button></>}</>} />
         <Switch on={share && usage} disabled={!usage} label={T.share} onChange={v => { setMemoryConsent({ diagnostics: v }); setShare(v); }} />
       </div>
     </div>
@@ -129,7 +129,7 @@ export const JustIndexed: React.FC<{ engine: MemoryEngine }> = ({ engine }) => {
   if (!ids.length) return null;
   return (
     <div className="mt-4">
-      <p className="text-xs font-bold text-slate-400 mb-2">{T.justIndexed}</p>
+      <p className="text-[14px] font-semibold text-slate-600 mb-2">{T.justIndexed}</p>
       <div className="flex items-center gap-2 overflow-hidden">{ids.map(id => <Thumb key={id} engine={engine} id={id} className="w-11 h-11 rounded-xl" />)}</div>
     </div>
   );
@@ -149,18 +149,18 @@ export const EventsBlock: React.FC<{ engine: MemoryEngine }> = ({ engine }) => {
     <div key={e.key} className="flex items-center gap-3 min-h-[56px]">
       {e.ids[0] ? <Thumb engine={engine} id={e.ids[0]} className="w-11 h-11 rounded-xl" /> : <span className="w-11 shrink-0 flex justify-center"><Emoji e={EMOJI[e.kind]} size={24} /></span>}
       <div className="flex-1 min-w-0">
-        <p className="text-[15px] text-slate-800 leading-snug truncate">{e.name ?? T.one[e.kind]}{e.venue ? `, ${e.venue}` : ''}</p>
-        <p className="text-sm text-slate-500">{[day(e.day), e.name ? T.one[e.kind] : null, e.genre].filter(Boolean).join(', ')}</p>
+        <p className="text-[16px] text-slate-900 leading-snug truncate">{e.name ?? T.one[e.kind]}{e.venue ? `, ${e.venue}` : ''}</p>
+        <p className="text-[15px] text-slate-600">{[day(e.day), e.name ? T.one[e.kind] : null, e.genre].filter(Boolean).join(', ')}</p>
       </div>
     </div>
   );
   return (
     <div className={`${card} p-5 sm:p-6`}>
-      <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="🎟️" size={22} />{T.title}</h3>
-      {!past.length && !soon.length && <p className="mt-3 text-[15px] text-slate-400">{T.none}</p>}
+      <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="🎟️" size={22} />{T.title}</h3>
+      {!past.length && !soon.length && <p className="mt-3 text-[16px] text-slate-600">{T.none}</p>}
       <div className="mt-2 flex flex-col">{past.slice(0, 24).map(row)}</div>
       {soon.length > 0 && <>
-        <p className="mt-4 text-xs font-bold text-slate-400">{T.upcoming}</p>
+        <p className="mt-4 text-[14px] font-semibold text-slate-600">{T.upcoming}</p>
         <div className="mt-1 flex flex-col">{soon.slice(0, 6).map(row)}</div>
       </>}
     </div>

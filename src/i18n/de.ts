@@ -242,7 +242,7 @@ const de: Dict = {
     },
     chat: {
       justYou: 'Nur du', you: 'Du & {partner}', memory: 'Erinnerung', placeholder: 'Nachricht an Bella …', conflictPlaceholder: 'Was ist passiert? Sei ehrlich …',
-      mediate: 'Streit schlichten', mediating: 'Wird geschlichtet, tippen zum Stoppen', thinking: 'Denkt nach', findingWords: 'Sucht die richtigen Worte', lookingPhoto: 'Schaut sich dein Foto an',
+      mediate: 'Wir haben uns gestritten', mediating: 'Wird geschlichtet, tippen zum Stoppen', thinking: 'Denkt nach', findingWords: 'Sucht die richtigen Worte', lookingPhoto: 'Schaut sich dein Foto an',
       disclaimerPartner: 'Bella sieht die privaten Einträge von {partner} nie, und sie kann Fehler machen.', disclaimer: 'Bella kann Fehler machen.',
       starterMind: 'Was beschäftigt {partner} in letzter Zeit?', starterSay: 'Hilf mir, {partner} etwas zu sagen', starterPatterns: 'Welche Muster siehst du in meinem Tagebuch?',
       starterPlan: 'Plan uns etwas Kleines fürs Wochenende', starterWrite: 'Worüber soll ich heute schreiben?',

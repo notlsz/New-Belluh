@@ -51,16 +51,16 @@ const TabBar: React.FC<TabBarProps> = ({ currentTab, onTabChange, onCompose, bad
           if (tab.id === 'compose') {
             return (
               <button key={tab.id} aria-label={tab.label} onClick={onCompose}
-                className={`mx-1 bg-slate-900 hover:bg-black text-white w-[3.25rem] h-[3.25rem] rounded-full flex items-center justify-center gap-2 group lg:order-1 lg:mx-0 lg:mb-5 lg:w-full lg:h-11 lg:rounded-xl lg:shadow-none`}>
+                className={`mx-1 bg-slate-900 hover:bg-black text-white w-[3.25rem] h-[3.25rem] rounded-full flex items-center justify-center gap-2 group lg:order-1 lg:mx-0 lg:mb-5 lg:w-full lg:h-12 lg:shadow-none`}>
                 <span aria-hidden className="text-[30px] lg:text-[22px] font-bold leading-none -mt-0.5 group-hover:rotate-90 transition-transform duration-500">+&#xFE0E;</span>
-                {!collapsed && <span className="hidden lg:inline text-sm font-bold">{tb.write}</span>}
+                {!collapsed && <span className="hidden lg:inline text-[16px] font-semibold">{tb.write}</span>}
               </button>
             );
           }
           const isActive = at(tab.id), lit = isActive || (tab.id === 'timeline' && within);
           return (
             <button key={tab.id} aria-label={tab.label} aria-current={isActive ? 'page' : undefined} title={tab.label} onClick={() => onTabChange(tab.id)}
-              className={`relative ${tab.wide ? 'hidden lg:flex' : 'flex'} flex-col items-center justify-center w-[3.75rem] h-14 rounded-full lg:order-2 lg:w-full lg:h-11 lg:flex-row lg:rounded-xl ${collapsed ? 'lg:justify-center lg:px-0' : 'lg:justify-start lg:gap-3 lg:px-3'} ${isActive ? 'lg:bg-slate-100' : 'lg:hover:bg-slate-50'}`}>
+              className={`relative ${tab.wide ? 'hidden lg:flex' : 'flex'} flex-col items-center justify-center w-[3.75rem] h-14 rounded-full lg:order-2 lg:w-full lg:h-12 lg:flex-row ${collapsed ? 'lg:justify-center lg:px-0' : 'lg:justify-start lg:gap-3 lg:px-3'} ${isActive ? 'lg:bg-slate-100' : 'lg:hover:bg-slate-50'}`}>
               <span key={lit ? 'on' : 'off'} aria-hidden className={`leading-none transition-[filter,opacity] duration-300 ${lit ? `belluh-bounce-in ${isActive ? '' : 'lg:grayscale lg:opacity-50'}` : 'grayscale opacity-50 hover:opacity-80'}`}>
                 <Emoji e={tab.emoji} size={27} className="lg:!w-[22px] lg:!h-[22px]" />
               </span>

@@ -18,7 +18,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** One row of the timeline: the date, then a picture or an emoji, then the words. Every row lines up on the same columns. */
 const Row: React.FC<{ when: string; pic: React.ReactNode; children: React.ReactNode }> = ({ when, pic, children }) => (
   <div className="flex items-center gap-3 min-h-[56px]">
-    <span className="w-14 shrink-0 text-[13px] font-bold text-slate-400 tabular-nums">{when}</span>
+    <span className="w-14 shrink-0 text-[14px] font-semibold text-slate-600 tabular-nums">{when}</span>
     <span className="w-11 h-11 shrink-0 flex items-center justify-center">{pic}</span>
     <div className="flex-1 min-w-0">{children}</div>
   </div>
@@ -32,22 +32,22 @@ export const GapsTimeline: React.FC<{ gaps: Gaps; engine: MemoryEngine | null; o
   return (
     <div>
       <Row when={short(gaps.since)} pic={<Emoji e="💞" size={28} />}>
-        <p className="text-xs font-bold text-[#3f7486]">{gaps.noDate ? fillT(T.start, { n: 30 }) : T.lastDate}</p>
-        <p className="text-[15px] font-semibold text-slate-900 truncate">{gaps.noDate ? T.noDateTitle : gaps.lastTitle || T.lastDate}</p>
+        <p className="text-[14px] font-semibold text-slate-900">{gaps.noDate ? fillT(T.start, { n: 30 }) : T.lastDate}</p>
+        <p className="text-[16px] font-semibold text-slate-900 truncate">{gaps.noDate ? T.noDateTitle : gaps.lastTitle || T.lastDate}</p>
       </Row>
       {gaps.moments.map(m => (
         <Row key={`${m.day}-${m.name}`} when={short(m.day)} pic={<Thumb engine={engine} id={m.id} className="w-11 h-11 rounded-xl" />}>
-          <p className="text-[15px] text-slate-800 leading-snug truncate">{caption(m)}</p>
+          <p className="text-[16px] text-slate-900 leading-snug truncate">{caption(m)}</p>
         </Row>
       ))}
       {gaps.newInterests.length > 0 && (
         <Row when="" pic={<Emoji e="🌱" size={26} />}>
-          <p className="text-[15px] text-slate-800 leading-snug">{fillT(T.newLately, { list: gaps.newInterests.map(cap).join(', ') })}</p>
+          <p className="text-[16px] text-slate-900 leading-snug">{fillT(T.newLately, { list: gaps.newInterests.map(cap).join(', ') })}</p>
         </Row>
       )}
       <Row when="" pic={<Emoji e="✨" size={28} />}>
-        <p className="text-xs font-bold text-[#b0457f]">{T.nextDate}</p>
-        <p className="text-[15px] font-semibold text-slate-900 leading-snug">{T.nextBody}</p>
+        <p className="text-[14px] font-semibold text-slate-900">{T.nextDate}</p>
+        <p className="text-[16px] font-semibold text-slate-900 leading-snug">{T.nextBody}</p>
       </Row>
       {onNextDate && (
         <button type="button" disabled={busy} onClick={onNextDate} className={`${btnDark} mt-3 w-full sm:w-auto`}>
@@ -65,12 +65,12 @@ export const ShotCards: React.FC<{ shots: ShotPlan[]; engine: MemoryEngine | nul
   return (
     <div className={`flex gap-3 overflow-x-auto no-scrollbar snap-x ${bleed} pb-2`}>
       {shots.map(s => (
-        <div key={s.id} className="snap-start shrink-0 w-[216px] h-[296px] flex flex-col rounded-[1.5rem] bg-[#f4f8fa] p-3">
+        <div key={s.id} className="snap-start shrink-0 w-[216px] h-[296px] flex flex-col rounded-[1.5rem] bg-slate-100 p-3">
           <Thumb engine={engine} id={s.id} className="w-full h-28 rounded-2xl" />
-          <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-[#3f7486] leading-none"><Emoji e={SHOT_EMOJI[s.intent]} size={16} />{label[s.intent]}</p>
+          <p className="mt-3 flex items-center gap-1.5 text-[14px] font-semibold text-slate-900 leading-none"><Emoji e={SHOT_EMOJI[s.intent]} size={16} />{label[s.intent]}</p>
           <p className="mt-1.5 font-serif text-[17px] leading-snug text-slate-900 line-clamp-2">{s.subject}</p>
-          <p className="mt-1 text-sm text-slate-500 leading-snug line-clamp-2">{action[s.intent]}</p>
-          <button type="button" disabled={busy} onClick={() => onPick(s)} className="mt-auto h-10 w-full rounded-full bg-white text-sm font-semibold text-slate-900 hover:bg-[#e3eef2] disabled:opacity-40 transition-colors">{T.plan}</button>
+          <p className="mt-1 text-[15px] text-slate-600 leading-snug line-clamp-2">{action[s.intent]}</p>
+          <button type="button" disabled={busy} onClick={() => onPick(s)} className="mt-auto h-10 w-full rounded-full bg-white text-[15px] font-semibold text-slate-900 hover:bg-[#e3eef2] disabled:opacity-40 transition-colors">{T.plan}</button>
         </div>
       ))}
     </div>
@@ -89,12 +89,12 @@ export const ShotConsent: React.FC<{ shot: ShotPlan; engine: MemoryEngine | null
       <div className="flex items-center gap-3 pt-2">
         <Thumb engine={engine} id={shot.id} className="w-14 h-14 rounded-xl" />
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-[#3f7486] leading-none"><Emoji e={SHOT_EMOJI[shot.intent]} size={16} />{T.shots[shot.intent]}</p>
-          <p className="mt-1 font-serif text-lg text-slate-900 leading-snug truncate">{shot.subject}</p>
+          <p className="flex items-center gap-1.5 text-[14px] font-semibold text-slate-900 leading-none"><Emoji e={SHOT_EMOJI[shot.intent]} size={16} />{T.shots[shot.intent]}</p>
+          <p className="mt-1 font-display text-[1.5rem] leading-[1.1] text-slate-900  truncate">{shot.subject}</p>
         </div>
       </div>
-      <p className="mt-4 flex items-center gap-2 text-sm text-slate-600 leading-relaxed"><Emoji e="🔒" size={16} className="shrink-0" />{T.consent.body}</p>
-      <p className="mt-3 max-h-48 overflow-y-auto rounded-2xl bg-[#f4f8fa] p-4 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">{shot.text}</p>
+      <p className="mt-4 flex items-center gap-2 text-[15px] text-slate-600 leading-[1.45]"><Emoji e="🔒" size={16} className="shrink-0" />{T.consent.body}</p>
+      <p className="mt-3 max-h-48 overflow-y-auto rounded-2xl bg-slate-100 p-4 text-[15px] text-slate-700 leading-[1.45] whitespace-pre-wrap break-words">{shot.text}</p>
     </Sheet>
   );
 };
@@ -115,19 +115,19 @@ export const FromPhotosPanel: React.FC<{
   return (
     <div className="flex flex-col gap-4">
       <section className={box} aria-label={T.gaps.title}>
-        <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="🗓️" size={22} />{T.gaps.title}</h3>
+        <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="🗓️" size={22} />{T.gaps.title}</h3>
         <div className="mt-2">
           {gaps ? <GapsTimeline gaps={gaps} engine={engine} busy={busy} onNextDate={onNextDate ? () => withAi(() => onNextDate(gaps.summary)) : undefined} />
-            : <p className="text-[15px] text-slate-400 leading-relaxed">{T.gaps.none}</p>}
+            : <p className="text-[16px] text-slate-600 leading-[1.45]">{T.gaps.none}</p>}
         </div>
       </section>
       <section className={box} aria-label={T.shots.title}>
-        <h3 className="flex items-center gap-2 font-serif text-lg text-slate-900"><Emoji e="📸" size={22} />{T.shots.title}</h3>
-        <p className="text-sm text-slate-500 mt-1 mb-3">{T.shots.sub}</p>
+        <h3 className="flex items-center gap-2 font-display text-[1.5rem] leading-[1.1] text-slate-900"><Emoji e="📸" size={22} />{T.shots.title}</h3>
+        <p className="text-[15px] text-slate-600 mt-1 mb-3">{T.shots.sub}</p>
         {shots.length ? <ShotCards shots={shots} engine={engine} busy={busy} bleed={framed ? undefined : '-mx-6 px-6 scroll-px-6'} onPick={s => withAi(() => setShot(s))} />
-          : <p className="text-[15px] text-slate-400 leading-relaxed">{T.shots.none}</p>}
+          : <p className="text-[16px] text-slate-600 leading-[1.45]">{T.shots.none}</p>}
       </section>
-      {local && <p className="flex items-center gap-2 text-sm text-slate-500 px-2"><Emoji e="🔒" size={14} className="shrink-0" />{T.local}</p>}
+      {local && <p className="flex items-center gap-2 text-[15px] text-slate-600 px-2"><Emoji e="🔒" size={14} className="shrink-0" />{T.local}</p>}
       {consentFor && <MemoryConsent onClose={() => setConsentFor(null)} onAllow={() => { const f = consentFor; setConsentFor(null); f(); }} />}
       {shot && <ShotConsent shot={shot} engine={engine} onClose={() => setShot(null)} onYes={() => { const s = shot; setShot(null); onPlanShot(s); }} />}
     </div>
@@ -143,7 +143,7 @@ export const CitedPhotos: React.FC<{ ids: string[]; engine: MemoryEngine | null 
       <div className="flex items-center gap-2">
         {ids.slice(0, 4).map(id => <Thumb key={id} engine={engine} id={id} className="w-16 h-16 rounded-2xl" />)}
       </div>
-      <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-slate-400"><Emoji e="📷" size={13} />{T.cites}</p>
+      <p className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-slate-600"><Emoji e="📷" size={13} />{T.cites}</p>
     </div>
   );
 };

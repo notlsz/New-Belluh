@@ -7,6 +7,7 @@ import { formatOption, googleCalendarUrl, icsCalendar } from '../../supabase/fun
 import { trackEvent } from '../services/analytics';
 import { stickerFor } from '../lib/sticker';
 import { Emoji } from '../lib/emoji3d';
+import { TONES } from '../lib/deck';
 
 // A label like "Friday" or "Saturday evening" only repeats the date, so it's shown only when it adds something ("After work")
 const extraLabel = (o: { label?: string | null; starts_at: string }) => {
@@ -48,7 +49,7 @@ const PlanCard: React.FC<{ planId: string; partnerName?: string | null; onChange
     return () => { off = true; };
   }, [planId]);
 
-  if (!plan || !me) return <div className="h-24 rounded-[1.75rem] bg-slate-50 animate-pulse" />;
+  if (!plan || !me) return <div className="h-28 rounded-[1.9rem] animate-pulse" style={{ background: TONES.butter.bg }} />;
   const mine = plan.created_by === me;
   const other = partnerName || T.yourPartner;
   const chosen = plan.options.find(o => o.id === plan.chosen_option);
@@ -69,65 +70,65 @@ const PlanCard: React.FC<{ planId: string; partnerName?: string | null; onChange
   };
 
   return (
-    <div className="relative w-full rounded-[2rem] border border-slate-100 bg-white p-5 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.25)]">
-      <span aria-hidden className="belluh-pop absolute -top-4 right-4 select-none drop-shadow-[0_6px_10px_rgba(15,23,42,0.18)]" style={{ ['--r' as any]: '12deg' }}><Emoji e={stickerFor(plan.title)} size={48} /></span>
+    <div className="relative w-full rounded-[1.9rem] p-5 md:p-6" style={{ background: TONES.butter.bg }}>
+      <span aria-hidden className="belluh-pop absolute -top-4 right-4 select-none drop-shadow-[0_6px_10px_rgba(15,23,42,0.18)]" style={{ ['--r' as any]: '12deg' }}><Emoji e={stickerFor(plan.title)} size={56} /></span>
       <div className="flex items-center gap-2 pr-12">
-        <span className="text-[13px] font-semibold text-[#c4589f]">
+        <span className="text-[15px] font-semibold" style={{ color: TONES.butter.ink }}>
           {plan.status === 'confirmed' ? pc.itsAPlan : mine ? f(pc.planFor, { partner: other }) : f(pc.wantsToPlan, { partner: other })}
         </span>
       </div>
-      <h3 className="font-serif text-xl text-slate-800 leading-snug mt-3 text-balance">{plan.title}</h3>
-      {plan.details && <p className="text-sm text-slate-500 mt-1 leading-relaxed">{plan.details}</p>}
+      <h3 className="font-display text-[1.75rem] leading-[1.08] text-slate-900 mt-2 text-balance">{plan.title}</h3>
+      {plan.details && <p className="text-[16px] text-slate-700 mt-2 leading-[1.45] [text-wrap:pretty]">{plan.details}</p>}
 
       {plan.status === 'proposed' && !mine && (
         <>
-          <p className="text-xs font-bold text-slate-400 mt-4 mb-2">{pc.pickTime}</p>
+          <p className="text-[15px] font-semibold text-slate-700 mt-5 mb-2.5">{pc.pickTime}</p>
           <div className="flex flex-col gap-2">
             {plan.options.map(o => (
               <button key={o.id} disabled={!!busy} onClick={() => respond(o.id)}
-                className="w-full text-left px-4 py-3 rounded-2xl bg-white border border-slate-200 hover:border-[#f0addd] disabled:opacity-60 flex items-center justify-between gap-3">
-                <span className="flex flex-col text-[15px] text-slate-800 font-medium">{extraLabel(o) && <span className="text-xs font-bold text-slate-400">{extraLabel(o)}</span>}{when(o.starts_at)}</span>
-                <span className="text-xs font-bold text-[#831843] shrink-0">{busy === o.id ? pc.saving : pc.pick}</span>
+                className="w-full text-left min-h-[3.5rem] pl-5 pr-4 py-2.5 rounded-[1.4rem] bg-white disabled:opacity-60 flex items-center justify-between gap-3">
+                <span className="flex flex-col text-[17px] leading-snug text-slate-900 font-medium">{extraLabel(o) && <span className="text-[14px] font-semibold text-slate-600">{extraLabel(o)}</span>}{when(o.starts_at)}</span>
+                <span className="text-[16px] font-semibold shrink-0" style={{ color: TONES.butter.ink }}>{busy === o.id ? pc.saving : pc.pick}</span>
               </button>
             ))}
           </div>
           {!noneOpen ? (
-            <button onClick={() => setNoneOpen(true)} className="mt-3 text-xs font-bold text-slate-400 hover:text-slate-700">{pc.noneWork}</button>
+            <button onClick={() => setNoneOpen(true)} className="mt-1 h-12 text-[16px] font-semibold text-slate-700 hover:text-slate-900">{pc.noneWork}</button>
           ) : (
             <div className="mt-3 flex gap-2">
               <input id={`plan-note-${plan.id}`} value={note} onChange={e => setNote(e.target.value)} placeholder={pc.whatWorks}
-                className="flex-1 min-w-0 px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm focus:outline-none focus:border-[#f0addd]" />
-              <button disabled={!!busy} onClick={() => respond(null)} className="px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-bold disabled:opacity-60">{pc.send}</button>
+                className="flex-1 min-w-0 h-12 px-5 rounded-full bg-white text-[16px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <button disabled={!!busy} onClick={() => respond(null)} className="h-12 px-5 rounded-full bg-slate-900 text-white text-[16px] font-semibold disabled:opacity-60">{pc.send}</button>
             </div>
           )}
         </>
       )}
 
       {plan.status === 'proposed' && mine && (
-        <div className="mt-4 space-y-1.5">
-          {plan.options.map(o => <p key={o.id} className="text-sm text-slate-600 flex items-center gap-2"><Clock size={13} className="text-slate-300 shrink-0" /><span>{when(o.starts_at)}{extraLabel(o) && <span className="text-slate-400"> ({extraLabel(o)})</span>}</span></p>)}
-          <div className="pt-2 flex items-center justify-between">
-            <p className="text-xs text-slate-400">{f(pc.waiting, { partner: other })}</p>
-            <button disabled={!!busy} onClick={cancel} className="text-xs font-bold text-slate-400 hover:text-slate-700">{pc.callOff}</button>
+        <div className="mt-4 space-y-2">
+          {plan.options.map(o => <p key={o.id} className="text-[16.5px] text-slate-900 flex items-center gap-2.5"><Clock size={20} className="shrink-0" /><span>{when(o.starts_at)}{extraLabel(o) && <span className="text-slate-600"> ({extraLabel(o)})</span>}</span></p>)}
+          <div className="pt-1 flex items-center justify-between gap-3">
+            <p className="text-[15px] text-slate-700">{f(pc.waiting, { partner: other })}</p>
+            <button disabled={!!busy} onClick={cancel} className="shrink-0 h-11 text-[15px] font-semibold text-slate-700 hover:text-slate-900">{pc.callOff}</button>
           </div>
         </div>
       )}
 
       {plan.status === 'confirmed' && chosen && (
         <>
-          <p className="mt-3 text-[15px] font-medium text-slate-800 flex items-center gap-2"><Check size={16} className="text-[#3f7486]" />{when(chosen.starts_at)}</p>
-          {plan.partner_note && <p className="text-sm text-slate-500 mt-1">“{plan.partner_note}”</p>}
+          <p className="mt-3 text-[18px] font-semibold text-slate-900 flex items-center gap-2"><Check size={20} />{when(chosen.starts_at)}</p>
+          {plan.partner_note && <p className="text-[16px] text-slate-700 mt-1.5">“{plan.partner_note}”</p>}
           {/* One button; the calendars appear when they ask for them */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {!calOpen ? (
               <button onClick={() => setCalOpen(true)} aria-expanded={false}
-                className="h-10 px-4 rounded-full bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:border-slate-400 inline-flex items-center gap-1.5"><CalendarPlus size={15} /> {pc.addCalendar}</button>
+                className="h-12 px-5 rounded-full bg-white text-[16px] font-semibold text-slate-900 inline-flex items-center gap-2"><CalendarPlus size={20} /> {pc.addCalendar}</button>
             ) : (
               <>
                 <a href={googleCalendarUrl({ uid: plan.id, title: plan.title, starts_at: chosen.starts_at, minutes: chosen.minutes, details: plan.details })} target="_blank" rel="noreferrer"
-                  className="h-10 px-4 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-black inline-flex items-center">{pc.google}</a>
+                  className="h-12 px-5 rounded-full bg-slate-900 text-white text-[16px] font-semibold hover:bg-black inline-flex items-center">{pc.google}</a>
                 <button onClick={() => downloadIcs(plan, chosen.starts_at, chosen.minutes, T.icsDetails)}
-                  className="h-10 px-4 rounded-full bg-slate-900 text-white text-sm font-semibold hover:bg-black inline-flex items-center">{pc.appleOutlook}</button>
+                  className="h-12 px-5 rounded-full bg-slate-900 text-white text-[16px] font-semibold hover:bg-black inline-flex items-center">{pc.appleOutlook}</button>
               </>
             )}
           </div>
@@ -135,10 +136,10 @@ const PlanCard: React.FC<{ planId: string; partnerName?: string | null; onChange
       )}
 
       {plan.status === 'declined' && (
-        <p className="mt-3 text-sm text-slate-500">{mine ? f(pc.cantMake, { partner: other }) : pc.youSaidNone}{plan.partner_note ? ` “${plan.partner_note}”` : ''}</p>
+        <p className="mt-3 text-[16px] text-slate-700">{mine ? f(pc.cantMake, { partner: other }) : pc.youSaidNone}{plan.partner_note ? ` “${plan.partner_note}”` : ''}</p>
       )}
-      {plan.status === 'cancelled' && <p className="mt-3 text-sm text-slate-400 flex items-center gap-1.5"><X size={14} /> {pc.calledOff}</p>}
-      {failed && <p className="mt-3 text-xs text-rose-500">{pc.failed}</p>}
+      {plan.status === 'cancelled' && <p className="mt-3 text-[16px] text-slate-700 flex items-center gap-1.5"><X size={16} /> {pc.calledOff}</p>}
+      {failed && <p role="alert" className="mt-3 text-[15px] font-semibold text-slate-900">{pc.failed}</p>}
     </div>
   );
 };

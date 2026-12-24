@@ -768,7 +768,7 @@ const ko: Dict = {
       memory: '기억',
       placeholder: '벨라에게 메시지...',
       conflictPlaceholder: '무슨 일이 있었어요? 솔직하게 써 보세요...',
-      mediate: '다툼 중재하기',
+      mediate: '우리 싸웠어',
       mediating: '중재 중, 탭하면 멈춰요',
       thinking: '생각하는 중',
       findingWords: '할 말을 고르는 중',

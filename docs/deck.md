@@ -47,7 +47,24 @@ most. Never where payments are off, where Duo isn't sold yet, in the iPhone and 
   page you write on turns grey when only you will see it.
 - Pictures are the 3D emoji at 256 px (`public/emoji/big`), for `Big` in `src/lib/emoji3d.tsx`.
 
+## The other rooms
+
+Every screen is one color too, and the color says where you are:
+
+- **Bella, just you:** her blue. **After a fight** ("We had a fight", a card on a first visit and a button after) the room
+  turns lilac and asks what happened. **The three of you:** rose, with a color a voice: theirs on white, Bella's on blue,
+  yours in ink. What she brings (an order, places, a booking, a note to send) lies on white cards; a plan is always
+  butter, the week's one thing always mint.
+- **Your page** stands on the color you picked in Settings, pink until then. The count at the top is the same Day 412 as
+  Home's; the first tile says what's coming next. Duo is the season ticket: with a stub to press, or already torn.
+- **What opens over a page** is `src/components/deck/Sheet.tsx`, in one color, with one Escape closing only what's on top
+  (`data-over` on whatever opens above it). Settings, Bella's sheet and your page are made of `SettingCard`: a picture, a
+  name in the big voice, a line or two, and at most one main thing to press.
+- **Two typefaces in the app.** `.font-serif` is the big voice inside `[data-app]`, and Inter at reading sizes
+  (`src/styles.css`). Nothing people read is under 13 px or lighter than slate-600, the
+  tab bar's names and what an empty box asks aside.
+
 ## Checks
 
 `npm test`, then with the local stand-in up (tests/e2e/README.md) `deck.app.e2e.mjs`, `dates.app.e2e.mjs` and
-`onboarding.e2e.mjs`. After changing a card, look at it at 375 by 667 too: its picture gives way before its words do.
+`onboarding.e2e.mjs`; for the other rooms `rooms.app.e2e.mjs`. After changing a card, look at it at 375 by 667 too: its picture gives way before its words do.
