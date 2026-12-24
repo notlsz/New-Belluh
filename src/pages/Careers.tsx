@@ -1,7 +1,7 @@
 // belluh.com/careers, with the strengths of hinge.co/careers: a strip of photos and one line of purpose up top, how
 // we work on a dark band, the numbers that are true, who has built with us, what you get (opened one at a time), how
 // hiring goes step by step, the open roles by team with a filter, and a last question. Every figure here is one we
-// already publish: grants up to $50K, a $200K full-time path, drift spotted 3 weeks early.
+// already publish: grants up to $50K, a $200K full-time path, two quiet weeks before Bella speaks up (supabase/functions/_shared/quiet.ts).
 import React, { useEffect, useState } from 'react';
 import { Emoji } from '../lib/emoji3d';
 import { useI18n, useUi, fill } from '../i18n';

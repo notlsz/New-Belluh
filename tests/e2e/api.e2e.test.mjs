@@ -537,7 +537,7 @@ test('24. SMS works exactly like WhatsApp: one-tap link, dates, STOP/START, remi
   assert.equal(texts().length, before, 'a retried delivery is not answered twice');
   const { data: occ } = await dan.from('occasions').select('label, source').eq('source', 'sms');
   assert.equal(occ.length, 1, 'the date is saved, marked as texted');
-  assert.match(texts().at(-1).sms.Body, /^Done\./, 'Belluh answers by text');
+  assert.match(texts().at(-1).sms.Body, /^\(I'm Bella, Belluh's AI, not a person\.\) Done\./, 'Bella answers by text, and her first one says what she is');
 
   await sms('STOP');
   assert.equal((await dan.from('whatsapp_links').select('reminders_enabled').single()).data.reminders_enabled, false);
@@ -993,23 +993,23 @@ test('40. "I booked it": a table goes in both calendars with reminders, is remem
   assert.equal((await service.from('personal_reminders').select('id').eq('user_id', DAN).like('body', '%Ramen in San Jose%')).data.length, 0);
 
   const { data: done } = await agent(dan, { action: 'booking', booking_id: card.id, done: true });
-  assert.match(done.message.body, /^Booked: Ramen in San Jose, .* It's in your calendar and Maya's\. I'll remind you the evening before\.$/);
+  assert.match(done.message.body, /^Booked: Ramen Taka, .* It's in your calendar and Maya's\. I'll remind you the evening before\.$/);
   const { data: row } = await service.from('bookings').select('status, message_id').eq('id', card.id).single();
   assert.equal(row.status, 'booked');
   // The card under Belluh's reply shows it's done, wherever it's opened
   const { data: msgRow } = await service.from('agent_messages').select('meta').eq('id', row.message_id).single();
   assert.equal(msgRow.meta.bookings[0].status, 'booked');
   // Reminders for both, the evening before
-  const { data: rem } = await service.from('personal_reminders').select('user_id, body, due_at').like('body', 'Tomorrow: Ramen in San Jose at 7:00 PM.');
+  const { data: rem } = await service.from('personal_reminders').select('user_id, body, due_at').like('body', 'Tomorrow: Ramen Taka at 7:00 PM.');
   assert.deepEqual(rem.map(r => r.user_id).sort(), [MAYA, DAN].sort());
   // Remembered
-  assert.ok((await service.from('agent_memories').select('fact').eq('user_id', DAN)).data.some(f => /^Booked Ramen in San Jose for .* at 7:00 PM\.$/.test(f.fact)));
+  assert.ok((await service.from('agent_memories').select('fact').eq('user_id', DAN)).data.some(f => /^Booked Ramen Taka for .* at 7:00 PM\.$/.test(f.fact)));
   // Maya hears about it in the shared thread, and it's in her calendar feed
   const { data: us } = await service.from('us_messages').select('body, meta').eq('meta->>booking_id', card.id);
-  assert.match(us[0].body, /^Dan booked Ramen in San Jose, .* It's in both your calendars and I'll remind you both\.$/);
+  assert.match(us[0].body, /^Dan booked Ramen Taka, .* It's in both your calendars and I'll remind you both\.$/);
   const { data: tok } = await maya.rpc('my_calendar_token', { p_reset: false });
   const ics = await (await fetch(`${URL_}/functions/v1/belluh-calendar?token=${tok}`)).text();
-  assert.ok(ics.includes(`UID:booking-${card.id}@belluh.com`) && ics.includes('SUMMARY:Ramen in San Jose'));
+  assert.ok(ics.includes(`UID:booking-${card.id}@belluh.com`) && ics.includes('SUMMARY:Ramen Taka'));
   // Tapping again changes nothing
   const { data: again } = await agent(dan, { action: 'booking', booking_id: card.id, done: true });
   assert.equal(again.message, null);
@@ -1022,7 +1022,7 @@ test('40. "I booked it": a table goes in both calendars with reminders, is remem
   for (let i = 0; i < 2; i++) await fetch(`${URL_}/functions/v1/belluh-nudges?force=daily&user=${DAN}`, { method: 'POST', headers: { 'x-cron-secret': 'cron-test' } });
   const { data: asked } = await service.from('agent_messages').select('body, meta').eq('user_id', DAN).eq('meta->>booking_id', card.id).eq('meta->>kind', 'after_plan');
   assert.equal(asked.length, 1, 'asked once');
-  assert.equal(asked[0].body, "How was Ramen in San Jose? Tell me a line or two while it's fresh and I'll keep it in your journal.");
+  assert.equal(asked[0].body, "How was Ramen Taka? Tell me a line or two while it's fresh and I'll keep it in your journal.");
 });
 
 test('41. Flowers are a surprise: remembered and reminded, never shown to the partner', async () => {
@@ -1144,7 +1144,7 @@ test('43. "Call for me": Belluh phones the restaurant, says it is an AI, and the
   assert.equal(b.call_status, 'booked');
   assert.equal(new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).format(new Date(b.starts_at)), '7:30 PM');
   const { data: dh } = await agent(dan, { action: 'history' });
-  assert.match(dh.messages.at(-1).body, /^Booked: Ramen Taka, .* at 7:30 PM\. They confirmed on the phone, under Dan\. It's in your calendar and Maya's\./);
+  assert.match(dh.messages.at(-1).body, /^Booked by Bella: Ramen Taka, .* at 7:30 PM, table for 2 under Dan\. They couldn't do 7:00 PM, so I took 7:30 PM\. It's in your calendar and Maya's\./);
   const { data: m } = await service.from('agent_messages').select('meta').eq('id', b.message_id).single();
   assert.equal(m.meta.bookings[0].status, 'booked');
   assert.equal(m.meta.bookings[0].call.status, 'booked');
@@ -1158,7 +1158,7 @@ test('43. "Call for me": Belluh phones the restaurant, says it is an AI, and the
   const { data: c2 } = await service.from('bookings').select('call_id').eq('id', card2.id).single();
   assert.equal((await (await report(c2.call_id, card2.id, { booked: false }, 'customer-did-not-answer')).json()).result, 'failed');
   const { data: dh2 } = await agent(dan, { action: 'history' });
-  assert.equal(dh2.messages.at(-1).body, 'I called Ramen Taka, but nobody picked up. Want me to find another spot, or will you try the links?');
+  assert.equal(dh2.messages.at(-1).body, 'I called Ramen Taka, but nobody picked up, so nothing is booked. Want me to find another spot?');
   const { data: b2 } = await service.from('bookings').select('status, call_status').eq('id', card2.id).single();
   assert.deepEqual(b2, { status: 'prepared', call_status: 'failed' });
   // A report for one booking can't touch another
@@ -1213,5 +1213,5 @@ test('44. The whole date in one ask: table, flowers, a ride to the door and a re
   assert.ok(!ics.includes(flowers.id), 'the flowers stay a surprise');
   const { data: us } = await service.from('us_messages').select('body, meta').in('meta->>booking_id', [table.id, flowers.id]);
   assert.equal(us.length, 1);
-  assert.match(us[0].body, /^Dan booked Ramen in Palo Alto|^Dan booked Italian in Palo Alto/);
+  assert.match(us[0].body, /^Bella booked Ramen Taka for you and Dan, .* It's in both your calendars and I'll remind you both\.$/);
 });

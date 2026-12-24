@@ -7,6 +7,7 @@ const NAMES: Record<string, string> = {
   ja: 'Japanese (natural, warm, polite-casual, never stiff keigo)', fr: 'French (France, tu)', it: 'Italian (tu)',
   'pt-BR': 'Brazilian Portuguese (você, warm and informal)', 'pt-PT': 'European Portuguese from Portugal (tu, never Brazilian forms)',
   zh: 'Simplified Chinese (mainland)', de: 'German (du)', 'de-CH': 'Swiss Standard German (du, ss instead of ß)',
+  ko: 'Korean (warm, friendly 해요체, never stiff 합쇼체; call Bella 벨라)',
   es: 'Spanish from Spain (tú)', 'es-MX': 'Mexican Spanish (tú, never Spain forms like vosotros or vale)',
   'fr-CA': 'Québec French (tu)',
 };

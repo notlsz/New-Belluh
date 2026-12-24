@@ -1,5 +1,6 @@
-// belluh.com links open the app (Universal Links on iOS, App Links on Android): an invite (?invite=...), Our
+// belluh.com links open the app (Universal Links on iOS, App Links on Android): an invite (/invite?invite=...), Our
 // Afterglow (/afterglow) or any page. The app reads where it is when it starts, so a link loads that page in place.
+import { splitPath } from '../../i18n/locale.ts';
 
 const HOSTS = new Set(['belluh.com', 'www.belluh.com']);
 
@@ -10,7 +11,8 @@ export function inAppPath(link: string): string | null {
   if (u.protocol !== 'https:' || !HOSTS.has(u.hostname.toLowerCase())) return null;
   // Files the site serves on its own (the association files, images) stay on the web
   if (u.pathname.startsWith('/.well-known/')) return null;
-  return `${u.pathname || '/'}${u.search}${u.hash}`;
+  // The app is already in the reader's language, so a link sent from belluh.com/ja/ opens the same page here
+  return `${splitPath(u.pathname || '/').page}${u.search}${u.hash}`;
 }
 
 export interface LinkDeps {

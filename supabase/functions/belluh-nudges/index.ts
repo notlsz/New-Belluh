@@ -2,7 +2,9 @@
 //   reminders Belluh set when someone asked ("remind me to call his mom Sunday at 5"), sent when they're due;
 //   hourly, the things Bella is watching for (tickets going on sale, a price drop), told the first time they're there;
 //   and, checked hourly in the daytime (each sent once), an offer to plan a birthday or anniversary 10 to 14 days out, one nudge on a plan
-//   waiting for your answer, and "how was it?" the day after a plan you made together.
+//   waiting for your answer, and "how was it?" the day after a plan you made together;
+//   and in the early evening, at most once a month, a light word to one of them when the two have gone quieter than their
+//   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not).
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
 //
 // Deploy with: supabase functions deploy belluh-nudges --no-verify-jwt
@@ -24,6 +26,7 @@ import { searchShopify } from '../_shared/shopify.ts';
 import { parseTicketmaster, eventFound, priceFound, ticketmasterUrl, foundText, type Watch } from '../_shared/watches.ts';
 import { planChoices, logActivity, askIfDone, checkOpenOrders } from '../_shared/agentcore.ts';
 import { proactivityOf, offerWindow, type Proactivity } from '../_shared/activity.ts';
+import { quietSpell, maySayQuiet, myTurn, quietHour, somethingWrong, quietInstruction, quietLine, quietAsk, type Sign, type PastWord } from '../_shared/quiet.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -120,6 +123,70 @@ async function offer(ctx: Ctx, plans: NudgePlan[], today: ReturnType<typeof loca
   return !!msg;
 }
 
+/**
+ * The one place a partner's private words are looked at outside their own conversation, and only as a yes or no: has
+ * either of them written anything that signals fear, violence or a crisis? If so Bella says nothing to either, and
+ * nothing anywhere records that she didn't. The text goes to no model and into no message.
+ */
+async function eitherMayBeUnsafe(ids: string[]): Promise<boolean> {
+  const since = new Date(Date.now() - 120 * 86_400_000).toISOString();
+  const [{ data: entries, error: e1 }, { data: said, error: e2 }] = await Promise.all([
+    db.from('journal_entries').select('content').in('user_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(800),
+    db.from('agent_messages').select('body').in('user_id', ids).eq('role', 'user').gte('created_at', since).order('created_at', { ascending: false }).limit(800),
+  ]);
+  if (e1 || e2) return true; // can't tell: stay silent
+  return somethingWrong([...(entries ?? []).map(x => x.content), ...(said ?? []).map(x => x.body)]);
+}
+
+type Said = { user_id: string; created_at: string; meta: { kind?: string; status?: string; week?: string } | null };
+const word = (m: Said): PastWord => ({ at: m.created_at, status: m.meta?.status });
+
+/** "It's been quieter here than usual for the two of you", to one of them, with one small thing to do about it. */
+async function quiet(ctx: Ctx, plans: NudgePlan[], today: string, timezone: string, level: Proactivity): Promise<boolean> {
+  const me = ctx.userId, them = ctx.partnerId;
+  if (!them || !ctx.partnerName) return false;
+  const ours = plans.filter(p => p.created_by === them || p.partner_id === them);
+  const coming = (p: NudgePlan) => p.status !== 'declined' && p.status !== 'cancelled' && p.options.some(o => Date.parse(o.starts_at) > Date.now() && (p.status !== 'confirmed' || o.id === p.chosen_option));
+  if (ours.some(coming)) return false; // something is already ahead of them, or waiting for a yes
+  const [{ data: days, error }, { data: conn }] = await Promise.all([
+    db.rpc('couple_days', { p_a: me, p_b: them, p_tz: timezone }),
+    db.from('partner_connections').select('created_at').eq('status', 'connected')
+      .or(`and(user_id.eq.${me},partner_id.eq.${them}),and(user_id.eq.${them},partner_id.eq.${me})`).order('created_at').limit(1).maybeSingle(),
+  ]);
+  if (error) return false;
+  const signs: Sign[] = (days ?? []).map((d: { day: string; by_user: string }) => ({ day: d.day, by: d.by_user }));
+  const spell = quietSpell(signs, { people: [me, them], today, together: conn?.created_at ?? null, weeks: level === 'more' ? 1 : 2 });
+  if (!spell) return false;
+
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const [{ data: before }, { data: lately }, { data: theirs }] = await Promise.all([
+    db.from('agent_messages').select('user_id, created_at, meta').in('user_id', [me, them]).eq('meta->>why', 'quiet').order('created_at', { ascending: false }).limit(8),
+    db.from('agent_messages').select('user_id, created_at, meta').eq('user_id', me).eq('role', 'belluh').not('meta->>week', 'is', null).gte('created_at', ago(3)).limit(20),
+    db.from('agent_settings').select('reminders_enabled, proactivity').eq('user_id', them).maybeSingle(),
+  ]);
+  // One thing at a time: she already wrote today, or an offer of hers is still waiting for an answer
+  if (((lately ?? []) as Said[]).some(m => m.created_at > ago(0.5) || (m.meta?.kind === 'offer' && m.meta.status === 'open'))) return false;
+  const past = (before ?? []) as Said[];
+  if (!maySayQuiet(past.filter(m => m.user_id === me).map(word))) return false;
+  const theirLast = past.find(m => m.user_id === them);
+  if (!myTurn({
+    iPlannedLast: ours[0]?.created_by === me, partnerAsked: theirLast ? word(theirLast) : null,
+    partnerReachable: !!theirs && theirs.reminders_enabled !== false && proactivityOf(theirs.proactivity) !== 'quiet',
+  })) return false;
+  if (await eitherMayBeUnsafe([me, them])) return false;
+
+  const apart = !!ctx.partnerCountry && ctx.partnerCountry !== ctx.country;
+  const out = await jsonAnswer(await buildSystem(ctx), quietInstruction(ctx.myName, ctx.partnerName, apart),
+    { type: 'OBJECT', properties: { line: { type: 'STRING' } }, required: ['line'] }).catch(() => null) as { line?: string } | null;
+  const body = await say(me, quietLine(cleanReply(out?.line ?? ''), ctx.partnerName, apart));
+  // An offer like any other: the same two buttons in the app, the same PLAN IT or NOT NOW by text
+  const msg = await addMessage(me, 'belluh', body, {
+    kind: 'offer', why: 'quiet', week: `quiet:${spell.since}`, status: 'open', ask: quietAsk(ctx.partnerName, apart), actions: ['Help me plan it', 'Not now'],
+  });
+  if (msg) { await notify(me, `${body}\n\n${await say(me, 'Reply PLAN IT or NOT NOW.')}`, { title: 'Bella', push: body, tag: 'offer' }); await logActivity(me, 'offered_plan', null); }
+  return !!msg;
+}
+
 async function nudgePlans(ctx: Ctx, plans: NudgePlan[]): Promise<number> {
   let n = 0;
   for (const p of plansToNudge(plans, ctx.userId)) {
@@ -187,13 +254,15 @@ Deno.serve(async (req) => {
     // Quiet: only what they asked for (reminders and watches, above); nothing Bella thinks of herself
     const level = proactivityOf((p as any).proactivity);
     if (p.reminders_enabled === false || level === 'quiet') continue;
-    let local;
-    try { local = localDateParts(now, p.timezone); } catch { local = localDateParts(now, 'America/New_York'); }
+    let local, zone = p.timezone;
+    try { local = localDateParts(now, zone); } catch { zone = 'America/New_York'; local = localDateParts(now, zone); }
     if (force !== 'daily' && !daytime(local.hour)) continue;
     try {
       const ctx = await loadCtx(p.user_id, p.timezone);
       const plans = await plansFor(ctx);
-      if (await offer(ctx, plans, local, level)) results.offers = (results.offers ?? 0) + 1;
+      const offered = await offer(ctx, plans, local, level);
+      if (offered) results.offers = (results.offers ?? 0) + 1;
+      else if ((force === 'daily' || quietHour(local.hour)) && await quiet(ctx, plans, new Date(Date.UTC(local.y, local.m - 1, local.d)).toISOString().slice(0, 10), zone, level)) results.quiet = (results.quiet ?? 0) + 1;
       results.plan_nudges = (results.plan_nudges ?? 0) + await nudgePlans(ctx, plans);
       results.after_plans = (results.after_plans ?? 0) + await afterPlans(ctx, plans);
       results.after_bookings = (results.after_bookings ?? 0) + await afterBookings(ctx);

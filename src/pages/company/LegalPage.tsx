@@ -7,10 +7,10 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Shell, BLUE, INK, go, type PageProps } from './kit';
 import { useI18n, useUi } from '../../i18n';
 import ui, { type Item, type Policy } from '../../i18n/ui/legalPages';
-import { parse, type Block } from '../../components/LegalModal';
+import { parse, type Block } from '../../lib/legalText';
 import { TOS_TEXT } from '../../data/Terms';
 import { PRIVACY_POLICY_TEXT } from '../../data/PrivacyPolicy';
-import { supabaseUrl } from '../../lib/supabaseClient';
+import { supabaseUrl } from '../../lib/supabaseUrl';
 
 export type LegalDoc = 'privacy' | 'terms' | 'cookies' | 'consumer-health-data' | 'security';
 

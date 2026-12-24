@@ -54,7 +54,7 @@ const en: T = {
       eyebrow: 'How Belluh works', title: 'How Bella helps you stay close.', lede: 'No magic, no mystery. Here is what Bella looks at, and what she does with it.',
       parts: [
         { h: 'What Bella knows', p: ['Only what you give Belluh: what you write in your journal, the dates and details you save, and your calendar if you connect it. Your private entries stay private, even from Bella when she talks with your partner.'] },
-        { h: 'What Bella does with it', list: ['Remembers the details, like their coffee order or the restaurant from your third date.', 'Reminds you before birthdays and anniversaries.', 'Suggests plans and dates your partner can accept with one tap.', 'Every Sunday, gives you one insight and one small thing to try together.'] },
+        { h: 'What Bella does with it', list: ['Remembers the details, like their coffee order or the restaurant from your third date.', 'Reminds you before birthdays and anniversaries.', 'Suggests plans and dates your partner can accept with one tap.', 'Notices when the two of you have gone quieter than usual, and offers one small thing to do.', 'Every Sunday, gives you one insight and one small thing to try together.'] },
         { h: 'You decide', p: ['Bella suggests. You choose. Say no to a plan and she learns what you like.'] },
         { h: 'Grounded in research', p: ['What Bella suggests is built on decades of relationship science.'], links: ['Visit Belluh Research'] },
       ],
@@ -131,7 +131,7 @@ const ja: T = {
       eyebrow: 'Belluhのしくみ', title: 'Bellaが、ふたりの距離を近づけるしくみ。', lede: '魔法も、秘密もありません。Bellaが何を見て、それをどう使うのかをご説明します。',
       parts: [
         { h: 'Bellaが知っていること', p: ['あなたがBelluhに渡したものだけです。ジャーナルに書いたこと、保存した日付や詳細、そして連携した場合はカレンダー。非公開の投稿は、Bellaがパートナーと話すときにも非公開のままです。'] },
-        { h: 'Bellaがすること', list: ['相手のコーヒーの好みや、3回目のデートで行ったレストランなど、細かなことを覚えておく。', '誕生日や記念日の前にリマインドする。', 'パートナーがワンタップで受けられるプランやデートを提案する。', '毎週日曜日に、ひとつの気づきと、ふたりで試せる小さなことをひとつ届ける。'] },
+        { h: 'Bellaがすること', list: ['相手のコーヒーの好みや、3回目のデートで行ったレストランなど、細かなことを覚えておく。', '誕生日や記念日の前にリマインドする。', 'パートナーがワンタップで受けられるプランやデートを提案する。', 'ふたりのやりとりがいつもより減ったら気づいて、小さなことをひとつ提案する。', '毎週日曜日に、ひとつの気づきと、ふたりで試せる小さなことをひとつ届ける。'] },
         { h: '決めるのは、あなた', p: ['Bellaは提案するだけ。選ぶのはあなたです。プランを断れば、Bellaはあなたの好みを学んでいきます。'] },
         { h: '研究にもとづいて', p: ['Bellaの提案は、何十年にもわたる関係性の科学にもとづいています。'], links: ['Belluh Researchを見る'] },
       ],
@@ -208,7 +208,7 @@ const fr: T = {
       eyebrow: 'Comment ça marche', title: 'Comment Bella vous aide à rester proches.', lede: 'Pas de magie, pas de mystère. Voici ce que Bella regarde, et ce qu’elle en fait.',
       parts: [
         { h: 'Ce que Bella sait', p: ['Seulement ce que tu donnes à Belluh : ce que tu écris dans ton journal, les dates et les détails que tu enregistres, et ton agenda si tu le connectes. Tes entrées privées restent privées, même pour Bella quand elle parle à ton ou ta partenaire.'] },
-        { h: 'Ce que Bella en fait', list: ['Elle retient les détails, comme sa commande au café ou le restaurant de votre troisième rendez-vous.', 'Elle te prévient avant les anniversaires.', 'Elle propose des sorties et des rendez-vous que l’autre peut accepter d’un geste.', 'Chaque dimanche, elle te donne une observation et une petite chose à essayer ensemble.'] },
+        { h: 'Ce que Bella en fait', list: ['Elle retient les détails, comme sa commande au café ou le restaurant de votre troisième rendez-vous.', 'Elle te prévient avant les anniversaires.', 'Elle propose des sorties et des rendez-vous que l’autre peut accepter d’un geste.', 'Elle remarque quand c’est plus calme que d’habitude entre vous, et propose une petite chose à faire.', 'Chaque dimanche, elle te donne une observation et une petite chose à essayer ensemble.'] },
         { h: 'C’est toi qui décides', p: ['Bella propose. Tu choisis. Dis non à une idée et elle apprend ce que tu aimes.'] },
         { h: 'Fondé sur la recherche', p: ['Les suggestions de Bella s’appuient sur des décennies de recherche sur le couple.'], links: ['Découvrir Belluh Research'] },
       ],
@@ -285,7 +285,7 @@ const it: T = {
       eyebrow: 'Come funziona Belluh', title: 'Come Bella vi aiuta a restare vicini.', lede: 'Niente magia, niente misteri. Ecco cosa guarda Bella, e cosa ne fa.',
       parts: [
         { h: 'Cosa sa Bella', p: ['Solo quello che dai a Belluh: ciò che scrivi nel diario, le date e i dettagli che salvi e il tuo calendario, se lo colleghi. Le tue pagine private restano private, anche per Bella quando parla con il tuo partner.'] },
-        { h: 'Cosa ne fa Bella', list: ['Ricorda i dettagli, come il suo caffè preferito o il ristorante del vostro terzo appuntamento.', 'Ti avvisa prima di compleanni e anniversari.', 'Propone programmi e appuntamenti che il partner può accettare con un tocco.', 'Ogni domenica ti dà un’osservazione e una piccola cosa da provare insieme.'] },
+        { h: 'Cosa ne fa Bella', list: ['Ricorda i dettagli, come il suo caffè preferito o il ristorante del vostro terzo appuntamento.', 'Ti avvisa prima di compleanni e anniversari.', 'Propone programmi e appuntamenti che il partner può accettare con un tocco.', 'Si accorge quando tra voi c’è più silenzio del solito, e propone una piccola cosa da fare.', 'Ogni domenica ti dà un’osservazione e una piccola cosa da provare insieme.'] },
         { h: 'Decidi tu', p: ['Bella propone. Tu scegli. Di’ di no a un programma e lei impara cosa ti piace.'] },
         { h: 'Basato sulla ricerca', p: ['I suggerimenti di Bella si basano su decenni di scienza delle relazioni.'], links: ['Visita Belluh Research'] },
       ],
@@ -362,7 +362,7 @@ const pt: T = {
       eyebrow: 'Como o Belluh funciona', title: 'Como a Bella ajuda vocês a ficarem próximos.', lede: 'Sem mágica, sem mistério. Veja o que a Bella olha, e o que ela faz com isso.',
       parts: [
         { h: 'O que a Bella sabe', p: ['Só o que você dá ao Belluh: o que você escreve no diário, as datas e os detalhes que salva e sua agenda, se você conectar. Seus registros privados continuam privados, até para a Bella quando ela conversa com seu par.'] },
-        { h: 'O que a Bella faz com isso', list: ['Lembra os detalhes, como o café preferido dele ou dela ou o restaurante do terceiro encontro.', 'Avisa antes de aniversários e datas especiais.', 'Sugere programas e encontros que seu par pode aceitar com um toque.', 'Todo domingo, traz uma percepção e uma pequena coisa para vocês experimentarem juntos.'] },
+        { h: 'O que a Bella faz com isso', list: ['Lembra os detalhes, como o café preferido dele ou dela ou o restaurante do terceiro encontro.', 'Avisa antes de aniversários e datas especiais.', 'Sugere programas e encontros que seu par pode aceitar com um toque.', 'Percebe quando vocês dois andam mais quietos que o normal, e sugere uma pequena coisa para fazer.', 'Todo domingo, traz uma percepção e uma pequena coisa para vocês experimentarem juntos.'] },
         { h: 'Você decide', p: ['A Bella sugere. Você escolhe. Diga não a um programa e ela aprende do que você gosta.'] },
         { h: 'Com base em pesquisa', p: ['As sugestões da Bella se baseiam em décadas de ciência dos relacionamentos.'], links: ['Conheça o Belluh Research'] },
       ],
@@ -439,7 +439,7 @@ const zh: T = {
       eyebrow: 'Belluh 如何运作', title: 'Bella 如何帮你们保持亲密。', lede: '没有魔法，也没有秘密。这里说明 Bella 会看什么，以及她用这些做什么。',
       parts: [
         { h: 'Bella 知道什么', p: ['只有你提供给 Belluh 的内容：你在日记里写的东西、你保存的日期和细节，以及你连接的日历（如果你连接了的话）。你的私密日记始终私密，Bella 和你的另一半聊天时也看不到。'] },
-        { h: 'Bella 用它做什么', list: ['记住细节，比如对方常点的咖啡，或你们第三次约会去的餐厅。', '在生日和纪念日前提醒你。', '推荐另一半一键就能接受的计划和约会。', '每周日给你一条洞察，和一件可以一起尝试的小事。'] },
+        { h: 'Bella 用它做什么', list: ['记住细节，比如对方常点的咖啡，或你们第三次约会去的餐厅。', '在生日和纪念日前提醒你。', '推荐另一半一键就能接受的计划和约会。', '发现你们俩比平时安静了，就提议一件可以一起做的小事。', '每周日给你一条洞察，和一件可以一起尝试的小事。'] },
         { h: '你来决定', p: ['Bella 提建议，你来选择。拒绝一个计划，她就会更懂你喜欢什么。'] },
         { h: '以研究为基础', p: ['Bella 的建议建立在几十年的亲密关系科学之上。'], links: ['访问 Belluh Research'] },
       ],
@@ -516,7 +516,7 @@ const de: T = {
       eyebrow: 'So funktioniert Belluh', title: 'Wie Bella euch hilft, nah zu bleiben.', lede: 'Keine Magie, kein Geheimnis. Hier steht, was Bella sich ansieht und was sie damit macht.',
       parts: [
         { h: 'Was Bella weiß', p: ['Nur, was du Belluh gibst: was du in dein Tagebuch schreibst, die Daten und Details, die du speicherst, und deinen Kalender, wenn du ihn verbindest. Deine privaten Einträge bleiben privat, auch vor Bella, wenn sie mit deinem Partner oder deiner Partnerin spricht.'] },
-        { h: 'Was Bella damit macht', list: ['Sie merkt sich Details, etwa die Lieblingsbestellung im Café oder das Restaurant von eurem dritten Date.', 'Sie erinnert dich vor Geburtstagen und Jahrestagen.', 'Sie schlägt Pläne und Dates vor, die dein Partner mit einem Tippen annehmen kann.', 'Jeden Sonntag gibt sie dir eine Erkenntnis und eine kleine Sache, die ihr zusammen ausprobieren könnt.'] },
+        { h: 'Was Bella damit macht', list: ['Sie merkt sich Details, etwa die Lieblingsbestellung im Café oder das Restaurant von eurem dritten Date.', 'Sie erinnert dich vor Geburtstagen und Jahrestagen.', 'Sie schlägt Pläne und Dates vor, die dein Partner mit einem Tippen annehmen kann.', 'Sie merkt, wenn es zwischen euch stiller ist als sonst, und schlägt eine kleine Sache vor.', 'Jeden Sonntag gibt sie dir eine Erkenntnis und eine kleine Sache, die ihr zusammen ausprobieren könnt.'] },
         { h: 'Du entscheidest', p: ['Bella schlägt vor. Du wählst. Sag Nein zu einem Plan, und sie lernt, was dir gefällt.'] },
         { h: 'Auf Forschung gebaut', p: ['Was Bella vorschlägt, beruht auf Jahrzehnten Beziehungsforschung.'], links: ['Zu Belluh Research'] },
       ],
@@ -593,7 +593,7 @@ const es: T = {
       eyebrow: 'Cómo funciona Belluh', title: 'Cómo Bella os ayuda a seguir cerca.', lede: 'Sin magia ni misterio. Esto es lo que mira Bella y lo que hace con ello.',
       parts: [
         { h: 'Lo que sabe Bella', p: ['Solo lo que le das a Belluh: lo que escribes en tu diario, las fechas y los detalles que guardas y tu calendario, si lo conectas. Tus entradas privadas siguen siendo privadas, incluso para Bella cuando habla con tu pareja.'] },
-        { h: 'Lo que hace Bella con ello', list: ['Recuerda los detalles, como su café de siempre o el restaurante de vuestra tercera cita.', 'Te avisa antes de cumpleaños y aniversarios.', 'Propone planes y citas que tu pareja puede aceptar con un toque.', 'Cada domingo te da una idea sobre vosotros y una pequeña cosa para probar juntos.'] },
+        { h: 'Lo que hace Bella con ello', list: ['Recuerda los detalles, como su café de siempre o el restaurante de vuestra tercera cita.', 'Te avisa antes de cumpleaños y aniversarios.', 'Propone planes y citas que tu pareja puede aceptar con un toque.', 'Nota cuando hay más silencio de lo normal entre los dos, y propone una pequeña cosa para hacer.', 'Cada domingo te da una idea sobre vosotros y una pequeña cosa para probar juntos.'] },
         { h: 'Tú decides', p: ['Bella propone. Tú eliges. Di que no a un plan y aprenderá lo que te gusta.'] },
         { h: 'Basado en la investigación', p: ['Lo que propone Bella se basa en décadas de ciencia de las relaciones.'], links: ['Visita Belluh Research'] },
       ],
@@ -738,6 +738,7 @@ const t: UiTable<T> = {
               '연인의 커피 주문, 세 번째 데이트 때 간 식당 같은 디테일을 기억해요.',
               '생일과 기념일 전에 미리 알려 줘요.',
               '연인이 탭 한 번으로 수락할 수 있는 계획과 데이트를 제안해요.',
+              '두 사람이 평소보다 조용해지면 알아채고, 함께할 작은 일 하나를 제안해요.',
               '매주 일요일, 인사이트 하나와 함께 해 볼 작은 것 하나를 건네요.',
             ],
           },
@@ -805,7 +806,7 @@ const t: UiTable<T> = {
       newsroom: { ...es.docs.newsroom, parts: es.docs.newsroom.parts.map((x, i) => i === 3 ? { ...x, h: '{date}: su mapa del amor' } : x) },
       'how-belluh-works': {
         ...es.docs['how-belluh-works'], title: 'Cómo Bella los ayuda a seguir cerca.',
-        parts: es.docs['how-belluh-works'].parts.map((x, i) => i === 1 ? { ...x, list: ['Recuerda los detalles, como su café de siempre o el restaurante de su tercera cita.', 'Te avisa antes de cumpleaños y aniversarios.', 'Propone planes y citas que tu pareja puede aceptar con un toque.', 'Cada domingo te da una idea sobre ustedes y una pequeña cosa para probar juntos.'] } : x),
+        parts: es.docs['how-belluh-works'].parts.map((x, i) => i === 1 ? { ...x, list: ['Recuerda los detalles, como su café de siempre o el restaurante de su tercera cita.', 'Te avisa antes de cumpleaños y aniversarios.', 'Propone planes y citas que tu pareja puede aceptar con un toque.', 'Nota cuando hay más silencio de lo normal entre los dos, y propone una pequeña cosa para hacer.', 'Cada domingo te da una idea sobre ustedes y una pequeña cosa para probar juntos.'] } : x),
       },
       nfaq: { ...es.docs.nfaq, parts: es.docs.nfaq.parts.map((x, i) => i === 2 ? { ...x, p: ['No. Nunca toma partido. Aunque quizá les proponga ir a cenar.'] } : x) },
       stories: {
