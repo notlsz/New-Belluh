@@ -1,0 +1,30 @@
+// Draws a public page to HTML, at build time, in Node (scripts/prerender.mjs runs it for every page in every language).
+// The tree is the browser's own (src/boot/site.tsx), so React can take the HTML over where it stands.
+import React from 'react';
+import { renderToString } from 'react-dom/server';
+import { I18nProvider } from '../i18n';
+import { dictOf, uiOf } from '../i18n/words';
+import { LOCALES, localeTag, pathIn, wordsId, type Locale } from '../i18n/locale';
+import Site, { openPage } from '../site/Site';
+import { metaFor, type Meta } from '../site/meta';
+import { routeFor } from '../site/pages';
+import { PUBLIC_PAGES } from '../site/routes';
+import { firstDraw } from '../lib/firstDraw';
+import { fill } from '../i18n/locale';
+import { Boundary } from './Boundary';
+
+export { LOCALES, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId };
+
+export type Drawn = Meta & { html: string; faq?: { q: string; a: string }[]; plans?: { name: string; price: string }[] };
+
+export async function draw(page: string, locale: Locale): Promise<Drawn> {
+  firstDraw.on = true;
+  const first = await openPage(page, locale), d = dictOf(locale.lang, locale.country);
+  const html = renderToString(<Boundary><I18nProvider locale={locale}><Site first={first} locale={locale} onApp={() => {}} /></I18nProvider></Boundary>);
+  const meta = metaFor(page, { d, ui: t => uiOf(t, locale.lang, locale.country) });
+  return {
+    ...meta, html,
+    // The home page's questions and prices, for search engines and assistants that read structured data
+    ...(page === '/' ? { faq: d.faq.items.map(x => ({ q: x.q, a: fill(x.a, { apps: d.textApps }) })), plans: d.pricing.plans.slice(0, 2).map(p => ({ name: p.name, price: p.price })) } : {}),
+  };
+}

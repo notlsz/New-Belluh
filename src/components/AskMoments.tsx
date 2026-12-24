@@ -3,6 +3,7 @@
 // once you've signed up (the question waits for you inside the app).
 import React, { useEffect, useRef, useState } from 'react';
 import { Emoji } from '../lib/emoji3d';
+import { useNear } from '../lib/useNear';
 
 const SHOTS = ['just-married', 'first-date', 'first-kiss', 'first-baby', '78th-trip', '30th-anniversary'];
 export const PENDING_ASK = 'belluh_pending_ask';
@@ -13,29 +14,31 @@ const AskMoments: React.FC<{ title: string; lead: string; names: string[]; asks:
   const [mine, setMine] = useState('');
   const [hold, setHold] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [box, near] = useNear<HTMLElement>('200px 0px');
 
   // Type the moment's question out, letter by letter, then move to the next moment unless they're busy with it
   useEffect(() => {
+    if (!near) return;
     const full = asks[i] ?? ''; setTyped('');
     let n = 0; const t = setInterval(() => { n += 1; setTyped(full.slice(0, n)); if (n >= full.length) clearInterval(t); }, 28);
     return () => clearInterval(t);
-  }, [i, asks]);
+  }, [near, i, asks]);
   useEffect(() => {
-    if (hold || mine) return;
+    if (!near || hold || mine) return;
     const t = setTimeout(() => setI(x => (x + 1) % SHOTS.length), 7000);
     return () => clearTimeout(t);
-  }, [i, hold, mine]);
+  }, [near, i, hold, mine]);
 
   const send = () => onAsk((mine.trim() || asks[i] || '').slice(0, 500));
 
   return (
-    <section id="firsts" className="relative z-10 py-20 md:py-28 px-3 md:px-6">
+    <section id="firsts" ref={box} className="relative z-10 py-20 md:py-28 px-3 md:px-6">
       <div className="max-w-6xl mx-auto">
         <h2 className="text-center text-4xl md:text-6xl font-serif font-semibold text-slate-900 tracking-tighter [text-wrap:balance] [word-break:auto-phrase]">{title}</h2>
         <div className="mt-10 md:mt-14 mx-auto w-full max-w-[520px] relative rounded-[2rem] overflow-hidden aspect-[928/1152] bg-slate-900 shadow-[0_40px_80px_-40px_rgba(15,23,42,0.6)]"
           onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
           {SHOTS.map((k, n) => (
-            <img key={k} src={`/milestones/${k}.webp`} alt={names[n]} loading={n ? 'lazy' : 'eager'}
+            <img key={k} src={`/milestones/${k}.webp`} alt={names[n]} loading="lazy"
               className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${n === i ? 'opacity-100' : 'opacity-0'}`} />
           ))}
           {/* The ask bar, like America.gov's: white, roomy, the question typing itself, attach, voice, and a round go button */}
@@ -56,7 +59,7 @@ const AskMoments: React.FC<{ title: string; lead: string; names: string[]; asks:
           {names.map((n, k) => (
             <button key={n} type="button" onClick={() => { setI(k); setMine(''); }} aria-pressed={k === i}
               className={`shrink-0 h-11 pl-1.5 pr-4 rounded-full inline-flex items-center gap-2 text-[14px] font-bold transition-colors ${k === i ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200 hover:border-slate-300'}`}>
-              <img src={`/milestones/${SHOTS[k]}.webp`} alt="" className="w-8 h-8 rounded-full object-cover" />{n}
+              <img src={`/milestones/t/${SHOTS[k]}.webp`} alt="" loading="lazy" className="w-8 h-8 rounded-full object-cover" />{n}
             </button>
           ))}
         </div>

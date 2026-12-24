@@ -12,7 +12,7 @@ import { validatePlan, formatOption, localDateOf, type PlanOption } from './plan
 import { notify } from './notify.ts';
 import { searchShopify, type ShopProduct } from './shopify.ts';
 import { readyOrder, parseUsAddress, NOT_FRESH_FLOWERS, shopStyle, checkoutOrder, type ReadyOrder } from './shopcheckout.ts';
-import { confirmVia, decideCall, callLine, doneHeadline, discreetLine, partnerLine, followUpDue, followUpAsk, readConfirmation, matchBooking, sameShop, type DoneDetail, type OrderConfirmation } from './confirms.ts';
+import { confirmVia, decideCall, callLine, bookingName, doneHeadline, discreetLine, partnerLine, followUpDue, followUpAsk, readConfirmation, matchBooking, sameShop, type DoneDetail, type OrderConfirmation } from './confirms.ts';
 import { localized } from './localize.ts';
 import { findSpots, type Spot } from './places.ts';
 import { regionLinks, osmCountry, KITS } from './region.ts';
@@ -922,7 +922,7 @@ export async function bookingDone(ctx: Ctx, bookingId: string, done: boolean, le
   if (done && detail.deliveryOn && (!b.starts_at || b.all_day)) { startsAt = zonedToUtc(`${detail.deliveryOn}T00:00`, ctx.timezone) ?? startsAt; allDay = true; }
   const { data: claimed } = await db.from('bookings').update({
     status, booked_at: done ? new Date().toISOString() : null,
-    ...(done ? { confirmed_by: detail.by, starts_at: startsAt, all_day: allDay, ...(detail.ref ? { confirm_ref: detail.ref.slice(0, 60) } : {}), ...(detail.people ? { people: detail.people } : {}), ...(detail.deliveryOn ? { delivery_on: detail.deliveryOn } : {}) } : {}),
+    ...(done ? { title: bookingName(b), confirmed_by: detail.by, starts_at: startsAt, all_day: allDay, ...(detail.ref ? { confirm_ref: detail.ref.slice(0, 60) } : {}), ...(detail.people ? { people: detail.people } : {}), ...(detail.deliveryOn ? { delivery_on: detail.deliveryOn } : {}) } : {}),
     ...(b.follow_up_at && !b.follow_up_answer ? { follow_up_answer: done ? 'yes' : 'no' } : {}),
   }).eq('id', bookingId).eq('status', 'prepared').select('*');
   if (!claimed?.length) return res({ booking: b, message: null });

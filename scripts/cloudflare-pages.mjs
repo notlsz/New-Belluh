@@ -5,11 +5,11 @@
 //   _headers    its headers, plus a year's cache for Vite's hashed files under /assets
 //   _redirects  any redirect or rewrite Pages does not already do by itself
 //
-// Pages does two things by itself, so their rules are left out:
-//   /about is served from about.html (and /about.html is sent to /about).
-//   With no 404.html at the top of dist, every other path is answered with index.html: its single-page mode,
-//   which is the app's fallback. A 404.html there would switch that off and every deep link would 404, so the
-//   script stops the build if one appears.
+// Pages does two things by itself, so vercel.json's "cleanUrls" needs no rule here:
+//   /about is served from about.html (and /about.html is sent to /about), /ja/ from ja/index.html.
+//   With a 404.html at the top of dist, an address nobody has is answered with it and a real 404. Belluh's 404.html is
+//   the app's own shell (scripts/prerender.mjs), so it still draws the right screen; but every address the app answers
+//   needs its rewrite in vercel.json to be a 200, and the script stops the build if one is missing.
 // It also stops the build on what the free plan refuses: more than 20,000 files, or one file over 25 MiB.
 //
 // Run after `npm run build`: node scripts/cloudflare-pages.mjs (npm run build:cloudflare does both).
@@ -22,13 +22,12 @@ const v = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
 const fail = (msg) => { console.error(`cloudflare-pages: ${msg}`); process.exit(1); };
 
 if (!existsSync(join(dist, "index.html"))) fail("dist/index.html is missing: run `npm run build` first");
-if (existsSync(join(dist, "404.html"))) fail("dist/404.html would turn off Pages' single-page mode and break every deep link");
+for (const f of ["404.html", "app.html", "ja/index.html"]) if (!existsSync(join(dist, f))) fail(`dist/${f} is missing: scripts/prerender.mjs writes it, and \`npm run build\` runs that`);
 
 // Vercel's catch-all "/(.*)" or "/:path*" is Pages' "/*"; anything else with a pattern has to be ported by hand.
 const toPages = (s) => s.replace(/\/\(\.\*\)$/, "/*").replace(/\/:[A-Za-z]\w*\*$/, "/*");
-const plain = (s) => /^\/[\w\-./*]*$/.test(s);
+const plain = (s) => /^\/[\w\-./*:]*$/.test(s); // ":slug" means one part of a path on both
 const pretty = (src, d) => d === `${src}.html` || src === `${d}.html` || d === `${src.replace(/\/$/, "")}/index.html`;
-const spaFallback = (r) => r.destination === "/index.html" && /^\/\(/.test(r.source);
 
 const lines = [];
 for (const r of v.redirects ?? []) {
@@ -38,13 +37,16 @@ for (const r of v.redirects ?? []) {
   lines.push(`${src} ${r.destination} ${r.permanent ? 308 : 307}`);
 }
 for (const r of v.rewrites ?? []) {
-  if (spaFallback(r)) continue; // single-page mode
-  if (pretty(r.source, r.destination)) continue; // /about -> /about.html
+  if (pretty(r.source, r.destination)) continue; // Pages finds about.html for /about by itself
   const src = toPages(r.source);
   if (!plain(src) || !plain(r.destination)) fail(`rewrite ${r.source} needs porting by hand`);
   lines.push(`${src} ${r.destination} 200`);
 }
-writeFileSync(join(dist, "_redirects"), lines.length ? lines.join("\n") + "\n" : "# Pages serves /about and the app's fallback by itself\n");
+// The app's own addresses (src/site/routes.ts): without a rewrite each would answer 404, app or not
+const app = readFileSync(join(root, "src/site/routes.ts"), "utf8").match(/APP_PAGES = \[([^\]]+)\]/)?.[1].match(/\/[\w-]+/g) ?? [];
+const lost = [...app, "/g/:slug"].filter((p) => !lines.some((l) => l.startsWith(`${p} `)));
+if (!app.length || lost.length) fail(`vercel.json has no rewrite for ${lost.join(", ") || "the app's pages"}`);
+writeFileSync(join(dist, "_redirects"), lines.length ? lines.join("\n") + "\n" : "# Pages finds every page by itself\n");
 
 const blocks = [];
 for (const h of v.headers ?? []) {

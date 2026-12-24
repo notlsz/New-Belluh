@@ -2,6 +2,12 @@ import { calmAvatar, avatarFor } from './lib/avatar';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import BelluhOrb from './components/BelluhOrb';
 import DragonflyMark from './components/DragonflyMark';
+/** A screen fetched when it's opened, not before anyone has seen their journal. A plain background (or nothing, for what
+ *  lies over the page) stands in for the moment it takes. */
+function later<P>(load: () => Promise<{ default: React.ComponentType<P> }>, whole = false): React.FC<P> {
+  const Screen = React.lazy(load) as unknown as React.ComponentType<P>;
+  return (p: P) => <React.Suspense fallback={whole ? <div className="min-h-screen bg-[#fcfcfc]" /> : null}><Screen {...(p as P & React.JSX.IntrinsicAttributes)} /></React.Suspense>;
+}
 const LoveMap = React.lazy(() => import('./pages/LoveMap'));
 // Skip the blank page: photos read on this device become places, trips and firsts (with its EXIF reader, only when opened)
 const PhotoStory = React.lazy(() => import('./components/PhotoStory'));
@@ -16,37 +22,38 @@ const ResearchPage = React.lazy(() => import('./pages/company/Research'));
 import { canStore } from './lib/consent';
 import { identify } from './lib/trackers';
 import { go } from './lib/go';
+import { guardPhotos } from './lib/guardPhotos';
+import { hasSession, isPublic, knownPath, legalAt, resourceAt, type LegalDoc } from './site/routes';
+import { isNative } from './lib/native/platform';
+import { splitPath, localeFor, pathIn } from './i18n/locale';
+import { inviteIn, holdInvite, heldInvite, dropInvite } from './lib/invite';
 const ResourcePage = React.lazy(() => import('./pages/company/Resources'));
-// The footer's resource and policy pages, at belluh.com/<slug>
-const RESOURCES = ['newsroom', 'stories', 'contact', 'safety-tips', 'how-belluh-works', 'nfaq', 'privacy-choices', 'accessibility'];
 const HelpCenter = React.lazy(() => import('./pages/company/HelpCenter'));
 const PressPage = React.lazy(() => import('./pages/company/Press'));
 const LegalPage = React.lazy(() => import('./pages/company/LegalPage'));
-const LEGAL = ['privacy', 'terms', 'cookies', 'consumer-health-data', 'security'] as const;
-type LegalDoc = typeof LEGAL[number];
-const legalAt = (path: string) => (LEGAL as readonly string[]).find(r => path === `/${r}`) as LegalDoc | undefined ?? null;
-const resourceAt = (path: string) => RESOURCES.find(r => path === `/${r}`) ?? null;
 const NotFoundPage = React.lazy(() => import('./pages/NotFound'));
-// Every address Belluh answers; anything else is a 404
-const knownPath = (path: string) => {
-  const p = path.replace(/\/+$/, '') || '/';
-  return p === '/' || p === '/index.html' || ['/login', '/signup', '/about', '/faq', '/press', '/privacy', '/terms', '/cookies', '/consumer-health-data', '/security', '/mission', '/impact', '/research', '/careers', '/careers/fellows', '/afterglow', '/locket', '/heartprint', '/passport'].includes(p)
-    || !!resourceAt(p) || p.startsWith('/report') || p.startsWith('/we-have-been-acquired') || /^\/g\/[a-z0-9]{6,32}$/i.test(p);
-};
+// The invite this visit came with, read once, before anything tidies the address
+const openedInvite = inviteIn(window.location.search);
+if (openedInvite) holdInvite(openedInvite.token);
+// Coming back from Google without signing in
+const signInRefused = /[?&#]error=/.test(window.location.search + window.location.hash);
 const guideSlug = window.location.pathname.match(/^\/g\/([a-z0-9]{6,32})\/?$/i)?.[1] ?? null;
 import TabBar from './components/TabBar';
-import Journal from './pages/Journal';
 import Timeline from './pages/Timeline';
-import AICoach from './pages/AICoach';
-import Profile from './pages/Profile';
-import Onboarding from './pages/Onboarding';
-import Auth from './pages/Auth';
-import LandingPage from './pages/LandingPage';
-import About from './pages/About';
-import Careers from './pages/Careers';
-import AdminMetrics from './pages/AdminMetrics';
-import LegalModal from './components/LegalModal';
-import ArtifactModal from './components/ArtifactModal';
+const screens = {
+  journal: () => import('./pages/Journal'), coach: () => import('./pages/AICoach'), profile: () => import('./pages/Profile'),
+};
+const Journal = later(screens.journal);
+const AICoach = later(screens.coach, true);
+const Profile = later(screens.profile, true);
+const Onboarding = later(() => import('./pages/Onboarding'), true);
+const Auth = later(() => import('./pages/Auth'), true);
+const LandingPage = later(() => import('./pages/LandingPage'), true);
+const About = later(() => import('./pages/About'), true);
+const Careers = later(() => import('./pages/Careers'), true);
+const AdminMetrics = later(() => import('./pages/AdminMetrics'), true);
+const LegalModal = later(() => import('./components/LegalModal'));
+const ArtifactModal = later(() => import('./components/ArtifactModal'));
 import IntroGuide from './components/IntroGuide'; // Import the new guide
 import { CURRENT_USER, MOCK_INSIGHTS, THEMES, DAILY_PROMPTS } from './constants';
 import { JournalEntry, EntryType, Mood, User, CircleType, CircleStatus, ColorTheme } from './types';
@@ -61,8 +68,8 @@ import { startKeepAdding } from './lib/memory';
 import { streakFor, hideLockedAnswer, questionForDay } from './lib/daily';
 import InviteFirst from './components/InviteFirst';
 
-import Acquisition from './pages/Acquisition';
-import Report from './pages/Report';
+const Acquisition = later(() => import('./pages/Acquisition'), true);
+const Report = later(() => import('./pages/Report'), true);
 import { useI18n, useUi } from './i18n';
 import shell from './i18n/ui/shell';
 import Saudade from './components/Saudade';
@@ -114,11 +121,13 @@ const loadSavedSettings = (): Record<string, unknown> => {
 };
 
 const App: React.FC = () => {
-  const { f } = useI18n();
+  const { f, lang, country } = useI18n();
   const T = useUi(shell).app;
   const loadedUserId = useRef<string | null>(null);
   // Auth State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const hereRef = useRef(false); // the same, for listeners that outlive a render
+  hereRef.current = isAuthenticated;
   const [isLoading, setIsLoading] = useState(true); // Added loading state to prevent flash
   const [opening, setOpening] = useState(false); // signed in, journal on its way
   // Laptops: the side panel can fold down to its icons, and stays the way you left it
@@ -133,7 +142,8 @@ const App: React.FC = () => {
   
   // View State for Unauthenticated Users ('landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound')
   const getInitialAuthView = () => {
-    const path = window.location.pathname;
+    const path = splitPath(window.location.pathname).page;
+    if (!hasSession() && (path === '/invite' || openedInvite || signInRefused)) return 'auth'; // joining, or trying again
     if (path.startsWith('/report')) return 'report';
     if (path.startsWith('/we-have-been-acquired')) return 'acquisition';
     if (path.startsWith('/careers')) return 'careers';
@@ -151,8 +161,8 @@ const App: React.FC = () => {
   };
   const [authView, setAuthView] = useState<'landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>(getInitialAuthView());
   const [recovering, setRecovering] = useState(false);
-  const [resource, setResource] = useState<string | null>(resourceAt(window.location.pathname));
-  const [legal, setLegal] = useState<LegalDoc | null>(legalAt(window.location.pathname));
+  const [resource, setResource] = useState<string | null>(resourceAt(splitPath(window.location.pathname).page));
+  const [legal, setLegal] = useState<LegalDoc | null>(legalAt(splitPath(window.location.pathname).page));
   const [newPassword, setNewPassword] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(window.location.pathname === '/login' ? 'login' : 'signup');
   // Where Log in / Start free was pressed, so Back on the login page returns there
@@ -243,7 +253,7 @@ const App: React.FC = () => {
         if (u) loadUserData(u);
       }
     }
-    try { localStorage.removeItem('pending_invite_id'); } catch { /* ignore */ }
+    dropInvite();
     setInviteOffer(null);
     setInviteBusy(false);
   };
@@ -312,7 +322,9 @@ const App: React.FC = () => {
   // Sync authView with URL
   useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname;
+      const { page: path, prefixed } = splitPath(window.location.pathname);
+      // Back to a public page: on the web that's the site's own document, in its language
+      if (prefixed || (!isNative() && !hereRef.current && isPublic(path) && !hasSession())) { window.location.reload(); return; }
       if (path.startsWith('/we-have-been-acquired')) setAuthView('acquisition');
       else if (path.startsWith('/careers')) setAuthView('careers');
       else if (path === '/mission' || path === '/impact' || path === '/research') setAuthView(path.slice(1) as 'mission');
@@ -338,26 +350,28 @@ const App: React.FC = () => {
     else if (authView === 'resource' || authView === 'legal' || authView === 'faq' || authView === 'press' || authView === 'notfound') { /* the address already names the page */ }
     else if (authView === 'acquisition' && !path.startsWith('/we-have-been-acquired')) window.history.pushState({}, '', '/we-have-been-acquired');
     else if (authView === 'report' && !path.startsWith('/report')) window.history.pushState({}, '', '/report');
-    else if (authView === 'auth' && !isAuthenticated && path !== '/login' && path !== '/signup') window.history.pushState({}, '', authMode === 'login' ? '/login' : '/signup');
+    else if (authView === 'auth' && !isAuthenticated && path !== '/login' && path !== '/signup') window.history.pushState({}, '', (authMode === 'login' ? '/login' : '/signup') + (openedInvite ? window.location.search : ''));
   }, [authView]);
-  // Before signing in, photos on the site can't be dragged out, saved, copied or opened on their own
+  // Signed out, on the web, with a public page to show (after logging out, say): the site has it, in the reader's
+  // language and at its own address. Inside the iOS and Android apps there is no site behind this, so it opens here; so
+  // does it when this browser still holds a login that didn't open, which the site would send straight back.
+  const leaving = !isAuthenticated && !isLoading && !guideSlug && !isNative() && !hasSession() && !['auth', 'acquisition', 'report', 'notfound'].includes(authView);
   useEffect(() => {
-    if (isAuthenticated) return;
-    const style = document.createElement('style'); style.id = 'guard-img';
-    style.textContent = 'img, picture, video { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } img { pointer-events: none; }';
-    document.head.appendChild(style);
-    const isMedia = (t: EventTarget | null) => { const el = t as HTMLElement | null; if (!el?.closest) return false; if (el.closest('img, picture, video, svg image')) return true; const bg = getComputedStyle(el).backgroundImage; return !!bg && bg !== 'none' && bg.includes('url('); };
-    const stop = (e: Event) => { if (isMedia(e.target)) e.preventDefault(); };
-    // The photo itself ignores the pointer, so a right-click lands on what's under it; block the menu on anything holding a photo
-    const overPhoto = (x: number, y: number) => [...document.querySelectorAll('img, video')].some(el => { const r = el.getBoundingClientRect(); return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
-    const menu = (e: MouseEvent) => { if (overPhoto(e.clientX, e.clientY) || document.elementsFromPoint(e.clientX, e.clientY).some(n => isMedia(n))) e.preventDefault(); };
-    const copy = (e: ClipboardEvent) => { const sel = window.getSelection(); if (sel && !sel.isCollapsed) { const frag = sel.getRangeAt(0).cloneContents(); if (frag.querySelector('img')) e.preventDefault(); } };
-    document.addEventListener('contextmenu', menu, true); document.addEventListener('dragstart', stop, true); document.addEventListener('copy', copy, true);
-    return () => { style.remove(); document.removeEventListener('contextmenu', menu, true); document.removeEventListener('dragstart', stop, true); document.removeEventListener('copy', copy, true); };
+    if (!leaving) return;
+    const at = splitPath(window.location.pathname);
+    window.location.replace(at.prefixed ? window.location.pathname : pathIn(authView === 'landing' ? '/' : at.page, localeFor(lang, country)));
+  }, [leaving]);
+  // The other tabs are a tap away once the journal is on screen
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const t = setTimeout(() => { void Promise.allSettled(Object.values(screens).map(load => load())); }, 1200);
+    return () => clearTimeout(t);
   }, [isAuthenticated]);
+  // Before signing in, photos on the site can't be dragged out, saved, copied or opened on their own
+  useEffect(() => (isAuthenticated ? undefined : guardPhotos()), [isAuthenticated]);
   // Once signed in, the address no longer says /login
   useEffect(() => {
-    if (isAuthenticated && (window.location.pathname === '/login' || window.location.pathname === '/signup')) window.history.replaceState({}, '', '/');
+    if (isAuthenticated && ['/login', '/signup', '/invite'].includes(window.location.pathname)) window.history.replaceState({}, '', `/${window.location.search}`);
   }, [isAuthenticated]);
 
   // --- Auth Helpers ---
@@ -400,9 +414,11 @@ const App: React.FC = () => {
         trackEvent('app_opened', { source: 'web' });
 
         // --- HANDLE INVITE LINKS (Persistent) ---
-        const params = new URLSearchParams(window.location.search);
-        let inviteToken = params.get('invite');
-        try { if (!inviteToken) inviteToken = localStorage.getItem('pending_invite_id'); } catch { /* storage blocked */ }
+        // From the address, from this device, or from the account itself: the confirmation email may have been opened in
+        // another browser than the one the invite was opened in
+        const kept = sessionUser.user_metadata?.pending_invite as string | undefined;
+        const inviteToken = openedInvite?.token || heldInvite() || kept || null;
+        if (kept) { holdInvite(inviteToken!); void supabase.auth.updateUser({ data: { pending_invite: null } }).then(() => {}, () => {}); }
 
         // Invite links carry a one-time token. We ask before connecting: opening a link alone never links accounts.
         if (inviteToken) {
@@ -416,17 +432,18 @@ const App: React.FC = () => {
                 const { error: reqError } = await db.from('partner_connections')
                     .insert({ user_id: sessionUser.id, partner_id: inviteToken, status: 'pending' });
                 if (!reqError || reqError.code === '23505') showNotification(T.requestSent, "success");
-                try { localStorage.removeItem('pending_invite_id'); } catch { /* ignore */ }
+                dropInvite();
             } else {
                 showNotification(T.inviteExpired, "error");
-                try { localStorage.removeItem('pending_invite_id'); } catch { /* ignore */ }
+                dropInvite();
             }
         }
 
         try {
             const url = new URL(window.location.href);
             if (url.searchParams.has('invite')) {
-                url.searchParams.delete('invite');
+                url.searchParams.delete('invite'); url.searchParams.delete('from');
+                if (splitPath(url.pathname).page === '/invite') url.pathname = '/';
                 window.history.replaceState({}, document.title, url.toString());
             }
         } catch (e) { console.debug(e); }
@@ -805,14 +822,6 @@ const App: React.FC = () => {
           setIsLoading(false); setOpening(false);
       }
   };
-
-  // Keep an invite token from the link while the visitor signs up or logs in
-  useEffect(() => {
-    try {
-      const token = new URLSearchParams(window.location.search).get('invite');
-      if (token) localStorage.setItem('pending_invite_id', token);
-    } catch { /* storage blocked */ }
-  }, []);
 
   // Initialize Supabase Auth & Data
   useEffect(() => {
@@ -1318,6 +1327,7 @@ const App: React.FC = () => {
       );
   }
 
+  if (leaving) return <div className="min-h-screen bg-[#fcfcfc]" />;
   if (!isAuthenticated) {
       if (authView === 'landing') {
           return (
@@ -1378,7 +1388,8 @@ const App: React.FC = () => {
         <>
             <Auth 
                 initialView={authMode}
-                onBack={() => setAuthView(lastPublicView.current)}
+                // From a public page, Back is the browser's own: the same page, where they left it
+                onBack={() => (window.history.state?.from === 'site' ? window.history.back() : setAuthView(lastPublicView.current))}
                 onLogin={handleLogin} 
                 onShowLegal={(type) => setLegalModalOpen(type)} 
                 onShowToast={showNotification} 

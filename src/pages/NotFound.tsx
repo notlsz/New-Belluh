@@ -71,7 +71,7 @@ const Drawing: React.FC<{ label: string }> = ({ label }) => (
     </g>
     {/* a few dashes of ink, like a sketch */}
     <path d="M70 410h60M160 418h40M420 414h70" {...LINE} strokeWidth="4" opacity=".7" />
-    <style>{`
+    <style dangerouslySetInnerHTML={{ __html: `
       @keyframes nf-flicker { 0%, 100% { transform: scale(1) rotate(0deg); } 30% { transform: scale(1.06, .95) rotate(-2deg); } 60% { transform: scale(.97, 1.05) rotate(2deg); } }
       @keyframes nf-glow { 0%, 100% { opacity: .8; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
       @keyframes nf-twinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
@@ -83,7 +83,7 @@ const Drawing: React.FC<{ label: string }> = ({ label }) => (
       .nf-hover { animation: nf-hover 4s ease-in-out infinite; }
       .nf-wings { transform-box: fill-box; transform-origin: center; animation: nf-wings .18s linear infinite; }
       @media (prefers-reduced-motion: reduce) { .nf-flicker, .nf-glow, .nf-twinkle, .nf-hover, .nf-wings { animation: none; } }
-    `}</style>
+    ` }} />
   </svg>
 );
 

@@ -33,6 +33,8 @@
                 <data android:host="belluh.com" />
                 <data android:host="www.belluh.com" />
                 <data android:path="/" />
+                <data android:path="/invite" />
+                <data android:pathPattern="/.*/invite" />
                 <data android:pathPrefix="/afterglow" />
                 <data android:pathPrefix="/heartprint" />
                 <data android:pathPrefix="/locket" />

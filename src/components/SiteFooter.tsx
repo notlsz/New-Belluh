@@ -3,12 +3,12 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import BelluhOrb from './BelluhOrb';
 import { belluh } from '../lib/belluhPresence';
-import { useI18n, useUi, LANGS, type Lang } from '../i18n';
+import { useI18n, useUi } from '../i18n';
 import siteUi from '../i18n/ui/site';
 import footerUi from '../i18n/ui/footerLinks';
 import LangPicker from './LangPicker';
 import FooterBubble from './FooterBubble';
-import { go as goTo } from '../lib/go';
+import PageLink from './PageLink';
 
 // The site footer, shared by the landing page, Careers and Our Why. Section links scroll on the landing page and
 // go home first everywhere else. Phones: the brand on its own row, then two link columns. Tablets: four equal link
@@ -19,11 +19,8 @@ const SiteFooter: React.FC<{
   onSection: (id: string) => void;
   onGetStarted: () => void;
   onLogin: () => void;
-  onShowLegal: (type: 'tos' | 'privacy') => void;
-  onGoToAbout: () => void;
-  onGoToCareers: () => void;
-}> = ({ onTop, onSection, onGetStarted, onLogin, onShowLegal, onGoToAbout, onGoToCareers }) => {
-  const { d, lang, setLang } = useI18n();
+}> = ({ onTop, onSection, onGetStarted, onLogin }) => {
+  const { d } = useI18n();
   const t = d.footer, n = d.nav, S = useUi(siteUi), F = useUi(footerUi);
   return (
   <footer className="relative z-10 overflow-hidden bg-[#F8FAFB]">
@@ -38,16 +35,17 @@ const SiteFooter: React.FC<{
               </div>
               {[
                   { title: t.product, links: [[n.meet, () => onSection('at-work')], [n.inside, () => onSection('inside')], [n.stories, () => onSection('stories')], [n.pricing, () => onSection('pricing')], [n.faq, () => onSection('faq')]] },
-                  { title: t.company, links: [[S.mission, () => goTo('/mission')], [S.impact, () => goTo('/impact')], [S.research, () => goTo('/research')], [n.why, onGoToAbout], [n.careers, onGoToCareers], [d.common.logIn, onLogin]] },
-                  { title: F.resources, links: [[F.newsroom, () => goTo('/newsroom')], [F.stories, () => goTo('/stories')], [F.safetyTips, () => goTo('/safety-tips')], [F.press, () => goTo('/press')], [F.howItWorks, () => goTo('/how-belluh-works')], [F.nfaq, () => goTo('/nfaq')], [F.contact, () => goTo('/contact')]] },
-                  { title: t.legal, links: [[F.security, () => goTo('/security')], [t.terms, () => goTo('/terms')], [t.privacyPolicy, () => goTo('/privacy')], [F.cookies, () => goTo('/cookies')], [F.healthData, () => goTo('/consumer-health-data')], [F.privacyChoices, () => openPrivacyCenter()], [F.accessibility, () => goTo('/accessibility')]] },
+                  { title: t.company, links: [[S.mission, '/mission'], [S.impact, '/impact'], [S.research, '/research'], [n.why, '/about'], [n.careers, '/careers'], [d.common.logIn, onLogin]] },
+                  { title: F.resources, links: [[F.newsroom, '/newsroom'], [F.stories, '/stories'], [F.safetyTips, '/safety-tips'], [F.press, '/press'], [F.howItWorks, '/how-belluh-works'], [F.nfaq, '/nfaq'], [F.contact, '/contact']] },
+                  { title: t.legal, links: [[F.security, '/security'], [t.terms, '/terms'], [t.privacyPolicy, '/privacy'], [F.cookies, '/cookies'], [F.healthData, '/consumer-health-data'], [F.privacyChoices, () => openPrivacyCenter()], [F.accessibility, '/accessibility']] },
               ].map(col => (
                   <div key={col.title} className="min-w-0">
                       <p className="mb-5 text-sm leading-5 font-bold text-slate-900">{col.title}</p>
                       <ul className="space-y-3.5">
-                          {col.links.map(([label, go]) => (
-                              <li key={label as string}><button onClick={go as () => void} className="block w-full text-left text-[15px] leading-[1.35] break-words text-slate-500 transition-all hover:text-slate-900 hover:translate-x-0.5">{label as string}</button></li>
-                          ))}
+                          {(col.links as [string, string | (() => void)][]).map(([label, to]) => {
+                              const look = 'block w-full text-left text-[15px] leading-[1.35] break-words text-slate-500 transition-all hover:text-slate-900 hover:translate-x-0.5';
+                              return <li key={label}>{typeof to === 'string' ? <PageLink to={to} className={look}>{label}</PageLink> : <button onClick={to} className={look}>{label}</button>}</li>;
+                          })}
                       </ul>
                   </div>
               ))}

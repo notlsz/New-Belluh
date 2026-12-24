@@ -22,7 +22,7 @@ const DragonflyMark: React.FC<{ size?: number; className?: string; rippleOnMount
       {waves.map(id => (
         <span key={id} className="belluh-ripple absolute inset-0 rounded-full pointer-events-none" />
       ))}
-      <img src="/dragonfly.png?v=1" alt="" width={size} height={size} draggable={false} className="relative w-full h-full object-contain select-none belluh-mark" />
+      <img src="/dragonfly.webp" alt="" width={size} height={size} draggable={false} className="relative w-full h-full object-contain select-none belluh-mark" />
     </span>
   );
 };

@@ -2,6 +2,7 @@
 // big serif statements with a small colored label above them, photos that run off the edge of the screen, numbered
 // ideas in rows, near-black bands for the things we believe, hand-drawn arrows and swashes in Belluh blue, and a
 // share bar and a hiring line at the end of every page.
+import '../../fonts-company.css';
 import { openPrivacyCenter } from '../../lib/consent';
 import React, { useEffect, useRef, useState } from 'react';
 import SiteNav, { type SitePage } from '../../components/SiteNav';
@@ -11,23 +12,24 @@ import siteUi from '../../i18n/ui/site';
 import footerUi from '../../i18n/ui/footerLinks';
 import FooterBubble from '../../components/FooterBubble';
 import LangPicker from '../../components/LangPicker';
+import PageLink from '../../components/PageLink';
+import { firstDraw } from '../../lib/firstDraw';
 import { go } from '../../lib/go';
 
 export const INK = '#1a1a1a', PAPER = '#fffefd', BLUE = '#3f7486';
 export interface PageProps { onGetStarted: () => void; onLogin: () => void; onShowLegal: (t: 'tos' | 'privacy') => void }
 
-// Hinge's type: a sharp, high-contrast display serif for statements and a clean grotesque for everything else
-const FONTS = 'https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap';
+// Hinge's type: a sharp, high-contrast display serif for statements and a clean grotesque for everything else (served
+// from here, src/fonts-company.css)
 const TYPE = `.co main, .co footer { font-family: 'DM Sans', system-ui, sans-serif; }
 .co main .font-serif, .co footer .font-serif { font-family: 'Newsreader', Georgia, serif; font-optical-sizing: auto; }`;
 
 export const Shell: React.FC<PageProps & { current?: SitePage; title: string; children: React.ReactNode; hiring?: { eyebrow: string; line: string; cta: string; to: string } }> = ({ current, title, children, onGetStarted, onLogin, onShowLegal, hiring }) => {
   useEffect(() => { const before = document.title; document.title = `${title} | Belluh`; return () => { document.title = before; }; }, [title]);
-  useEffect(() => { if (document.getElementById('co-fonts')) return; const l = document.createElement('link'); l.id = 'co-fonts'; l.rel = 'stylesheet'; l.href = FONTS; document.head.appendChild(l); }, []);
   const F = useUi(footerUi);
   return (
     <div className="co min-h-screen text-[#1a1a1a] overflow-x-clip" style={{ background: PAPER }}>
-      <style>{TYPE}</style>
+      <style dangerouslySetInnerHTML={{ __html: TYPE }} />
       <SiteNav current={current} onHome={() => go('/')} onLogin={onLogin} onGetStarted={onGetStarted} />
       <main className="pt-[72px]">{children}</main>
       <Footer hiring={hiring ?? { eyebrow: F.hiringEyebrow, line: F.hiringLine, cta: F.hiringCta, to: '/careers' }} onShowLegal={onShowLegal} />
@@ -41,10 +43,10 @@ export const Shell: React.FC<PageProps & { current?: SitePage; title: string; ch
 const Footer: React.FC<{ hiring: { eyebrow: string; line: string; cta: string; to: string }; onShowLegal: PageProps['onShowLegal'] }> = ({ hiring, onShowLegal }) => {
   const { d, f } = useI18n();
   const S = useUi(siteUi), F = useUi(footerUi), n = d.nav, t = d.footer;
-  const cols: { title: string; links: [string, () => void][] }[] = [
-    { title: F.index, links: [[S.mission, () => go('/mission')], [S.impact, () => go('/impact')], [S.research, () => go('/research')], [S.careers, () => go('/careers')], [F.newsroom, () => go('/newsroom')], [F.stories, () => go('/stories')], [S.why, () => go('/about')], [F.contact, () => go('/contact')]] },
-    { title: F.resources, links: [[F.safetyTips, () => go('/safety-tips')], [n.faq, () => go('/faq')], [F.press, () => go('/press')], [F.howItWorks, () => go('/how-belluh-works')], [F.nfaq, () => go('/nfaq')]] },
-    { title: t.legal, links: [[F.security, () => go('/security')], [t.terms, () => go('/terms')], [t.privacyPolicy, () => go('/privacy')], [F.cookies, () => go('/cookies')], [F.healthData, () => go('/consumer-health-data')], [F.privacyChoices, () => openPrivacyCenter()], [F.accessibility, () => go('/accessibility')]] },
+  const cols: { title: string; links: [string, string | (() => void)][] }[] = [
+    { title: F.index, links: [[S.mission, '/mission'], [S.impact, '/impact'], [S.research, '/research'], [S.careers, '/careers'], [F.newsroom, '/newsroom'], [F.stories, '/stories'], [S.why, '/about'], [F.contact, '/contact']] },
+    { title: F.resources, links: [[F.safetyTips, '/safety-tips'], [n.faq, '/faq'], [F.press, '/press'], [F.howItWorks, '/how-belluh-works'], [F.nfaq, '/nfaq']] },
+    { title: t.legal, links: [[F.security, '/security'], [t.terms, '/terms'], [t.privacyPolicy, '/privacy'], [F.cookies, '/cookies'], [F.healthData, '/consumer-health-data'], [F.privacyChoices, () => openPrivacyCenter()], [F.accessibility, '/accessibility']] },
   ];
   return (
     <footer className="text-white" style={{ background: INK }}>
@@ -57,7 +59,10 @@ const Footer: React.FC<{ hiring: { eyebrow: string; line: string; cta: string; t
           {cols.map(c => (
             <div key={c.title} className="min-w-0">
               <p className="mb-5 text-[14px] leading-5 text-white/55">{c.title}</p>
-              <ul className="space-y-3">{c.links.map(([label, on]) => <li key={label}><button onClick={on} className="block w-full text-left text-[15px] leading-[1.35] font-medium break-words hover:opacity-60 transition-opacity">{label}</button></li>)}</ul>
+              <ul className="space-y-3">{c.links.map(([label, to]) => {
+                const look = 'block w-full text-left text-[15px] leading-[1.35] font-medium break-words hover:opacity-60 transition-opacity';
+                return <li key={label}>{typeof to === 'string' ? <PageLink to={to} className={look}>{label}</PageLink> : <button onClick={to} className={look}>{label}</button>}</li>;
+              })}</ul>
             </div>
           ))}
         </div>
@@ -70,13 +75,17 @@ const Footer: React.FC<{ hiring: { eyebrow: string; line: string; cta: string; t
   );
 };
 
-// Fades up once, as it comes into view
+// Fades up once, as it comes into view. A page that arrived as finished HTML shows everything at once, readable before any
+// script; then only what's still below the screen steps back and waits its turn.
 export const Reveal: React.FC<{ children: React.ReactNode; delay?: number; className?: string }> = ({ children, delay = 0, className = '' }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(false);
+  const arrived = useRef(firstDraw.on);
+  const [seen, setSeen] = useState(arrived.current);
   useEffect(() => {
     const reduce = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
     if (reduce || typeof IntersectionObserver === 'undefined') { setSeen(true); return; }
+    if (arrived.current && ref.current && ref.current.getBoundingClientRect().top < window.innerHeight) return;
+    setSeen(false);
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { rootMargin: '0px 0px -60px 0px' });
     if (ref.current) io.observe(ref.current);
     return () => io.disconnect();
@@ -167,7 +176,8 @@ export const Pill: React.FC<{ children: React.ReactNode; onClick?: () => void; h
 export const ShareBar: React.FC<{ text: string }> = ({ text }) => {
   const F = useUi(footerUi);
   const [copied, setCopied] = useState(false);
-  const url = typeof window !== 'undefined' ? window.location.href : 'https://belluh.com';
+  const [url, setUrl] = useState('https://belluh.com');
+  useEffect(() => { setUrl(window.location.href.split(/[?#]/)[0]); }, []);
   const btn = 'w-11 h-11 rounded-full inline-flex items-center justify-center hover:bg-[#1a1a1a]/5 transition-colors';
   return (
     <div className="flex flex-wrap items-center justify-center gap-2 px-5 py-14">

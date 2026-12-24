@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
+import { supabaseUrl } from './supabaseUrl';
 
-// Use environment variables if available, otherwise fall back to hardcoded values for preview/development.
-// These fallbacks ensure the app doesn't crash on boot if keys aren't set in Cloudflare Pages yet.
-export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ctbsycrlakdanfzbaqmz.supabase.co';
+export { supabaseUrl };
+// The environment's key if there is one, otherwise the project's own, so the app never crashes on boot
 // The publishable key (sb_publishable_...) first, so the legacy anon key can be retired
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN0YnN5Y3JsYWtkYW5memJhcW16Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDM0NzI4NDAsImV4cCI6MjA1OTA0ODg0MH0.N7XQO1gdNuSglB1FFC938ii6gjh5Baku9cOsl0BQ4q8';
 

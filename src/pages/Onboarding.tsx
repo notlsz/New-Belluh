@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Lock, ArrowRight, Heart, EyeOff, RefreshCw, Link2, Mail, Check, Copy } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { makeInviteLink } from '../services/invites';
 import BelluhOrb from '../components/BelluhOrb';
 import BelluhSpeech from '../components/BelluhSpeech';
 import { belluh } from '../lib/belluhPresence';
@@ -19,7 +20,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
   const P = useUi(photoStoryUi);
   const H = useUi(howWeMetUi);
   const T = useUi(onboardingStrings);
-  const { f } = useI18n();
+  const { f, lang, country } = useI18n();
   // Ideas for the first entry, what Bella says when tapped on the welcome screen, and the step names
   const PLACEHOLDERS = T.placeholders, TAPS = T.taps, STEPS = T.steps;
   const [step, setStep] = useState(0);
@@ -90,12 +91,8 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
   // A one-time invite link (works even if they aren't on Belluh yet)
   const makeLink = async (): Promise<string | null> => {
     if (link) return link;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-    const { data: token, error } = await supabase.rpc('create_partner_invite');
-    const legacy = !!error && /could not find the function|PGRST202/i.test(`${error.message} ${(error as any).code ?? ''}`);
-    if (!legacy && (error || !token)) return null;
-    const url = `${window.location.origin}/?invite=${legacy ? user.id : token}`;
+    const url = await makeInviteLink(lang, country);
+    if (!url) return null;
     setLink(url);
     return url;
   };
@@ -106,7 +103,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
     if (!url) { setLinkState('error'); return; }
     const text = f(T.shareText, { url });
     try {
-      if (navigator.share) { await navigator.share({ title: 'Belluh', text, url }); setLinkState('shared'); say(named(T.say.shared, T.say.sharedNoName)); return; }
+      if (navigator.share) { await navigator.share({ text }); setLinkState('shared'); say(named(T.say.shared, T.say.sharedNoName)); return; }
     } catch (err: any) {
       if (err?.name === 'AbortError') { setLinkState('idle'); return; }
     }

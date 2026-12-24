@@ -3,14 +3,14 @@
 // underlined links, a numbered contents list on the long policies and simple tables on hairlines.
 // Privacy Policy and Terms render the binding English texts (parsed like the legal modal does); the Cookie Policy,
 // Consumer Health Data Privacy Policy and Security page are written in full in every language (legalPages.ts).
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Shell, BLUE, INK, go, type PageProps } from './kit';
 import { useI18n, useUi } from '../../i18n';
 import ui, { type Item, type Policy } from '../../i18n/ui/legalPages';
-import { parse, type Block } from '../../components/LegalModal';
+import { parse, type Block } from '../../lib/legalText';
 import { TOS_TEXT } from '../../data/Terms';
 import { PRIVACY_POLICY_TEXT } from '../../data/PrivacyPolicy';
-import { supabaseUrl } from '../../lib/supabaseClient';
+import { supabaseUrl } from '../../lib/supabaseUrl';
 
 export type LegalDoc = 'privacy' | 'terms' | 'cookies' | 'consumer-health-data' | 'security';
 
@@ -117,10 +117,12 @@ const LegalPage: React.FC<PageProps & { doc: LegalDoc }> = ({ doc, ...p }) => {
   const long = (d: Date) => date(d, { year: 'numeric', month: 'long', day: 'numeric' });
   const updated = f(U.updated, { date: long(UPDATED) });
 
-  // Open at the section in the address (#s-7), otherwise at the top
+  // Open at the section in the address (#s-7), otherwise at the top (a page just loaded is where the browser put it)
+  const first = useRef(true);
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) { window.scrollTo({ top: 0 }); return; }
+    if (!id) { if (!first.current) window.scrollTo({ top: 0 }); first.current = false; return; }
+    first.current = false;
     const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60);
     return () => clearTimeout(t);
   }, [doc]);

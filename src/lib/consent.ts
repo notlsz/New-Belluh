@@ -6,7 +6,7 @@
 //   saleSharing  the US "sale or sharing" opt out; Global Privacy Control turns it on by itself
 // The record lives in localStorage ('belluh_consent', versioned) and, when signed in, in public.privacy_consent.
 
-import { detect } from '../i18n/core.ts';
+import { detect } from '../i18n/locale.ts';
 
 export type Category = 'necessary' | 'preferences' | 'usage' | 'saleSharing';
 export type Region = 'gdpr' | 'other';

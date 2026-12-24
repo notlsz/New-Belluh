@@ -85,6 +85,7 @@ http.createServer((req, res) => {
     const props = body.generationConfig?.responseSchema?.properties ?? {};
     if (props.occasions) return reply(res, [{ text: JSON.stringify({ occasions: [{ label: "Dan's birthday", kind: 'birthday', month: 10, day: 20, year: null, repeats_yearly: true }] }) }]);
     if (props.action) return reply(res, [{ text: JSON.stringify({ action: 'Take a twenty-minute walk after dinner, phones at home.', why: 'You both wrote about quiet dinners this week.' }) }]);
+    if (props.line && /usually leave each other something here/.test(rawBody)) return reply(res, [{ text: JSON.stringify({ line: "It's been a little quieter here than usual for you two, and that's all right. Shall I find a night for the noodle place you both keep writing about?" }) }]);
     if (props.line) return reply(res, [{ text: JSON.stringify({ line: "Dan's birthday is in 12 days. He wrote that he misses shooting film, so I have an idea. Want me to plan it?" }) }]);
     if (props.insight) return reply(res, [{ text: JSON.stringify({ insight: 'Dinner came up for both of you this week, and both times it went quiet. This week, try the walk together.' }) }]);
     if (body.generationConfig?.responseMimeType === 'application/json') {

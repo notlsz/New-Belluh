@@ -9,12 +9,19 @@ Any work on a market, a country, pricing, a language, a channel or growth starts
 - After shipping market work, run `node scripts/growth-status.mjs` (it regenerates what is shipped per market from the code), then add a line to the market's Log and to `docs/growth/CHANGELOG.md`.
 - Crisis lines in `supabase/functions/_shared/safety.ts` must be verified at the source before they are added. Never weaken the safety baseline or discreet mode for growth.
 
+## The front door: read docs/front-door.md first
+
+The public pages are HTML written at build time, one address per language; the app loads only for signed-in people and
+for links that need it. A new public page goes in `src/site/routes.ts` and `src/site/pages.ts`; a new word table a public
+page uses goes in `GROUPS` in `scripts/words.mjs`; an address of the app needs a rewrite in `vercel.json`. The first
+drawing in the browser must match the HTML. After changing a public page run the checks listed there, in every language.
+
 ## Hosting
 
-The site runs on Cloudflare Pages (docs/hosting.md), built with `npm run build:cloudflare`. `vercel.json` is still where routes and headers are written; `scripts/cloudflare-pages.mjs` carries them to Pages and stops the build on anything Pages can't take.
+The site builds for Cloudflare Pages with `npm run build:cloudflare`; where it is live today and how to release is in docs/hosting.md. `vercel.json` is still where routes and headers are written; `scripts/cloudflare-pages.mjs` carries them to Pages and stops the build on anything Pages can't take.
 
 ## Conventions
 
-- Tests: `npm test`; types: `npx tsc --noEmit -p .`; also run a `vite build`, because `lucide-react` is aliased to `src/lib/emojiIcons.tsx` and a missing icon breaks the build but not tsc.
+- Tests: `npm test`; types: `npx tsc --noEmit -p .`; Bella's server for real (Postgres, functions): `tests/e2e/README.md`; also run a `vite build`, because `lucide-react` is aliased to `src/lib/emojiIcons.tsx` and a missing icon breaks the build but not tsc.
 - UI strings live in `src/i18n` and `src/i18n/ui/*.ts`; every key in every language, no em dashes or the characters • · in user-facing text.
 - Commit as `Claude <noreply@anthropic.com>`.

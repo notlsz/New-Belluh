@@ -1,7 +1,7 @@
 // Home until your partner joins. Belluh is for two, so the one thing to do here is bring your person: a link to send,
 // what opens once they're in, and a way to plan a surprise with Bella in the meantime.
 import React, { useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
+import { makeInviteLink } from '../services/invites';
 import { useI18n, useUi } from '../i18n';
 import strings from '../i18n/ui/inviteFirst';
 import onboarding from '../i18n/ui/onboarding';
@@ -22,19 +22,15 @@ const CARD_EMOJI = ['📖', '💬', '✨'];
 const InviteFirst: React.FC<Props> = ({ partnerName, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround }) => {
   const T = useUi(strings);
   const O = useUi(onboarding);
-  const { f } = useI18n();
+  const { f, lang, country } = useI18n();
   const name = partnerName?.trim() || '';
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
   const [link, setLink] = useState<string | null>(null);
 
   const makeLink = async (): Promise<string | null> => {
     if (link) return link;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-    const { data: token, error } = await supabase.rpc('create_partner_invite');
-    const legacy = !!error && /could not find the function|PGRST202/i.test(`${error.message} ${(error as any).code ?? ''}`);
-    if (!legacy && (error || !token)) return null;
-    const url = `${window.location.origin}/?invite=${legacy ? user.id : token}`;
+    const url = await makeInviteLink(lang, country);
+    if (!url) return null;
     setLink(url);
     return url;
   };
@@ -45,7 +41,8 @@ const InviteFirst: React.FC<Props> = ({ partnerName, pendingInvites = [], onAcce
     if (!url) { setState('error'); return; }
     const text = f(O.shareText, { url });
     try {
-      if (navigator.share) { await navigator.share({ title: 'Belluh', text, url }); setState('shared'); return; }
+      // The words end with the link, so it isn't passed again (chats would show it twice)
+      if (navigator.share) { await navigator.share({ text }); setState('shared'); return; }
     } catch (err: any) {
       if (err?.name === 'AbortError') { setState('idle'); return; }
     }

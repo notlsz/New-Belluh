@@ -4,9 +4,10 @@
 //   BELLUH_ANDROID_CERT_SHA256  SHA-256 fingerprints of the upload key and Play's app signing key, comma-separated
 export const BUNDLE_ID = 'com.belluh.app';
 
-/** Pages that open in the app: an invite, Our Afterglow (and its older names) and shared guides */
+/** Pages that open in the app: an invite in any language (and the older "/?invite=" links), Our Afterglow (and its
+ *  older names) and shared guides */
 export const APP_PATHS = [
-  { '/': '/', '?': { invite: '?*' }, comment: 'Invites' },
+  { '/': '/invite', '?': { invite: '?*' }, comment: 'Invites' }, { '/': '/*/invite', '?': { invite: '?*' } }, { '/': '/', '?': { invite: '?*' } },
   { '/': '/afterglow*' }, { '/': '/heartprint*' }, { '/': '/locket*' }, { '/': '/passport*' },
   { '/': '/g/*', comment: 'Guides' },
 ];

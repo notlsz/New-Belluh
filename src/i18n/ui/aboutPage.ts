@@ -71,15 +71,6 @@ const en = {
     joined: 'Already joined?',
     login: 'Log in',
   },
-  receipt: {
-    label: 'The evening, itemized as a receipt',
-    store: 'THE SUPERMARKET',
-    sub: 'ONE EVENING, AISLE BY AISLE',
-    items: ['Shrimp, freshly weighed', 'Words said without speaking', 'Questions that kept me up', 'Seconds at the crosswalk', 'Times she looked back'],
-    total: 'TOTAL',
-    totalValue: 'Someone to share it with',
-    footer: 'NO RETURNS. KEEP THE MEMORY.',
-  },
 };
 
 const ja: typeof en = {
@@ -149,15 +140,6 @@ const ja: typeof en = {
     cta: 'ふたりの物語をはじめる',
     joined: 'すでに登録済みですか？',
     login: 'ログイン',
-  },
-  receipt: {
-    label: 'あの夜を、レシートにすると',
-    store: 'スーパーマーケット',
-    sub: 'ある夜、通路ごとに',
-    items: ['量りたてのエビ', '言葉にせず交わした言葉', '眠れなくなった質問', '横断歩道での秒数', '彼女が振り返った回数'],
-    total: '合計',
-    totalValue: '分かち合える誰か',
-    footer: '返品不可。思い出はお持ち帰りください。',
   },
 };
 
@@ -229,15 +211,6 @@ const fr: typeof en = {
     joined: 'Déjà inscrit ?',
     login: 'Se connecter',
   },
-  receipt: {
-    label: 'La soirée, détaillée comme un ticket de caisse',
-    store: 'LE SUPERMARCHÉ',
-    sub: 'UNE SOIRÉE, ALLÉE PAR ALLÉE',
-    items: ['Crevettes, tout juste pesées', 'Mots dits sans parler', 'Questions qui m’ont tenu éveillé', 'Secondes au passage piéton', 'Fois où elle s’est retournée'],
-    total: 'TOTAL',
-    totalValue: 'Quelqu’un avec qui la partager',
-    footer: 'NI REPRISE NI ÉCHANGE. GARDE LE SOUVENIR.',
-  },
 };
 
 const it: typeof en = {
@@ -307,15 +280,6 @@ const it: typeof en = {
     cta: 'Inizia la vostra storia',
     joined: 'Sei già iscritto?',
     login: 'Accedi',
-  },
-  receipt: {
-    label: 'La serata, voce per voce, come uno scontrino',
-    store: 'IL SUPERMERCATO',
-    sub: 'UNA SERATA, CORSIA DOPO CORSIA',
-    items: ['Gamberi, appena pesati', 'Parole dette senza parlare', 'Domande che mi hanno tenuto sveglio', 'Secondi sulle strisce pedonali', 'Volte in cui si è voltata'],
-    total: 'TOTALE',
-    totalValue: 'Qualcuno con cui condividerla',
-    footer: 'NIENTE RESI. TIENI IL RICORDO.',
   },
 };
 
@@ -387,15 +351,6 @@ const pt: typeof en = {
     joined: 'Já tem conta?',
     login: 'Entrar',
   },
-  receipt: {
-    label: 'A noite, item por item, como um recibo',
-    store: 'O SUPERMERCADO',
-    sub: 'UMA NOITE, CORREDOR POR CORREDOR',
-    items: ['Camarão, recém-pesado', 'Palavras ditas sem falar', 'Perguntas que me tiraram o sono', 'Segundos na faixa de pedestres', 'Vezes que ela olhou para trás'],
-    total: 'TOTAL',
-    totalValue: 'Alguém com quem dividi-la',
-    footer: 'SEM DEVOLUÇÕES. GUARDE A LEMBRANÇA.',
-  },
 };
 
 const zh: typeof en = {
@@ -465,15 +420,6 @@ const zh: typeof en = {
     cta: '开始你们的故事',
     joined: '已经加入了？',
     login: '登录',
-  },
-  receipt: {
-    label: '把那个夜晚列成一张小票',
-    store: '超市',
-    sub: '一个夜晚，一排货架接一排',
-    items: ['虾，刚称好', '没说出口的话', '让我失眠的问题', '在人行横道等待的秒数', '她回头的次数'],
-    total: '合计',
-    totalValue: '一个可以分享它的人',
-    footer: '概不退换。请留住回忆。',
   },
 };
 
@@ -545,15 +491,6 @@ const de: typeof en = {
     joined: 'Schon dabei?',
     login: 'Anmelden',
   },
-  receipt: {
-    label: 'Der Abend, aufgelistet wie ein Kassenbon',
-    store: 'DER SUPERMARKT',
-    sub: 'EIN ABEND, GANG FÜR GANG',
-    items: ['Garnelen, frisch gewogen', 'Worte, ohne zu sprechen', 'Fragen, die mich wach hielten', 'Sekunden am Zebrastreifen', 'Male, die sie sich umdrehte'],
-    total: 'SUMME',
-    totalValue: 'Jemand, mit dem man sie teilt',
-    footer: 'KEIN UMTAUSCH. BEHALTE DIE ERINNERUNG.',
-  },
 };
 
 const es: typeof en = {
@@ -624,15 +561,6 @@ const es: typeof en = {
     joined: '¿Ya tienes cuenta?',
     login: 'Inicia sesión',
   },
-  receipt: {
-    label: 'La noche, detallada como un tique',
-    store: 'EL SUPERMERCADO',
-    sub: 'UNA NOCHE, PASILLO A PASILLO',
-    items: ['Gambas, recién pesadas', 'Palabras dichas sin hablar', 'Preguntas que me quitaron el sueño', 'Segundos en el paso de cebra', 'Veces que se dio la vuelta'],
-    total: 'TOTAL',
-    totalValue: 'Alguien con quien compartirla',
-    footer: 'NO SE ADMITEN DEVOLUCIONES. QUÉDATE EL RECUERDO.',
-  },
 };
 
 // Mexico: camarones, not gambas; celular, not móvil; ustedes, not vosotros
@@ -643,14 +571,12 @@ const esMX: Partial<typeof en> = {
   tools: { ...es.tools, before: mx(es.tools.before), after: [es.tools.after[0], 'Se vuelven desconocidos. Y le llaman vida.'] },
   why: es.why.map((s, i) => i === 4 ? s.replace('En vuestro próximo aniversario', 'En su próximo aniversario') : s),
   end: { ...es.end, cta: 'Empiecen su historia' },
-  receipt: { ...es.receipt, items: ['Camarones, recién pesados', 'Palabras dichas sin hablar', 'Preguntas que me quitaron el sueño', 'Segundos en el cruce peatonal', 'Veces que volteó'] },
 };
 
 // Portugal: telemóvel, passadeira, tu
 const ptPT: Partial<typeof en> = {
   tools: { ...pt.tools, before: pt.tools.before.replace('pegar o celular', 'pegar no telemóvel') },
   end: { ...pt.end, joined: 'Já tens conta?' },
-  receipt: { ...pt.receipt, items: ['Camarão, acabado de pesar', 'Palavras ditas sem falar', 'Perguntas que me tiraram o sono', 'Segundos na passadeira', 'Vezes que ela olhou para trás'] },
 };
 
 const ko: typeof en = {
@@ -720,15 +646,6 @@ const ko: typeof en = {
     cta: '이야기 시작하기',
     joined: '이미 가입했나요?',
     login: '로그인',
-  },
-  receipt: {
-    label: '그날 저녁을 항목별로 적은 영수증',
-    store: '더 슈퍼마켓',
-    sub: '어느 저녁, 통로마다',
-    items: ['새우, 방금 무게 잼', '말없이 나눈 말들', '잠 못 들게 한 질문들', '횡단보도 앞의 초', '그녀가 돌아본 횟수'],
-    total: '합계',
-    totalValue: '함께 나눌 사람',
-    footer: '반품 불가. 추억은 간직하세요.',
   },
 };
 

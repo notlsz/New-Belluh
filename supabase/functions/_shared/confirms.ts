@@ -222,10 +222,16 @@ export function matchBooking<T extends { id: string; title: string; place: strin
 
 export interface DoneDetail { by: 'bella' | 'person'; ref?: string | null; people?: number | null; deliveryOn?: string | null; seller?: string | null }
 
+/**
+ * A table goes by the restaurant's name once Bella has found it (she has its number then). Until that, `place` is only
+ * where they asked to eat, and "Booked: San Jose" would be nonsense, so it keeps what they asked for.
+ */
+export const bookingName = (b: { kind: string; title: string; place?: string | null; phone?: string | null }): string => (b.kind === 'table' && b.phone && b.place ? b.place : b.title);
+
 /** The first line of the confirmation: who confirmed it and exactly what was confirmed. */
-export function doneHeadline(b: { kind: string; title: string; place: string | null; surprise: boolean }, d: DoneDetail, when: string | null, partner: string | null, myFirst: string | null): string {
+export function doneHeadline(b: { kind: string; title: string; place: string | null; phone?: string | null; surprise: boolean }, d: DoneDetail, when: string | null, partner: string | null, myFirst: string | null): string {
   const order = isOrder(b.kind);
-  const name = b.kind === 'table' && b.place ? b.place : b.title;
+  const name = bookingName(b);
   const facts: string[] = [];
   if (when) facts.push(order && b.kind !== 'dinner' ? `arriving ${when}` : when);
   if (b.kind === 'table' && d.people) facts.push(`table for ${d.people}${d.by === 'bella' && myFirst ? ` under ${myFirst}` : ''}`);
@@ -242,8 +248,8 @@ export function discreetLine(b: { surprise: boolean }, full: string): string {
 }
 
 /** The partner's line: Bella booked it for the two of them (never sent for a surprise). */
-export function partnerLine(b: { title: string; place: string | null; kind: string }, d: DoneDetail, when: string | null, myName: string): string {
-  const name = b.kind === 'table' && b.place ? b.place : b.title;
+export function partnerLine(b: { title: string; place: string | null; phone?: string | null; kind: string }, d: DoneDetail, when: string | null, myName: string): string {
+  const name = bookingName(b);
   const who = d.by === 'bella' ? `Bella booked ${name} for you and ${myName}` : `${myName} booked ${name}`;
   return `${who}${when ? `, ${when}` : ''}.${when ? " It's in both your calendars and I'll remind you both." : ''}`;
 }

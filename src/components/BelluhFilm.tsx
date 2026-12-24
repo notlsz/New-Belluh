@@ -18,10 +18,10 @@ const BelluhFilm: React.FC = () => {
         </div>
         <div className="mt-10 md:mt-14 relative w-full aspect-video rounded-[20px] md:rounded-[28px] overflow-hidden bg-[#fdfaf8] shadow-[0_40px_90px_-50px_rgba(15,23,42,0.55)]">
           {playing ? (
-            <video ref={ref} src="/film/belluh-film.mp4" poster="/film/belluh-film-poster.jpg" controls playsInline preload="auto" aria-label={T.label} className="absolute inset-0 w-full h-full object-cover" />
+            <video ref={ref} src="/film/belluh-film.mp4" poster="/film/belluh-film-poster.webp" controls playsInline preload="auto" aria-label={T.label} className="absolute inset-0 w-full h-full object-cover" />
           ) : (
             <button type="button" onClick={play} aria-label={T.label} className="group absolute inset-0 w-full h-full">
-              <img src="/film/belluh-film-poster.jpg" alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
+              <img src="/film/belluh-film-poster.webp" srcSet="/film/belluh-film-poster-900.webp 900w, /film/belluh-film-poster.webp 1600w" sizes="(min-width: 1200px) 1152px, calc(100vw - 32px)" alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
               <span className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-2.5 md:gap-3 whitespace-nowrap h-11 md:h-16 px-5 md:px-9 rounded-full bg-white/95 text-slate-900 text-[14px] md:text-[17px] font-bold shadow-xl group-hover:bg-white transition-colors">
                 <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true" className="shrink-0"><path d="M2 1.5v15l13-7.5z" fill="currentColor" /></svg>
                 {T.watch}<span className="font-medium text-slate-400">{T.length}</span>

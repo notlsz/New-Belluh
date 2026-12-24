@@ -265,6 +265,7 @@ test('A notification opens its page inside Belluh, never another site', () => {
 test('belluh.com links open their page in the app; other links do not', () => {
   assert.equal(inAppPath('https://belluh.com/?invite=abc123'), '/?invite=abc123');
   assert.equal(inAppPath('https://www.belluh.com/afterglow'), '/afterglow');
+  assert.equal(inAppPath('https://belluh.com/ja/invite?invite=abc123&from=Yuki'), '/invite?invite=abc123&from=Yuki', 'whatever language it was sent in');
   assert.equal(inAppPath('https://belluh.com/.well-known/apple-app-site-association'), null);
   assert.equal(inAppPath('https://evil.com/?invite=abc'), null);
   assert.equal(inAppPath('http://belluh.com/afterglow'), null);

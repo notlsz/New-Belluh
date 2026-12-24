@@ -12,7 +12,7 @@ import { verifyOrderWebhook, agentProfile } from '../supabase/functions/_shared/
 import { keptWhatMatters } from '../supabase/functions/_shared/localize.ts';
 
 const TZ = 'America/New_York';
-const table = { kind: 'table', title: 'Dinner in Williamsburg', place: 'Lilia', starts_at: '2026-10-24T23:45:00.000Z', people: 2, surprise: false };   // 7:45 PM
+const table = { kind: 'table', title: 'Dinner in Williamsburg', place: 'Lilia', phone: '+17185763095', starts_at: '2026-10-24T23:45:00.000Z', people: 2, surprise: false };   // 7:45 PM
 
 test('Call booked: booked with the confirmed time, party size and reference, said plainly', () => {
   const o = parseCallReport({ message: { type: 'end-of-call-report', endedReason: 'customer-ended-call', call: { id: 'c1', metadata: { booking_id: 'b1' } },
@@ -143,9 +143,10 @@ test('A forwarded confirmation: the number, time and party size, and which booki
   assert.equal(matchBooking('Tickets: Phoebe Bridgers, Sec 104', waiting)?.id, 'b');
   assert.equal(matchBooking('confirmed!', waiting), null, 'ambiguous: ask which');
   assert.equal(matchBooking('confirmed!', [waiting[0]])?.id, 'a', 'the only one waiting');
-  const done = doneHeadline({ kind: 'table', title: 'Dinner in Williamsburg', place: 'Lilia', surprise: false }, { by: 'person', ref: '4KD9-22', people: 2 }, 'Sat, Oct 24 at 8:00 PM', 'Mia', 'Dan');
+  const done = doneHeadline({ kind: 'table', title: 'Dinner in Williamsburg', place: 'Lilia', phone: '+17185763095', surprise: false }, { by: 'person', ref: '4KD9-22', people: 2 }, 'Sat, Oct 24 at 8:00 PM', 'Mia', 'Dan');
   assert.equal(done, 'Booked: Lilia, Sat, Oct 24 at 8:00 PM, table for 2, ref 4KD9-22.', 'they booked it; Bella does not take the credit');
-  assert.equal(partnerLine({ kind: 'table', title: 'Dinner', place: 'Lilia' }, { by: 'bella' }, 'Sat, Oct 24 at 8:00 PM', 'Dan'), "Bella booked Lilia for you and Dan, Sat, Oct 24 at 8:00 PM. It's in both your calendars and I'll remind you both.");
+  assert.equal(doneHeadline({ kind: 'table', title: 'Ramen in San Jose', place: 'San Jose', surprise: false }, { by: 'person', people: 2 }, 'Sat, Oct 24 at 8:00 PM', 'Mia', 'Dan'), 'Booked: Ramen in San Jose, Sat, Oct 24 at 8:00 PM, table for 2.', 'a city is not a restaurant');
+  assert.equal(partnerLine({ kind: 'table', title: 'Dinner', place: 'Lilia', phone: '+17185763095' }, { by: 'bella' }, 'Sat, Oct 24 at 8:00 PM', 'Dan'), "Bella booked Lilia for you and Dan, Sat, Oct 24 at 8:00 PM. It's in both your calendars and I'll remind you both.");
 });
 
 test('No spending without an explicit yes for that item at that price', async () => {

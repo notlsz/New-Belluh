@@ -1,43 +1,9 @@
 
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { words, wordsChunk } from './scripts/words.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-
-// belluh.com/about gets its own title, description and preview card when the link is shared (iMessage, Slack, X read
-// these from the HTML without running the app), so the build writes about.html: the same app, its own meta tags.
-const ABOUT_META = {
-  title: 'The Supermarket Moment | Belluh',
-  description: "Why Belluh exists: an evening in a supermarket, a question that kept me up until 2 a.m., and a world of perfect documentation and zero remembrance.",
-  url: 'https://belluh.com/about',
-  image: 'https://belluh.com/og-supermarket.jpg',
-  imageAlt: 'A long supermarket aisle under bright lights, in black and white.',
-};
-function aboutPage() {
-  let outDir = 'dist';
-  return {
-    name: 'belluh-about-page',
-    configResolved(c: any) { outDir = c.build.outDir; },
-    closeBundle() {
-      const file = path.resolve(outDir, 'index.html');
-      if (!fs.existsSync(file)) return;
-      const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const m = ABOUT_META;
-      let html = fs.readFileSync(file, 'utf8')
-        .replace(/<title>[^<]*<\/title>/, `<title>${esc(m.title)}</title>`)
-        .replace(/(<meta name="description" content=")[^"]*/, `$1${esc(m.description)}`)
-        .replace(/(<meta property="og:title" content=")[^"]*/, `$1${esc(m.title)}`)
-        .replace(/(<meta property="og:description" content=")[^"]*/, `$1${esc(m.description)}`)
-        .replace(/(<meta property="og:url" content=")[^"]*/, `$1${m.url}`)
-        .replace(/(<meta property="og:image" content=")[^"]*/, `$1${m.image}`)
-        .replace(/(<meta property="og:image:alt" content=")[^"]*/, `$1${esc(m.imageAlt)}`)
-        .replace(/(<meta name="twitter:title" content=")[^"]*/, `$1${esc(m.title)}`)
-        .replace(/(<meta name="twitter:description" content=")[^"]*/, `$1${esc(m.description)}`)
-        .replace(/(<meta name="twitter:image" content=")[^"]*/, `$1${m.image}`);
-      fs.writeFileSync(path.resolve(outDir, 'about.html'), html);
-    },
-  };
-}
 
 // belluh.com/.well-known: the files that let links open the iOS and Android apps, when their ids are set
 function appLinks(env: Record<string, string>) {
@@ -57,6 +23,25 @@ function appLinks(env: Record<string, string>) {
   };
 }
 
+// Which script holds which module, for scripts/prerender.mjs: each page's HTML names exactly the files it needs
+function chunkMap() {
+  return {
+    name: 'belluh-chunk-map', apply: 'build' as const,
+    generateBundle(this: any, _o: unknown, bundle: Record<string, any>) {
+      const files: Record<string, { imports: string[]; css: string[] }> = {}, modules: Record<string, string> = {};
+      for (const c of Object.values(bundle)) if (c.type === 'chunk') {
+        files[c.fileName] = { imports: c.imports, css: [...(c.viteMetadata?.importedCss ?? [])] };
+        for (const id of Object.keys(c.modules)) {
+          const word = /^\0virtual:belluh-words\/(.+)$/.exec(id)?.[1], file = id.split('?')[0].replace(/\\/g, '/');
+          if (word) modules[`words:${word}`] = c.fileName;
+          else if (file.startsWith(`${__dirname}/src/`) || file === `${__dirname}/index.tsx`) modules[file.slice(__dirname.length + 1)] = c.fileName;
+        }
+      }
+      this.emitFile({ type: 'asset', fileName: '.vite/chunks.json', source: JSON.stringify({ files, modules }) });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, (process as any).cwd(), '');
   
@@ -67,7 +52,11 @@ export default defineConfig(({ mode }) => {
   const appleDeveloperToken = env.VITE_APPLE_DEVELOPER_TOKEN || '';
 
   return {
-    plugins: [react(), aboutPage(), appLinks(env)],
+    // Each visitor gets their own language's words (scripts/words.mjs)
+    plugins: [words(), react(), chunkMap(), appLinks(env)],
+    build: {
+      rollupOptions: { output: { manualChunks: (id: string) => wordsChunk(id) ?? (/\/node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined) } },
+    },
     // Emojis instead of line icons, everywhere (see src/lib/emojiIcons.tsx)
     resolve: { alias: { 'lucide-react': path.resolve(__dirname, 'src/lib/emojiIcons.tsx') } },
     // Belluh Memory's understanding worker loads its models with dynamic imports, so workers are ES modules

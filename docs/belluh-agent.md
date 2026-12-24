@@ -21,7 +21,15 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
   - 10 to 14 days before a birthday or anniversary with nothing planned, it offers to plan it, in one line drawn from your journal. **Help me plan it** (or texting PLAN IT) runs it like a request; **Not now** closes it.
   - A plan your partner proposed that you haven't answered in 36 hours gets one nudge, with the times.
   - The morning after a plan you made together: "How was it?", with **Write about it**.
+  - When the two of you have gone quiet, one of you hears it, lightly, early in the evening: "It's been quieter in here than usual for the two of you. No reason needed. Want me to find one small thing for you and Dan this week?" The other isn't told anything: they just get asked out. Details below.
   These sit at the top of Home with their buttons, in the Belluh tab, as notifications and by text. Pausing reminders pauses them too.
+- **Notices when you've gone quiet, before you do.** Couples rarely decide to drift; the small things stop and nobody marks the day. Bella knows a couple's own rhythm (how many days a week they normally leave each other something both can see) and speaks up when it has clearly gone.
+  - **When:** two weeks in a row at a third of their usual or less, after at least a month together with a real habit from both of them. People who set her to More hear after one week. A couple whose usual is quiet, or who stopped using Belluh, hear nothing. Days are counted, not things, and never private entries.
+  - **Who:** one of the two. Whoever planned something last gets the night off. The other is asked only if the first says not now, or nothing for three days, and never after a yes.
+  - **How often:** once a month at most, six weeks after a "not now", four months after two. Nothing when a plan is already ahead, when she wrote to them that day, or at Quiet.
+  - **What she never does:** name who went quiet, count, guess why, or blame (checked on the model's line; a plain one goes out otherwise).
+  - **When she must stay silent:** either of them has written anything that signals fear, violence or a crisis in the last four months. "Spend more time together" is the wrong thing to say then. Neither is told that she held back.
+  - Rules in `supabase/functions/_shared/quiet.ts` (tests: `tests/quiet.test.ts`), the counting in the `couple_days` database function, the sending in `belluh-nudges`, all of it against real Postgres in `tests/e2e/quiet.e2e.test.mjs`.
 - **A weekly loop.**
   - **Sunday morning:** each of you gets a short private insight in the Belluh tab, and you share one small thing to try together that week. The suggestion is written only from entries you both chose to share, because both of you see it.
   - **Wednesday evening:** a one-tap check-in for whoever hasn't answered.
@@ -36,6 +44,7 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
 ## Privacy rules (enforced on the server, unit-tested)
 
 - Belluh only ever loads your own entries and your connected partner's **shared** entries. Your partner's private entries are never fetched, so they can't leak into an answer or a note.
+- One exception, for safety, and it never reaches Bella: before she nudges a couple who have gone quiet, the server checks both people's words for signs of fear, violence or a crisis, as a yes or no. The text goes to no model, into no message and into no log, and the only effect is that she says nothing to either of them.
 - Your own private entries are labelled for Belluh so it doesn't pass them on unless you ask.
 - Notes go only to a connected partner. Memories, the conversation and notes are visible only to their owners (and a note to its sender and recipient).
 - The Gemini key lives in Supabase secrets, not in the browser.
