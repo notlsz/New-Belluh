@@ -1,0 +1,314 @@
+// Home: one deck a day for the two of you, worked by the swipe you met with. The date neither of you planned, a line one of
+// you wrote, a question for you both, a day come round again. It ends, and then it says so. What's in it and what order is
+// decided in src/lib/deck.ts; the cards are drawn in src/components/deck.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useI18n, useUi, localQuestion } from '../i18n';
+import words from '../i18n/ui/deck';
+import card from '../i18n/ui/dateCard';
+import datesUi from '../i18n/ui/dates';
+import storyUi from '../i18n/ui/story';
+import photoStoryUi from '../i18n/ui/photoStory';
+import howWeMetUi from '../i18n/ui/howWeMet';
+import { DAILY_PROMPTS } from '../constants';
+import { questionForDay, isSameDay } from '../lib/daily';
+import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, unsee, TONES, type CardKind, type Tone } from '../lib/deck';
+import { stickerFor } from '../lib/sticker';
+import { isNative } from '../lib/native/platform';
+import { Big, Emoji } from '../lib/emoji3d';
+import { trackEvent } from '../services/analytics';
+import { belluhAgent, type AgentMessage, type CheckinStatus, type Plan, type WeekView } from '../services/belluhAgent';
+import type { Felt } from '../services/dates';
+import { whenText } from '../../supabase/functions/_shared/datewords';
+import type { JournalEntry } from '../types';
+import BelluhActions from '../components/BelluhActions';
+import PlanCard from '../components/PlanCard';
+import DateNight from '../components/dates/DateNight';
+import DateSetup from '../components/dates/DateSetup';
+import type { Face } from '../components/dates/DateCard';
+import { useDates } from '../components/dates/useDates';
+import Deck, { DeckButtons, type DeckHandle, type DeckItem } from '../components/deck/Deck';
+import Sheet from '../components/deck/Sheet';
+import Ticket from '../components/deck/Ticket';
+import Tickets, { type Stub } from '../components/deck/Tickets';
+import ItsOn, { sawIt } from '../components/deck/ItsOn';
+import KeepFace from '../components/deck/KeepFace';
+import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
+
+interface Props {
+  entries: JournalEntry[];
+  me: Face & { id: string };
+  /** Null until a partner has joined */
+  them: Face | null;
+  partnerName?: string | null;
+  /** The dates either of you saved, as they're kept (src/pages/Profile.tsx) */
+  facts?: string;
+  onDayOne: (d: Date) => Promise<boolean>;
+  onLike: (id: string) => void;
+  onCompose: (prompt?: string) => void;
+  onOpenBella: () => void;
+  /** Our story, at this entry if there is one */
+  onStory: (entry?: string) => void;
+  onPhotos: () => void;
+  onHowWeMet: () => void;
+  approvals?: React.ReactNode;
+  /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
+  reply?: string | null;
+  onReply: (talk: boolean) => void;
+  say: (text: string, type?: 'success' | 'error') => void;
+}
+type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
+const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
+
+const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, approvals, reply, onReply, say }) => {
+  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi);
+  const { d: dict, f, num, date, tag } = useI18n();
+  const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
+
+  // Coming back to the app, or a new word from Bella, looks again
+  const [tick, setTick] = useState(0);
+  /** When Duo has just been paid for, the next evening is what they came back to see */
+  const comesFirst = useRef(0);
+  useEffect(() => {
+    const bump = (e?: Event) => { if ((e as CustomEvent | undefined)?.detail?.first) comesFirst.current = Date.now(); if (document.visibilityState !== 'hidden') setTick(t => t + 1); };
+    window.addEventListener('focus', bump); document.addEventListener('visibilitychange', bump); window.addEventListener('belluh:refresh', bump);
+    const iv = setInterval(() => bump(), 120_000);
+    return () => { window.removeEventListener('focus', bump); document.removeEventListener('visibilitychange', bump); window.removeEventListener('belluh:refresh', bump); clearInterval(iv); };
+  }, []);
+  // On a phone Bella floats over the bottom corner, where a card's buttons are: here she sits at the top instead (styles.css)
+  useEffect(() => { document.documentElement.dataset.deck = ''; return () => { delete document.documentElement.dataset.deck; }; }, []);
+
+  const d = useDates(me.id, { tick, joined: !!them }), view = d.view, night = view?.night ?? null, solo = !them;
+  const [week, setWeek] = useState<WeekView | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [waiting, setWaiting] = useState<AgentMessage[]>([]);
+  useEffect(() => {
+    let off = false;
+    belluhAgent.thisWeek(me.id, (partnerName || '').trim().split(/\s+/)[0] || null).then(w => { if (!off) setWeek(w); }).catch(() => {});
+    belluhAgent.homePlans().then(p => { if (!off) setPlans(p); }).catch(() => {});
+    belluhAgent.latest().then(r => {
+      if (off) return;
+      // What she's waiting on, else her last word if it's from today and not said elsewhere on this screen
+      const m = r.message, fresh = m && !r.waiting.length && Date.now() - Date.parse(m.created_at) < 86_400_000 && !['weekly', 'entry', 'date', 'duo'].includes(m.meta?.kind) && !m.meta?.entry_id;
+      setWaiting(r.waiting.length ? r.waiting : fresh ? [m] : []);
+    }).catch(() => {});
+    return () => { off = true; };
+  }, [me.id, partnerName, tick]);
+  // Nothing is dealt until the evening is known, so the first card never changes under a thumb
+  const [ready, setReady] = useState(d.known);
+  useEffect(() => { if (d.known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [d.known]);
+
+  const [seen, setSeen] = useState(() => readSeen(me.id));
+  const gone = useCallback((id: string) => setSeen(keepSeen(me.id, id)), [me.id]);
+  const back = (id: string | null) => setSeen(unsee(me.id, id));
+  const [rather, setRather] = useState(false);
+  const [sheet, setSheet] = useState<'setup' | 'evening' | 'tickets' | 'dayone' | null>(null);
+  const [planOpen, setPlanOpen] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [felt, setFelt] = useState<{ id: string; title: string } | null>(null);
+  const [one, setOne] = useState('');
+  const [busy, setBusy] = useState(false);
+  // The panel with everything about your dates opens from Bella's messages too
+  useEffect(() => { const open = () => setSheet('evening'); window.addEventListener('belluh:evening', open); return () => window.removeEventListener('belluh:evening', open); }, []);
+
+  const name = (them?.name || partnerName || view?.partner || '').trim().split(/\s+/)[0] || dict.common.partner, named = !!(them?.name || partnerName || view?.partner);
+  const dayOne = useMemo(() => dayOneOf(facts), [facts]), day = dayNumber(dayOne, now);
+  const question = questionForDay(DAILY_PROMPTS), today = (e: JournalEntry) => e.prompt === question && isSameDay(e.timestamp, now);
+  const mine = entries.find(e => e.userId === me.id && today(e)), theirs = entries.find(e => e.userId !== me.id && !e.isPrivate && today(e));
+  const dayText = (when: Date) => { const n = dayNumber(dayOne, when); return n ? f(T.day, { n: num(n) }) : null; };
+  const longDate = (x: Date) => date(x, { year: 'numeric', month: 'long', day: 'numeric' });
+  const ago = (x: Date) => {
+    const n = Math.round((Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000);
+    if (n < -6) return longDate(x);
+    try { const s = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }).format(n, 'day'); return s.charAt(0).toLocaleUpperCase(tag) + s.slice(1); } catch { return longDate(x); }
+  };
+  const onToday = !!night && night.status === 'on' && dateKey(new Date(night.starts_at)) === dateKey(now);
+
+  // ---------- What's in it ----------
+  const lines = newLines(entries, me.id, seen, theirs?.id ?? null, now), loved = lovedLine(entries, me.id, seen, now), memory = memoryOf(entries, now);
+  const toPick = plans.filter(p => p.status === 'proposed'), sayings = waiting.filter(m => !(m.meta?.kind === 'plan_nudge' && toPick.some(p => p.id === m.meta?.plan_id)));
+  const few = entries.filter(e => e.userId === me.id).length < 3;
+  const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
+    reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
+    !!day && isBigDay(day) && { kind: 'day', id: `day:${day}` },
+    view?.after && { kind: 'after', id: `after:${view.after.id}` },
+    felt && { kind: 'wrote', id: `wrote:${felt.id}` },
+    onToday && night && { kind: 'tonight', id: `tonight:${night.id}` },
+    night?.status === 'open' && (solo || !night.mine) && { kind: 'evening', id: `evening:${night.id}:${night.title}` },
+    view?.setup && !view.setup.paused && view.pay.stopped && !isNative() && { kind: 'keep', id: `keep:${period(3, now)}` },
+    view && !view.setup && { kind: 'offer', id: `offer:${period(2, now)}` },
+    ...toPick.map(p => ({ kind: 'plan' as const, id: `plan:${p.id}` })),
+    loved && !solo && { kind: 'loved', id: `loved:${loved.id}` },
+    ...lines.map(e => ({ kind: 'line' as const, id: `line:${e.id}` })),
+    mine && theirs && { kind: 'both', id: `both:${theirs.id}` },
+    !mine && { kind: 'question', id: `question:${dateKey(now)}` },
+    !dayOne && { kind: 'dayone', id: `dayone:${period(4, now)}` },
+    ...sayings.map(m => ({ kind: 'bella' as const, id: `bella:${m.id}` })),
+    week && week.mine !== 'done' && week.mine !== 'skipped' && { kind: 'week', id: `week:${week.id}` },
+    few && { kind: 'story', id: `story:met:${period(7, now)}` },
+    few && { kind: 'story', id: `story:photos:${period(7, now)}` },
+    memory && { kind: 'memory', id: `memory:${memory.id}` },
+  ];
+  const dealt = deckOf(has.filter((x): x is { kind: CardKind; id: string } => !!x), seen);
+  // A card that arrives while you're on one goes under it
+  const top = useRef<string | null>(null), held = dealt[0]?.kind === 'evening' && Date.now() - comesFirst.current < 30_000 ? 0 : dealt.findIndex(c => c.id === top.current);
+  const cards = held > 0 ? [dealt[held], ...dealt.slice(0, held), ...dealt.slice(held + 1)] : dealt;
+  useEffect(() => { top.current = ready ? cards[0]?.id ?? null : null; });
+
+  // ---------- What a yes does ----------
+  const answer = async (id: string, kind: 'in' | 'no') => { gone(id); const r = await d.answer(kind); if (!r) back(id); };
+  // The card to write it down on comes straight after, not once the server has answered
+  const feel = async (id: string, past: { id: string; title: string }, k: Felt) => { gone(id); if (k === 'loved') setFelt(past); if (!(await d.felt(past.id, k))) { setFelt(null); back(id); } };
+  const pickPlan = async (id: string, p: Plan, option: string) => {
+    gone(id); const r = await belluhAgent.planRespond(p.id, option);
+    if (!r?.plan) { back(id); say(D.failed, 'error'); return; }
+    trackEvent('plan_answered', { picked: true }); setPlans(all => all.map(x => (x.id === p.id ? r.plan : x))); setTick(t => t + 1);
+  };
+  const check = async (id: string, w: WeekView, status: CheckinStatus) => { gone(id); const r = await belluhAgent.checkin(w.id, status); if (r?.week) { trackEvent('weekly_checkin', { status }); setWeek(r.week); } else { back(id); say(S.saveFailed, 'error'); } };
+  const sendMemory = async (id: string, e: JournalEntry) => {
+    gone(id); trackEvent('memory_sent');
+    const head = [dayText(e.timestamp), longDate(e.timestamp)].filter(Boolean).join(', '), r = await belluhAgent.usSend(e.content.trim() ? `${head}: “${lineOf(e.content, 280)}”` : head, false);
+    if (r) say(f(T.sent, { name })); else { back(id); say(D.failed, 'error'); }
+  };
+  const saveOne = async (v: string) => { const x = localDate(v); if (!x) return; setBusy(true); const ok = await onDayOne(x); setBusy(false); if (ok) setSheet(s => (s === 'dayone' ? null : s)); else say(D.failed, 'error'); };
+
+  // The two of you look the same on every card as you do at the top
+  const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
+  const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
+    const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
+    if (kind === 'reply' && reply) return { id, tone, label: 'Bella', open: () => onReply(true), face: <BellaFace label="Bella" body={reply} />, left: { label: T.gotIt, run: () => { gone(id); onReply(false); } }, right: { label: T.talk, stay: true, run: () => onReply(true) } };
+    if (kind === 'day' && day) return { id, tone, label: f(T.day, { n: num(day) }), face: <BigDayFace day={f(T.day, { n: num(day) })} since={f(T.since, { date: longDate(dayOne!) })} faces={them ? [me, them] : [me]} />, left: next, right: { label: T.writeDown, run: () => { gone(id); onCompose(f(T.day, { n: num(day) })); } } };
+    if (kind === 'after' && view?.after) { const p = view.after; return { id, tone, label: C.howWas, face: <PlainFace art={[stickerFor(p.title)]} tone={tone} label={p.title} title={C.howWas} body={C.onlyBella} />, left: { label: C.notUs, run: () => void feel(id, p, 'not_us') }, right: { label: C.loved, run: () => void feel(id, p, 'loved') }, third: { label: C.fine, run: () => void feel(id, p, 'fine') } }; }
+    if (kind === 'wrote' && felt) return { id, tone, label: C.writeIt, face: <PlainFace art={['😍']} tone={tone} label={C.loved} title={felt.title} body={C.writeIt} />, left: later, right: { label: T.writeDown, run: () => { gone(id); onCompose(felt.title); } } };
+    if (kind === 'tonight' && night) return { id, tone, label: night.title, open: () => setSheet('evening'), face: <EveningFace night={night} them={them} name={name} tonight />, left: { label: T.gotIt, run: () => gone(id) }, right: { label: T.seeIt, stay: true, run: () => setSheet('evening') } };
+    if (kind === 'evening' && night) {
+      if (d.looking) return { id, tone, label: D.looking[0], bare: true, face: <LookingFace lines={D.looking.map(x => f(x, { place: (view?.setup?.place ?? '').split(',')[0].trim() }))} /> };
+      if (rather) return { id, tone, label: C.rather, bare: true, face: <RatherFace onPick={h => { setRather(false); void d.answer('other', h); }} />, third: { label: T.notNow, run: () => setRather(false) } };
+      const other = night.more ? { label: C.another, stay: true, run: () => setRather(true) } : { label: C.notThis, run: () => void answer(id, 'no') };
+      if (solo) return {
+        id, tone, label: night.title, open: () => setSheet('evening'), left: other, third: { label: T.later, run: () => gone(id) },
+        face: <EveningFace night={night} them={null} name={name} status={d.asked === 'copied' ? D.copied : d.asked === 'failed' ? D.sendFailed : d.asked === 'shared' || night.mine ? D.shared : D.soloSees} />,
+        right: { label: d.asked === 'making' ? D.making : named ? f(D.send, { name }) : D.sendNoName, stay: true, run: () => void d.askOut() },
+      };
+      return { id, tone, label: night.title, open: () => setSheet('evening'), face: <EveningFace night={night} them={them} name={name} />, left: other, right: { label: C.imIn, run: () => void answer(id, 'in') }, third: night.more ? { label: C.notThis, run: () => void answer(id, 'no') } : later };
+    }
+    if (kind === 'keep' && view?.setup) return { id, tone, label: D.keepTitle, face: <KeepFace every={D.everyWords[view.setup.every]} price={view.pay.month} failed={d.pay === 'failed'} />, left: later, right: { label: d.pay === 'opening' ? D.opening : D.keepCta, stay: true, run: () => void d.checkout('month') }, third: { label: f(D.orYear, { price: view.pay.year }), run: () => void d.checkout('year') } };
+    if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
+    if (kind === 'dayone') return { id, tone, label: T.oneTitle, face: <DayOneFace value={one} onChange={setOne} max={dateKey(now)} />, left: later, right: { label: T.oneYes, stay: true, run: () => { if (one) void saveOne(one); else { const i = document.getElementById('day-one') as HTMLInputElement | null; i?.focus(); try { i?.showPicker?.(); } catch { /* the field is enough */ } } } } };
+    if (kind === 'loved' && loved) return { id, tone, label: f(T.lovedYours, { name }), open: () => onStory(loved.id), face: <LineFace who={them} title={f(T.lovedYours, { name })} when={ago(loved.timestamp)} text={loved.content} photo={loved.mediaUrl} foot="" />, left: next, right: { label: T.write, run: () => { gone(id); onCompose(); } } };
+    if (kind === 'line') { const e = lines.find(x => `line:${x.id}` === id); if (!e) return null; return { id, tone, label: e.content, open: () => onStory(e.id), face: <LineFace who={face(e)} when={ago(e.timestamp)} text={e.content} photo={e.mediaUrl} foot={f(T.loveKnows, { name })} />, left: next, right: { label: T.love, run: () => { gone(id); onLike(e.id); } } }; }
+    if (kind === 'both' && mine && theirs) return { id, tone, label: localQuestion(dict, question), face: <BothFace question={localQuestion(dict, question)} mine={{ who: me, text: mine.content || S.answeredMedia }} theirs={{ who: face(theirs), text: theirs.content || S.answeredMedia }} />, left: next, right: { label: T.love, run: () => { gone(id); if (!theirs.isLiked) onLike(theirs.id); } } };
+    if (kind === 'question') return { id, tone, label: localQuestion(dict, question), face: <QuestionFace question={localQuestion(dict, question)} label={a.todaysQuestion} them={theirs ? face(theirs) : them} answered={theirs ? f(S.partnerAnswered, { name }) : null} note={theirs ? S.writeToSee : solo ? '' : T.bothAnswer} />, left: later, right: { label: T.answer, stay: true, run: () => { trackEvent('daily_question_opened', { partner_answered: !!theirs }); onCompose(question); } } };
+    if (kind === 'plan') {
+      const p = toPick.find(x => `plan:${x.id}` === id); if (!p) return null;
+      const opts = p.options.map(o => ({ id: o.id, text: new Date(o.starts_at).toLocaleString(tag, { timeZone: tz(), weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })), chosen = picked[p.id] ?? opts[0]?.id ?? '';
+      return { id, tone, label: p.title, face: <PlanFace label={f(a.plan.wantsToPlan, { partner: name })} title={p.title} details={p.details} options={opts} picked={chosen} onPick={x => setPicked(all => ({ ...all, [p.id]: x }))} />, left: { label: a.plan.noneWork, stay: true, run: () => setPlanOpen(p.id) }, right: { label: a.plan.pick, run: () => void pickPlan(id, p, chosen) } };
+    }
+    if (kind === 'bella') {
+      const m = sayings.find(x => `bella:${x.id}` === id); if (!m) return null;
+      const update = (next: AgentMessage | null) => setWaiting(all => (next ? all.map(x => (x.id === m.id ? next : x)) : all.filter(x => x.id !== m.id))), offer = m.meta?.kind === 'offer';
+      const extras = offer || m.meta?.kind === 'after_plan' || m.meta?.kind === 'plan_nudge' || (Array.isArray(m.meta?.links) && m.meta.links.length) || (Array.isArray(m.meta?.bookings) && m.meta.bookings.length);
+      return {
+        id, tone, label: 'Bella', open: onOpenBella,
+        face: <BellaFace label={(a.cardLabels as Record<string, string>)[m.meta?.kind] ?? 'Bella'} body={m.meta?.kind === 'remind' ? m.body.replace(/^Reminder:\s*/, '') : m.body}>
+          {extras ? <BelluhActions key={m.id + (m.meta?.status ?? '')} msg={m} partnerName={name} onCompose={onCompose} onAdded={(added, updated) => { update(updated.meta?.status === 'open' ? updated : null); if (added.length) onOpenBella(); }} /> : null}
+        </BellaFace>,
+        left: { label: offer ? T.later : T.gotIt, run: () => { gone(id); if (!offer) belluhAgent.dismiss(m.id); } }, right: { label: T.talk, stay: true, run: onOpenBella },
+      };
+    }
+    if (kind === 'week' && week) return { id, tone, label: week.action, face: <LineFace who={null} title={week.partner_name ? S.thisWeekTogether : S.thisWeek} when="" text={week.action} foot={week.partner_name && week.partner === 'done' ? f(S.statusOf, { name: week.partner_name, status: S.done }) : week.why ? lineOf(week.why, 140) : ''} tone="lilac" />, left: { label: S.optNotYet, run: () => void check(id, week, 'not_yet') }, right: { label: week.partner_name ? S.weDidIt : S.optDone, run: () => void check(id, week, 'done') }, third: { label: S.optSkip, run: () => void check(id, week, 'skipped') } };
+    if (kind === 'story') { const ph = id.startsWith('story:photos'); return { id, tone, label: ph ? P.nudgeTitle : H.nudgeTitle, face: <PlainFace art={ph ? ['📸', '🌅'] : ['💞', '💬']} tone={tone} title={ph ? P.nudgeTitle : H.nudgeTitle} body={ph ? P.nudgeBody : H.nudgeBody} />, left: { label: T.notNow, run: () => gone(id) }, right: { label: ph ? P.open : H.open, stay: true, run: ph ? onPhotos : onHowWeMet } }; }
+    if (kind === 'memory' && memory) { const w = face(memory); return { id, tone, label: memory.content, open: () => onStory(memory.id), face: <MemoryFace day={dayText(memory.timestamp) ?? longDate(memory.timestamp)} date={dayText(memory.timestamp) ? longDate(memory.timestamp) : ''} text={memory.content} photo={memory.mediaUrl} by={memory.userId === me.id ? '' : w.name} />, left: next, right: them ? { label: f(T.sendTo, { name }), run: () => void sendMemory(id, memory) } : { label: T.write, run: () => { gone(id); onCompose(); } } }; }
+    return null;
+  };
+  const items = ready ? cards.map(c => itemFor(c.id, c.kind, c.tone)).filter((x): x is Item => !!x) : [];
+  const first = items[0], done = ready && !items.length, tone = TONES[!ready ? 'paper' : first ? first.tone : 'paper'];
+  useEffect(() => { if (cards[0]?.kind !== 'evening') setRather(false); }, [cards[0]?.id]);
+  useEffect(() => { if (done) trackEvent('deck_done'); }, [done]);
+
+  // ---------- The tickets ----------
+  const stubs: Stub[] = [
+    ...(night && (night.status === 'on' || (night.mine && !solo)) ? [{ id: night.id, when: whenText(night.starts_at, night.tz, tag), title: night.title, icon: artOf(night)[0], n: (view?.count ?? 0) + 1, half: night.status !== 'on', night, open: () => setSheet('evening') }] : []),
+    ...plans.filter(p => p.status === 'confirmed' && p.id !== night?.plan).flatMap(p => { const o = p.options.find(x => x.id === p.chosen_option); return o ? [{ id: p.id, when: whenText(o.starts_at, tz(), tag), title: p.title, icon: stickerFor(p.title), n: null, half: false, open: () => setPlanOpen(p.id) }] : []; }),
+  ];
+  const past: Stub[] = (view?.past ?? []).map((p, i) => ({ id: p.starts_at, when: date(new Date(p.starts_at), { month: 'long', day: 'numeric', year: 'numeric', timeZone: p.tz }), title: p.title, icon: p.icon ?? stickerFor(p.title), n: (view?.count ?? 0) - i, half: false, loved: p.loved }));
+  const soon = day ? bigDaySoon(day) : null, coming = stubs[0] ?? null;
+  const strip = coming && <button type="button" onClick={coming.open} className="block w-full text-left" data-testid="ticket"><Ticket when={coming.when} title={coming.title} n={coming.n} stub={coming.half ? <span className="text-[13px] font-semibold leading-snug text-slate-500 [text-wrap:balance]">{f(C.waiting, { name })}</span> : undefined} /></button>;
+  const moment = night && night.status === 'on' && them && !solo && !sawIt(night.id) && !sheet ? night : null;
+  const [on, setOn] = useState<string | null>(null);
+  useEffect(() => { if (moment) setOn(moment.id); }, [moment?.id]);
+
+  const dayLine = day ? f(T.day, { n: num(day) }) : null, go = (w: 'left' | 'right') => deck.current?.go(w);
+  const ending = done ? (soon ? (soon.days === 1 ? f(T.soonOne, { n: num(soon.day) }) : f(T.soon, { n: num(soon.day), d: num(soon.days) })) : null) : null;
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10 xl:gap-20 lg:pl-14 xl:pl-20 lg:pr-24 xl:pr-28 transition-[background-color] duration-500" style={{ background: tone.bg }} data-testid="today">
+      <header className="relative w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0 lg:self-center">
+        <div className="flex items-center justify-between h-[46px] pr-[58px] lg:pr-0">
+          <button type="button" onClick={() => { setOne(dayOne ? dateKey(dayOne) : ''); setSheet('dayone'); }} aria-label={dayLine ?? T.oneTitle} className="flex items-center">
+            {[me, ...(them ? [them] : [])].map((p, i) => <img key={i} src={p.avatar} alt="" className="w-[42px] h-[42px] lg:w-14 lg:h-14 rounded-full object-cover bg-white ring-[3px] ring-white" style={{ marginLeft: i ? -10 : 0, zIndex: 2 - i }} />)}
+          </button>
+          <button type="button" onClick={() => setSheet('tickets')} aria-label={T.tickets} title={T.tickets} className="relative w-11 h-11 flex items-center justify-center lg:hidden">
+            <Big e="🎟️" size={36} />{stubs.length > 0 && <span className="absolute top-0.5 right-0 w-2.5 h-2.5 rounded-full bg-slate-900 ring-2" style={{ ['--tw-ring-color' as any]: tone.bg }} />}
+          </button>
+        </div>
+        <h1 className="mt-2 lg:mt-7 font-display text-slate-900 text-[clamp(2.4rem,13.2vw,3.25rem)] lg:text-[clamp(4rem,8.2vw,7.6rem)] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]">
+          {dayLine ?? (them ? `${me.name.split(' ')[0]} & ${name}` : me.name.split(' ')[0])}
+        </h1>
+        <div className="hidden lg:block mt-9 max-w-[26rem]">
+          {strip ?? <p className="text-[19px] leading-relaxed text-slate-700 [text-wrap:pretty]">{view?.setup?.paused ? D.paused : view?.setup && !night ? (view.count ? D.next : D.searching) : T.noTickets}</p>}
+          <div className="mt-5 flex items-center gap-6 text-[16px] font-semibold text-slate-900">
+            <button type="button" onClick={() => setSheet('tickets')} className="h-11 inline-flex items-center gap-2 hover:opacity-70"><Emoji e="🎟️" size={22} />{T.tickets}</button>
+            {view?.setup && <button type="button" onClick={() => setSheet('setup')} className="h-11 hover:opacity-70">{D.changeTitle}</button>}
+          </div>
+        </div>
+      </header>
+
+      <section className="w-full max-w-[33rem] mx-auto lg:max-w-none flex-1 lg:flex-none flex flex-col px-6 lg:px-0 pt-3 pb-[7.4rem] lg:py-10 lg:h-[100dvh] lg:max-h-[56rem] lg:justify-center" aria-label={T.today}>
+        {!done ? <>
+          <div className="relative flex-1 min-h-[19rem] max-h-[36rem] lg:max-h-[39rem]">
+            {items.length > 0 ? <Deck ref={deck} items={items} hint={!seen.today.length && !seen.has('hinted')} className="absolute inset-0" />
+              : <div className="absolute inset-0 rounded-[2.4rem] lg:rounded-[2.75rem] bg-white/80 animate-pulse" aria-hidden="true" />}
+          </div>
+          <div className="pt-[2.35rem] lg:pt-10">
+            {first && !first.bare ? <DeckButtons item={first} go={go} busy={busy || d.busy} /> : <div className="h-[3.625rem]" />}
+            <div className="h-11 -mb-2 flex items-center justify-center">
+              {first?.third && <button type="button" disabled={d.busy} onClick={first.third.run} className="h-11 px-5 text-[15px] font-semibold text-slate-700 hover:text-slate-900">{first.third.label}</button>}
+            </div>
+            {d.note && <p role="status" className="text-center text-[14.5px] leading-snug text-slate-700">{d.note}</p>}
+          </div>
+        </> : (
+          <div className="flex-1 lg:flex-none flex flex-col items-center justify-center text-center py-6" data-testid="deck-done">
+            <Pair faces={them ? [me, them] : [me]} size={112} />
+            <h2 className="mt-9 font-display text-slate-900 text-[clamp(2.5rem,13vw,3.5rem)] lg:text-[4.4rem] leading-[1] !tracking-[-0.03em] [text-wrap:balance]">{T.done}</h2>
+            <p className="mt-4 text-[18px] leading-[1.45] text-slate-600">{ending && <>{ending}<br /></>}{them ? f(T.be, { name }) : T.alone}</p>
+            {strip && <div className="lg:hidden mt-8 w-full max-w-[24rem]">{strip}</div>}
+            <div className="mt-8 w-full max-w-[24rem] grid gap-1">
+              <button type="button" onClick={() => onCompose()} className="deck-btn bg-slate-900 text-white hover:bg-black">{T.write}</button>
+              <div className="flex items-center justify-center gap-2">
+                <button type="button" onClick={() => onStory()} className="h-12 px-4 text-[16px] font-semibold text-slate-900">{T.story}</button>
+                {seen.today.length > 0 && <button type="button" onClick={() => back(null)} className="h-12 px-4 text-[16px] font-semibold text-slate-500 hover:text-slate-900">{T.again}</button>}
+              </div>
+            </div>
+          </div>
+        )}
+        {approvals && <div className="mt-4 empty:hidden">{approvals}</div>}
+      </section>
+
+      {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
+      {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
+      {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} />}
+      {sheet === 'dayone' && (
+        <Sheet title={T.oneTitle} onClose={() => setSheet(null)} testid="day-one">
+          <p className="text-[16px] leading-relaxed text-slate-600">{T.oneBody}</p>
+          <input type="date" value={one} max={dateKey(now)} min="1950-01-01" onChange={e => setOne(e.target.value)} aria-label={T.oneTitle} className="mt-5 w-full h-[3.6rem] rounded-2xl bg-[#fdeaf5] px-4 text-[18px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          {localDate(one) && <p className="mt-5 font-display text-[2.4rem] leading-none text-slate-900">{f(T.day, { n: num(dayNumber(localDate(one), now) ?? 1) })}</p>}
+          <button type="button" disabled={!localDate(one) || busy} onClick={() => void saveOne(one)} className="deck-btn w-full mt-6 bg-slate-900 text-white hover:bg-black">{T.oneYes}</button>
+        </Sheet>
+      )}
+      {planOpen && <Sheet title={T.tickets} heading={false} onClose={() => setPlanOpen(null)}><div className="pt-6"><PlanCard planId={planOpen} partnerName={name} onChanged={() => { setTick(t => t + 1); }} /></div></Sheet>}
+      {on && night && night.id === on && night.status === 'on' && them && <ItsOn night={night} no={(view?.count ?? 0) + 1} me={me} them={them} name={name} onClose={() => setOn(null)} onSee={() => { setOn(null); setSheet('evening'); }} onCall={() => { d.call(); setOn(null); setSheet('evening'); }} />}
+    </div>
+  );
+};
+
+export default Today;

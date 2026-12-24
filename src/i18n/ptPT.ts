@@ -198,10 +198,9 @@ const ptPT: Dict = {
   gift: {
     title1: 'Um presente', title2: 'para não esquecer.',
     sub: 'Cada casal de quem gostas está a viver momentos que vai esquecer: os primeiros meses, o pedido, a mudança, os anos pelo meio. Oferece-lhes um ano de Belluh, e nada disso se perde.',
-    given: 'presentes oferecidos, e a contar', priceLine: 'para os dois, um ano',
-    hello: 'Olá, sou a Bella. Oferece a um casal um ano de Belluh: um diário só deles, encontros planeados por eles e todos os aniversários lembrados. São quatro perguntas rápidas.',
+    priceLine: 'para os dois, um ano',
     who: 'Quem é o casal sortudo?', what: 'Que bonito. O que estamos a celebrar?',
-    how: 'Escrevi-lhes um recado, está no cartão. Como deve chegar? O cartão pelo correio fica por nossa conta.',
+    how: 'Como deve chegar? O cartão pelo correio fica por nossa conta.',
     last: 'Último passo, para que chegue a {one} e {two}, e para eu te poder contactar.', them: 'essa pessoa', theirPerson: 'a sua cara-metade',
     occasions: [
       { label: 'Namoro novo', note: 'Ao início de algo bonito. Escrevam tudo desde o primeiro dia.' },

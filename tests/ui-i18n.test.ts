@@ -36,4 +36,6 @@ test('A country that writes a language its own way wins over the language, which
   assert.deepEqual(pickUi(t, 'pt', 'PT'), { a: 'telemóvel', b: 'Oi' });
   assert.deepEqual(pickUi(t, 'pt', 'BR'), { a: 'celular', b: 'Oi' });
   assert.deepEqual(pickUi(t, 'ja', 'JP'), { a: 'cell phone', b: 'Hi' });
+  const es = { en: { a: 'yours' }, es: { a: 'vuestro' }, 'es-MX': { a: 'de ustedes' } } as any;
+  assert.deepEqual(pickUi(es, 'es', 'ES'), { a: 'vuestro' }); for (const c of ['MX', 'US', 'OTHER'] as const) assert.deepEqual(pickUi(es, 'es', c), { a: 'de ustedes' }, c);
 });

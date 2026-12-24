@@ -12,14 +12,16 @@ export const LANGS: { id: Lang; name: string }[] = [
 ];
 
 
-/** The countries that write a language their own way, with words of their own */
-const VARIANTS = ['es-MX', 'pt-PT'];
+/** Where Spanish is read the way Spain writes it. Everywhere else (Mexico, the United States, the rest of the Americas)
+ *  nobody says "vosotros": they get Mexico's words. Bella's server has the same rule (_shared/datewords.ts). */
+const SPAIN: Country[] = ['ES', 'GB', 'FR', 'IT', 'PT', 'CH'];
 /** Which set of words a reader gets: their language, or their country's way of writing it */
-export const wordsId = (lang: Lang, country: Country): string => (VARIANTS.includes(`${lang}-${country}`) ? `${lang}-${country}` : lang);
+export const wordsId = (lang: Lang, country: Country): 'es-MX' | 'pt-PT' | Lang => (lang === 'es' && !SPAIN.includes(country) ? 'es-MX' : lang === 'pt' && country === 'PT' ? 'pt-PT' : lang);
 
 /** The public pages have one address per language, so each can be found, shared and read before any script runs.
  *  `country` is who the page is written for until the reader's own is known; `hreflang` is what search engines call it. */
 export type Locale = { prefix: string; lang: Lang; country: Country; hreflang: string; og: string };
+// Search engines send any Spanish reader outside Spain to the page written for the Americas
 export const LOCALES: Locale[] = [
   { prefix: '', lang: 'en', country: 'US', hreflang: 'en', og: 'en_US' },
   { prefix: '/ja', lang: 'ja', country: 'JP', hreflang: 'ja', og: 'ja_JP' },
@@ -28,14 +30,14 @@ export const LOCALES: Locale[] = [
   { prefix: '/fr', lang: 'fr', country: 'FR', hreflang: 'fr', og: 'fr_FR' },
   { prefix: '/it', lang: 'it', country: 'IT', hreflang: 'it', og: 'it_IT' },
   { prefix: '/de', lang: 'de', country: 'OTHER', hreflang: 'de', og: 'de_DE' },
-  { prefix: '/es', lang: 'es', country: 'ES', hreflang: 'es', og: 'es_ES' },
-  { prefix: '/es-mx', lang: 'es', country: 'MX', hreflang: 'es-MX', og: 'es_MX' },
+  { prefix: '/es', lang: 'es', country: 'ES', hreflang: 'es-ES', og: 'es_ES' },
+  { prefix: '/es-mx', lang: 'es', country: 'MX', hreflang: 'es', og: 'es_LA' },
   { prefix: '/pt', lang: 'pt', country: 'BR', hreflang: 'pt', og: 'pt_BR' },
   { prefix: '/pt-pt', lang: 'pt', country: 'PT', hreflang: 'pt-PT', og: 'pt_PT' },
 ];
 /** The address a reader's language lives at */
 export const localeFor = (lang: Lang, country: Country): Locale =>
-  LOCALES.find(l => l.lang === lang && l.country === country && wordsId(lang, country) !== lang) ?? LOCALES.find(l => l.lang === lang) ?? LOCALES[0];
+  LOCALES.find(l => l.lang === lang && wordsId(l.lang, l.country) === wordsId(lang, country)) ?? LOCALES[0];
 /** "/ja/about" is the page /about in Japanese; an address without a language is English */
 export function splitPath(pathname: string): { locale: Locale; page: string; prefixed: boolean } {
   const m = /^(\/[a-z]{2}(?:-[a-z]{2})?)(\/.*)?$/i.exec(pathname);

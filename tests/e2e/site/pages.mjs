@@ -1,6 +1,6 @@
 // Every public page in every language, opened the way a reader there would, on the build served by Cloudflare's own
 // runtime (docs/front-door.md). Each must arrive finished and be taken over in place: nothing redrawn, nothing wider than
-// the screen, no error, no failed request, no other company's server.
+// the screen, no error, no failed request, no other company's server, and none of the signed-in app's words.
 //   node tests/e2e/site/pages.mjs http://127.0.0.1:8788 [width] [only these addresses]
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const base = process.argv[2], W = +(process.argv[3] || 390), only = process.argv[4];
@@ -16,8 +16,8 @@ await Promise.all(Array.from({ length: 3 }, async () => {
     await p.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const f = document.getElementById('root')?.firstElementChild; if (f) { f.__sent = true; const deep = f.querySelectorAll('*:not(svg *)'); /* a drawing may measure itself and redraw */ deep[Math.floor(deep.length / 2)].__sent = true; window.__mid = deep[Math.floor(deep.length / 2)]; } }); });
     try {
       await p.goto(base + u, { waitUntil: 'load', timeout: 60000 }); await p.waitForFunction(() => { const f = document.getElementById('root')?.firstElementChild; return f && Object.keys(f).some(k => k.startsWith('__react')); }, null, { timeout: 20000 }).catch(() => errs.push('NEVER TAKEN OVER')); await p.waitForTimeout(350);
-      const r = await p.evaluate(() => ({ url: location.pathname, same: !!document.getElementById('root').firstElementChild?.__sent, mid: !!window.__mid?.isConnected, over: document.documentElement.scrollWidth - innerWidth, title: document.title, boot: document.documentElement.dataset.boot, text: document.getElementById('root').innerText.length, third: [...new Set(performance.getEntriesByType('resource').map(e => new URL(e.name).host).filter(h => h !== location.host))] }));
-      const problems = [!r.same && 'REDRAWN', !r.mid && 'middle replaced', r.over > 0 && `overflow ${r.over}`, errs.length && errs.slice(0, 2).join(' | '), failed.length && 'failed ' + failed.slice(0, 2), r.boot && 'boot ' + r.boot, r.text < 60 && 'empty', r.third.length && 'third party ' + r.third, r.url !== u.split('?')[0] && 'went to ' + r.url].filter(Boolean);
+      const r = await p.evaluate(() => ({ url: location.pathname, same: !!document.getElementById('root').firstElementChild?.__sent, mid: !!window.__mid?.isConnected, over: document.documentElement.scrollWidth - innerWidth, title: document.title, boot: document.documentElement.dataset.boot, text: document.getElementById('root').innerText.length, app: performance.getEntriesByType('resource').some(e => /words-app-/.test(e.name)), third: [...new Set(performance.getEntriesByType('resource').map(e => new URL(e.name).host).filter(h => h !== location.host))] }));
+      const problems = [!r.same && 'REDRAWN', !r.mid && 'middle replaced', r.over > 0 && `overflow ${r.over}`, errs.length && errs.slice(0, 2).join(' | '), failed.length && 'failed ' + failed.slice(0, 2), r.boot && 'boot ' + r.boot, r.text < 60 && 'empty', r.third.length && 'third party ' + r.third, r.app && !u.endsWith('/faq') && 'waits for the words of the app', /* the help page names the app's own buttons */ r.url !== u.split('?')[0] && 'went to ' + r.url].filter(Boolean);
       n++; if (problems.length) { bad++; const key = problems.join('; ').slice(0, 300); (seen[key] ??= []).push(u); }
     } catch (e) { bad++; console.log(u, String(e).slice(0, 200)); }
     await ctx.close();

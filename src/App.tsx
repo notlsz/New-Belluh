@@ -19,6 +19,7 @@ const GuidePage = React.lazy(() => import('./pages/GuidePage'));
 const MissionPage = React.lazy(() => import('./pages/company/Mission'));
 const ImpactPage = React.lazy(() => import('./pages/company/Impact'));
 const ResearchPage = React.lazy(() => import('./pages/company/Research'));
+const InsidePage = React.lazy(() => import('./pages/Inside'));
 import { canStore } from './lib/consent';
 import { identify } from './lib/trackers';
 import { go } from './lib/go';
@@ -40,6 +41,9 @@ const signInRefused = /[?&#]error=/.test(window.location.search + window.locatio
 const guideSlug = window.location.pathname.match(/^\/g\/([a-z0-9]{6,32})\/?$/i)?.[1] ?? null;
 import TabBar from './components/TabBar';
 import Timeline from './pages/Timeline';
+import Today from './pages/Today';
+import type { Began } from './pages/Onboarding';
+import { withDayOne } from './lib/deck';
 const screens = {
   journal: () => import('./pages/Journal'), coach: () => import('./pages/AICoach'), profile: () => import('./pages/Profile'),
 };
@@ -54,7 +58,6 @@ const Careers = later(() => import('./pages/Careers'), true);
 const AdminMetrics = later(() => import('./pages/AdminMetrics'), true);
 const LegalModal = later(() => import('./components/LegalModal'));
 const ArtifactModal = later(() => import('./components/ArtifactModal'));
-import IntroGuide from './components/IntroGuide'; // Import the new guide
 import { CURRENT_USER, MOCK_INSIGHTS, THEMES, DAILY_PROMPTS } from './constants';
 import { JournalEntry, EntryType, Mood, User, CircleType, CircleStatus, ColorTheme } from './types';
 import { Sparkles, X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
@@ -143,7 +146,7 @@ const App: React.FC = () => {
   useEffect(() => { if (isAuthenticated) startKeepAdding(); }, [isAuthenticated]);
   const [isOnboarding, setIsOnboarding] = useState(false);
   
-  // View State for Unauthenticated Users ('landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound')
+  // View State for Unauthenticated Users ('landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'inside' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound')
   const getInitialAuthView = () => {
     const path = splitPath(window.location.pathname).page;
     if (!hasSession() && (path === '/invite' || openedInvite || signInRefused)) return 'auth'; // joining, or trying again
@@ -153,6 +156,7 @@ const App: React.FC = () => {
     if (path === '/mission') return 'mission';
     if (path === '/impact') return 'impact';
     if (path === '/research') return 'research';
+    if (path === '/inside') return 'inside';
     if (resourceAt(path)) return 'resource';
     if (legalAt(path)) return 'legal';
     if (path === '/faq') return 'faq';
@@ -162,14 +166,14 @@ const App: React.FC = () => {
     if (path === '/login' || path === '/signup') return 'auth';
     return 'landing';
   };
-  const [authView, setAuthView] = useState<'landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>(getInitialAuthView());
+  const [authView, setAuthView] = useState<'landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'inside' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>(getInitialAuthView());
   const [recovering, setRecovering] = useState(false);
   const [resource, setResource] = useState<string | null>(resourceAt(splitPath(window.location.pathname).page));
   const [legal, setLegal] = useState<LegalDoc | null>(legalAt(splitPath(window.location.pathname).page));
   const [newPassword, setNewPassword] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(window.location.pathname === '/login' ? 'login' : 'signup');
   // Where Log in / Start free was pressed, so Back on the login page returns there
-  const lastPublicView = useRef<'landing' | 'about' | 'careers' | 'mission' | 'impact' | 'research' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>('landing');
+  const lastPublicView = useRef<'landing' | 'about' | 'careers' | 'mission' | 'impact' | 'research' | 'inside' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>('landing');
   useEffect(() => { if (authView !== 'auth' && authView !== 'acquisition' && authView !== 'report' && authView !== 'resource' && authView !== 'legal' && authView !== 'faq' && authView !== 'press' && authView !== 'notfound') lastPublicView.current = authView; }, [authView]);
   
   // App State
@@ -183,7 +187,9 @@ const App: React.FC = () => {
     window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
   }, [openedTab]);
   // /afterglow opens Our Afterglow, called Heartprint outside English (the QR code a partner scans points here); /locket, /heartprint and /passport still work
-  const [currentTab, setCurrentTab] = useState(() => (['/afterglow', '/locket', '/heartprint', '/passport'].includes(window.location.pathname.replace(/\/+$/, '')) ? 'afterglow' : openedTab === 'me' ? 'profile' : 'timeline'));
+  const [currentTab, setCurrentTab] = useState(() => (['/afterglow', '/locket', '/heartprint', '/passport'].includes(window.location.pathname.replace(/\/+$/, '')) ? 'afterglow' : openedTab === 'me' ? 'profile' : 'today'));
+  // Our story opens at an entry when a card on Home was about it
+  const [storyAt, setStoryAt] = useState<string | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [composePrompt, setComposePrompt] = useState<string | undefined>(undefined);
   // Saudade (src/components/Saudade.tsx): words said for the journal, and Bella opened as a mediator
@@ -195,8 +201,6 @@ const App: React.FC = () => {
   const readableEntries = useMemo(() => hideLockedAnswer(entries, loadedUserId.current ?? '', questionForDay(DAILY_PROMPTS)), [entries]);
   const [streak, setStreak] = useState(0);
   
-  // Intro Guide State
-  const [showIntro, setShowIntro] = useState(false);
   const [photosOpen, setPhotosOpen] = useState(false);
   const [howWeMetOpen, setHowWeMetOpen] = useState(false);
   const [partnerId, setPartnerId] = useState<string | null>(null);
@@ -331,7 +335,7 @@ const App: React.FC = () => {
       if (prefixed || (!isNative() && !hereRef.current && isPublic(path) && !hasSession())) { window.location.reload(); return; }
       if (path.startsWith('/we-have-been-acquired')) setAuthView('acquisition');
       else if (path.startsWith('/careers')) setAuthView('careers');
-      else if (path === '/mission' || path === '/impact' || path === '/research') setAuthView(path.slice(1) as 'mission');
+      else if (path === '/mission' || path === '/impact' || path === '/research' || path === '/inside') setAuthView(path.slice(1) as 'mission');
       else if (resourceAt(path)) { setResource(resourceAt(path)); setAuthView('resource'); }
       else if (legalAt(path)) { setLegal(legalAt(path)); setAuthView('legal'); }
       else if (path === '/faq' || path === '/press') setAuthView(path.slice(1) as 'faq');
@@ -350,7 +354,7 @@ const App: React.FC = () => {
     if (authView === 'landing' && path !== '/') window.history.pushState({}, '', '/');
     else if (authView === 'about' && path !== '/about') window.history.pushState({}, '', '/about');
     else if (authView === 'careers' && !path.startsWith('/careers')) window.history.pushState({}, '', '/careers');
-    else if ((authView === 'mission' || authView === 'impact' || authView === 'research') && path !== `/${authView}`) window.history.pushState({}, '', `/${authView}`);
+    else if ((authView === 'mission' || authView === 'impact' || authView === 'research' || authView === 'inside') && path !== `/${authView}`) window.history.pushState({}, '', `/${authView}`);
     else if (authView === 'resource' || authView === 'legal' || authView === 'faq' || authView === 'press' || authView === 'notfound') { /* the address already names the page */ }
     else if (authView === 'acquisition' && !path.startsWith('/we-have-been-acquired')) window.history.pushState({}, '', '/we-have-been-acquired');
     else if (authView === 'report' && !path.startsWith('/report')) window.history.pushState({}, '', '/report');
@@ -878,13 +882,13 @@ const App: React.FC = () => {
       if (!r?.done) return;
       showNotification(paid, 'success');
       await dates.pause(user.id, false);
-      window.dispatchEvent(new Event('belluh:refresh'));
+      window.dispatchEvent(new CustomEvent('belluh:refresh', { detail: { first: true } }));
     });
   }, [isAuthenticated, user.id]);
 
   // The button under something Bella wrote: your dates are on Home, Duo is on your own page
   useEffect(() => {
-    const go = (e: Event) => { setBelluhSheet(false); setCurrentTab(e.type === 'belluh:duo' ? 'profile' : 'timeline'); window.scrollTo({ top: 0 }); };
+    const go = (e: Event) => { setBelluhSheet(false); setCurrentTab(e.type === 'belluh:duo' ? 'profile' : 'today'); window.scrollTo({ top: 0 }); if (e.type !== 'belluh:duo') setTimeout(() => window.dispatchEvent(new Event('belluh:evening')), 60); };
     window.addEventListener('belluh:dates', go); window.addEventListener('belluh:duo', go);
     return () => { window.removeEventListener('belluh:dates', go); window.removeEventListener('belluh:duo', go); };
   }, []);
@@ -910,7 +914,7 @@ const App: React.FC = () => {
       }
   };
 
-  const handleOnboardingComplete = async (partnerName: string, firstEntry: string, fromPhotos: boolean | 'dating' = false) => {
+  const handleOnboardingComplete = async ({ name: partnerName, line: firstEntry, one, met }: Began) => {
     // Whatever happens below, onboarding is done: it never shows again for this person
     try { if (user.id) localStorage.setItem(`belluh_onboarded:${user.id}`, '1'); } catch { /* storage blocked */ }
     try {
@@ -953,12 +957,13 @@ const App: React.FC = () => {
           };
           setEntries(prev => [newEntry, ...prev]);
       }
+      // 4. Day 1 and how they met, with their other dates
+      if (one || met) await saveDayOne(one, met);
 
     } catch (err) {
       console.error('Finishing onboarding', err);
     } finally {
       setIsOnboarding(false);
-      if (fromPhotos === 'dating') setHowWeMetOpen(true); else if (fromPhotos) setPhotosOpen(true); else setShowIntro(true);
     }
   };
 
@@ -1199,6 +1204,23 @@ const App: React.FC = () => {
     return true;
   };
 
+  /** Day 1 of the two of you, kept with your other dates (src/pages/Profile.tsx) and remembered each year. Whoever says it last is right: it goes in as the newest. */
+  const saveDayOne = async (one: Date | null, met: string | null = null): Promise<boolean> => {
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) return false;
+    const factsText = withDayOne(user.relationshipFacts, one, met), circle = user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId;
+    const { data: old } = await supabase.from('journal_entries').select('id').eq('user_id', currentUser.id).contains('tags', ['system_facts']);
+    const { error } = await supabase.from('journal_entries').insert({ user_id: currentUser.id, content: factsText, type: 'Milestone', tags: ['system_facts', `circle:${circle}`], is_shared: true, date: new Date().toISOString() });
+    if (error) { console.error('Saving day 1', error); return false; }
+    if (old?.length) await supabase.from('journal_entries').delete().in('id', old.map(x => x.id));
+    setUser(prev => ({ ...prev, relationshipFacts: factsText }));
+    if (!one) return true;
+    await supabase.from('occasions').delete().eq('user_id', currentUser.id).eq('source_message', 'day one');
+    await supabase.from('occasions').insert({ user_id: currentUser.id, kind: 'first_met', label: T.dayWeMet, month: one.getMonth() + 1, day: one.getDate(), year: one.getFullYear(), repeats_yearly: true, source: 'app', source_message: 'day one' });
+    trackEvent('day_one_saved');
+    return true;
+  };
+
   const handleAddEntry = async (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => {
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) return;
@@ -1337,12 +1359,12 @@ const App: React.FC = () => {
         </>
       );
   }
-  if (authView === 'mission' || authView === 'impact' || authView === 'research') {
-      const Page = { mission: MissionPage, impact: ImpactPage, research: ResearchPage }[authView];
+  if (authView === 'mission' || authView === 'impact' || authView === 'research' || authView === 'inside') {
+      const Page = { mission: MissionPage, impact: ImpactPage, research: ResearchPage, inside: InsidePage }[authView] as React.ComponentType<any>;
       return (
         <>
           <React.Suspense fallback={<div className="min-h-screen bg-[#fffefd]" />}>
-            <Page onGetStarted={() => { setAuthMode('signup'); setAuthView('auth'); }} onLogin={() => { setAuthMode('login'); setAuthView('auth'); }} onShowLegal={(type) => setLegalModalOpen(type)} />
+            <Page onGetStarted={() => { setAuthMode('signup'); setAuthView('auth'); }} onLogin={() => { setAuthMode('login'); setAuthView('auth'); }} onShowLegal={(type: 'tos' | 'privacy') => setLegalModalOpen(type)} onGoToAbout={() => setAuthView('about')} />
           </React.Suspense>
           {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
         </>
@@ -1357,9 +1379,6 @@ const App: React.FC = () => {
                 <LandingPage 
                     onGetStarted={() => { setAuthMode('signup'); setAuthView('auth'); }} 
                     onLogin={() => { setAuthMode('login'); setAuthView('auth'); }} 
-                    onShowLegal={(type) => setLegalModalOpen(type)} 
-                    onGoToAbout={() => setAuthView('about')} 
-                    onGoToCareers={() => setAuthView('careers')}
                 />
                 {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
                 {notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
@@ -1455,17 +1474,22 @@ const App: React.FC = () => {
         </div>
       ) : null;
 
-  if (isOnboarding) return <>{inviteModal}{recoveryModal}<Onboarding onComplete={handleOnboardingComplete} /></>;
+  if (isOnboarding) return <>{inviteModal}{recoveryModal}<Onboarding onComplete={handleOnboardingComplete} partnerName={user.partnerName || inviteOffer?.name || null} /></>;
   // Home is the invite until a partner joins (Bella stays reachable, to plan a surprise for them)
+  // Today is for the two of you as you are now, whichever chapter Our story is open at
+  const todayCircle = user.circles.find(c => c.id === user.activeCircleId && c.status === CircleStatus.Active && c.type !== CircleType.Custom)?.id ?? 'c1';
   const inviteFirst = isAuthenticated && partnerKnown && !hasPartner && !lookAround && currentTab !== 'ai-coach' && !belluhSheet;
 
   return (
-    <div data-app className="bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300">
-      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
+    <div data-app className={`bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in ${inviteFirst ? '' : 'lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300'}`}>
+      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
-      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} streak={streak} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)}
+      {!inviteFirst && currentTab === 'today' && <Today key={user.id} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') } : null} partnerName={user.partnerName}
+        facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} say={showNotification}
+        reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
+      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} />}
       {!inviteFirst && currentTab === 'map' && <React.Suspense fallback={<div className="fixed inset-0 bg-[#fbe3f1]" />}><LoveMap entries={readableEntries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} myName={user.name} onPhotos={() => setPhotosOpen(true)} /></React.Suspense>}
       {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
       {belluhSheet && (
@@ -1479,16 +1503,16 @@ const App: React.FC = () => {
       {notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
       {inviteModal}
       {recoveryModal}
-      {belluhReply && currentTab !== 'ai-coach' && !isComposeOpen && (
+      {belluhReply && currentTab !== 'ai-coach' && currentTab !== 'today' && !isComposeOpen && (
         <div className="fixed bottom-28 left-0 right-0 px-6 z-[55] flex justify-center animate-slide-up lg:bottom-8 lg:left-[var(--sidebar-w,16rem)]">
-          <div className="max-w-[360px] w-full bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl shadow-slate-900/10 border border-white p-4 flex gap-3">
-            <div className="shrink-0 pt-0.5"><BelluhOrb size={24} /></div>
-            <button className="text-left flex-1" onClick={() => { setBelluhReply(null); setCurrentTab('ai-coach'); }}>
-              <p className="text-xs font-bold text-slate-400">Belluh</p>
-              <p className="font-serif text-[15px] leading-snug text-slate-800 line-clamp-3">{belluhReply}</p>
-              <p className="text-xs font-bold text-belluh-500 mt-1.5">{T.reply}</p>
+          <div className="max-w-[24rem] w-full bg-white rounded-[1.8rem] shadow-[0_24px_50px_-20px_rgba(15,23,42,0.35)] pl-5 pr-2 py-4 flex gap-3">
+            <div className="shrink-0"><BelluhOrb size={26} /></div>
+            <button className="text-left flex-1 min-w-0" onClick={() => { setBelluhReply(null); setCurrentTab('ai-coach'); }}>
+              <p className="text-[14px] font-semibold text-slate-500">Bella</p>
+              <p className="mt-0.5 text-[16px] leading-snug text-slate-900 line-clamp-3">{belluhReply}</p>
+              <p className="text-[15px] font-semibold text-slate-900 mt-2">{T.reply}</p>
             </button>
-            <button aria-label={T.dismiss} onClick={() => setBelluhReply(null)} className="text-slate-300 hover:text-slate-500 self-start"><X size={16} /></button>
+            <button aria-label={T.dismiss} onClick={() => setBelluhReply(null)} className="h-11 w-11 -mt-2 flex items-center justify-center text-slate-500 hover:text-slate-900 self-start"><X size={18} /></button>
           </div>
         </div>
       )}
@@ -1497,9 +1521,8 @@ const App: React.FC = () => {
           onWrite={text => { setComposeText(text || undefined); handleCompose(); }} onFight={() => { setBelluhMediate(true); askBelluh(''); }} onAsk={askBelluh} />
       )}
       {!inviteFirst && <TabBar currentTab={currentTab} usTab={hasPartner} collapsed={sidebarCollapsed} onToggleCollapse={() => setSidebarCollapsed(c => !c)} badges={{ 'ai-coach': unreadNotes > 0 || newFromBelluh }} onTabChange={(tab) => { trackEvent('tab_changed', { tab }); if (tab === 'ai-coach') { setTabSpace(unreadNotes > 0 || newFromBelluh ? 'me' : 'us'); setUnreadNotes(0); setNewFromBelluh(false); setBelluhReply(null); } const onPassport = window.location.pathname.replace(/\/+$/, '') === '/passport'; if (tab === 'passport' && !onPassport) window.history.pushState({}, '', '/passport'); else if (tab !== 'passport' && onPassport) window.history.replaceState({}, '', '/'); setCurrentTab(tab); }} onCompose={() => handleCompose()} />}
-      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-5 right-4 w-11 h-11 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 z-50 transition-colors"><X size={22} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
+      {isComposeOpen && <div className="fixed inset-0 z-[60] bg-paper animate-slide-up"><button onClick={() => setIsComposeOpen(false)} aria-label={T.close} className="absolute top-4 left-2 md:left-6 md:top-6 w-12 h-12 flex items-center justify-center text-slate-900 hover:opacity-60 z-50"><X size={24} /></button><Journal initialText={composeText} onAddEntry={handleAddEntry} partnerName={user.partnerName || ''} initialPrompt={composePrompt} userName={user.name} partnerHasEntry={partnerHasEntry} /></div>}
       
-      {showIntro && <IntroGuide onClose={() => setShowIntro(false)} />}
       {howWeMetOpen && <React.Suspense fallback={null}><HowWeMet userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setHowWeMetOpen(false)} onSave={saveHowWeMet} /></React.Suspense>}
       {photosOpen && <React.Suspense fallback={null}><PhotoStory userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setPhotosOpen(false)} onSave={savePhotoStory} onOpenMap={() => setCurrentTab('map')} /></React.Suspense>}
 

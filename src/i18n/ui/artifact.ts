@@ -101,7 +101,7 @@ const artifact: UiTable<typeof en> = {
     seal: "封存起来",
   },
   de: {
-    close: "Schliessen",
+    close: "Schließen",
     memoryAlt: "Erinnerung",
     highlight: "Besondere Erinnerung",
     quoted: "„{text}“",

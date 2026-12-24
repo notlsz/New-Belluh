@@ -15,6 +15,7 @@ export type Route = {
 const COMPANY = { words: ['company'] };
 const PAGES: Record<string, Route> = {
   '/': { file: 'src/pages/LandingPage.tsx', load: () => import('../pages/LandingPage'), words: [] },
+  '/inside': { file: 'src/pages/Inside.tsx', load: () => import('../pages/Inside'), words: [] },
   '/invite': { file: 'src/pages/Invite.tsx', load: () => import('../pages/Invite'), words: ['invite'] },
   '/about': { file: 'src/pages/About.tsx', load: () => import('../pages/About'), words: ['about'] },
   '/careers': { file: 'src/pages/Careers.tsx', load: () => import('../pages/Careers'), words: ['careers'] },

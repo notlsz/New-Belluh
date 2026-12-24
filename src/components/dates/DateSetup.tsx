@@ -58,7 +58,7 @@ export const Looking: React.FC<{ place: string }> = ({ place }) => {
   return (
     <div className="flex flex-col items-center justify-center text-center py-10" role="status">
       <BelluhOrb size={84} thinking />
-      <p key={i} className="mt-6 font-serif text-[1.3rem] leading-snug text-slate-900 animate-fade-in">{f(T.looking[i], { place: place.split(',')[0].trim() })}</p>
+      <p key={i} className="mt-6 font-display text-[1.6rem] leading-[1.12] text-slate-900 animate-fade-in">{f(T.looking[i], { place: place.split(',')[0].trim() })}</p>
     </div>
   );
 };
@@ -149,7 +149,7 @@ const DateSetup: React.FC<{ me: string; view: DateView; name: string; onClose: (
         className="relative w-full md:max-w-[34rem] max-h-[92dvh] md:max-h-[86vh] bg-white rounded-t-[2rem] md:rounded-[2rem] shadow-2xl flex flex-col overflow-hidden animate-slide-up focus:outline-none [word-break:auto-phrase]">
         {busy ? <div className="px-6 py-16"><Looking place={place} /></div> : <>
           <div className="flex items-start justify-between gap-4 px-6 md:px-8 pt-7 pb-1">
-            <h2 className="font-serif text-[1.55rem] md:text-[1.8rem] leading-[1.18] text-slate-900 [text-wrap:balance]">{had ? T.changeTitle : T.setupTitle}</h2>
+            <h2 className="font-display text-[1.9rem] md:text-[2.2rem] leading-[1.06] text-slate-900 [text-wrap:balance]">{had ? T.changeTitle : T.setupTitle}</h2>
             <button type="button" onClick={onClose} aria-label={T.close} className="shrink-0 w-11 h-11 -mt-1.5 -mr-2.5 flex items-center justify-center text-slate-500 hover:text-slate-900"><X size={20} /></button>
           </div>
           <div className="overflow-y-auto px-6 md:px-8 pt-5 pb-7 space-y-7">
@@ -192,7 +192,7 @@ const DateSetup: React.FC<{ me: string; view: DateView; name: string; onClose: (
                   {view.past.map(p => (
                     <li key={p.starts_at} className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
-                        <span className="block font-serif text-[1.05rem] leading-snug text-slate-900">{p.title}</span>
+                        <span className="block font-display text-[1.2rem] leading-[1.15] text-slate-900">{p.title}</span>
                         <span className="block text-[14px] text-slate-500">{date(new Date(p.starts_at), { month: 'long', day: 'numeric', year: 'numeric', timeZone: p.tz })}</span>
                       </span>
                       {p.loved && <Emoji e="💗" size={24} label={T.bothLoved} className="shrink-0 mt-0.5" />}

@@ -487,6 +487,6 @@ export interface DateView {
   partner: string | null; solo: boolean; country: string; currency: string; spends: { n: number; text: string }[]; out_at: string;
   setup: { every: Every; evenings: number[]; hour: string | null; budget: number | null; place: string | null; their_place: string | null; avoid: string | null; apart: boolean; paused: boolean; mine: boolean; picked: boolean } | null;
   night: NightView | null; after: { id: string; title: string; starts_at: string; tz: string } | null;
-  past: { title: string; starts_at: string; tz: string; places: string[]; loved: boolean }[]; count: number;
+  past: { title: string; starts_at: string; tz: string; places: string[]; loved: boolean; /** Its picture; older servers don't say */ icon?: string | null }[]; count: number;
   pay: PayView & { left: number | null; stopped: boolean };
 }

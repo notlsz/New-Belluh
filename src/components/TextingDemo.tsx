@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useUi } from '../i18n';
 import demo from '../i18n/ui/textingDemo';
 import DragonflyMark from './DragonflyMark';
+import Title from './front/Title';
+import { TONES } from '../lib/deck';
 
 const TextingDemo: React.FC = () => {
   const T = useUi(demo);
@@ -22,12 +24,11 @@ const TextingDemo: React.FC = () => {
   }, []);
   const thread = T.thread;
   return (
-    <section id="texting" className="relative z-10 px-6 py-20 md:py-28 scroll-mt-24">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-20">
-        <div className="text-center lg:text-left">
-          <p className="text-[15px] font-semibold text-[#3f7486]">{T.eyebrow}</p>
-          <h2 className="mt-3 font-serif text-[2.2rem] md:text-[3.2rem] leading-[1.08] tracking-tight text-slate-900 [text-wrap:balance]">{T.title}</h2>
-          <p className="mt-5 text-[17px] md:text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0 [text-wrap:pretty]">{T.sub}</p>
+    <section id="texting" className="page-x relative z-10 py-20 md:py-28 scroll-mt-16" style={{ background: TONES.mint.bg }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-20">
+        <div>
+          <Title>{T.title}</Title>
+          <p className="mt-6 text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-700 max-w-xl [text-wrap:pretty]">{T.sub}</p>
         </div>
 
         <div ref={ref} className="relative mx-auto w-full max-w-[360px]">

@@ -10,7 +10,7 @@ export const legalAt = (page: string): LegalDoc | null => LEGAL.find(r => page =
 export const resourceAt = (page: string): string | null => RESOURCES.find(r => page === `/${r}`) ?? null;
 
 /** Pages anyone can read, signed in or not. They need neither the app nor an account's connection. */
-export const PUBLIC_PAGES: string[] = ['/', '/invite', '/about', '/careers', '/careers/fellows', '/mission', '/impact', '/research', '/faq', '/press', ...RESOURCES.map(r => `/${r}`), ...LEGAL.map(r => `/${r}`)];
+export const PUBLIC_PAGES: string[] = ['/', '/invite', '/inside', '/about', '/careers', '/careers/fellows', '/mission', '/impact', '/research', '/faq', '/press', ...RESOURCES.map(r => `/${r}`), ...LEGAL.map(r => `/${r}`)];
 
 /** Pages of the app itself: signing in, and links that open something inside */
 export const APP_PAGES = ['/login', '/signup', '/afterglow', '/locket', '/heartprint', '/passport'];

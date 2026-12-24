@@ -3,7 +3,7 @@
 // Home, and the landing page plays the same card.
 import React, { useState } from 'react';
 import BelluhOrb from '../BelluhOrb';
-import { Emoji } from '../../lib/emoji3d';
+import { Big, Emoji } from '../../lib/emoji3d';
 import { stickerFor } from '../../lib/sticker';
 import { useI18n, useUi } from '../../i18n';
 import card from '../../i18n/ui/dateCard';
@@ -30,10 +30,10 @@ export const Faces: React.FC<{ me: Face; them: Face | null; mine: boolean; their
   </span>
 );
 
-/** What the evening is, standing on the card's top edge like stickers */
+/** What the evening is, at a glance: the first place large, the second leaning on it */
 export const Stickers: React.FC<{ list: string[]; later?: boolean }> = ({ list, later }) => (
-  <span aria-hidden="true" className="absolute -top-9 right-5 md:right-9 flex items-end">
-    {list.map((e, i) => <span key={e} className="belluh-pop block drop-shadow-[0_8px_10px_rgba(15,23,42,0.16)]" style={{ marginLeft: i ? -14 : 0, zIndex: list.length - i, ['--r' as any]: i % 2 ? '10deg' : '-8deg', animationDelay: `${120 + i * 110}ms` }}><Emoji e={e} size={i ? 48 : 64} now={!later} /></span>)}
+  <span aria-hidden="true" className="flex items-end -ml-1.5 mb-5">
+    {list.map((e, i) => <span key={e} className="belluh-pop block drop-shadow-[0_10px_12px_rgba(15,23,42,0.13)]" style={{ marginLeft: i ? -10 : 0, zIndex: list.length - i, ['--r' as any]: i % 2 ? '9deg' : '-8deg', animationDelay: `${120 + i * 110}ms` }}><Big e={e} size={i ? 76 : 104} now={!later} /></span>)}
   </span>
 );
 
@@ -67,9 +67,11 @@ interface Props {
   /** The landing page's: no links out, nothing to call off */
   shown?: boolean;
   heading?: 'h2' | 'h3';
+  /** In a narrow sheet, however wide the screen is */
+  tight?: boolean;
 }
 
-const DateCard: React.FC<Props> = ({ night: n, me, them, name, onAnswer, asking, children, busy = false, shown = false, heading: H = 'h2' }) => {
+const DateCard: React.FC<Props> = ({ night: n, me, them, name, onAnswer, asking, children, busy = false, shown = false, heading: H = 'h2', tight = false }) => {
   const T = useUi(card);
   const { f, tag } = useI18n();
   const [picking, setPicking] = useState(false);
@@ -82,23 +84,23 @@ const DateCard: React.FC<Props> = ({ night: n, me, them, name, onAnswer, asking,
   const status = on ? T.itsOn : asking ? asking.text : n.mine ? f(T.waiting, { name }) : n.partner ? f(T.theyreIn, { name }) : T.bothAsked;
   const choose = (hint: Hint | null) => { setPicking(false); onAnswer?.('other', hint); };
 
-  const said = <p aria-live="polite" className={`min-w-0 leading-snug [text-wrap:balance] ${on ? 'font-serif text-[1.35rem] text-slate-900' : asking ? 'text-[15px] text-slate-600' : 'text-[15px] font-semibold text-slate-800'}`}>{status}</p>;
+  const said = <p aria-live="polite" className={`min-w-0 leading-snug [text-wrap:balance] ${on ? 'font-display text-[1.6rem] text-slate-900' : asking ? 'text-[15px] text-slate-600' : 'text-[15px] font-semibold text-slate-800'}`}>{status}</p>;
   // On a phone, and in the landing page's narrower column, the yes sits beside the two of you, so it's on the first
   // screen, and what's said about it goes underneath. With room, everything is on one line.
-  const wide = !shown, main = !on && !picking && (asking ? asking.button : !n.mine && <button type="button" disabled={busy} onClick={() => onAnswer?.('in')} className={`${MAIN} w-full ${wide ? 'md:w-auto md:min-w-[8rem]' : ''}`}>{T.imIn}</button>);
+  const wide = !shown && !tight, main = !on && !picking && (asking ? asking.button : !n.mine && <button type="button" disabled={busy} onClick={() => onAnswer?.('in')} className={`${MAIN} w-full ${wide ? 'md:w-auto md:min-w-[8rem]' : ''}`}>{T.imIn}</button>);
   const question = on && n.ask && (
     <div className="mt-6 pb-2 md:pb-0">
       <p className={`text-[14px] font-semibold ${tone.ink}`}>{T.askEachOther}</p>
-      <p className="mt-1 font-serif text-[1.15rem] leading-snug text-slate-900 [text-wrap:pretty]">{n.ask}</p>
+      <p className="mt-1.5 font-display text-[1.45rem] leading-[1.16] text-slate-900 [text-wrap:balance]">{n.ask}</p>
     </div>
   );
 
   return (
-    <section aria-label={n.title} className={`relative rounded-[2rem] ${tone.bg} px-6 pt-8 pb-5 md:px-9 md:pt-10 md:pb-8 transition-colors duration-700 [word-break:auto-phrase]`}>
+    <section aria-label={n.title} className={`relative rounded-[2.2rem] ${tone.bg} px-6 pt-7 pb-5 md:px-9 md:pt-9 md:pb-8 transition-colors duration-700 [word-break:auto-phrase]`}>
       <Stickers list={pictures} later={shown} />
       <p className={`text-[15px] font-semibold leading-snug ${tone.ink}`}>{whenText(n.starts_at, n.tz, tag)}</p>
       {n.their_tz && <p className="mt-0.5 text-[14px] leading-snug text-slate-600">{f(T.theirTime, { when: whenText(n.starts_at, n.their_tz, tag), name })}</p>}
-      <H className="mt-2 font-serif text-[1.7rem] md:text-[2.15rem] leading-[1.16] tracking-tight text-slate-900 [text-wrap:balance]">{n.title}</H>
+      <H className="date-title mt-2">{n.title}</H>
       {n.how && <p className="mt-3 max-w-[38rem] text-[16px] leading-relaxed text-slate-700 [text-wrap:pretty]">{n.how}</p>}
       {n.why && !settled && <p className="mt-3 max-w-[38rem] flex items-start gap-2.5 text-[16px] leading-relaxed text-slate-900"><span className="shrink-0 mt-[3px]"><BelluhOrb size={20} /></span><span className="min-w-0 [text-wrap:pretty]">{n.why}</span></p>}
 

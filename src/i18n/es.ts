@@ -198,10 +198,9 @@ const es: Dict = {
   gift: {
     title1: 'Un regalo que', title2: 'se recuerda.',
     sub: 'Cada pareja que quieres está viviendo momentos que acabará olvidando: los primeros meses, la pedida, la mudanza, los años de en medio. Regálales un año de Belluh y no se les escapará nada.',
-    given: 'regalos hechos, y subiendo', priceLine: 'para los dos, un año',
-    hello: 'Hola, soy Bella. Regala a una pareja un año de Belluh: un diario compartido, planes preparados para ellos y todos los aniversarios recordados. Cuatro preguntas rápidas.',
+    priceLine: 'para los dos, un año',
     who: '¿Quién es la pareja afortunada?', what: 'Qué bonito. ¿Qué celebramos?',
-    how: 'Les he escrito una nota, va en la tarjeta. ¿Cómo quieres que llegue? La tarjeta por correo corre de nuestra cuenta.',
+    how: '¿Cómo quieres que llegue? La tarjeta por correo corre de nuestra cuenta.',
     last: 'Lo último, para que les llegue a {one} y {two}, y para poder escribirte.', them: 'ellos', theirPerson: 'su pareja',
     occasions: [
       { label: 'Pareja nueva', note: 'Por el principio de algo. Escribidlo desde el primer día.' },

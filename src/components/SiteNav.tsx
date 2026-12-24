@@ -5,7 +5,7 @@ import DragonflyMark from './DragonflyMark';
 import PageLink, { plainClick } from './PageLink';
 import { go } from '../lib/go';
 
-export type SitePage = 'mission' | 'impact' | 'research' | 'careers' | 'why' | 'home';
+export type SitePage = 'mission' | 'impact' | 'research' | 'careers' | 'why' | 'home' | 'inside';
 
 type Page = { id: SitePage; label: string; path: string };
 const Link: React.FC<{ p: Page; here: boolean }> = ({ p, here }) => (
@@ -20,7 +20,7 @@ const Mark: React.FC<{ onClick: () => void }> = ({ onClick }) => {
   return (
     <a href={at('/')} onClick={e => { if (!plainClick(e)) return; e.preventDefault(); onClick(); }} className="flex items-center gap-1.5" aria-label="Belluh home">
       <DragonflyMark size={24} />
-      <span className="font-serif text-[19px] sm:text-[24px] font-bold tracking-tight">Belluh</span>
+      <span className="font-display text-[24px] sm:text-[29px] leading-none">Belluh</span>
     </a>
   );
 };
@@ -35,13 +35,15 @@ const SiteNav: React.FC<{
   onHome: () => void;
   onLogin: () => void;
   onGetStarted: () => void;
-  onMenu?: () => void;
-}> = ({ links = [], current, onHome, onLogin, onGetStarted }) => {
+  /** The top of this page is a dark photo: the bar is clear over it, with light letters */
+  onDark?: boolean;
+}> = ({ links = [], current, onHome, onLogin, onGetStarted, onDark = false }) => {
   const { d } = useI18n();
   const T = useUi(siteUi);
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
-  const over = current === 'home' && atTop;
+  // Over the top of the home page the bar takes the color of the deck's own ground
+  const over = (current === 'home' || onDark) && atTop, light = over && onDark;
   const [open, setOpen] = useState(false);
   const last = useRef(0);
   useEffect(() => {
@@ -54,12 +56,12 @@ const SiteNav: React.FC<{
 
   const page = (id: SitePage, label: string, path: string): Page => ({ id, label, path });
   const left = [page('mission', T.mission, '/mission'), page('impact', T.impact, '/impact'), page('research', T.research, '/research')];
-  const all = [...left, page('careers', T.careers, '/careers'), page('why', T.why, '/about')];
+  const all = [page('inside', d.nav.inside, '/inside'), ...left, page('careers', T.careers, '/careers'), page('why', T.why, '/about')], careers = all.find(p => p.id === 'careers')!;
   const mark = <Mark onClick={current === 'home' ? onHome : () => go('/')} />;
 
   return (
     <>
-      <header className={`fixed top-0 inset-x-0 z-50 h-[72px] transition-[transform,background-color,color] duration-300 ease-out ${over ? 'bg-transparent text-white' : 'bg-[#fffefd] text-[#1a1a1a]'}`} style={{ transform: hidden && !open ? 'translateY(-100%)' : 'none' }}>
+      <header className={`fixed top-0 inset-x-0 z-50 h-[72px] transition-[transform,background-color,color] duration-300 ease-out ${over ? 'bg-transparent' : 'bg-white'} ${light ? 'text-white' : 'text-slate-900'}`} style={{ transform: hidden && !open ? 'translateY(-100%)' : 'none' }}>
         <div className="relative h-full max-w-[1440px] mx-auto px-5 md:px-10 grid grid-cols-[1fr_auto_1fr] items-center">
           <div className="flex items-center">
             <button onClick={() => setOpen(true)} aria-label={T.menu} aria-expanded={open} className="md:hidden -ml-2 w-11 h-11 inline-flex items-center justify-center">
@@ -69,8 +71,8 @@ const SiteNav: React.FC<{
           </div>
           {mark}
           <div className="flex items-center justify-end gap-1">
-            <span className="hidden md:inline-flex"><Link p={all[3]} here={current === 'careers'} /></span>
-            <button onClick={onGetStarted} className={`h-10 px-3 sm:px-4 md:ml-2 inline-flex items-center whitespace-nowrap rounded-full text-[13px] sm:text-[14px] font-semibold transition-colors ${over ? 'bg-white text-[#1a1a1a] hover:bg-white/85' : 'bg-[#1a1a1a] text-white hover:bg-black'}`}><span className="sm:hidden">{T.start}</span><span className="hidden sm:inline">{d.common.startFree}</span></button>
+            <span className="hidden md:inline-flex"><Link p={careers} here={current === 'careers'} /></span>
+            <button onClick={onGetStarted} className={`h-10 px-3 sm:px-4 md:ml-2 inline-flex items-center whitespace-nowrap rounded-full text-[13px] sm:text-[14px] font-semibold transition-colors ${light ? 'bg-white text-slate-900 hover:bg-white/85' : 'bg-slate-900 text-white hover:bg-black'}`}><span className="sm:hidden">{T.start}</span><span className="hidden sm:inline">{d.common.startFree}</span></button>
           </div>
         </div>
       </header>
@@ -88,7 +90,7 @@ const SiteNav: React.FC<{
           <nav className="pt-8 flex flex-col items-start gap-1" aria-label={T.menu}>
             {all.map(p => (
               <PageLink key={p.id} to={p.path} onGo={() => setOpen(false)} aria-current={current === p.id ? 'page' : undefined}
-                className="font-serif text-[2.6rem] leading-[1.15] tracking-tight text-[#1a1a1a] hover:opacity-60 transition-opacity inline-flex items-center gap-3">
+                className="font-display text-[3rem] leading-[1.12] text-slate-900 hover:opacity-60 transition-opacity inline-flex items-center gap-3">
                 <span className={current === p.id ? 'underline decoration-2 underline-offset-[10px]' : ''}>{p.label}</span>
               </PageLink>
             ))}

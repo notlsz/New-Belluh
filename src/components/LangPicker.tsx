@@ -2,14 +2,14 @@
 // language and its flag. A country that writes a language its own way shows its own flag (Mexico, Portugal, the UK).
 import React, { useEffect, useRef, useState } from 'react';
 import { useI18n, LANGS, type Lang } from '../i18n';
+import { wordsId, type Country } from '../i18n/locale';
 
 const FLAG: Record<Lang, string> = { en: 'us', ja: 'jp', fr: 'fr', it: 'it', pt: 'br', es: 'es', zh: 'cn', de: 'de', ko: 'kr' };
-const flagFor = (lang: Lang, country?: string) =>
-  lang === 'es' && country === 'MX' ? 'mx' : lang === 'pt' && country === 'PT' ? 'pt' : lang === 'en' && country === 'GB' ? 'gb' : FLAG[lang];
+const flagFor = (lang: Lang, country: Country) => ({ 'es-MX': 'mx', 'pt-PT': 'pt' } as Record<string, string>)[wordsId(lang, country)] ?? (lang === 'en' && country === 'GB' ? 'gb' : FLAG[lang]);
 const Flag: React.FC<{ code: string }> = ({ code }) => <img src={`/flags/${code}.svg`} alt="" loading="lazy" className="w-[22px] h-[15px] rounded-[3px] object-cover shadow-[0_0_0_1px_rgba(0,0,0,0.08)]" />;
 
 const LangPicker: React.FC<{ dark?: boolean; label: string }> = ({ dark, label }) => {
-  const { lang, setLang, country } = useI18n() as ReturnType<typeof useI18n> & { country?: string };
+  const { lang, setLang, country } = useI18n();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {

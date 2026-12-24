@@ -234,7 +234,7 @@ test('The time is said the way people there say it', () => {
     'de-DE': ['Heute Abend, gegen 19 Uhr', 'Donnerstagabend, 7. Januar, gegen 20 Uhr'], 'zh-CN': ['今晚7点左右', '1月7日周四晚上8点左右'], 'ko-KR': ['오늘 저녁, 7시쯤', '1월 7일 목요일 저녁, 8시쯤'], 'es-MX': ['Esta noche, como a las 7', 'El jueves 7 de enero por la noche, como a las 8'],
   };
   for (const [tag, [a, b]] of Object.entries(T)) { assert.equal(say('2026-12-24T19:00', tag), a); assert.equal(say('2027-01-07T20:00', tag), b); }
-  assert.equal(say('2026-12-29T19:00', 'en-GB'), 'Tuesday evening, around 7'); assert.equal(wordsIdOf('es-AR'), 'es-MX'); assert.equal(wordsIdOf('nl-NL'), 'en');
+  assert.equal(say('2026-12-29T19:00', 'en-GB'), 'Tuesday evening, around 7'); assert.equal(wordsIdOf('es-AR'), 'es-MX'); assert.equal(wordsIdOf('es-US'), 'es-MX'); assert.equal(wordsIdOf('es-GB'), 'es'); assert.equal(wordsIdOf('nl-NL'), 'en');
 });
 
 test('A text back is read as an answer only when something is waiting for one', () => {

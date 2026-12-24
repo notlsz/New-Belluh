@@ -25,6 +25,14 @@
     html:lang(ko) .font-serif { font-family: Merriweather, AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; }
     html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
     html:lang(ko) .italic, html:lang(ko) em, html:lang(ko) i { font-style: normal; }
+    /* The big voice: one line on a card, the day count, every headline (h1 to h3 set in the serif). Tight and tall in Latin
+       letters; each system's own serif, heavy enough to hold the same weight, in Japanese, Chinese and Korean */
+    .font-display, :is(h1, h2, h3).font-serif { font-family: 'Belluh Display', 'Belluh Display Soon', Merriweather, Georgia, serif; font-weight: 400; letter-spacing: -0.022em; font-feature-settings: 'lnum'; font-synthesis: none; }
+    :is(h1, h2, h3).font-serif .italic { font-style: normal; }
+    html:lang(ja) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-weight: 700; letter-spacing: 0; }
+    html:lang(ja) :is(h1, h2, h3).font-serif { word-break: auto-phrase; text-wrap: balance; }
+    html:lang(zh) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', SimSun, serif; font-weight: 700; letter-spacing: 0; }
+    html:lang(ko) :is(.font-display, .date-title, :is(h1, h2, h3).font-serif) { font-family: 'Belluh Display', AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; font-weight: 700; letter-spacing: -0.02em; }
     /* Ensure inputs don't have default ugly outlines */
     input:focus, textarea:focus {
       outline: none;
@@ -75,9 +83,82 @@ html[data-boot='app'] #root { visibility: hidden; }
 html:not([data-drawn]) #root[data-page] > div > section ~ section,
 html:not([data-drawn]) #root[data-page] main > section ~ section,
 html:not([data-drawn]) #root[data-page] footer { content-visibility: auto; contain-intrinsic-size: auto 1100px; }
-/* Bella's orb steps aside while the date on Home is under it (src/components/dates/DateNight.tsx) */
-[data-saudade] { transition: opacity .25s ease-out, transform .25s ease-out; }
-@media (max-width: 1023px) { html[data-date] [data-saudade=''] { opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .2s ease-out, transform .2s ease-out, visibility 0s .2s; } }
+/* On Home's deck, on a phone, the bottom corner belongs to the card's buttons: Bella's orb sits at the top there, on one line
+   with the two of you (src/pages/Today.tsx) */
+@media (max-width: 1023px) { html[data-deck] [data-saudade=''] { bottom: auto; right: 1.35rem; top: max(1.35rem, env(safe-area-inset-top)); z-index: 40; } html[data-deck] [data-saudade=''] > * { width: 46px !important; height: 46px !important; box-shadow: none; } }
+/* The deck (src/components/deck). A card knows its own size, so what's on it fits a small phone and a tall one alike */
+.deck-card { container-type: size; }
+.deck-btn { min-height: 3.625rem; padding: .5rem .7rem; border-radius: 9999px; font-size: 1.0625rem; line-height: 1.15; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; transition: background-color .2s; }
+.deck-btn:disabled { opacity: .6; }
+.deck-face { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 1.75rem; word-break: auto-phrase; }
+.deck-art { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; margin: -.5rem 0 .75rem; }
+.deck-art img { height: min(100%, 36cqh, 10.5rem); width: auto; aspect-ratio: 1; filter: drop-shadow(0 14px 14px rgba(15, 23, 42, .13)); }
+.deck-art img + img { height: min(76%, 27cqh, 7.6rem); margin-left: clamp(-1.6rem, -5cqh, -.7rem); margin-top: clamp(.8rem, 7cqh, 2.2rem); }
+.deck-title { font-size: clamp(1.7rem, 7.6cqh, 2.35rem); line-height: 1.03; text-wrap: balance; }
+.deck-title-long { font-size: clamp(1.45rem, 6.1cqh, 1.85rem); line-height: 1.07; text-wrap: balance; }
+.deck-more { font-size: 1rem; line-height: 1.45; color: #475569; text-wrap: pretty; }
+/* The landing page's first line, as large as its longer sentence allows (HeroDeck.tsx measures it, --ems) */
+.hero-title { font-size: clamp(1.4rem, min(13.4vw, calc((100vw - 2.75rem) / var(--ems, 7))), 3.9rem); line-height: .99; letter-spacing: -.028em; }
+@media (min-width: 640px) { .hero-title { font-size: min(calc(32.5rem / var(--ems, 7)), 5.2rem); } }
+@media (min-width: 1024px) { .hero-title { font-size: min(8.1vw, calc((100vw - 38.5rem) / var(--ems, 7)), 8.2rem); line-height: .96; } }
+@media (min-width: 1280px) { .hero-title { font-size: min(8.1vw, calc(min(43rem, 100vw - 43rem) / var(--ems, 7)), 8.2rem); } }
+html:lang(ja) .hero-title, html:lang(zh) .hero-title, html:lang(ko) .hero-title { line-height: 1.16; letter-spacing: -.01em; }
+/* Every part of the front page starts at the same line, and on a laptop that line is the footer's */
+.page-x { padding-inline: 1.5rem; }
+/* The end of a long page isn't drawn, nor its own letters fetched, until someone gets near it */
+.far { content-visibility: auto; contain-intrinsic-size: auto 60rem; }
+@media (min-width: 768px) { .page-x { padding-inline: 3.5rem; } }
+@media (min-width: 1280px) { .page-x { padding-inline: max(5rem, calc(50% - 38.5rem)); } }
+.auth-title { font-size: clamp(1.9rem, min(12vw, calc((100vw - 2.75rem) / var(--ems, 7))), 3.4rem); line-height: 1.02; letter-spacing: -.026em; }
+@media (min-width: 1024px) { .auth-title { font-size: min(calc(26.5rem / var(--ems, 7)), 4.4rem); } }
+html:lang(ja) .auth-title, html:lang(zh) .auth-title, html:lang(ko) .auth-title { line-height: 1.18; letter-spacing: -.01em; }
+/* A section's title: up to this size, smaller where its longest word needs it (src/components/front/Title.tsx) */
+.front-title-box { container-type: inline-size; }
+.front-title { color: #0f172a; font-size: min(2.75rem, calc(100cqw / var(--word, 7))); line-height: 1; letter-spacing: -.028em; text-wrap: balance; word-break: auto-phrase; }
+@media (min-width: 768px) { .front-title { font-size: min(4.5rem, calc(100cqw / var(--word, 7))); } }
+html:lang(ja) .front-title, html:lang(zh) .front-title, html:lang(ko) .front-title { font-size: min(2.2rem, calc(100cqw / var(--word, 7))); line-height: 1.22; letter-spacing: -.01em; }
+@media (min-width: 768px) { html:lang(ja) .front-title, html:lang(zh) .front-title, html:lang(ko) .front-title { font-size: min(3.5rem, calc(100cqw / var(--word, 7))); } }
+html:lang(ko) .front-title { word-break: keep-all; }
+.faq-ask { font-size: 1.5rem; line-height: 1.12; text-wrap: balance; word-break: auto-phrase; }
+@media (min-width: 768px) { .faq-ask { font-size: 1.9rem; } }
+html:lang(ja) .faq-ask, html:lang(zh) .faq-ask, html:lang(ko) .faq-ask { font-size: 1.25rem; line-height: 1.36; }
+@media (min-width: 768px) { html:lang(ja) .faq-ask, html:lang(zh) .faq-ask, html:lang(ko) .faq-ask { font-size: 1.5rem; } }
+html:lang(ko) .faq-ask { word-break: keep-all; }
+.last-day { font-size: min(calc((100vw - 3rem) / var(--ems, 4.6)), 6.4rem); line-height: .95; letter-spacing: -.028em; white-space: nowrap; }
+@media (min-width: 1024px) { .last-day { font-size: min(calc((100vw - 39rem) / var(--ems, 4.6)), 10rem); } }
+@media (min-width: 1280px) { .last-day { font-size: min(calc((min(100vw, 87rem) - 42.5rem) / var(--ems, 4.6)), 10rem); } }
+.date-title { font-family: 'Belluh Display', 'Belluh Display Soon', Merriweather, Georgia, serif; letter-spacing: -.022em; font-size: clamp(2rem, 8.6vw, 2.5rem); line-height: 1.04; color: #0f172a; text-wrap: balance; word-break: auto-phrase; }
+@media (min-width: 768px) { .date-title { font-size: 2.7rem; } }
+html:lang(ja) .date-title, html:lang(zh) .date-title, html:lang(ko) .date-title { font-size: clamp(1.6rem, 6.8vw, 2rem); line-height: 1.22; }
+.fit { line-height: 1.09; text-wrap: pretty; overflow-wrap: anywhere; }
+.deck-btn { word-break: auto-phrase; }
+/* Characters as wide as they're tall need smaller type for the same line, and more room between lines */
+html:lang(ja) .deck-title, html:lang(zh) .deck-title, html:lang(ko) .deck-title { font-size: clamp(1.4rem, 5.9cqh, 1.8rem); line-height: 1.2; }
+html:lang(ja) .deck-title-long, html:lang(zh) .deck-title-long, html:lang(ko) .deck-title-long { font-size: clamp(1.3rem, 5.2cqh, 1.55rem); line-height: 1.24; }
+html:lang(ja) .fit, html:lang(zh) .fit, html:lang(ko) .fit { line-height: 1.27; }
+@container (max-height: 26rem) { .deck-face { padding: 1.35rem 1.5rem; } .deck-more { font-size: .9375rem; line-height: 1.4; } .deck-optional { display: none !important; } }
+@container (max-height: 21rem) { .deck-more { display: none !important; } }
+@media (min-width: 1024px) { .deck-face { padding: 2.1rem 2.1rem 2rem; } }
+/* A ticket: white stock, a bite out of each long side, and the dotted line you'd tear along */
+.ticket { --stub: 6.6rem; --bite: 12px; background: #fff; border-radius: 1.6rem; -webkit-mask: radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--stub)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+.ticket::after { content: ''; position: absolute; top: calc(var(--bite) + 8px); bottom: calc(var(--bite) + 8px); right: calc(var(--stub) - 1.5px); border-left: 3px dotted var(--line, #e2e8f0); }
+/* The season ticket on the pricing section: the same stock, as wide as the page, with its stub beside it or, on a phone, under it */
+.season { --bite: 15px; --cut: 19rem; border-radius: 2.2rem; display: grid; -webkit-mask: radial-gradient(circle var(--bite) at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--bite) at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle var(--bite) at 0 calc(100% - var(--cut)), #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--bite) at 100% calc(100% - var(--cut)), #0000 97%, #000) right / 51% 100% no-repeat; }
+.season-stub { position: relative; height: var(--cut); }
+.season-stub::before { content: ''; position: absolute; left: calc(var(--bite) + 10px); right: calc(var(--bite) + 10px); top: -1.5px; border-top: 3px dotted #f3b6d8; }
+@media (min-width: 768px) {
+  .season { --cut: 18.5rem; grid-template-columns: minmax(0, 1fr) var(--cut); -webkit-mask: radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle var(--bite) at calc(100% - var(--cut)) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat; }
+  .season-stub { height: auto; }
+  .season-stub::before { left: -1.5px; right: auto; top: calc(var(--bite) + 10px); bottom: calc(var(--bite) + 10px); border-top: 0; border-left: 3px dotted #f3b6d8; }
+}
+@keyframes ticket-print { from { clip-path: inset(0 -40px 100% -40px); transform: translateY(-34%); } to { clip-path: inset(0 -40px -60px -40px); transform: none; } }
+.ticket-print { animation: ticket-print .85s cubic-bezier(.25, .8, .3, 1) both; }
+@keyframes meet-left { 0% { transform: translateX(-120%) rotate(-24deg); } 62% { transform: translateX(7%) rotate(-3deg); } 100% { transform: none; } }
+@keyframes meet-right { 0% { transform: translateX(120%) rotate(24deg); } 62% { transform: translateX(-7%) rotate(3deg); } 100% { transform: none; } }
+.meet-left { animation: meet-left .75s cubic-bezier(.3, .75, .35, 1) both; } .meet-right { animation: meet-right .75s cubic-bezier(.3, .75, .35, 1) both; }
+@keyframes its-on { 0% { opacity: 0; transform: scale(.8); } 60% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+.its-on { animation: its-on .5s cubic-bezier(.3, .8, .35, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ticket-print, .meet-left, .meet-right, .its-on { animation: none; } }
 /* An invitation's heading and button wait for the sender's name when the link carries one */
 .invite-hello { transition: opacity .35s ease-out; }
 html[data-named] .invite-hello { opacity: 0; }

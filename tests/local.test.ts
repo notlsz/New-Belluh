@@ -97,7 +97,8 @@ import { languageFor, keptWhatMatters, REWRITE_PROMPT } from '../supabase/functi
 test("Bella's own messages go out in the reader's language and their country's way of writing it", () => {
   assert.equal(languageFor('en-US'), null); assert.equal(languageFor('en-GB'), null); assert.equal(languageFor(null), null);
   assert.match(languageFor('pt-PT')!, /Portugal/); assert.match(languageFor('pt-BR')!, /Brazilian/); assert.match(languageFor('pt')!, /Brazilian/);
-  assert.match(languageFor('es-MX')!, /Mexican/); assert.match(languageFor('es-ES')!, /Spain/);
+  assert.match(languageFor('es-MX')!, /Mexican/); assert.match(languageFor('es-ES')!, /from Spain/); assert.match(languageFor('es')!, /from Spain/);
+  for (const t of ['es-US', 'es-AR', 'es-CO']) assert.match(languageFor(t)!, /Latin American/, `${t} is not Spain`);
   assert.match(languageFor('de-CH')!, /Swiss/); assert.match(languageFor('ja-JP')!, /Japanese/); assert.match(languageFor('ko-KR')!, /Korean/); assert.equal(languageFor('sv-SE'), null);
   // A rewrite must keep the reply words, the numbered choices and the links, or English goes out instead
   const en = 'Dan is still waiting. Pick one:\n1) Fri 7 PM\n2) Sat 8 PM\n\nReply 1, 2, or NONE. https://belluh.com/p';

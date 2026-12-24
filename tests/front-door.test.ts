@@ -58,7 +58,9 @@ test('A visitor lands on their own language, their country’s way of writing it
   const lands = (langs: string[], tz: string) => { const d = detect(langs, tz); return pathIn('/', localeFor(d.lang, d.country)); };
   assert.equal(lands(['en-US'], 'America/Los_Angeles'), '/'); assert.equal(lands(['en-GB'], 'Europe/London'), '/');
   assert.equal(lands(['ja-JP'], 'Asia/Tokyo'), '/ja/'); assert.equal(lands(['ko-KR'], 'Asia/Seoul'), '/ko/'); assert.equal(lands(['zh-CN'], 'Asia/Shanghai'), '/zh/');
-  assert.equal(lands(['es-MX'], 'America/Mexico_City'), '/es-mx/'); assert.equal(lands(['es-ES'], 'Europe/Madrid'), '/es/');
+  assert.equal(lands(['es-MX'], 'America/Mexico_City'), '/es-mx/'); assert.equal(lands(['es-ES'], 'Europe/Madrid'), '/es/'); assert.equal(lands(['es-ES'], 'Europe/London'), '/es/');
+  // Nobody in the Americas says "vosotros"
+  for (const [l, tz] of [['es-US', 'America/Los_Angeles'], ['es-MX', 'America/New_York'], ['es-AR', 'America/Argentina/Buenos_Aires'], ['es-419', 'America/Bogota'], ['es', 'America/Lima']]) assert.equal(lands([l], tz), '/es-mx/', `${l} in ${tz}`);
   assert.equal(lands(['pt-PT'], 'Europe/Lisbon'), '/pt-pt/'); assert.equal(lands(['pt-BR'], 'America/Sao_Paulo'), '/pt/');
   assert.equal(lands(['de-CH'], 'Europe/Zurich'), '/de/'); assert.equal(lands(['zh-TW', 'en-US'], 'Asia/Taipei'), '/', 'traditional Chinese readers are not given simplified');
 });

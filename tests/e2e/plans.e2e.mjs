@@ -48,7 +48,7 @@ await fetch(`${API}/functions/v1/belluh-agent`, { method: 'POST', headers: { 'co
   // + opens a blank page with today's question one tap away
   await tab(p, 'Capture'); await p.waitForTimeout(1200);
   const t4 = await p.locator('body').innerText();
-  check('+ opens "What\'s on your mind?"', t4.includes("What's on your mind?"));
+  check('+ opens "What\'s on your mind?"', /What.s on your mind\?/.test(t4));
   check("today's question is one tap away", t4.includes("Answer today's question instead"));
   await p.screenshot({ path: `${OUT}/compose.png` });
   await p.getByText("Answer today's question instead").click(); await p.waitForTimeout(400);

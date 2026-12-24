@@ -3,12 +3,14 @@
 // these in English; this rewrites them before they're sent. Their partner's words are never passed through here.
 // The pure parts (which language, whether a rewrite kept what must not change) are unit-tested in Node.
 
+import { wordsIdOf } from './datewords.ts';
+
 const NAMES: Record<string, string> = {
   ja: 'Japanese (natural, warm, polite-casual, never stiff keigo)', fr: 'French (France, tu)', it: 'Italian (tu)',
   'pt-BR': 'Brazilian Portuguese (você, warm and informal)', 'pt-PT': 'European Portuguese from Portugal (tu, never Brazilian forms)',
   zh: 'Simplified Chinese (mainland)', de: 'German (du)', 'de-CH': 'Swiss Standard German (du, ss instead of ß)',
   ko: 'Korean (warm, friendly 해요체, never stiff 합쇼체; call Bella 벨라)',
-  es: 'Spanish from Spain (tú)', 'es-MX': 'Mexican Spanish (tú, never Spain forms like vosotros or vale)',
+  'es-ES': 'Spanish from Spain (tú)', 'es-MX': 'Mexican Spanish (tú, never Spain forms like vosotros or vale)', es: 'Latin American Spanish, neutral (tú and ustedes, never Spain forms like vosotros or vale)',
   'fr-CA': 'Québec French (tu)',
 };
 
@@ -17,6 +19,7 @@ export function languageFor(tag: string | null | undefined): string | null {
   if (!tag) return null;
   const [lang, region] = tag.split('-');
   if (!lang || lang === 'en') return null;
+  if (lang === 'es' && wordsIdOf(tag) === 'es') return NAMES['es-ES'];
   return NAMES[`${lang}-${region}`] ?? NAMES[lang] ?? (lang === 'pt' ? NAMES['pt-BR'] : null);
 }
 

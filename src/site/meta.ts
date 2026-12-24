@@ -33,6 +33,7 @@ const plain = (s: string, links: Record<string, string>) => s.replace(/\{(\w+)\}
 export function metaFor(page: string, { d, ui }: Words): Meta {
   const home = ui(siteMeta);
   if (page === '/') return { title: home.title, description: home.description };
+  if (page === '/inside') return { title: named(d.nav.inside), description: brief(d.hero.sub) };
   if (page === '/invite') { const I = ui(invitePage); return { title: I.docTitle, description: I.docLine }; }
   if (page === '/about') { const A = ui(aboutPage); return { title: named(A.docTitle), description: brief(A.lede) }; }
   if (page === '/careers') { const C = ui(careersPage); return { title: named(C.pageTitle), description: brief(`${C.hero.title} ${C.hero.body}`) }; }

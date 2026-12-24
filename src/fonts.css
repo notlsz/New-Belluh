@@ -504,3 +504,29 @@
   src: url(/fonts/merriweather-latin-700.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/* Belluh Display: Merriweather drawn for big sizes, a little narrow (public/fonts/OFL-belluh-display.txt). One weight,
+   told to the browser as every weight so nothing thickens it. Set with .font-display (src/styles.css). */
+@font-face {
+  font-family: 'Belluh Display';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/belluh-display-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-017F, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+0218-021B, U+1E80-1E85, U+1EA0-1EF9, U+20A4, U+20A6, U+20B9-20BA, U+20BD;
+}
+@font-face {
+  font-family: 'Belluh Display';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/belluh-display-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20A9, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Until it arrives: Georgia, squeezed to the same width so no line breaks differently */
+@font-face {
+  font-family: 'Belluh Display Soon';
+  src: local('Georgia');
+  size-adjust: 84.1%;
+  ascent-override: 117%;
+  descent-override: 32.4%;
+  line-gap-override: 0%;
+}

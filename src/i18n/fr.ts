@@ -174,10 +174,9 @@ const fr: Dict = {
   gift: {
     title1: 'Un cadeau dont', title2: 'on se souvient.',
     sub: 'Chaque couple que tu aimes vit des moments qu’il finira par oublier : les premiers mois, la demande, le déménagement, les années entre les deux. Offre-leur un an de Belluh, et rien ne leur échappera.',
-    given: 'cadeaux offerts, et ça continue', priceLine: 'pour les deux, un an',
-    hello: 'Bonjour, moi c’est Bella. Offre à un couple un an de Belluh : un journal à deux, des sorties organisées pour eux, et chaque anniversaire en mémoire. Quatre petites questions.',
+    priceLine: 'pour les deux, un an',
     who: 'Qui sont les heureux élus ?', what: 'Joli. On fête quoi ?',
-    how: 'Je leur ai écrit un mot, il est sur la carte. Comment doit-elle arriver ? La carte par la poste, c’est offert.',
+    how: 'Comment doit-il arriver ? La carte par la poste, c’est offert.',
     last: 'Dernière chose, pour que ça arrive bien à {one} et {two}, et pour que je puisse te joindre.', them: 'eux', theirPerson: 'sa moitié',
     occasions: [
       { label: 'Nouveau couple', note: 'Au début de quelque chose. À écrire dès le premier jour.' },

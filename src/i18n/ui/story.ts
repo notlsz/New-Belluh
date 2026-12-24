@@ -445,7 +445,7 @@ const story: UiTable<typeof en> = {
     weekOf: 'Woche vom {date}',
     statusOf: '{name}: {status}',
     noAnswer: 'keine Antwort',
-    close: 'Schliessen',
+    close: 'Schließen',
     optDone: 'Gemacht',
     optNotYet: 'Noch nicht',
     optSkip: 'Auslassen',

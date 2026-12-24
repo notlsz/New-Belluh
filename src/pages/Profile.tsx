@@ -29,6 +29,8 @@ import { clarityApi } from '../services/clarity';
 const ClarityPage = React.lazy(() => import('../components/ClarityPage'));
 import NotificationsToggle from '../components/NotificationsToggle';
 import { parseFactDate, ymdString } from '../../supabase/functions/_shared/facts';
+import { dayNumber, dayOneOf } from '../lib/deck';
+import deckUi from '../i18n/ui/deck';
 
 interface ProfileProps {
   user: User;
@@ -204,6 +206,7 @@ const StatCard = ({ id, label, value, subtext, icon: Icon, theme, config, onTogg
 
 const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite }) => {
   const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
+  const K = useUi(deckUi);
   const M = L.app.me;
   const T = useUi(profile);
   const CL = useUi(clarityUi);
@@ -269,6 +272,7 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
   const archivedCircles = user.circles.filter(c => c.status === CircleStatus.Archived);
 
 
+  const ourDay = useMemo(() => dayNumber(dayOneOf(user.relationshipFacts)), [user.relationshipFacts]);
   const totalMemoriesUs = entries.length;
   const totalMemoriesMe = entries.filter(e => e.userId === user.id).length;
   const sharedThisMonth = useMemo(() => {
@@ -394,7 +398,9 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
     setIsEditingFacts(false);
     const keep = (d: Date) => (isSet(d) ? toInput(d) : null);
     const payload = { firstMet: keep(facts.firstMet), firstKiss: keep(facts.firstKiss), firstDate: keep(facts.firstDate), partnerBday: keep(facts.partnerBday), anniversary: keep(facts.anniversary), configs: factConfigs };
-    const factsText = JSON.stringify({ ...payload, order: tileOrder, custom: customs.filter(c => c.title.trim() || c.value.trim()).map(c => ({ ...c, title: c.title.slice(0, 40), value: c.value.slice(0, 160) })) });
+    // How they met is said while signing up (src/pages/Onboarding.tsx), not here: it stays as it is
+    let met: string | undefined; try { met = JSON.parse(user.relationshipFacts || '{}').met; } catch { /* nothing saved yet */ }
+    const factsText = JSON.stringify({ ...payload, ...(met ? { met } : {}), order: tileOrder, custom: customs.filter(c => c.title.trim() || c.value.trim()).map(c => ({ ...c, title: c.title.slice(0, 40), value: c.value.slice(0, 160) })) });
     try {
         const { data: { user: currentUser } } = await supabase.auth.getUser();
         if (!currentUser) return;
@@ -510,18 +516,19 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                   </React.Fragment>
                               ))}
                           </div>
-                          <h2 className="text-4xl md:text-5xl font-serif text-slate-900 mt-7 tracking-tight text-center px-4">
+                          <h2 className="text-[2.9rem] md:text-[3.8rem] leading-[1.02] font-display text-slate-900 mt-7 text-center px-4 [text-wrap:balance]">
                               {activeMembers.map(m => m.name.split(' ')[0]).join(' & ')}
                           </h2>
-                          <div className="mt-7 grid grid-cols-3 gap-2.5 md:gap-3 w-full max-w-md text-center">
+                          {ourDay && <p className="mt-2 text-[1.15rem] font-semibold text-slate-600">{fill(K.day, { n: num(ourDay) })}</p>}
+                          <div className={`mt-7 grid ${streak > 0 ? 'grid-cols-3 max-w-md' : 'grid-cols-2 max-w-xs'} gap-2.5 md:gap-3 w-full text-center`}>
                                 {[
                                     { n: streak, label: streak === 1 ? M.dayInRow : M.daysInRow, e: '🔥', c: 'bg-[#fff1d6] text-[#8a5300]', r: '-3deg' },
                                     { n: sharedThisMonth, label: M.sharedMonth, e: '💌', c: 'bg-[#fde7f3] text-[#9d2d6f]', r: '2deg' },
                                     { n: totalMemoriesUs, label: totalMemoriesUs === 1 ? M.memory : M.memories, e: '📸', c: 'bg-[#e1f1f7] text-[#2f6b80]', r: '-2deg' },
-                                ].map((x, i) => (
+                                ].slice(streak > 0 ? 0 : 1).map((x, i) => (
                                     <div key={x.label} className={`belluh-pop rounded-[1.6rem] px-2 pt-3.5 pb-3.5 flex flex-col items-center ${x.c}`} style={{ animationDelay: `${120 + i * 80}ms` }}>
                                         <Emoji e={x.e} size={32} style={{ transform: `rotate(${x.r})` }} />
-                                        <p className="mt-2 font-serif text-[1.9rem] leading-none tabular-nums">{x.n}</p>
+                                        <p className="mt-2 font-display text-[2.3rem] leading-none">{x.n}</p>
                                         <p className="mt-1.5 text-[11.5px] font-semibold leading-tight opacity-80 [text-wrap:balance]">{x.label}</p>
                                     </div>
                                 ))}

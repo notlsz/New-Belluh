@@ -72,7 +72,7 @@ test('it is instant: ten thousand readings in well under a second', () => {
 test('the speech engine hears each country its own way', () => {
   assert.equal(speechLang('pt', 'PT'), 'pt-PT');
   assert.equal(speechLang('pt', 'BR'), 'pt-BR');
-  assert.equal(speechLang('es', 'MX'), 'es-MX');
+  assert.equal(speechLang('es', 'MX'), 'es-MX'); assert.equal(speechLang('es', 'US'), 'es-US'); assert.equal(speechLang('es', 'OTHER'), 'es-MX'); assert.equal(speechLang('es', 'ES'), 'es-ES');
   assert.equal(speechLang('zh', 'TW'), 'zh-TW');
   assert.equal(speechLang('en', 'GB'), 'en-GB');
   assert.equal(speechLang('ja', 'JP'), 'ja-JP');

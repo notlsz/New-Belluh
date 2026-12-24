@@ -18,7 +18,7 @@ contentful paint" leaves out a photo that fills the screen, as the old first pho
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 23 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 24 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
@@ -28,18 +28,49 @@ contentful paint" leaves out a photo that fills the screen, as the old first pho
 
 Which address needs what is one list: `src/site/routes.ts` (pages) and `src/site/pages.ts` (code and words per page).
 
+## The front page
+
+One thought from top to bottom: a dating app is about day 1, this is for the days after (`src/pages/LandingPage.tsx`).
+
+1. **A deck you can play** (`src/components/front/HeroDeck.tsx`): day 1, day 9, an evening to say yes to, the ticket it
+   prints, and the days after that to day 10,957. The last card asks what day it is for the two of them; that date goes
+   along to signing up (`src/lib/dayOne.ts`), where it's the first thing they see.
+2. What it prints (a wall of tickets), the film, who uses it, the days between dates, the story they bring, texting Bella,
+   the studies, one price for two as a season ticket, a year as a gift, the questions, and day 10,957 again.
+
+It names the app that leads where the reader lives only where `leadingApp` in `src/components/MetOnApp.tsx` allows it, with
+a line saying whose trademark it is; everywhere else it says "dating apps". The share cards never name one.
+
+Everything else Belluh does (Bella at work, the camera roll, the app's own screens, what she notices, Clarity, why) is on
+`/inside` (`src/pages/Inside.tsx`). A link to a section works from either page: `go('/inside#stories')`.
+
+The gift (`src/components/GiftSection.tsx`) is a season ticket in an envelope: one question at a time, and what's being
+celebrated colors the section. Every part of the page starts at the footer's left edge (`.page-x` in `src/styles.css`).
+
+The three phones on `/inside` are the app itself in the page's own language, taken by `scripts/app-screens.mjs`. Run it when
+the app's look changes.
+
+Signing up (`src/pages/Auth.tsx`) keeps the card beside the form, and `src/pages/Onboarding.tsx` deals four more: how you
+met, day 1, a name, one line. Only the name has to be answered. How Home works after that is in docs/deck.md.
+
 ## Words
 
 Each part of the site keeps its words in one table with every language side by side (`src/i18n/ui/*.ts`). The build splits
 them into packs, one per language and part of the site (`scripts/words.mjs`), so a visitor downloads one language, not
 eleven. **A new table that a public page uses goes in `GROUPS` there**, and `tests/front-door.test.ts` says so if you forget.
+The signed-in app's words (`d.app`) never go on a public page: a page that reads them waits for that whole file, and React
+now and then draws it again. The build stops on it (`scripts/prerender.mjs`), because one label did exactly that.
+
+Spanish has two sets of words. Spain's ("vuestra historia") are for Spain and the countries around it; everyone else who
+reads Spanish, in the United States and the rest of the Americas, gets Mexico's (`wordsId` in `src/i18n/locale.ts`, and the
+same rule for what Bella sends in `supabase/functions/_shared/datewords.ts`). Search engines are told the same.
 
 ## The invitation
 
 `belluh.com/ja/invite?invite=TOKEN&from=Yuki` (`src/pages/Invite.tsx`, `src/lib/invite.ts`). The sender's language is in the
 address, because that's what the chat's preview shows; the page opens in the reader's own. It says who sent it, and the
 token survives signing up, including when the confirmation email opens in another browser. A `from` that isn't a name is
-never shown.
+never shown. It's one card, taken with a swipe to the right or the button under it.
 
 With `&date=1` it asks them out instead: "Sam asked you out.", the day and what it is (`invite_date` in the database, which
 answers anyone who holds the token), and never where. When that can't be looked up, the page is the plain invitation. Their
@@ -47,9 +78,10 @@ answers anyone who holds the token), and never where. When that can't be looked 
 
 ## The first photo
 
-Two faces, on `/` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the page). No
-word goes over them: the couple are above the words on a phone and beside them on a
-laptop. The headline is sized to its longest line in each language so it can't climb. `tests/e2e/site/faces.mjs` measures it.
+Two faces, on `/`, `/inside` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the
+page). No word goes over them, and on the first two screens anyone sees, the button is in reach without scrolling.
+`tests/e2e/site/faces.mjs` measures it. Photos are never shown larger than they are: the cards are at most 440 px wide for
+pictures of 928.
 
 ## The notice in Europe
 
@@ -71,4 +103,5 @@ node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /         # and /invite: no 
 
 Copy `dist` somewhere else before serving it if you'll rebuild meanwhile.
 
-Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing a headline.
+Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first line or an
+invitation's. An invitation's card is a ticket for two, because in a chat that picture is the invitation.

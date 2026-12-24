@@ -70,7 +70,7 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
           {messages !== null && messages.length === 0 && (
             <div className="text-center py-10 px-6">
               <div className="mx-auto w-fit"><BelluhOrb size={48} /></div>
-              <p className="mt-4 font-serif text-xl text-slate-900">{f(T.emptyTitle, { partner: partnerName })}</p>
+              <p className="mt-5 font-display text-[2.1rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{f(T.emptyTitle, { partner: partnerName })}</p>
               <p className="mt-2 text-sm text-slate-500 leading-relaxed max-w-sm mx-auto">{T.emptyBody}</p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 {[T.starterDate, T.starterWriting, T.starterTonight].map(s => (
@@ -121,7 +121,7 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
             </button>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={1}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder={ask ? f(T.askWith, { partner: partnerName }) : f(T.messageTo, { partner: partnerName })}
+              placeholder={ask ? T.askWith : f(T.messageTo, { partner: partnerName })}
               aria-label={f(T.inputLabel, { partner: partnerName })}
               className="flex-1 bg-transparent border-none px-3 py-2 max-h-32 resize-none focus:outline-none text-[16px] text-slate-800 placeholder:text-slate-400" style={{ overflow: 'hidden' }} />
             <button aria-label={T.send} onClick={send} disabled={!text.trim() || busy}

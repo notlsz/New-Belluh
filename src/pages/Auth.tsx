@@ -1,12 +1,21 @@
 import { avatarFor } from '../lib/avatar';
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, ArrowLeft, Lock, Eye, EyeOff, Check, Mail } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Check } from 'lucide-react';
 import BelluhOrb from '../components/BelluhOrb';
 import BelluhSpeech from '../components/BelluhSpeech';
 import { belluh } from '../lib/belluhPresence';
 import { supabase } from '../lib/supabaseClient';
 import { useI18n, useUi } from '../i18n';
 import authStrings from '../i18n/ui/auth';
+import hero from '../i18n/ui/hero';
+import deckUi from '../i18n/ui/deck';
+import DragonflyMark from '../components/DragonflyMark';
+import FirstPhoto from '../components/FirstPhoto';
+import { Art } from '../components/deck/faces';
+import Fit from '../components/deck/Fit';
+import { dayNumber, localDate, TONES } from '../lib/deck';
+import { peekDayOne } from '../lib/dayOne';
+import { widest } from '../lib/ems';
 import { backWithInvite, heldInvite, inviteIn } from '../lib/invite';
 import { isNative } from '../lib/native/platform';
 
@@ -18,6 +27,9 @@ const homeAddress = () => isNative() || /^((www\.)?belluh\.com|belluh\.placetta\
 /** A translated sentence with {slots} filled by links or styled text, so word order stays the language's own. */
 const withSlots = (s: string, slots: Record<string, React.ReactNode>) =>
   s.split(/(\{\w+\})/).map((part, i) => { const m = /^\{(\w+)\}$/.exec(part); return m && m[1] in slots ? <React.Fragment key={i}>{slots[m[1]]}</React.Fragment> : part; });
+
+/** "At least 8 characters" after a comma, except where nouns or a script have no small letters */
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 interface AuthProps {
   onLogin: () => void;
@@ -38,8 +50,9 @@ const GoogleIcon = () => (
 );
 
 const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialView = 'signup', onBack }) => {
-  const T = useUi(authStrings);
-  const { f } = useI18n();
+  const T = useUi(authStrings), H = useUi(hero), K = useUi(deckUi);
+  const { f, num, tag } = useI18n();
+  const [one] = useState(peekDayOne);
   // Came from their partner's link: say so, and keep the invite with them through signing up
   const [invite] = useState(() => { const here = inviteIn(window.location.search), held = heldInvite(); return here ?? (held ? { token: held, from: '' } : null); });
   const [google] = useState(homeAddress);
@@ -168,142 +181,90 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
     onShowToast(error ? error.message : T.toast.sentAgain, error ? 'error' : 'success');
   };
 
-  const Requirement = ({ met, text }: { met: boolean; text: string }) => (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors duration-300 ${met ? 'text-[#3f7486]' : 'text-slate-400'}`}>
-      <Check size={13} strokeWidth={3} className={`transition-opacity duration-300 ${met ? 'opacity-100' : 'opacity-25'}`} />
-      {text}
-    </span>
-  );
-
   const type = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => { set(e.target.value); belluh.key(); };
   const line = sentTo ? T.bella.sent : isSignUp ? T.bella.signUp : T.bella.logIn;
-  const field = 'w-full bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-3.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#CDE9F2]/70 focus:border-[#9bbecb] transition-all';
+  const field = 'w-full h-[3.6rem] text-ellipsis bg-white rounded-2xl px-5 text-[17px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900';
+  // The page they came from, still beside the form: day 1 for someone starting, day 10,957 for someone coming back, and
+  // their own day if they counted it on the front page
+  const day = isSignUp && !invite ? dayNumber(localDate(one)) : 0, said = (n: number) => f(K.day, { n: num(n) }), old = !isSignUp && !sentTo;
+  const bg = TONES[old ? 'lilac' : invite ? 'sky' : 'rose'].bg, link = 'font-semibold text-slate-900 underline decoration-2 underline-offset-[5px] hover:opacity-65';
+  const title = sentTo ? T.check.title : old ? T.welcomeBack : day ? said(day) : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName, wide = +widest([title]);
+  const google_ = google && !sentTo && (
+    <>
+      <button type="button" onClick={handleGoogleLogin} disabled={loading} className="deck-btn w-full bg-white text-slate-900 hover:bg-slate-50 !flex items-center justify-center gap-3 disabled:opacity-70"><GoogleIcon /><span>{T.google}</span></button>
+      <p className="my-3.5 text-center text-[15px] text-slate-700">{T.or}</p>
+    </>
+  );
 
   return (
-    <div className="min-h-[100svh] bg-[#fcfcfc] md:grid md:grid-cols-[1.05fr_1fr] relative overflow-hidden">
-      <div className="absolute -top-40 -left-32 w-[560px] h-[560px] rounded-full bg-[#CDE9F2]/60 blur-[120px] pointer-events-none animate-float"></div>
-      <div className="absolute -bottom-48 -right-24 w-[520px] h-[520px] rounded-full bg-[#f0addd]/25 blur-[120px] pointer-events-none animate-pulse-slow"></div>
-      {onBack && (
-        <button onClick={onBack} aria-label={T.back} className="group absolute z-20 top-4 left-3 md:top-7 md:left-7 inline-flex items-center gap-2 px-3 py-2 rounded-full text-sm font-medium text-slate-500 hover:text-slate-900 hover:bg-white/70 transition-colors">
-          <ArrowLeft size={18} className="transition-transform group-hover:-translate-x-0.5" />
-          {T.back}
-        </button>
-      )}
-      {/* Belluh's side: the living water, saying hello */}
-      <div className="relative flex flex-col items-center justify-center px-6 pt-14 pb-3 md:p-12 md:bg-gradient-to-br md:from-[#eef7fa] md:via-white md:to-[#fdf2f9] md:overflow-hidden">
-        <div className="relative flex flex-col items-center text-center animate-slide-up">
-          <div className="relative">
-            <div className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(205,233,242,0.9)_0%,rgba(205,233,242,0)_65%)] blur-2xl pointer-events-none"></div>
-            <span className="md:hidden"><BelluhOrb size={76} onTap={() => {}} label="Belluh" /></span>
-            <span className="hidden md:inline-flex"><BelluhOrb size={230} onTap={() => {}} label="Belluh" /></span>
-          </div>
-          <p className="mt-3 md:mt-8 min-h-[1.75rem] font-serif text-lg md:text-2xl text-slate-600 max-w-xs md:max-w-sm [text-wrap:balance] [@media(max-height:700px)]:hidden md:!block" aria-live="polite">
-            <BelluhSpeech key={line} text={line} delay={400} />
-          </p>
-          <p className="hidden md:block mt-10 font-serif text-4xl lg:text-5xl leading-[1.1] tracking-tight">
-            <span className="text-[#9bbecb]">{T.heroLine1}</span><br /><span className="text-[#f0addd] italic">{T.heroLine2}</span>
-          </p>
-        </div>
+    <div className="relative min-h-[100svh] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,27.5rem)] lg:gap-14 xl:gap-20 lg:items-center px-5 lg:px-14 xl:px-[max(5rem,calc(50%-38.5rem))] pt-[4.9rem] lg:pt-[6rem] pb-8 lg:pb-12 overflow-hidden text-slate-900 transition-[background-color] duration-500" style={{ background: bg }}>
+      <div className="absolute inset-x-0 top-0 h-[4.6rem] flex items-center justify-center">
+        {onBack && <button type="button" onClick={onBack} aria-label={T.back} className="absolute left-2 lg:left-8 h-12 w-12 flex items-center justify-center text-slate-900 hover:opacity-65"><ArrowLeft size={24} /></button>}
+        <span className="flex items-center gap-1.5"><DragonflyMark size={24} rippleOnMount={false} /><span className="font-display text-[24px] sm:text-[29px] leading-none">Belluh</span></span>
       </div>
-
-      {/* The form */}
-      <div className="relative flex items-start md:items-center justify-center px-6 pb-10 pt-4 md:p-12">
+      <div className="w-full max-w-[27rem] mx-auto">
+        <h1 className="auth-title font-display [text-wrap:balance]" style={{ ['--ems' as any]: (wide > 8.6 ? wide * 0.6 : wide).toFixed(2) }}>{title}</h1>
         {sentTo ? (
-        <div className="w-full max-w-sm animate-slide-up">
-          <Mail size={28} className="text-[#9bbecb]" />
-          <h1 className="mt-5 text-3xl md:text-4xl font-serif text-slate-900 tracking-tight">{T.check.title}</h1>
-          <p className="mt-3 text-slate-500 leading-relaxed">{withSlots(T.check.body, { email: <span className="font-semibold text-slate-800">{sentTo}</span> })}</p>
-          <button onClick={() => { setSentTo(null); setIsSignUp(false); setPassword(''); }} className="mt-8 w-full h-14 rounded-full bg-slate-900 text-white font-bold text-[15px] inline-flex items-center justify-center gap-2 hover:bg-black transition-colors">{T.check.confirmed} <ArrowRight size={16} /></button>
-          <p className="mt-5 text-center text-sm text-slate-500">{T.check.nothingYet} <button type="button" onClick={resend} className="font-bold text-slate-900 hover:text-[#3f7486] transition-colors">{T.check.sendAgain}</button></p>
-        </div>
+          <div>
+            <p className="mt-4 text-[17px] leading-[1.5] text-slate-800">{withSlots(T.check.body, { email: <span className="font-semibold text-slate-900 break-all">{sentTo}</span> })}</p>
+            <button type="button" onClick={() => { setSentTo(null); setIsSignUp(false); setPassword(''); }} className="deck-btn w-full mt-8 bg-slate-900 text-white hover:bg-black">{T.check.confirmed}</button>
+            <p className="mt-5 text-center text-[15.5px] text-slate-800">{T.check.nothingYet} <button type="button" onClick={resend} className={link}>{T.check.sendAgain}</button></p>
+          </div>
         ) : (
-        <div className="w-full max-w-sm animate-slide-up">
-          <h1 className="text-3xl md:text-4xl font-serif text-slate-900 mb-2 tracking-tight">
-            {!isSignUp ? T.welcomeBack : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName}
-          </h1>
-          <p className="text-slate-500 mb-6 md:mb-7 [text-wrap:balance] [word-break:auto-phrase]">{!isSignUp ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="text-xs font-bold text-slate-700 ml-1">{T.email}</label>
-              <input id="auth-email" type="email" autoComplete="email" value={email} onChange={type(setEmail)} placeholder="name@example.com" className={field} autoFocus required />
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="text-xs font-bold text-slate-700 ml-1">{T.password}</label>
-                {!isSignUp && <button type="button" onClick={forgot} className="text-xs font-semibold text-slate-400 hover:text-slate-900 transition-colors mr-1">{T.forgot}</button>}
-              </div>
-              <div className="relative">
-                <input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={type(setPassword)}
-                  placeholder={isSignUp ? T.newPasswordPlaceholder : T.passwordPlaceholder}
-                  className={`${field} pr-12`}
-                  required
-                />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? T.hidePassword : T.showPassword} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {isSignUp && (
-                <div className="pt-2.5 px-1 grid grid-cols-2 gap-x-4 gap-y-2 animate-fade-in">
-                  <Requirement met={hasMinLength} text={T.req.length} />
-                  <Requirement met={hasLower} text={T.req.lower} />
-                  <Requirement met={hasUpper} text={T.req.upper} />
-                  <Requirement met={hasNumber} text={T.req.number} />
+          <>
+            <p className="mt-3 text-[17px] leading-[1.45] text-slate-800 [text-wrap:balance] [word-break:auto-phrase]">{old ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
+            <div className="mt-6 lg:mt-7">
+              {google_}
+              <form onSubmit={handleSubmit} className="space-y-2.5">
+                <label htmlFor="auth-email" className="sr-only">{T.email}</label>
+                <input id="auth-email" type="email" autoComplete="email" value={email} onChange={type(setEmail)} placeholder={T.email} className={field} required />
+                <label htmlFor="auth-password" className="sr-only">{T.password}</label>
+                <div className="relative">
+                  <input id="auth-password" type={showPassword ? 'text' : 'password'} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={password} onChange={type(setPassword)} placeholder={isSignUp ? `${T.password}${/^(ja|zh)/.test(tag) ? '、' : ', '}${lower(T.newPasswordPlaceholder)}` : T.password} className={`${field} ${isSignUp ? 'pr-14' : 'pr-36'}`} required />
+                  {!isSignUp && <button type="button" onClick={forgot} className="absolute right-[3.4rem] top-1/2 -translate-y-1/2 h-12 px-1.5 text-[15px] font-semibold text-slate-600 hover:text-slate-900">{T.forgot}</button>}
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? T.hidePassword : T.showPassword} className="absolute right-1.5 top-1/2 -translate-y-1/2 h-12 w-12 flex items-center justify-center text-slate-500 hover:text-slate-900">{showPassword ? <EyeOff size={20} /> : <Eye size={20} />}</button>
                 </div>
+                {isSignUp && password && !isPasswordValid && (
+                  <p className="px-1 pt-1 flex flex-wrap gap-x-4 gap-y-1 text-[14.5px]" aria-live="polite">{([[hasMinLength, T.req.length], [hasLower, T.req.lower], [hasUpper, T.req.upper], [hasNumber, T.req.number]] as [boolean, string][]).map(([met, text]) => <span key={text} className={`inline-flex items-center gap-1.5 ${met ? 'text-slate-900' : 'text-slate-600'}`}><Check size={15} className={met ? '' : 'opacity-25'} />{text}</span>)}</p>
+                )}
+                <button type="submit" disabled={loading} className="deck-btn w-full !mt-4 bg-slate-900 text-white hover:bg-black disabled:opacity-60">{loading ? (isSignUp ? T.creating : T.opening) : isSignUp ? T.createAccount : T.logIn}</button>
+              </form>
+              <p className="mt-5 text-center text-[16px] text-slate-800">{isSignUp ? T.haveAccount : T.newHere}{' '}<button type="button" onClick={() => setIsSignUp(!isSignUp)} className={link}>{isSignUp ? T.logIn : T.createAnAccount}</button></p>
+              {isSignUp && (
+                <p className="mt-6 text-center text-[13.5px] leading-relaxed text-slate-700 [text-wrap:balance]">
+                  {withSlots(T.agree, {
+                    terms: <button type="button" onClick={() => onShowLegal('tos')} className="underline underline-offset-2 hover:text-slate-900">{T.terms}</button>,
+                    privacy: <button type="button" onClick={() => onShowLegal('privacy')} className="underline underline-offset-2 hover:text-slate-900">{T.privacy}</button>,
+                  })}
+                </p>
               )}
+              <p className={`${isSignUp ? 'mt-2' : 'mt-6'} text-center text-[13.5px] leading-relaxed text-slate-700 [text-wrap:balance]`}>{T.encrypted}</p>
             </div>
-
-            <button
-              type="submit"
-              disabled={loading || !email || !password || (isSignUp && !isPasswordValid)}
-              className="w-full h-14 bg-slate-900 text-white rounded-full font-bold text-[15px] hover:bg-black transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] disabled:opacity-25 disabled:shadow-none disabled:cursor-not-allowed !mt-7"
-            >
-              {loading ? <span>{isSignUp ? T.creating : T.opening}</span> : <><span>{isSignUp ? T.createAccount : T.logIn}</span><ArrowRight size={16} /></>}
-            </button>
-          </form>
-
-          {google && <><p className="my-5 text-center text-sm text-slate-400">{T.or}</p>
-
-          <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full h-14 bg-white text-slate-800 border border-slate-200 rounded-full font-bold text-[15px] hover:border-slate-400 transition-all active:scale-[0.98] flex items-center justify-center gap-3 disabled:opacity-70"
-          >
-            <GoogleIcon />
-            <span>{T.google}</span>
-          </button></>}
-
-
-          {isSignUp && (
-            <p className="text-center text-xs text-slate-400 mt-5 leading-relaxed">
-              {withSlots(T.agree, {
-                terms: <button type="button" onClick={() => onShowLegal('tos')} className="font-bold hover:text-slate-700 underline decoration-slate-300 underline-offset-2">{T.terms}</button>,
-                privacy: <button type="button" onClick={() => onShowLegal('privacy')} className="font-bold hover:text-slate-700 underline decoration-slate-300 underline-offset-2">{T.privacy}</button>,
-              })}
-            </p>
-          )}
-
-          <p className="mt-6 text-center text-sm text-slate-500">
-            {isSignUp ? T.haveAccount : T.newHere}{' '}
-            <button type="button" onClick={() => setIsSignUp(!isSignUp)} className="font-bold text-slate-900 hover:text-[#3f7486] transition-colors">
-              {isSignUp ? T.logIn : T.createAnAccount}
-            </button>
-          </p>
-
-          <p className="mt-8 flex items-center justify-center gap-2 text-xs text-slate-400">
-            <Lock size={12} />
-            {T.encrypted}
-          </p>
-        </div>
+          </>
         )}
+      </div>
+      {/* Beside the form on a laptop: the card, and Bella's word under it */}
+      <div className="hidden lg:block" aria-hidden="true">
+        <div className="relative h-[min(35rem,calc(100svh-14rem))]">
+          <div key={`${old}-${!!sentTo}-${day}`} className="deck-card absolute inset-0 rounded-[2.75rem] overflow-hidden bg-white rotate-[-1.6deg] shadow-[0_34px_60px_-38px_rgba(30,20,60,0.5)] animate-fade-in">
+            {sentTo ? <div className="deck-face"><Art list={['💌']} /><p className="font-display deck-title text-slate-900">{T.check.title}</p></div>
+              : day ? <div className="deck-face text-center"><Art list={['🗓️', '💞']} /><div className="h-[7rem] flex flex-col justify-end overflow-hidden"><Fit as="p" text={said(day)} max={92} min={34} one className="!leading-[1.05]" /></div><p className="deck-more mt-2">{T.freeToStart}</p></div>
+                : <DayCard photo={old ? '30th-anniversary' : null} day={said(old ? 10957 : 1)} line={H.days[old ? 4 : 0]} />}
+          </div>
+        </div>
+        <p className="mt-9 flex items-center justify-center gap-3 text-[16.5px] font-semibold text-slate-800"><BelluhOrb size={34} /><span className="min-h-[1.5rem]"><BelluhSpeech key={line} text={line} delay={400} /></span></p>
       </div>
     </div>
   );
 };
+
+/** Day 1 or day 10,957, as on the front page */
+const DayCard: React.FC<{ photo: string | null; day: string; line: string }> = ({ photo, day, line }) => (
+  <div className="absolute inset-0 bg-[#1a1210]">
+    {photo ? <picture><source type="image/avif" srcSet={`/milestones/${photo}.avif`} /><img src={`/milestones/${photo}.webp`} alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover object-[center_30%]" /></picture> : <FirstPhoto className="object-[center_30%] bg-[position:center_30%]" />}
+    <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.36)_0,rgba(0,0,0,0)_34%,rgba(0,0,0,0)_60%,rgba(0,0,0,.62)_100%)]" />
+    <div className="deck-face text-white"><p className="font-display text-[4rem] leading-none">{day}</p><p className="mt-auto text-[1.3rem] font-medium leading-[1.35] [text-wrap:balance]">{line}</p></div>
+  </div>
+);
 
 export default Auth;

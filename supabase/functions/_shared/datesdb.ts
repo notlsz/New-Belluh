@@ -340,7 +340,7 @@ export async function datesView(ctx: Ctx, now = new Date()): Promise<DateView> {
     },
     night: cur ? await nightView(cur, ctx.userId, sides, tag) : null,
     after: !cur || cur.status !== 'on' || Date.parse(cur.starts_at) - now.getTime() > 86_400_000 ? (waiting ? { id: waiting.id, title: wordsIn(waiting.idea, lang).title, starts_at: waiting.starts_at, tz: me.tz } : null) : null,
-    past: done.slice(0, 30).map(n => ({ title: wordsIn(n.idea, lang).title, starts_at: n.starts_at, tz: me.tz, places: [...n.idea.stops, ...(n.idea.theirs ? [n.idea.theirs] : [])].map(x => x.name), loved: n.felt_a === 'loved' && n.felt_b === 'loved' })),
+    past: done.slice(0, 30).map(n => ({ title: wordsIn(n.idea, lang).title, starts_at: n.starts_at, tz: me.tz, places: [...n.idea.stops, ...(n.idea.theirs ? [n.idea.theirs] : [])].map(x => x.name), loved: n.felt_a === 'loved' && n.felt_b === 'loved', icon: (n.idea.stops[0] ?? n.idea.theirs)?.icon ?? null })),
     count: done.length, pay: { ...pay, left, stopped: left === 0 && !cur },
   };
 }

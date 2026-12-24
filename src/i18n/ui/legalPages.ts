@@ -948,17 +948,17 @@ const de: T = {
     title: 'Cookie-Richtlinie',
     intro: [
       'Diese Richtlinie erklärt, wie Belluh Cookies und ähnliche Technologien auf belluh.com und in der Belluh Web-App verwendet, wofür sie jeweils da sind und welche Wahl du hast. Sie ergänzt unsere {privacy}, die alles Weitere zu deinen Daten regelt.',
-      { q: 'Du weisst schon, wie Cookies funktionieren?' },
+      { q: 'Du weißt schon, wie Cookies funktionieren?' },
       'Dann geh direkt zum {center}, um deine Auswahl jederzeit anzusehen und zu ändern.',
     ],
     sections: [
       { h: 'Was sind Cookies?', items: ['Cookies sind kleine Textdateien, die eine Website in deinem Browser speichert, um dein Gerät beim nächsten Besuch wiederzuerkennen. Sie können dich angemeldet halten, deine Einstellungen speichern oder einer Website zeigen, wie sie genutzt wird.'] },
       { h: 'Erstanbieter- und Drittanbieter-Cookies', items: ['Erstanbieter-Cookies setzt die Website, die du gerade besuchst, hier belluh.com. Drittanbieter-Cookies setzt ein anderes Unternehmen, oft um Menschen für Werbung von Website zu Website zu verfolgen.', 'Was Belluh selbst speichert, sind Erstanbieter-Daten. Wenn du „Belluh verbessern“ erlaubst, speichern auch Google Analytics und Mixpanel Kennungen auf deinem Gerät, um Besuche zu zählen. Sie werden auf belluh.com gesetzt und nicht für Werbung genutzt. Belluh verwendet keine Werbe-Cookies.'] },
-      { h: 'Sitzungs- und dauerhafte Cookies', items: ['Sitzungs-Cookies verschwinden, wenn du den Browser schliesst. Dauerhafte Cookies bleiben, bis sie ablaufen oder du sie löschst. So erinnert sich eine Website von Besuch zu Besuch an dich.'] },
+      { h: 'Sitzungs- und dauerhafte Cookies', items: ['Sitzungs-Cookies verschwinden, wenn du den Browser schließt. Dauerhafte Cookies bleiben, bis sie ablaufen oder du sie löschst. So erinnert sich eine Website von Besuch zu Besuch an dich.'] },
       {
         h: 'Andere Technologien',
         items: [
-          'Für die eigenen Daten nutzt Belluh statt Cookies den lokalen Speicher deines Browsers. Der lokale Speicher funktioniert ähnlich wie ein Cookie, wird aber nicht bei jeder Anfrage an unsere Server geschickt: Er bleibt auf deinem Gerät, bis er gelöscht wird. Der Sitzungsspeicher funktioniert genauso, wird aber gelöscht, wenn du den Tab schliesst. In dieser Richtlinie meint „Cookies“ all das.',
+          'Für die eigenen Daten nutzt Belluh statt Cookies den lokalen Speicher deines Browsers. Der lokale Speicher funktioniert ähnlich wie ein Cookie, wird aber nicht bei jeder Anfrage an unsere Server geschickt: Er bleibt auf deinem Gerät, bis er gelöscht wird. Der Sitzungsspeicher funktioniert genauso, wird aber gelöscht, wenn du den Tab schließt. In dieser Richtlinie meint „Cookies“ all das.',
           { note: 'Manche Teile von Belluh laden Inhalte von anderen Diensten, etwa Kartenbilder. Diese Dienste erhalten die Standardangaben, die jede Webanfrage mitbringt, zum Beispiel deine IP-Adresse, damit sie die Inhalte ausliefern können.' },
         ],
       },
@@ -968,7 +968,7 @@ const de: T = {
           'Wir speichern nur, was Belluh zum Funktionieren braucht und um sich deine Auswahl zu merken. Das sind alle Kategorien, die wir verwenden.',
           { table: { head: ['Kategorie', 'Was sie bei Belluh tut'], rows: [
             ['Unbedingt erforderlich', 'Hält dich auf diesem Gerät angemeldet und deine Sitzung sicher. Merkt sich auch eine Einladung, der du gefolgt bist, oder eine Frage, die du vor dem Anmelden begonnen hast, damit sie danach auf dich wartet. Ohne sie funktioniert Belluh nicht.'],
-            ['Präferenzen', 'Merkt sich deine Sprache, deine Zeitzone und dein Layout, etwa ob die Seitenleiste offen ist und welchen Bereich du zuletzt genutzt hast. Ausserdem deine Einstellungen auf diesem Gerät, ob Orte für eure Liebeskarte aktiviert sind, und Kleinigkeiten wie Karten, die du geschlossen hast, damit Belluh so aufgeht, wie du es verlassen hast.'],
+            ['Präferenzen', 'Merkt sich deine Sprache, deine Zeitzone und dein Layout, etwa ob die Seitenleiste offen ist und welchen Bereich du zuletzt genutzt hast. Außerdem deine Einstellungen auf diesem Gerät, ob Orte für eure Liebeskarte aktiviert sind, und Kleinigkeiten wie Karten, die du geschlossen hast, damit Belluh so aufgeht, wie du es verlassen hast.'],
             ['Messung', 'Merkt sich bis zu 7 Tage lang, über welchen Button unserer Website du gekommen bist. Mit deiner Erlaubnis („Belluh verbessern“) erfasst Belluh in seiner eigenen Datenbank, welche Funktionen du nutzt, während du angemeldet bist, und Google Analytics (_ga, _ga_<id>, bis zu 2 Jahre) und Mixpanel (mp_<token>_mixpanel) zählen Besuche und die Nutzung von Funktionen. Im EWR, im Vereinigten Königreich und in der Schweiz aus, bis du es erlaubst, und aus, wenn dein Browser Global Privacy Control sendet.'],
             ['Belluh Memory (nur wenn du es einschaltest)', 'Der Memory-Index der ausgewählten Fotos und seine Modelle auf dem Gerät, im IndexedDB und Website-Speicher dieses Browsers, dazu deine Memory-Einstellungen und die Fotos hinter den Zeilen deines Passes im lokalen Speicher. Nichts davon verlässt dieses Gerät. Lösche es in den Memory-Einstellungen oder durch Löschen der Websitedaten.'],
             ['Werbung', 'Nicht verwendet. Belluh hat keine Werbe-Cookies und keine Werbetracker.'],
@@ -1071,7 +1071,7 @@ const de: T = {
       { h: 'Privater Speicher für Fotos und Sprachnachrichten', p: 'Fotos und Sprachnachrichten liegen in privatem Speicher. Die App zeigt sie über signierte Links, die innerhalb eines Tages ablaufen, sodass ein kopierter Link nicht mehr funktioniert.' },
       { h: 'Verschlüsselt unterwegs', p: 'Belluh wird nur über HTTPS ausgeliefert, also ist alles, was zwischen deinem Gerät und Belluh unterwegs ist, verschlüsselt.' },
       { h: 'Passwörter und Zahlungen', p: 'Passwörter verwaltet unser Authentifizierungsanbieter, und sie werden nie im Klartext gespeichert. Zahlungen laufen über externe Zahlungsdienstleister, und wir speichern nie vollständige Kartennummern.' },
-      { h: 'Standardmässig privat', p: 'Jeder Eintrag ist geteilt oder privat, du entscheidest. Deine privaten Einträge sieht dein Partner oder deine Partnerin nie.' },
+      { h: 'Standardmäßig privat', p: 'Jeder Eintrag ist geteilt oder privat, du entscheidest. Deine privaten Einträge sieht dein Partner oder deine Partnerin nie.' },
     ],
     complianceH: 'Compliance',
     badgesArt: 'Zwei Abzeichen mit der Aufschrift GDPR und CCPA',

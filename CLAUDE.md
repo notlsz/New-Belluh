@@ -16,9 +16,15 @@ for links that need it. A new public page goes in `src/site/routes.ts` and `src/
 page uses goes in `GROUPS` in `scripts/words.mjs`; an address of the app needs a rewrite in `vercel.json`. The first
 drawing in the browser must match the HTML. After changing a public page run the checks listed there, in every language.
 
+## Home is one deck a day: read docs/deck.md first
+
+Home, the front page, signing up and the invitation are all worked by the swipe people met with, and share one look: one
+solid color a screen, the big voice (`.font-display`), 3D emoji, no borders, lines or gradients. What's in the day's deck
+is decided in `src/lib/deck.ts`. After changing any of it: `npm test` and `tests/e2e/deck.app.e2e.mjs`.
+
 ## The standing date and Duo
 
-One evening, planned by Bella for the two of them, is the first thing on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.
+One evening, planned by Bella for the two of them, is the first card on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.
 
 ## Hosting
 

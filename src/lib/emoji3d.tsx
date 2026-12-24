@@ -18,3 +18,12 @@ export const Emoji: React.FC<{ e: string | null | undefined; size?: number | str
   if (!src) return <span role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`inline-block leading-none ${className}`} style={{ fontSize: dim, ...style }}>{e}</span>;
   return <img src={src} loading={now ? 'eager' : 'lazy'} decoding="async" alt={label ?? ''} aria-hidden={label ? undefined : true} draggable={false} className={`inline-block select-none align-[-0.18em] ${className}`} style={{ width: dim, height: dim, ...style }} />;
 };
+
+/** The ones that are ever shown large (a card's picture) also come twice as sharp, in public/emoji/big */
+const BIG = new Set(["1f305", "1f307", "1f32e", "1f333", "1f337", "1f354", "1f355", "1f35b", "1f35c", "1f35d", "1f363", "1f368", "1f370", "1f371", "1f372", "1f377", "1f37a", "1f37d", "1f381", "1f382", "1f39f", "1f3a4", "1f3ac", "1f3ad", "1f3b3", "1f3b6", "1f3d6", "1f3df", "1f3e0", "1f41f", "1f420", "1f44b", "1f48c", "1f48d", "1f49e", "1f4ac", "1f4d6", "1f4da", "1f4f8", "1f52d", "1f56f", "1f579", "1f5bc", "1f5d3", "1f5dd", "1f60d", "1f642", "1f648", "1f942", "1f950", "1f957", "1f958", "1f959", "1f95f", "1f969", "1f97e", "1f99e", "1f9c6", "1f9fa", "2615", "2668", "26f3", "26f8", "2708", "2728"]);
+export const Big: React.FC<{ e: string; /** Left out when the styles around it say */ size?: number | string; className?: string; style?: React.CSSProperties; now?: boolean }> = ({ e, size, className = '', style, now = true }) => {
+  const k = emojiKey(e);
+  if (!BIG.has(k)) return <Emoji e={e} size={size ?? '4rem'} className={className} style={style} now={now} />;
+  const dim = typeof size === 'number' ? `${size}px` : size;
+  return <img src={`/emoji/big/${k}.webp`} loading={now ? 'eager' : 'lazy'} decoding="async" alt="" aria-hidden draggable={false} className={`block select-none ${className}`} style={{ ...(dim ? { width: dim, height: dim } : {}), ...style }} />;
+};

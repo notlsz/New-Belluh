@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { build as bundle } from 'esbuild';
 import { stylesheet } from './first-css.mjs';
+import { groupOf } from './words.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), dist = join(root, 'dist'), work = join(root, 'node_modules/.belluh-prerender');
 const SITE = 'https://belluh.com';
@@ -50,8 +51,10 @@ const preloads = ({ js }, fonts, photo) => [
 
 const OG = { '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
 const CJK = new Set(['ja', 'ko', 'zh']);
+/** The pages that open in the big voice, with the photo of the two of them */
+const BIG = new Set(['/', '/inside', '/invite']);
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
-const fontsFor = (page, locale) => (page === '/' || page === '/invite' ? ['merriweather-latin-700', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
+const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 
 function meta(page, locale, m) {
   const url = SITE + pathIn(page, locale), og = OG[page] ?? { image: `/og/${page === '/invite' ? 'invite-' : ''}${wordsId(locale.lang, locale.country)}.jpg`, alt: m.title };
@@ -88,11 +91,15 @@ function fillIn({ lang, meta: tags = '', body = '', key = '', links = '', boot =
 }
 const save = (file, html) => { const to = join(dist, file); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, html); };
 
+const groups = { ...groupOf(join(root, 'src/i18n')), app: 'app' };
 let count = 0, bytes = 0;
 for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
   const m = await draw(page, locale), id = wordsId(locale.lang, locale.country), route = routeFor(page);
+  // Words the browser wouldn't have yet would hold the whole page back, and make React draw it again now and then
+  const late = m.words.filter(w => !['front', ...route.words].includes(groups[w]));
+  if (late.length) throw new Error(`prerender: ${page} reads ${late.map(w => (w === 'app' ? 'd.app' : w)).join(', ')} to draw itself, which its visitors don't have yet. Move the words to a table of the page's own (GROUPS in scripts/words.mjs).`);
   const files = needs('src/boot/site.tsx', route.file, ...['front', ...route.words].map(g => `words:${g}/${id}`)), css = [...new Set([...entry.css, ...files.css])];
-  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), page === '/' || page === '/invite' ? '/milestones/first-date.avif' : '') });
+  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), BIG.has(page) ? '/milestones/first-date.avif' : '') });
   // The rules this page uses are in the page; the full stylesheet follows without holding the first drawing back
   const own = css.map(c => sheets[c](html)).join('');
   html = html.replace(/ *<link rel="stylesheet"[^>]*>\n?/g, '').replace('  </head>', () => `    <style>${own}</style>\n${css.map(c => `    <link rel="stylesheet" crossorigin href="/${c}" media="print" onload="this.media='all'">`).join('\n')}\n    <noscript>${css.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}</noscript>\n  </head>`);

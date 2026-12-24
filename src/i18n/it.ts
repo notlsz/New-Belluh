@@ -173,10 +173,9 @@ const it: Dict = {
   gift: {
     title1: 'Un regalo da', title2: 'ricordare.',
     sub: 'Ogni coppia a cui vuoi bene sta vivendo momenti che finirà per dimenticare: i primi mesi, la proposta, il trasloco, gli anni in mezzo. Regala loro un anno di Belluh, e niente andrà perso.',
-    given: 'regali fatti, e il conto sale', priceLine: 'per tutti e due, un anno',
-    hello: 'Ciao, sono Bella. Regala a una coppia un anno di Belluh: un diario tutto loro, appuntamenti organizzati per loro e ogni anniversario ricordato. Quattro domande veloci.',
+    priceLine: 'per tutti e due, un anno',
     who: 'Chi è la coppia fortunata?', what: 'Che bello. Cosa festeggiamo?',
-    how: 'Ho scritto due righe per loro, le trovi sulla cartolina. Come la facciamo arrivare? La spedizione per posta la offriamo noi.',
+    how: 'Come lo facciamo arrivare? La spedizione per posta la offriamo noi.',
     last: 'Ultima cosa: così arriva a {one} e {two}, e io so come raggiungere te.', them: 'chi la riceve', theirPerson: 'la sua metà',
     occasions: [
       { label: 'Coppia nuova', note: 'All’inizio di qualcosa di bello. Scrivetelo dal primo giorno.' },
@@ -237,7 +236,7 @@ const it: Dict = {
     cardLabels: { weekly: 'La tua settimana, da Bella', checkin: 'Bella chiede come va', reminder: 'Promemoria da Bella', remind: 'Il promemoria che hai chiesto', offer: 'Bella ha notato', plan_nudge: 'Aspetta te', after_plan: 'Da Bella' },
     compose: {
       title: 'Cosa ti passa per la testa?', answerQuestion: 'Rispondi invece alla domanda di oggi', placeholder: 'Bastano una o due righe.', transcribing: 'Trascrivo i tuoi pensieri...',
-      howFelt: 'Come ti sei sentito?', optional: 'Facoltativo', withPartner: 'Con {partner}', justMe: 'Solo per me',
+      howFelt: 'Che effetto ti ha fatto?', optional: 'Facoltativo', withPartner: 'Con {partner}', justMe: 'Solo per me',
       privateNote: 'La vedi solo tu. Bella non la mostra mai a {partner}.', sharedNote: '{partner} la vedrà.', yourPartner: 'il tuo partner',
       writeFreely: 'Scrivi liberamente', prompt: 'Spunto', save: 'Salva nella storia', whoSees: 'Chi lo vede', addPhoto: 'Aggiungi una foto',
     },

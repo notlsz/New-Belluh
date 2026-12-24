@@ -7,10 +7,12 @@
 import { onClock, localDay, addDays, type Every } from './dates.ts';
 
 export type WordsId = 'en' | 'ja' | 'ko' | 'zh' | 'fr' | 'it' | 'de' | 'es' | 'es-MX' | 'pt' | 'pt-PT';
+const SPAIN = ['ES', 'GB', 'FR', 'IT', 'PT', 'CH'];
 /** "de-CH" reads German, "pt-PT" its own Portuguese, anything else English */
 export function wordsIdOf(tag: string | null | undefined): WordsId {
   const [lang, region] = (tag ?? 'en').split('-');
-  if (lang === 'es' && region && region !== 'ES') return 'es-MX';
+  // Spain and the countries around it say "vosotros"; nobody in the Americas does (src/i18n/locale.ts has the same rule)
+  if (lang === 'es' && region && !SPAIN.includes(region)) return 'es-MX';
   if (lang === 'pt' && region === 'PT') return 'pt-PT';
   return (['ja', 'ko', 'zh', 'fr', 'it', 'de', 'es', 'pt'] as const).find(l => l === lang) ?? 'en';
 }
