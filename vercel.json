@@ -1,9 +1,19 @@
 {
   "headers": [
-    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
+    { "source": "/.well-known/apple-app-site-association", "headers": [{ "key": "Content-Type", "value": "application/json" }] },
+    { "source": "/fonts/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
   ],
+  "cleanUrls": true,
   "rewrites": [
-    { "source": "/about", "destination": "/about.html" },
-    { "source": "/((?!\\.well-known/).*)", "destination": "/index.html" }
+    { "source": "/login", "destination": "/app" },
+    { "source": "/signup", "destination": "/app" },
+    { "source": "/afterglow", "destination": "/app" },
+    { "source": "/heartprint", "destination": "/app" },
+    { "source": "/locket", "destination": "/app" },
+    { "source": "/passport", "destination": "/app" },
+    { "source": "/report", "destination": "/app" },
+    { "source": "/report/:path*", "destination": "/app" },
+    { "source": "/we-have-been-acquired", "destination": "/app" },
+    { "source": "/g/:slug", "destination": "/app" }
   ]
 }

@@ -16,7 +16,7 @@ const make = (emoji: string, glyph = false) => {
       <span ref={ref} role="img" aria-hidden={rest['aria-label'] ? undefined : true} {...rest}
         className={`belluh-emoji inline-flex items-center justify-center shrink-0 leading-none select-none ${glyph ? 'font-sans font-bold' : ''} ${className}`}
         style={{ width: px, height: px, fontSize: glyph ? px * 0.82 : px * 0.86, color, ...style }}>
-        {src ? <img src={src} alt="" draggable={false} style={{ width: '100%', height: '100%' }} /> : glyph ? emoji + T : emoji}
+        {src ? <img src={src} loading="lazy" decoding="async" alt="" draggable={false} style={{ width: '100%', height: '100%' }} /> : glyph ? emoji + T : emoji}
       </span>
     );
   });

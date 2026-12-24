@@ -1,0 +1,26 @@
+// Opens the app: a signed-in couple's home, signing in, and the links only the app understands.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import App from '../App';
+import { I18nProvider, reader } from '../i18n';
+import { loadWords } from '../i18n/words';
+import { Boundary } from './Boundary';
+import Extras from './Extras';
+
+/** Takes the splash away once the app has drawn over it */
+const Ready: React.FC = () => { React.useEffect(() => { delete document.documentElement.dataset.boot; }, []); return null; };
+
+export async function startApp(el: HTMLElement): Promise<void> {
+  const { lang, country } = reader();
+  await loadWords(lang, country, ['front', 'app']);
+  createRoot(el).render(
+    <React.StrictMode>
+      <Boundary>
+        <I18nProvider>
+          <React.Suspense fallback={null}><App /><Ready /></React.Suspense>
+          <Extras />
+        </I18nProvider>
+      </Boundary>
+    </React.StrictMode>
+  );
+}

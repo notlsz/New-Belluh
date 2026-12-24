@@ -47,7 +47,7 @@ const en: T = {
         h: 'Other technologies',
         items: [
           'For its own storage, Belluh uses your browser’s local storage rather than cookies. Local storage works much like a cookie, but it is not sent to our servers with every request: it stays on your device until it is cleared. Session storage is the same, except that it is cleared when you close the tab. In this policy, “cookies” means all of these.',
-          { note: 'Some parts of Belluh load content from other services, such as fonts and map images. Those services receive the standard information that comes with any web request, like your IP address, so they can deliver it.' },
+          { note: 'Some parts of Belluh load content from other services, such as map images. Those services receive the standard information that comes with any web request, like your IP address, so they can deliver it.' },
         ],
       },
       {
@@ -199,7 +199,7 @@ const ja: T = {
         h: 'そのほかの技術',
         items: [
           'Belluh自身の保存には、Cookieではなくブラウザのローカルストレージを使っています。ローカルストレージはCookieとよく似ていますが、リクエストのたびにサーバーへ送られることはなく、消去されるまで端末の中に残ります。セッションストレージも同じしくみで、タブを閉じると消去されます。このポリシーでいう「Cookie」は、これらすべてを指します。',
-          { note: 'Belluhの一部では、フォントや地図の画像などをほかのサービスから読み込んでいます。これらのサービスは、表示のために、IPアドレスなどどのウェブリクエストにも含まれる標準的な情報を受け取ります。' },
+          { note: 'Belluhの一部では、地図の画像などをほかのサービスから読み込んでいます。これらのサービスは、表示のために、IPアドレスなどどのウェブリクエストにも含まれる標準的な情報を受け取ります。' },
         ],
       },
       {
@@ -351,7 +351,7 @@ const fr: T = {
         h: 'Autres technologies',
         items: [
           'Pour son propre stockage, Belluh utilise le stockage local de votre navigateur plutôt que des cookies. Le stockage local fonctionne à peu près comme un cookie, mais il n’est pas envoyé à nos serveurs à chaque requête : il reste sur votre appareil jusqu’à ce qu’il soit effacé. Le stockage de session fonctionne de la même façon, mais il s’efface à la fermeture de l’onglet. Dans cette politique, « cookies » désigne l’ensemble de ces technologies.',
-          { note: 'Certaines parties de Belluh chargent du contenu depuis d’autres services, comme des polices de caractères et des images de cartes. Ces services reçoivent les informations standard qui accompagnent toute requête web, comme votre adresse IP, afin de pouvoir le fournir.' },
+          { note: 'Certaines parties de Belluh chargent du contenu depuis d’autres services, comme des images de cartes. Ces services reçoivent les informations standard qui accompagnent toute requête web, comme votre adresse IP, afin de pouvoir le fournir.' },
         ],
       },
       {
@@ -503,7 +503,7 @@ const it: T = {
         h: 'Altre tecnologie',
         items: [
           'Per i propri dati, Belluh usa la memoria locale del browser invece dei cookie. La memoria locale funziona più o meno come un cookie, ma non viene inviata ai nostri server a ogni richiesta: resta sul tuo dispositivo finché non viene cancellata. La memoria di sessione è uguale, ma si cancella quando chiudi la scheda. In questa policy, “cookie” indica tutte queste tecnologie.',
-          { note: 'Alcune parti di Belluh caricano contenuti da altri servizi, come font e immagini delle mappe. Questi servizi ricevono le informazioni standard che accompagnano ogni richiesta web, come il tuo indirizzo IP, per poterli fornire.' },
+          { note: 'Alcune parti di Belluh caricano contenuti da altri servizi, come le immagini delle mappe. Questi servizi ricevono le informazioni standard che accompagnano ogni richiesta web, come il tuo indirizzo IP, per poterli fornire.' },
         ],
       },
       {
@@ -655,7 +655,7 @@ const pt: T = {
         h: 'Outras tecnologias',
         items: [
           'Para os próprios dados, o Belluh usa o armazenamento local do navegador em vez de cookies. O armazenamento local funciona quase como um cookie, mas não é enviado aos nossos servidores a cada solicitação: fica no seu dispositivo até ser apagado. O armazenamento de sessão é igual, só que é apagado quando você fecha a aba. Nesta política, “cookies” quer dizer todos eles.',
-          { note: 'Algumas partes do Belluh carregam conteúdo de outros serviços, como fontes e imagens de mapas. Esses serviços recebem as informações padrão de qualquer solicitação na web, como o seu endereço IP, para poder entregá-lo.' },
+          { note: 'Algumas partes do Belluh carregam conteúdo de outros serviços, como imagens de mapas. Esses serviços recebem as informações padrão de qualquer solicitação na web, como o seu endereço IP, para poder entregá-lo.' },
         ],
       },
       {
@@ -807,7 +807,7 @@ const zh: T = {
         h: '其他技术',
         items: [
           'Belluh 自身使用浏览器的本地存储，而不是 Cookie。本地存储的作用和 Cookie 很像，但不会在每次请求时发送到我们的服务器：它留在你的设备上，直到被清除。会话存储也一样，只是在你关闭标签页时就会被清除。本政策中所说的“Cookie”涵盖以上所有技术。',
-          { note: 'Belluh 的部分页面会从其他服务加载内容，例如字体和地图图片。这些服务会收到任何网络请求都会附带的标准信息，例如你的 IP 地址，以便提供这些内容。' },
+          { note: 'Belluh 的部分页面会从其他服务加载内容，例如地图图片。这些服务会收到任何网络请求都会附带的标准信息，例如你的 IP 地址，以便提供这些内容。' },
         ],
       },
       {
@@ -959,7 +959,7 @@ const de: T = {
         h: 'Andere Technologien',
         items: [
           'Für die eigenen Daten nutzt Belluh statt Cookies den lokalen Speicher deines Browsers. Der lokale Speicher funktioniert ähnlich wie ein Cookie, wird aber nicht bei jeder Anfrage an unsere Server geschickt: Er bleibt auf deinem Gerät, bis er gelöscht wird. Der Sitzungsspeicher funktioniert genauso, wird aber gelöscht, wenn du den Tab schliesst. In dieser Richtlinie meint „Cookies“ all das.',
-          { note: 'Manche Teile von Belluh laden Inhalte von anderen Diensten, etwa Schriften und Kartenbilder. Diese Dienste erhalten die Standardangaben, die jede Webanfrage mitbringt, zum Beispiel deine IP-Adresse, damit sie die Inhalte ausliefern können.' },
+          { note: 'Manche Teile von Belluh laden Inhalte von anderen Diensten, etwa Kartenbilder. Diese Dienste erhalten die Standardangaben, die jede Webanfrage mitbringt, zum Beispiel deine IP-Adresse, damit sie die Inhalte ausliefern können.' },
         ],
       },
       {
@@ -1111,7 +1111,7 @@ const es: T = {
         h: 'Otras tecnologías',
         items: [
           'Para sus propios datos, Belluh usa el almacenamiento local de tu navegador en lugar de cookies. El almacenamiento local funciona casi como una cookie, pero no se envía a nuestros servidores con cada solicitud: se queda en tu dispositivo hasta que se borra. El almacenamiento de sesión es igual, salvo que se borra al cerrar la pestaña. En esta política, «cookies» se refiere a todo esto.',
-          { note: 'Algunas partes de Belluh cargan contenido de otros servicios, como tipografías e imágenes de mapas. Esos servicios reciben la información estándar que acompaña a cualquier solicitud web, como tu dirección IP, para poder entregarlo.' },
+          { note: 'Algunas partes de Belluh cargan contenido de otros servicios, como imágenes de mapas. Esos servicios reciben la información estándar que acompaña a cualquier solicitud web, como tu dirección IP, para poder entregarlo.' },
         ],
       },
       {
@@ -1324,7 +1324,7 @@ const ko: T = {
         items: [
           'Belluh는 자체 저장에 쿠키 대신 브라우저의 로컬 스토리지를 사용합니다. 로컬 스토리지는 쿠키와 비슷하게 작동하지만, 요청할 때마다 서버로 전송되지 않고 지워질 때까지 기기에 남아 있습니다. 세션 스토리지도 같지만, 탭을 닫으면 지워집니다. 이 정책에서 “쿠키”는 이 모두를 뜻합니다.',
           {
-            note: 'Belluh의 일부 기능은 글꼴, 지도 이미지 등 다른 서비스의 콘텐츠를 불러옵니다. 이러한 서비스는 콘텐츠를 전달하기 위해 IP 주소처럼 모든 웹 요청에 포함되는 표준 정보를 받습니다.',
+            note: 'Belluh의 일부 기능은 지도 이미지 등 다른 서비스의 콘텐츠를 불러옵니다. 이러한 서비스는 콘텐츠를 전달하기 위해 IP 주소처럼 모든 웹 요청에 포함되는 표준 정보를 받습니다.',
           },
         ],
       },

@@ -16,5 +16,5 @@ export const Emoji: React.FC<{ e: string | null | undefined; size?: number | str
   const src = emojiSrc(e);
   const dim = typeof size === 'number' ? `${size}px` : size;
   if (!src) return <span role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`inline-block leading-none ${className}`} style={{ fontSize: dim, ...style }}>{e}</span>;
-  return <img src={src} alt={label ?? ''} aria-hidden={label ? undefined : true} draggable={false} className={`inline-block select-none align-[-0.18em] ${className}`} style={{ width: dim, height: dim, ...style }} />;
+  return <img src={src} loading="lazy" decoding="async" alt={label ?? ''} aria-hidden={label ? undefined : true} draggable={false} className={`inline-block select-none align-[-0.18em] ${className}`} style={{ width: dim, height: dim, ...style }} />;
 };

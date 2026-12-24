@@ -1,10 +1,10 @@
+import '../fonts-caveat.css';
 import React from 'react';
 
 const Acquisition: React.FC = () => {
     return (
         <div className="min-h-screen bg-[#FAFAFA] text-[#111111] font-sans selection:bg-slate-200 relative overflow-hidden py-24 px-6 md:px-12 flex flex-col justify-center">
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap');
                 .signature-font { font-family: 'Caveat', cursive; }
             `}</style>
             

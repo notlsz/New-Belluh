@@ -10,7 +10,7 @@
 // Safety comes first: words that signal a crisis or abuse are never made into a note or a shortcut. They go to
 // Bella whole, where the safety baseline answers (supabase/functions/_shared/safety.ts). Pure, so it's unit-tested.
 import { crisisSignal, dvSignal } from '../../supabase/functions/_shared/safety.ts';
-import type { Lang } from '../i18n/core.ts';
+import type { Lang } from '../i18n/locale.ts';
 
 export type Tab = 'timeline' | 'map' | 'afterglow' | 'ai-coach' | 'profile';
 export type Intent =

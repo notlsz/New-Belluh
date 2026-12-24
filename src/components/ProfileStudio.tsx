@@ -8,6 +8,7 @@
 // panel, everything live, no save button. Paul Smith, let people be loud: any color, stickers at any angle. Rams, the
 // default stays calm and every addition is a deliberate choice. Ive, the details move: effects breathe, stickers lift
 // when you touch them, tiles wiggle while you arrange them.
+import '../fonts-caveat.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useUi } from '../i18n';
 import studioUi from '../i18n/ui/studio';
@@ -91,11 +92,6 @@ const ProfileStudio: React.FC<{ userId: string; name: string; avatar: string; su
     const t = setTimeout(() => saveLook(userId, look).then(ok => ok && setSavedAt(Date.now())), 700);
     return () => clearTimeout(t);
   }, [look]);
-  useEffect(() => {
-    if ((look.nameFont !== 'script' && !look.layers.some(l => l.k === 'text')) || document.getElementById('caveat-font')) return;
-    const l = document.createElement('link'); l.id = 'caveat-font'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap'; document.head.appendChild(l);
-  }, [look.nameFont, look.layers.length]);
-
   const set = (p: Partial<Look>) => setLook(l => ({ ...l, ...p }));
   const setBlock = (id: string, p: Partial<Block>) => setLook(l => ({ ...l, blocks: l.blocks.map(b => b.id === id ? { ...b, ...p, data: { ...b.data, ...(p.data ?? {}) } } : b) }));
   const addBlock = (type: BlockType) => setLook(l => ({ ...l, blocks: [...l.blocks, { id: uid(), type, w: type === 'text' || type === 'voice' ? 4 : type === 'music' || type === 'movie' || type === 'book' ? 3 : 2, h: type === 'photo' || type === 'book' || type === 'movie' || type === 'music' ? 2 : 1, color: '#ffffff', data: {} }] }));

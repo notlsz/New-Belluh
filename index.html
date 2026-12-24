@@ -3,11 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Belluh — the AI journal for couples</title>
+    <!--boot-->
+    <!--page-->
+    <title>Belluh, the AI journal for couples</title>
     <meta name="description" content="Life gets busy. Love drifts. Belluh, the AI journal for couples, remembers what matters, plans the date, reminds you both, and every Sunday tells you one thing to try together.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Belluh">
-    <meta property="og:title" content="Belluh — the AI journal for couples">
+    <meta property="og:title" content="Belluh, the AI journal for couples">
     <meta property="og:description" content="Belluh remembers what matters, plans the date, reminds you both, and every Sunday tells you one thing to try together.">
     <meta property="og:url" content="https://belluh.com/">
     <meta property="og:image" content="https://belluh.com/og.png?v=3">
@@ -15,9 +17,10 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Belluh — the AI journal for couples">
+    <meta name="twitter:title" content="Belluh, the AI journal for couples">
     <meta name="twitter:description" content="Belluh remembers what matters, plans the date, reminds you both, and every Sunday tells you one thing to try together.">
     <meta name="twitter:image" content="https://belluh.com/og.png?v=3">
+    <!--/page-->
     <link rel="icon" href="/favicon.ico?v=5" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=5" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=5" />
@@ -26,171 +29,9 @@
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#fcfcfc" />
     <meta name="apple-mobile-web-app-title" content="Belluh" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              belluh: {
-                25: 'var(--color-belluh-25, #FFFCFD)',
-                50: 'var(--color-belluh-50, #FFF5F7)',
-                100: 'var(--color-belluh-100, #FFE4E9)',
-                200: 'var(--color-belluh-200, #FFD0DB)',
-                300: 'var(--color-belluh-300, #FFC5D3)',
-                400: 'var(--color-belluh-400, #FFB0C0)',
-                500: 'var(--color-belluh-500, #FF90A5)',
-                600: 'var(--color-belluh-600, #E11D48)',
-                900: 'var(--color-belluh-900, #881337)',
-              },
-              paper: 'var(--color-belluh-25, #FFFCFD)',
-              slate: {
-                850: '#1e293b',
-                900: '#0f172a',
-              }
-            },
-            fontFamily: {
-              sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-              serif: ['Merriweather', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
-            },
-            boxShadow: {
-              'apple': '0 8px 30px rgba(0,0,0,0.04)',
-              'float': '0 20px 40px -10px rgba(0,0,0,0.1)',
-              'glow': '0 0 20px rgba(240, 173, 221, 0.5)',
-              'soft': '0 4px 20px -2px rgba(0,0,0,0.05)',
-            },
-            animation: {
-              'fade-in': 'fadeIn 0.6s ease-out',
-              'slide-up': 'slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
-              'scale-in': 'scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
-              'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              'pop': 'pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-              'float': 'float 6s ease-in-out infinite',
-              'breathing': 'breathing 8s ease-in-out infinite',
-              'marquee': 'marquee 40s linear infinite',
-              'marquee-reverse': 'marqueeReverse 40s linear infinite',
-            },
-            keyframes: {
-              fadeIn: {
-                '0%': { opacity: '0' },
-                '100%': { opacity: '1' },
-              },
-              slideUp: {
-                '0%': { opacity: '0', transform: 'translateY(20px)' },
-                '100%': { opacity: '1', transform: 'translateY(0)' },
-              },
-              scaleIn: {
-                '0%': { opacity: '0', transform: 'scale(0.95)' },
-                '100%': { opacity: '1', transform: 'scale(1)' },
-              },
-              pop: {
-                '0%': { opacity: '0', transform: 'scale(0.9)' },
-                '100%': { opacity: '1', transform: 'scale(1)' },
-              },
-              float: {
-                '0%, 100%': { transform: 'translateY(0)' },
-                '50%': { transform: 'translateY(-20px)' },
-              },
-              breathing: {
-                 '0%, 100%': { transform: 'scale(1)', opacity: '0.8' },
-                 '50%': { transform: 'scale(1.1)', opacity: '0.5' },
-              },
-              marquee: {
-                '0%': { transform: 'translateX(0)' },
-                '100%': { transform: 'translateX(-50%)' },
-              },
-              marqueeReverse: {
-                '0%': { transform: 'translateX(-50%)' },
-                '100%': { transform: 'translateX(0)' },
-              },
-            }
-          }
-        }
-      }
-    </script>
-    <style>
-      .no-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
-      .no-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
-      .glass {
-        background: rgba(255, 255, 255, 0.85);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid rgba(255, 255, 255, 0.6);
-      }
-      body {
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
-      }
-      /* Korean: Inter and Merriweather have no Hangul, so name the Korean fonts each system has (Apple, Windows, Android
-         and Linux) instead of leaving it to the browser, break lines between words as Korean is set, and never slant
-         Hangul into a fake italic */
-      html:lang(ko) body, html:lang(ko) .font-sans { font-family: Inter, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Noto Sans CJK KR', -apple-system, BlinkMacSystemFont, sans-serif; }
-      html:lang(ko) .font-serif { font-family: Merriweather, AppleMyungjo, 'Noto Serif KR', 'Noto Serif CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', serif; }
-      html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
-      html:lang(ko) .italic, html:lang(ko) em, html:lang(ko) i { font-style: normal; }
-      /* Ensure inputs don't have default ugly outlines */
-      input:focus, textarea:focus {
-        outline: none;
-        box-shadow: none;
-      }
-      /* Belluh's presence: a small pond of light-blue water (drawn live by BelluhOrb), with a soft glow and a glassy surface */
-      .belluh-orb { position: relative; display: inline-block; flex-shrink: 0; }
-      .belluh-orb-glow { position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(circle, rgba(155,190,203,0.55) 0%, rgba(205,233,242,0.3) 42%, rgba(255,255,255,0) 70%); filter: blur(3px); animation: belluh-orb-breathe 4.5s ease-in-out infinite; }
-      .belluh-orb-water { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 2px 8px rgba(63,116,134,0.2); }
-      .belluh-orb-shine { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(ellipse 34% 22% at 33% 22%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5); }
-      .belluh-orb.is-thinking .belluh-orb-glow { animation-duration: 1.2s; }
-      .belluh-orb.is-3d .belluh-orb-water { inset: -20%; width: 140%; height: 140%; border-radius: 0; box-shadow: none; filter: drop-shadow(0 2px 3px rgba(63,116,134,0.16)); }
-      .belluh-orb.is-3d .belluh-orb-glow { inset: -30%; opacity: 0.85; }
-      /* The dragonfly mark: a water ripple spreading out when it appears or is tapped, and the mark bobbing with it */
-      @keyframes belluh-ripple { 0% { transform: scale(0.55); opacity: 0.55; box-shadow: 0 0 0 1.5px rgba(155,190,203,0.9), inset 0 0 6px rgba(155,190,203,0.5); } 100% { transform: scale(2.6); opacity: 0; box-shadow: 0 0 0 1px rgba(155,190,203,0.15), inset 0 0 2px rgba(155,190,203,0); } }
-      .belluh-ripple { animation: belluh-ripple 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-      .belluh-ripple + .belluh-ripple { animation-delay: 0.12s; }
-      @keyframes belluh-bob { 0% { transform: scale(1); } 30% { transform: scale(0.9) translateY(1px); } 65% { transform: scale(1.05); } 100% { transform: scale(1); } }
-      .belluh-ripple ~ .belluh-mark { animation: belluh-bob 0.7s ease-out; }
-      @media (prefers-reduced-motion: reduce) { .belluh-ripple { animation-duration: 0.01s; } .belluh-ripple ~ .belluh-mark { animation: none; } }
-      @keyframes belluh-orb-breathe { 0%, 100% { transform: scale(0.92); opacity: 0.7; } 50% { transform: scale(1.06); opacity: 1; } }
-      @media (prefers-reduced-motion: reduce) { .belluh-orb-glow { animation: none !important; } }
-      /* Playful layer, after Zenly and amo: every press squishes and springs back, stickers pop in, bubbles float */
-      [data-app] button:not(:disabled), [data-app] a { transition: scale .32s cubic-bezier(.34,1.56,.64,1), color .2s, background-color .2s, border-color .2s, box-shadow .25s, opacity .2s; }
-      [data-app] button:not(:disabled):active, [data-app] a:active { scale: .95; transition-duration: .08s; }
-      @keyframes belluh-pop { 0% { transform: scale(.4) rotate(var(--r, 0deg)); opacity: 0; } 60% { transform: scale(1.14) rotate(var(--r, 0deg)); opacity: 1; } 100% { transform: scale(1) rotate(var(--r, 0deg)); } }
-      .belluh-pop { animation: belluh-pop .6s cubic-bezier(.34,1.56,.64,1) both; }
-      @keyframes belluh-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-5px) rotate(var(--r, 0deg)); } }
-      .belluh-float { animation: belluh-float 4.2s ease-in-out infinite; }
-      @keyframes belluh-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg) scale(1.06); } 45% { transform: rotate(7deg); } 70% { transform: rotate(-3deg); } }
-      .belluh-wiggle:hover, .belluh-wiggle:active { animation: belluh-wiggle .6s ease-in-out; }
-      @keyframes belluh-bounce-in { 0% { transform: scale(.7) translateY(4px); } 55% { transform: scale(1.18) translateY(-2px); } 100% { transform: scale(1); } }
-      .belluh-bounce-in { animation: belluh-bounce-in .5s cubic-bezier(.34,1.56,.64,1); }
-      .sticker { filter: drop-shadow(0 0 0 #fff) drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 6px 10px rgba(15,23,42,.18)); }
-      @media (prefers-reduced-motion: reduce) { .belluh-pop, .belluh-float, .belluh-bounce-in, .belluh-wiggle:hover { animation: none !important; } [data-app] button:active { scale: 1; } }
-      @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { [class*="animate-[fadeUp"] { animation: none !important; } }
-</style>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
-    "vite": "https://esm.sh/vite@^7.3.1",
-    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@^2.90.1",
-    "@google/genai": "https://esm.sh/@google/genai@^1.35.0",
-    "@vitejs/plugin-react": "https://esm.sh/@vitejs/plugin-react@^5.1.2"
-  }
-}
-</script>
-</head>
+  </head>
   <body>
+    <div id="splash" aria-hidden="true"><img src="/dragonfly.webp" alt="" width="64" height="64" /></div>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

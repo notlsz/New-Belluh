@@ -12,6 +12,7 @@ import guidesUi from '../../i18n/ui/guides';
 import deviceUi from '../../i18n/ui/deviceSettings';
 import mapUi from '../../i18n/ui/map';
 import { Emoji } from '../../lib/emoji3d';
+import { firstDraw } from '../../lib/firstDraw';
 import { Shell, Wrap, Reveal, Pill, go, BLUE, type PageProps } from './kit';
 
 type Own = Extract<keyof (typeof table)['en']['a'], string>;
@@ -55,12 +56,13 @@ const HelpCenter: React.FC<PageProps> = (p) => {
   const H = useUi(table);
   const P = useUi(profileUi), S = useUi(studioUi), G = useUi(guidesUi), D = useUi(deviceUi), M = useUi(mapUi);
   const { d, f, textApps } = useI18n();
-  const [view, setView] = useState<View>(readHash);
+  const [view, setView] = useState<View>(() => (firstDraw.on ? { kind: 'home' } : readHash()));
   const [q, setQ] = useState('');
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const on = () => { setView(readHash()); setQ(''); };
+    setView(readHash());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);

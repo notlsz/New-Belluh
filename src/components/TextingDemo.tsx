@@ -49,7 +49,7 @@ const TextingDemo: React.FC = () => {
                     <div className={`shrink-0 max-w-[78%] px-3.5 py-[7px] text-[13.5px] leading-snug transition-all duration-500 ${m.me ? 'self-end bg-[#0a84ff] text-white rounded-[18px] rounded-br-[6px]' : 'self-start bg-[#e9e9eb] text-slate-900 rounded-[18px] rounded-bl-[6px]'} ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>{m.text}</div>
                     {i === 3 && (
                       <div className={`shrink-0 self-start w-[78%] rounded-[18px] overflow-hidden border border-slate-200 bg-white transition-all duration-500 ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
-                        <img src="/milestones/first-date.webp" alt="" className="w-full h-16 object-cover" />
+                        <img src="/milestones/s/first-date.webp" alt="" loading="lazy" className="w-full h-16 object-cover" />
                         <div className="px-3 py-2">
                           <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-600">{T.card.label}</p>
                           <p className="text-[13px] font-semibold text-slate-900">{T.card.title}</p>

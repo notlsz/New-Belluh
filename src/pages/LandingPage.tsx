@@ -4,10 +4,11 @@ import MetOnApp from '../components/MetOnApp';
 import BelluhFilm from '../components/BelluhFilm';
 import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, Lock, Menu, Sparkles, Activity, TrendingUp, Fingerprint, X, ChevronDown, Heart, MessageCircle, CalendarCheck, Plus, Check, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Receipt } from './About';
+import Receipt from '../components/Receipt';
 import TextingDemo from '../components/TextingDemo';
 import { rememberCta } from '../services/analytics';
-import { supabaseUrl } from '../lib/supabaseClient';
+import { useNear } from '../lib/useNear';
+import { supabaseUrl } from '../lib/supabaseUrl';
 import BelluhOrb from '../components/BelluhOrb';
 import BellaAtWork from '../components/BellaAtWork';
 import BelluhSpeech from '../components/BelluhSpeech';
@@ -17,12 +18,12 @@ import DragonflyMark from '../components/DragonflyMark';
 import { belluh } from '../lib/belluhPresence';
 import { useI18n, useUi } from '../i18n';
 import science from '../i18n/ui/science';
-import clarityUi from '../i18n/ui/clarity';
+import clarityLanding from '../i18n/ui/clarityLanding';
 import { Emoji } from '../lib/emoji3d';
 import understood from '../i18n/ui/understood';
 import AskMoments, { PENDING_ASK } from '../components/AskMoments';
 import logoStrip from '../i18n/ui/logoStrip';
-import { ORGANIZATIONS } from '../constants';
+import { ORGANIZATIONS } from '../data/organizations';
 import { RollSteps, RollLearns, RollPrivacy, RollGaps, RollEverywhere } from '../components/CameraRollStory';
 
 
@@ -65,7 +66,7 @@ function GiftEnvelope({ tone, names, note, from, opens, given, mailed = false }:
       </div>
       {/* A postage stamp, top right of the front, when it's going by mail */}
       <div aria-hidden="true" className="absolute w-[12%] aspect-[4/5] bg-white p-[4px] transition-all duration-500" style={{ right: '6%', top: '52%', zIndex: 35, opacity: mailed ? 1 : 0, transform: mailed ? 'rotate(4deg) scale(1)' : 'rotate(14deg) scale(0.6)', boxShadow: '0 2px 6px rgba(15,23,42,0.14), inset 0 0 0 1px rgba(15,23,42,0.06)', outline: '2px dotted #fff', outlineOffset: '-1px' }}>
-        <div className="h-full w-full flex items-center justify-center transition-colors duration-700" style={{ background: tone.ink }}><img src="/dragonfly.png?v=1" alt="" className="w-[62%] brightness-0 invert opacity-90" /></div>
+        <div className="h-full w-full flex items-center justify-center transition-colors duration-700" style={{ background: tone.ink }}><img src="/dragonfly.webp" alt="" loading="lazy" className="w-[62%] brightness-0 invert opacity-90" /></div>
       </div>
       {/* Front pocket, with the side folds meeting in a V */}
       <div className="absolute inset-x-0 bottom-0" style={{ top: '48%', zIndex: 20, filter: 'drop-shadow(0 -1px 0 rgba(15,23,42,0.06)) drop-shadow(0 30px 40px rgba(15,23,42,0.12))' }}>
@@ -315,7 +316,7 @@ const INSIDE_SCREENS = ['/screens/write.webp', '/screens/us.webp', '/screens/hom
 const PhoneFrame: React.FC<{ src: string; alt: string; className?: string }> = ({ src, alt, className = '' }) => (
   <div className={`[container-type:inline-size] ${className}`}>
     <div className="rounded-[15cqw] bg-[#0f172a] p-[2.6cqw] shadow-[0_50px_100px_-30px_rgba(15,23,42,0.45),0_30px_80px_-30px_rgba(240,173,221,0.55)] ring-1 ring-black/5">
-      <img src={src} alt={alt} width={390} height={898} decoding="async" className="block w-full h-auto rounded-[12.6cqw]" />
+      <img src={src} alt={alt} width={390} height={898} loading="lazy" decoding="async" className="block w-full h-auto rounded-[12.6cqw]" />
     </div>
   </div>
 );
@@ -377,11 +378,11 @@ const isUniversity = (domain: string) => /\.(edu|ac\.uk|ca|edu\.cn|hku\.hk|ethz\
 type Org = { name: string; domain: string; logo?: string };
 
 // Real logos only (grey until you hover), served from belluh.com so they always load. Never text.
-const LogoItem = ({ org }: { org: Org }) => {
+const LogoItem = ({ org, near }: { org: Org; near: boolean }) => {
   const [failed, setFailed] = useState(false);
   if (!org.logo) return null;
   return (
-    <img src={org.logo} alt={org.name} title={org.name} decoding="async" draggable={false} onError={() => setFailed(true)}
+    <img src={org.logo} alt={org.name} title={org.name} loading={near ? 'eager' : 'lazy'} decoding="async" draggable={false} onError={() => setFailed(true)}
       className={`max-h-10 md:max-h-12 max-w-full w-auto h-auto object-contain grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-[filter,opacity] duration-500 select-none ${failed ? 'invisible' : ''}`} />
   );
 };
@@ -391,12 +392,14 @@ const MarqueeRow = ({ orgs, reverse = false, speed = 60 }: { orgs: Org[]; revers
   // Two identical halves, so sliding by half loops without a seam; short lists are repeated to fill wide screens
   const shown = orgs.filter(o => o.logo);
   const half = Array.from({ length: Math.max(1, Math.ceil(12 / Math.max(1, shown.length))) }, () => shown).flat();
+  // The strip moves, so all of it loads as the reader gets close, before any logo slides in
+  const [box, near] = useNear<HTMLDivElement>();
   return (
-    <div className="relative flex overflow-hidden group" style={FADE_X}>
+    <div ref={box} className="relative flex overflow-hidden group" style={FADE_X}>
       <div className={`flex items-center w-max ${reverse ? 'animate-marquee-reverse' : 'animate-marquee'} group-hover:[animation-play-state:paused]`} style={{ animationDuration: `${speed}s`, willChange: 'transform', backfaceVisibility: 'hidden' }}>
         {[...half, ...half].map((org, i) => (
           <div key={i} aria-hidden={i >= half.length ? true : undefined} className="shrink-0 flex items-center justify-center h-16 w-[132px] md:w-[184px] px-4">
-            <LogoItem org={org} />
+            <LogoItem org={org} near={near} />
           </div>
         ))}
       </div>
@@ -425,40 +428,15 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
   const FAQ = d.faq.items.map(x => ({ q: x.q, a: f(x.a, { apps: textApps }) }));
   const PLANS = d.pricing.plans.map((p, i) => ({ ...p, featured: i === 1, team: i === 2, items: p.items.map(it => f(it, { apps: textApps })) }));
   const MOMENTS = d.stories.moments;
-  const [isNavVisible, setIsNavVisible] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
-  const heroTap = useShapeTap();
   const SC = useUi(science);
-  const CLA = useUi(clarityUi).landing;
+  const CLA = useUi(clarityLanding);
   const LU = useUi(understood);
   const LS = useUi(logoStrip);
   const ctaTap = useShapeTap();
-  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 768);
-  useEffect(() => { const onR = () => setIsDesktop(window.innerWidth >= 768); window.addEventListener('resize', onR); return () => window.removeEventListener('resize', onR); }, []);
-  const heroSize = () => (typeof window === 'undefined' ? 200 : window.innerWidth >= 1024 ? Math.min(260, Math.round(window.innerHeight * 0.3)) : window.innerWidth >= 640 ? 230 : 112);
-  const [heroOrb, setHeroOrb] = useState(heroSize);
-  useEffect(() => {
-    const onR = () => setHeroOrb(heroSize());
-    window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
-  }, []);
-  const lastScrollY = useRef(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setPastHero(currentScrollY > window.innerHeight * 0.6);
-      
-      setIsNavVisible(true);
-      
-      lastScrollY.current = currentScrollY;
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
+  // Settled once the page is up, so its first drawing is the same everywhere
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => { const onR = () => setIsDesktop(window.innerWidth >= 768); onR(); window.addEventListener('resize', onR); return () => window.removeEventListener('resize', onR); }, []);
   // Lock body scroll when menu is open
   useEffect(() => {
       if (isMenuOpen) {
@@ -476,6 +454,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
   const scrollToSection = (id: string) => {
       setIsMenuOpen(false);
       const element = document.getElementById(id);
+      document.documentElement.dataset.drawn = ''; // everything above it at its real height, so it lands where it should
       if (element) {
           element.scrollIntoView({ behavior: 'smooth' });
       }
@@ -566,11 +545,14 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
 
       {/* Hero, after hinge.co: one photo, edge to edge, and the line set large over it, bottom left */}
       <section className="relative z-10 h-[100svh] min-h-[620px] overflow-hidden bg-[#0f172a]">
-          <img src="/milestones/first-date.webp" alt="" fetchPriority="high" className="absolute inset-0 w-full h-full object-cover object-[60%_center] md:object-center" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }} />
+          <picture>
+              <source type="image/avif" srcSet="/milestones/first-date.avif" />
+              <img src="/milestones/first-date.webp" alt="" {...{ fetchpriority: 'high' }} className="absolute inset-0 w-full h-full object-cover object-[60%_center] md:object-center" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }} />
+          </picture>
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
           <div className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none" />
           <div className="absolute inset-x-0 bottom-0">
-              <div className="max-w-[1440px] mx-auto px-5 md:px-20 pb-10 md:pb-16" style={{ animation: 'slideUp 1s 0.2s cubic-bezier(0.16,1,0.3,1) both' }}>
+              <div className="max-w-[1440px] mx-auto px-5 md:px-20 pb-10 md:pb-16" style={{ animation: 'heroRise 1s 0.1s cubic-bezier(0.16,1,0.3,1) both' }}>
                   <h1 className="font-serif font-bold text-white tracking-[-0.02em] leading-[1.02] text-[3rem] sm:text-[4.5rem] xl:text-[5.5rem] [text-wrap:balance]">
                       {d.hero.line1}<br />{d.hero.line2}
                   </h1>
@@ -592,7 +574,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
                   </div>
               </div>
           </div>
-          <style>{`@keyframes heroIn { from { transform: scale(1.06); opacity: .6; } to { transform: scale(1); opacity: 1; } } @media (prefers-reduced-motion: reduce) { [style*="heroIn"] { animation: none !important; } }`}</style>
+          {/* The words move but never fade: they can be read from the first moment the page is on screen */}
+          <style dangerouslySetInnerHTML={{ __html: `@keyframes heroIn { from { transform: scale(1.06); opacity: .6; } to { transform: scale(1); opacity: 1; } } @keyframes heroRise { from { transform: translateY(18px); } to { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="heroIn"], [style*="heroRise"] { animation: none !important; } }` }} />
       </section>
 
       {/* The promise in one line, the way Hinge leads with its mission */}
@@ -991,17 +974,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin, onShow
           onSection={scrollToSection}
           onGetStarted={() => { rememberCta('footer'); onGetStarted(); }}
           onLogin={onLogin}
-          onShowLegal={onShowLegal}
-          onGoToAbout={onGoToAbout}
-          onGoToCareers={onGoToCareers}
       />
-      
-      <style>{`
-        .mask-gradient-x {
-            mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-            -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-        }
-      `}</style>
     </div>
   );
 };

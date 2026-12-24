@@ -1,12 +1,15 @@
 
-import { supabase } from '../lib/supabaseClient';
 import { canStore } from '../lib/consent';
 import { sendEvent } from '../lib/trackers';
+import { hasSession } from '../site/routes';
 
 export const trackEvent = async (eventName: string, properties: object = {}) => {
     if (!canStore('usage')) return;
     sendEvent(eventName, properties as Record<string, unknown>);
+    // Events are kept for signed-in people only, so a visitor's browser never loads the database client for them
+    if (!hasSession()) return;
     try {
+        const { supabase } = await import('../lib/supabaseClient');
         const { data: { session } } = await supabase.auth.getSession();
         // Allow anonymous tracking if needed, but for now stick to authenticated users for quality data
         if (!session?.user) return; 

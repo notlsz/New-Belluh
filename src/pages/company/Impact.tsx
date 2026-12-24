@@ -53,7 +53,7 @@ const Impact: React.FC<PageProps> = (p) => {
         <defs><path id="ring" d="M150 150 m-110 0 a110 110 0 1 1 220 0 a110 110 0 1 1 -220 0" /></defs>
         <text fill="currentColor" style={{ fontFamily: 'Newsreader, Georgia, serif', fontSize: 36, letterSpacing: 2 }}><textPath href="#ring">{C.ring}</textPath></text>
       </svg>
-      <style>{`@keyframes impact-spin { to { transform: translate(-50%, -50%) rotate(360deg); } } .impact-spin { animation: impact-spin 40s linear infinite; } @media (prefers-reduced-motion: reduce) { .impact-spin { animation: none; } }`}</style>
+      <style dangerouslySetInnerHTML={{ __html: `@keyframes impact-spin { to { transform: translate(-50%, -50%) rotate(360deg); } } .impact-spin { animation: impact-spin 40s linear infinite; } @media (prefers-reduced-motion: reduce) { .impact-spin { animation: none; } }` }} />
     </section>
 
     <ShareBar text={C.share} />

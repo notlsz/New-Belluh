@@ -1,9 +1,11 @@
 // belluh.com/about, laid out like hinge.co/our-story: a big serif title, the supermarket photo running off the left edge
 // beside the founding letter (four chapters, a pulled quote circled by hand, a signature), then who Bella is, then the
 // story's question answered on a dark band next to the evening's receipt. The words are the original letter's.
-import React, { useEffect } from 'react';
+import '../fonts-signature.css'; // a real hand for the signature
+import React from 'react';
 import { useI18n, useUi } from '../i18n';
 import table from '../i18n/ui/aboutPage';
+import Receipt from '../components/Receipt';
 import { Shell, Wrap, Eyebrow, Big, Reveal, Dark, Pill, Arrow, BLUE, INK } from './company/kit';
 
 interface AboutProps {
@@ -13,42 +15,6 @@ interface AboutProps {
   onShowLegal?: (type: 'tos' | 'privacy') => void;
   onGoToCareers?: () => void;
 }
-
-// A real hand for the signature, loaded once
-const SIG_FONT = 'https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap';
-
-// The evening, itemized. An illustration of the story, in the spirit of Belluh's own keepsake receipt.
-const QTY = [1, 10000, 1, 50, 13];
-const BARS = [3, 1, 2, 1, 3, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 3, 1];
-
-export const Receipt: React.FC = () => {
-  const R = useUi(table).receipt;
-  const { num } = useI18n();
-  return (
-    <figure className="relative mx-auto w-full max-w-[340px] rotate-[2.5deg] transition-transform duration-700 hover:rotate-0" aria-label={R.label}>
-      <div style={{ clipPath: 'polygon(0 0,100% 0,100% calc(100% - 10px),95% 100%,90% calc(100% - 10px),85% 100%,80% calc(100% - 10px),75% 100%,70% calc(100% - 10px),65% 100%,60% calc(100% - 10px),55% 100%,50% calc(100% - 10px),45% 100%,40% calc(100% - 10px),35% 100%,30% calc(100% - 10px),25% 100%,20% calc(100% - 10px),15% 100%,10% calc(100% - 10px),5% 100%,0 calc(100% - 10px))' }} className="relative bg-white px-7 pt-8 pb-10 font-mono text-[13px] leading-relaxed text-slate-700 shadow-[0_40px_80px_-30px_rgba(63,116,134,0.45)]">
-        <p className="text-center font-bold tracking-[0.25em] text-slate-900">{R.store}</p>
-        <p className="text-center text-[11px] tracking-[0.2em] text-slate-400">{R.sub}</p>
-        <div className="mt-7 space-y-2.5">
-          {R.items.map((what, i) => (
-            <div key={i} className="flex items-baseline gap-3">
-              <span className="flex-1 min-w-0">{what}</span>
-              <span className="tabular-nums text-slate-900">{num(QTY[i] ?? 1)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-7 flex items-baseline gap-3 font-bold text-slate-900">
-          <span className="flex-1">{R.total}</span>
-          <span className="text-right text-[#e58fc9]">{R.totalValue}</span>
-        </div>
-        <p className="mt-7 text-center text-[11px] tracking-[0.2em] text-slate-400">{R.footer}</p>
-        <div className="mt-4 mx-auto flex h-10 w-48 items-stretch justify-center gap-[2px]" aria-hidden="true">
-          {BARS.map((w, i) => <span key={i} className="bg-slate-800" style={{ width: w }} />)}
-        </div>
-      </div>
-    </figure>
-  );
-};
 
 // A hand-drawn ellipse around a phrase, in Belluh blue. Drawn as an inline background that is cloned onto each line, so
 // a long phrase (German, French) that wraps on a phone gets a ring per line and the punctuation stays beside it.
@@ -79,7 +45,6 @@ const Pulled: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const About: React.FC<AboutProps> = (p) => {
   const A = useUi(table);
   const onShowLegal = p.onShowLegal ?? (() => {});
-  useEffect(() => { if (document.getElementById('about-sig-font')) return; const l = document.createElement('link'); l.id = 'about-sig-font'; l.rel = 'stylesheet'; l.href = SIG_FONT; document.head.appendChild(l); }, []);
 
   return (
     <Shell onGetStarted={p.onGetStarted} onLogin={p.onLogin} onShowLegal={onShowLegal} current="why" title={A.docTitle}>
@@ -96,15 +61,18 @@ const About: React.FC<AboutProps> = (p) => {
         <div className="pr-5 md:pr-12 lg:pr-16">
           <figure className="md:sticky md:top-[96px]">
             <div className="h-[56svh] md:h-[calc(100svh-150px)] md:max-h-[820px] overflow-hidden rounded-r-[20px]">
-              <img
-                src="/images/supermarket-1800.webp"
-                srcSet="/images/supermarket-900.webp 900w, /images/supermarket-1800.webp 1800w"
-                sizes="(min-width: 768px) 50vw, 100vw"
-                width={1800} height={1350}
-                alt={A.photoAlt}
-                {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="w-full h-full object-cover grayscale contrast-[1.2]"
+              <picture>
+                <source type="image/avif" srcSet="/images/supermarket-900.avif 900w, /images/supermarket-1800.avif 1800w" sizes="(min-width: 768px) 50vw, 100vw" />
+                <img
+                  src="/images/supermarket-1800.webp"
+                  srcSet="/images/supermarket-900.webp 900w, /images/supermarket-1800.webp 1800w"
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  width={1800} height={1350}
+                  alt={A.photoAlt}
+                  {...({ fetchpriority: 'high' } as Record<string, string>)}
+                  className="w-full h-full object-cover grayscale contrast-[1.2]"
               />
+              </picture>
             </div>
             <figcaption className="mt-3 pl-5 md:pl-20 text-[13px] text-[#1a1a1a]/50">{A.caption}</figcaption>
           </figure>

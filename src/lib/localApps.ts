@@ -1,7 +1,7 @@
 // The apps Bella gets things ready in, where the reader lives: the ones people there actually use (region.ts on the
 // server holds the links). Shown under Apps in Ideas and goals, so a couple in Tokyo sees Tabelog and LINE, not OpenTable.
 
-import type { Country } from '../i18n/core';
+import type { Country } from '../i18n/locale';
 
 export type AppCategory = 'table' | 'gifts' | 'food' | 'rides' | 'tickets';
 export const LOCAL_APPS: Record<Country, Record<AppCategory, string[]>> = {

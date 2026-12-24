@@ -21,12 +21,13 @@ const M = (name: string, pos = 'center'): Snap => ({ src: `/moments/${name}.webp
 const E = (e: string, bg: string): Snap => ({ e, bg });
 
 /** One camera-roll picture: a real photo, or a solid tile with a 3D emoji standing in for one. */
-const SnapTile: React.FC<{ s: Snap; className?: string; style?: React.CSSProperties; eager?: boolean }> = ({ s, className = '', style, eager }) => {
-  if (s.src) return <img src={s.src} alt="" loading={eager ? undefined : 'lazy'} decoding="async" draggable={false} className={`object-cover select-none bg-slate-100 ${className}`} style={{ objectPosition: s.pos, ...style }} />;
+const SnapTile: React.FC<{ s: Snap; className?: string; style?: React.CSSProperties; eager?: boolean; sizes?: string }> = ({ s, className = '', style, eager, sizes = '150px' }) => {
+  // A tile this small takes the small copy (public/*/s, 480 wide): the full photo weighs up to ten times as much
+  if (s.src) return <img src={s.src} srcSet={`${s.src.replace(/\/([^/]+)$/, '/s/$1')} 480w, ${s.src} 928w`} sizes={sizes} alt="" loading={eager ? undefined : 'lazy'} decoding="async" draggable={false} className={`object-cover select-none bg-slate-100 ${className}`} style={{ objectPosition: s.pos, ...style }} />;
   const src = emojiSrc(s.e);
   return (
     <div className={`flex items-center justify-center select-none ${className}`} style={{ background: s.bg, ...style }}>
-      {src ? <img src={src} alt="" draggable={false} className="w-[46%] h-auto" /> : <span className="text-[2rem] leading-none">{s.e}</span>}
+      {src ? <img loading="lazy" src={src} alt="" draggable={false} className="w-[46%] h-auto" /> : <span className="text-[2rem] leading-none">{s.e}</span>}
     </div>
   );
 };
@@ -134,7 +135,7 @@ export const RollLearns: React.FC = () => {
               <li key={i}>
                 <button onClick={() => { setHeld(true); setOn(i); }} aria-pressed={on === i}
                   className={`group flex items-center gap-4 md:gap-5 text-left transition-colors duration-300 motion-reduce:transition-none ${on === i ? 'text-slate-900' : 'text-slate-200 hover:text-slate-400'}`}>
-                  <img src={emojiSrc(LEARN_LOOK[i].e) ?? undefined} alt="" className={`w-8 h-8 md:w-11 md:h-11 shrink-0 transition-[filter,opacity] duration-300 ${on === i ? '' : 'grayscale opacity-30'}`} />
+                  <img loading="lazy" src={emojiSrc(LEARN_LOOK[i].e) ?? undefined} alt="" className={`w-8 h-8 md:w-11 md:h-11 shrink-0 transition-[filter,opacity] duration-300 ${on === i ? '' : 'grayscale opacity-30'}`} />
                   <span className="font-serif text-[2.4rem] md:text-[4.2rem] leading-[1.1] tracking-tight">{x.name}</span>
                 </button>
               </li>
@@ -202,7 +203,7 @@ export const RollPrivacy: React.FC = () => {
               <div className="h-12 flex items-center justify-between px-2 text-[13px] font-semibold text-slate-900">
                 <span className="tabular-nums">9:41</span>
                 <span className="w-[86px] h-[26px] rounded-full bg-black" aria-hidden />
-                <span className="inline-flex items-center gap-1.5 text-[#f59e0b]"><img src={emojiSrc('✈️') ?? undefined} alt="" className="w-4 h-4" /><span className="sr-only">{T.device.status}</span></span>
+                <span className="inline-flex items-center gap-1.5 text-[#f59e0b]"><img loading="lazy" src={emojiSrc('✈️') ?? undefined} alt="" className="w-4 h-4" /><span className="sr-only">{T.device.status}</span></span>
               </div>
               <p className="mt-1 text-center text-[11px] font-semibold text-[#b45309]">{T.device.status}</p>
               <div className="mt-3 grid grid-cols-3 gap-1.5">
@@ -218,7 +219,7 @@ export const RollPrivacy: React.FC = () => {
               </div>
               <div className="mt-2.5 flex items-center justify-between gap-3 text-[12px] text-slate-500">
                 <span className="tabular-nums">{f(T.device.count, { n: num })}</span>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#3f7486]"><img src={emojiSrc('🔒') ?? undefined} alt="" className="w-3.5 h-3.5" />{T.device.uploaded}</span>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#3f7486]"><img loading="lazy" src={emojiSrc('🔒') ?? undefined} alt="" className="w-3.5 h-3.5" />{T.device.uploaded}</span>
               </div>
             </div>
           </div>
@@ -299,7 +300,7 @@ export const RollEverywhere: React.FC = () => {
           <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-x-6 md:gap-0 md:h-full md:py-[28px]">
             {s.sources.map((x, i) => (
               <li key={i} className="h-14 md:h-16 flex items-center gap-3 min-w-0">
-                <img src={emojiSrc(SOURCE_EMOJI[i]) ?? undefined} alt="" className="w-8 h-8 shrink-0" />
+                <img loading="lazy" src={emojiSrc(SOURCE_EMOJI[i]) ?? undefined} alt="" className="w-8 h-8 shrink-0" />
                 <span className="min-w-0">
                   <span className="block text-[15px] font-semibold text-slate-800 leading-tight truncate">{x.name}</span>
                   <span className="block text-[13px] text-slate-400 leading-snug truncate">{x.ex}</span>
@@ -310,7 +311,7 @@ export const RollEverywhere: React.FC = () => {
           <Wire paths={srcY.map((y, i) => curve(y, cardY[i]))} />
           <div className="mx-auto w-full max-w-[300px] md:max-w-none rounded-[1.75rem] bg-white border border-slate-100 shadow-[0_30px_70px_-36px_rgba(15,23,42,0.4)] px-6 py-6">
             <div className="flex items-center gap-3">
-              <span className="w-9 h-9 shrink-0 rounded-full overflow-hidden"><img src="/milestones/first-date.webp" alt="" className="w-full h-full object-cover object-[62%_center]" /></span>
+              <span className="w-9 h-9 shrink-0 rounded-full overflow-hidden"><img src="/milestones/t/first-date.webp" alt="" loading="lazy" className="w-full h-full object-cover object-[62%_center]" /></span>
               <span className="font-serif text-xl text-slate-900 truncate">{s.couple}</span>
             </div>
             <ul className="mt-4 space-y-2.5">

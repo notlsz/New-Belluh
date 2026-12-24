@@ -4,11 +4,12 @@
 // already publish: grants up to $50K, a $200K full-time path, drift spotted 3 weeks early.
 import React, { useEffect, useState } from 'react';
 import { Emoji } from '../lib/emoji3d';
-import { useUi, fill } from '../i18n';
+import { useI18n, useUi, fill } from '../i18n';
+import { splitPath } from '../i18n/locale';
 import table from '../i18n/ui/careersPage';
 import { Shell, Wrap, Eyebrow, Big, Body, Reveal, Numbered, Dark, Pill, ShareBar, BLUE, type PageProps } from './company/kit';
 
-interface CareersProps extends PageProps { onBack?: () => void; onGoToAbout?: () => void }
+interface CareersProps extends PageProps { page?: string; onBack?: () => void; onGoToAbout?: () => void }
 
 const APPLY = 'elizabeth@belluh.com';
 // Only numbers that are true go here; the captions are in the table, in the same order
@@ -24,17 +25,19 @@ const Careers: React.FC<CareersProps> = (p) => {
   const C = useUi(table);
   const SPIKES = C.spikes;
   const STEPS = C.process.steps.map((x, i) => ({ ...x, e: STEP_EMOJI[i], body: fill(x.body, { email: APPLY }) }));
-  const [fellow, setFellow] = useState(window.location.pathname === '/careers/fellows');
+  const { at } = useI18n();
+  const fellowsHere = () => splitPath(window.location.pathname).page === '/careers/fellows';
+  const [fellow, setFellow] = useState(() => (p.page ? p.page === '/careers/fellows' : fellowsHere()));
   const [perk, setPerk] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [team, setTeam] = useState('all');
   const [copied, setCopied] = useState(false);
   useEffect(() => {
-    const on = () => setFellow(window.location.pathname === '/careers/fellows');
+    const on = () => setFellow(fellowsHere());
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, []);
-  const open = (v: boolean) => { window.history.pushState({}, '', v ? '/careers/fellows' : '/careers'); setFellow(v); window.scrollTo({ top: 0 }); };
+  const open = (v: boolean) => { window.history.pushState({}, '', at(v ? '/careers/fellows' : '/careers')); setFellow(v); window.scrollTo({ top: 0 }); };
   const copy = async () => { try { await navigator.clipboard.writeText(APPLY); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the address is on screen */ } };
 
   if (fellow) return (
@@ -77,10 +80,10 @@ const Careers: React.FC<CareersProps> = (p) => {
       <section className="pt-8 md:pt-10 overflow-hidden">
         <div className="flex w-max gap-4 md:gap-5 careers-strip" aria-hidden>
           {[...photos, ...photos].map((ph, i) => (
-            <img key={i} src={`/milestones/${ph}.webp`} alt="" loading={i < 6 ? 'eager' : 'lazy'} className="h-[150px] md:h-[220px] aspect-[4/3] object-cover rounded-md" style={{ marginTop: i % 3 === 1 ? 14 : 0 }} />
+            <img key={i} src={`/milestones/${ph}.webp`} srcSet={`/milestones/s/${ph}.webp 480w, /milestones/${ph}.webp 928w`} sizes="(min-width: 768px) 293px, 200px" alt="" loading={i < 6 ? 'eager' : 'lazy'} className="h-[150px] md:h-[220px] aspect-[4/3] object-cover rounded-md" style={{ marginTop: i % 3 === 1 ? 14 : 0 }} />
           ))}
         </div>
-        <style>{`@keyframes careers-strip { to { transform: translateX(-50%); } } .careers-strip { animation: careers-strip 70s linear infinite; } @media (prefers-reduced-motion: reduce) { .careers-strip { animation: none; } }`}</style>
+        <style dangerouslySetInnerHTML={{ __html: `@keyframes careers-strip { to { transform: translateX(-50%); } } .careers-strip { animation: careers-strip 70s linear infinite; } @media (prefers-reduced-motion: reduce) { .careers-strip { animation: none; } }` }} />
         <Wrap className="py-16 md:py-24"><Reveal>
           <Big as="h1" className="font-bold max-w-[14ch]">{C.hero.title}</Big>
           <Body className="mt-6 max-w-[520px] text-[#1a1a1a]/75">{C.hero.body}</Body>
@@ -122,7 +125,7 @@ const Careers: React.FC<CareersProps> = (p) => {
             </div>
           ))}
         </div>
-        <style>{`@keyframes careers-marquee { from { transform: translateX(0); } to { transform: translateX(-33.333%); } } @media (prefers-reduced-motion: reduce) { [style*="careers-marquee"] { animation: none !important; } }`}</style>
+        <style dangerouslySetInnerHTML={{ __html: `@keyframes careers-marquee { from { transform: translateX(0); } to { transform: translateX(-33.333%); } } @media (prefers-reduced-motion: reduce) { [style*="careers-marquee"] { animation: none !important; } }` }} />
       </section>
 
       {/* What you get, opened one at a time */}

@@ -7,6 +7,13 @@ import { belluh } from '../lib/belluhPresence';
 import { supabase } from '../lib/supabaseClient';
 import { useI18n, useUi } from '../i18n';
 import authStrings from '../i18n/ui/auth';
+import { backWithInvite, heldInvite, inviteIn } from '../lib/invite';
+import { isNative } from '../lib/native/platform';
+
+// Google and the reset link come back to belluh.com, the only address Belluh's sign-in accepts. On any other one (a
+// preview, or belluh.placetta.pages.dev while belluh.com is being moved) Google would drop people off elsewhere, so
+// only email and password are offered there.
+const homeAddress = () => isNative() || /^((www\.)?belluh\.com|localhost|127\.0\.0\.1)$/.test(window.location.hostname);
 
 /** A translated sentence with {slots} filled by links or styled text, so word order stays the language's own. */
 const withSlots = (s: string, slots: Record<string, React.ReactNode>) =>
@@ -33,6 +40,9 @@ const GoogleIcon = () => (
 const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialView = 'signup', onBack }) => {
   const T = useUi(authStrings);
   const { f } = useI18n();
+  // Came from their partner's link: say so, and keep the invite with them through signing up
+  const [invite] = useState(() => { const here = inviteIn(window.location.search), held = heldInvite(); return here ?? (held ? { token: held, from: '' } : null); });
+  const [google] = useState(homeAddress);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -43,7 +53,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
   // Keep the address in step with the form (/signup or /login)
   useEffect(() => {
     const path = window.location.pathname;
-    if ((path === '/login' || path === '/signup') && path !== (isSignUp ? '/signup' : '/login')) window.history.replaceState({}, '', isSignUp ? '/signup' : '/login');
+    if ((path === '/login' || path === '/signup') && path !== (isSignUp ? '/signup' : '/login')) window.history.replaceState(window.history.state, '', (isSignUp ? '/signup' : '/login') + window.location.search);
   }, [isSignUp]);
   
   // Update state when initialView changes
@@ -62,18 +72,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
   const handleGoogleLogin = async () => {
     try {
       setLoading(true);
-      // Preserve existing query parameters (like ?invite=123)
-      const redirectUrl = new URL(window.location.origin);
-      const currentParams = new URLSearchParams(window.location.search);
-      currentParams.forEach((value, key) => {
-          redirectUrl.searchParams.append(key, value);
-      });
-
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: {
-            redirectTo: redirectUrl.toString()
-        }
+        options: { redirectTo: backWithInvite(window.location.origin, invite) }
       });
       if (error) throw error;
     } catch (error: any) {
@@ -99,9 +100,12 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
 
     try {
       if (isSignUp) {
+        // The confirmation email may be opened in another browser (a mail app's own, a laptop), so the invite goes with
+        // the account as well as with the link
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
+          options: { emailRedirectTo: backWithInvite(window.location.origin, invite), ...(invite ? { data: { pending_invite: invite.token } } : {}) },
         });
         
         if (error) throw error;
@@ -215,9 +219,9 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
         ) : (
         <div className="w-full max-w-sm animate-slide-up">
           <h1 className="text-3xl md:text-4xl font-serif text-slate-900 mb-2 tracking-tight">
-            {isSignUp ? T.startStory : T.welcomeBack}
+            {!isSignUp ? T.welcomeBack : !invite ? T.startStory : invite.from ? f(T.joinTitle, { name: invite.from }) : T.joinTitleNoName}
           </h1>
-          <p className="text-slate-500 mb-7">{isSignUp ? T.freeToStart : T.pickUp}</p>
+          <p className="text-slate-500 mb-7">{!isSignUp ? T.pickUp : invite ? T.joinSub : T.freeToStart}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
@@ -263,7 +267,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
             </button>
           </form>
 
-          <p className="my-5 text-center text-sm text-slate-400">{T.or}</p>
+          {google && <><p className="my-5 text-center text-sm text-slate-400">{T.or}</p>
 
           <button
             onClick={handleGoogleLogin}
@@ -272,7 +276,7 @@ const Auth: React.FC<AuthProps> = ({ onLogin, onShowLegal, onShowToast, initialV
           >
             <GoogleIcon />
             <span>{T.google}</span>
-          </button>
+          </button></>}
 
 
           {isSignUp && (

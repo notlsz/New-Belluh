@@ -1,54 +1,33 @@
-import { trackEvent } from './src/services/analytics';
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import App from './src/App';
-import { I18nProvider } from './src/i18n';
+// The first script on every page. It decides who's here and opens one of two things: the app (src/boot/app.tsx) for a
+// signed-in couple or someone signing in, or a public page (src/boot/site.tsx), which needs none of the app.
+import './src/styles.css';
 import { startTrackers } from './src/lib/trackers';
-import { isNative } from './src/lib/native/platform';
+import { recordCrashes } from './src/boot/Boundary';
+import { splitPath } from './src/i18n/locale';
+import { hasSession, wantsApp } from './src/site/routes';
+
+const el = document.getElementById('root');
+if (!el) throw new Error('Could not find root element to mount to');
+
+// Inside the iOS and Android apps, their shell sets this before any script runs
+const native = !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+
+recordCrashes();
 startTrackers();
+// A new version replaced the files this page was about to fetch: load the new one, once
+window.addEventListener('vite:preloadError', e => {
+  try { if (Date.now() - Number(sessionStorage.getItem('belluh_reloaded') ?? 0) < 30_000) return; sessionStorage.setItem('belluh_reloaded', String(Date.now())); } catch { return; }
+  e.preventDefault(); window.location.reload();
+});
 // The iOS and Android apps only: links, Share to Belluh, notification taps (the web loads none of it)
-if (isNative()) void import('./src/lib/native/init').then(m => m.initNative()).catch(() => {});
-const PrivacyCenter = React.lazy(() => import('./src/components/PrivacyCenter'));
-const ConsentBanner = React.lazy(() => import('./src/components/ConsentBanner'));
+if (native) void import('./src/lib/native/init').then(m => m.initNative()).catch(() => {});
 
-// Anything that crashes in someone's browser is recorded (message and where, never journal text)
-window.addEventListener('error', e => { trackEvent('client_error', { message: String(e.message).slice(0, 300), where: `${e.filename}:${e.lineno}:${e.colno}`, stack: String((e as any).error?.stack ?? '').slice(0, 1200) }); });
-window.addEventListener('unhandledrejection', e => { trackEvent('client_error', { message: String((e as any).reason?.message ?? e.reason).slice(0, 300), stack: String((e as any).reason?.stack ?? '').slice(0, 1200) }); });
-
-/** A crash on one screen shows a way back instead of a blank page, and is recorded so it can be fixed. */
-class Boundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(error: any, info: any) {
-    trackEvent('render_error', { message: String(error?.message ?? error).slice(0, 300), stack: String(error?.stack ?? '').slice(0, 1200), component: String(info?.componentStack ?? '').slice(0, 1200) });
-  }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: '#fff', fontFamily: 'Inter, system-ui, sans-serif' }}>
-        <div style={{ maxWidth: 360, textAlign: 'center' }}>
-          <p style={{ fontFamily: 'Merriweather, serif', fontSize: 24, color: '#0f172a', marginBottom: 12 }}>Something went wrong on this screen.</p>
-          <p style={{ color: '#64748b', marginBottom: 24 }}>Your journal is safe. Reload to try again.</p>
-          <button onClick={() => window.location.reload()} style={{ height: 48, padding: '0 24px', borderRadius: 999, background: '#0f172a', color: '#fff', fontWeight: 700, border: 0 }}>Reload</button>
-        </div>
-      </div>
-    );
-  }
+const { page, prefixed } = splitPath(window.location.pathname);
+if (wantsApp({ path: page, search: window.location.search, hash: window.location.hash, signedIn: hasSession(), native })) {
+  // The app has one address for every language
+  if (prefixed) window.history.replaceState({}, '', page + window.location.search + window.location.hash);
+  document.documentElement.dataset.boot = 'app';
+  void import('./src/boot/app').then(m => { el.replaceChildren(); return m.startApp(el); });
+} else {
+  void import('./src/boot/site').then(m => m.startSite(el));
 }
-
-const rootElement = document.getElementById('root');
-if (!rootElement) {
-  throw new Error("Could not find root element to mount to");
-}
-
-const root = ReactDOM.createRoot(rootElement);
-root.render(
-  <React.StrictMode>
-    <Boundary>
-      <I18nProvider>
-        <App />
-        <React.Suspense fallback={null}><PrivacyCenter /><ConsentBanner /></React.Suspense>
-      </I18nProvider>
-    </Boundary>
-  </React.StrictMode>
-);

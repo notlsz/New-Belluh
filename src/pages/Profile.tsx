@@ -16,6 +16,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt, ColorTheme } from '../types';
 import { Settings, Heart, Plus, X, Trash2, Shield, ChevronRight, Users, Check, Send, Trophy, Activity, Lock, Flame, Download, CheckCircle2, Mail, Archive, Star, FileText, Film, Edit3, Camera, UserPlus, LogOut, Infinity, ArrowRight, Play, Receipt, Share2, Instagram, Facebook, Copy, MessageCircle, Twitter, Camera as CameraIcon, Link as LinkIcon, Upload, Calendar, Clock, Gift, MoreHorizontal, PenLine, Sparkles, Maximize2, Eye, EyeOff, MoveDiagonal, RefreshCw, Palette } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { makeInviteLink } from '../services/invites';
 import { generateRelationshipReceipt } from '../services/geminiService';
 import { THEMES } from '../constants';
 import WhatsAppDates from '../components/WhatsAppDates';
@@ -202,7 +203,7 @@ const StatCard = ({ id, label, value, subtext, icon: Icon, theme, config, onTogg
 };
 
 const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite, onTriggerPremium }) => {
-  const { d: L, f: fill, date: fmtDate, num, tag, textApps } = useI18n();
+  const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
   const M = L.app.me;
   const T = useUi(profile);
   const CL = useUi(clarityUi);
@@ -350,13 +351,10 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
   };
 
   const handleCopyInviteLink = async () => {
-      // One-time link; it no longer contains your account ID
-      const { data: token, error } = await supabase.rpc('create_partner_invite');
-      // Until the new invite system is installed, fall back to a request link they must accept
-      const legacy = !!error && /could not find the function|PGRST202/i.test(`${error.message} ${(error as any).code ?? ''}`);
-      if (!legacy && (error || !token)) { onShowToast(T.inviteLinkFailed, "error"); return; }
-      const inviteUrl = `${window.location.origin}/?invite=${legacy ? user.id : token}`;
-      try { await navigator.clipboard.writeText(inviteUrl); onShowToast(legacy ? T.inviteLinkCopied : T.inviteLinkCopiedOnce, "success"); } catch (err) { onShowToast(T.linkCopyFailed, "error"); }
+      // A one-time link; it doesn't contain your account ID
+      const inviteUrl = await makeInviteLink(lang, country).catch(() => null);
+      if (!inviteUrl) { onShowToast(T.inviteLinkFailed, "error"); return; }
+      try { await navigator.clipboard.writeText(inviteUrl); onShowToast(T.inviteLinkCopiedOnce, "success"); } catch (err) { onShowToast(T.linkCopyFailed, "error"); }
   };
 
   const handleInviteSubmit = async (e: React.FormEvent) => {

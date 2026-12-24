@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { belluh, belluhWater, lightWater } from '../lib/belluhPresence';
 import { createPond, type Pond } from '../lib/pond';
+import { firstDraw } from '../lib/firstDraw';
 
 /**
  * Belluh's presence: a living body of light-blue water. Its whole surface ripples and it slowly reshapes itself; it
@@ -76,7 +77,17 @@ type OrbProps = {
 
 const BelluhOrb: React.FC<OrbProps> = ({ size = 24, thinking = false, className = '', onTap, label }) => {
   const ref = useRef<HTMLCanvasElement>(null);
-  const webgl = !!belluhWater();
+  // Asking for WebGL builds the water, which takes a slow phone a moment. On a page that arrived as HTML that waits
+  // until an orb is about to be seen, so reading the page never waits for it.
+  const [arrived] = useState(firstDraw.on);
+  const [webgl, setWebgl] = useState(() => !arrived && !!belluhWater());
+  useEffect(() => {
+    if (!arrived || !ref.current) return;
+    if (typeof IntersectionObserver === 'undefined') { setWebgl(!!belluhWater()); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setWebgl(!!belluhWater()); } }, { rootMargin: '250px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [arrived]);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
