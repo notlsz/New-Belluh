@@ -1,7 +1,8 @@
-// belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. Two people as one
-// face and how to become one of them, a deck of the days after, who's the better half and the date the other one owes, a
-// minute of film, the ordinary Tuesdays, what Bella notices, the story you bring, texting her, the science, one price for
-// two. What else is inside has its own page (Inside.tsx).
+// belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. A night out and one
+// line on it; two people as one face and how to become one of them; a deck of the days after; who's the better half. Then what
+// she does (the night you forgot, a date a week, the days between), a minute of film, the ordinary Tuesdays and what she notices
+// when they go quiet, the photos you already have and where they stay, texting her, the science, one price for two. The order
+// and what each part is for are in docs/front-door.md; what else is inside has its own page (Inside.tsx).
 import React, { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { rememberCta } from '../services/analytics';
@@ -23,11 +24,16 @@ import SiteNav from '../components/SiteNav';
 import TextingDemo from '../components/TextingDemo';
 import BetterHalf from '../components/front/BetterHalf';
 import DaysAfter from '../components/front/DaysAfter';
-import HeroHalves from '../components/front/HeroHalves';
+import HeroPhoto from '../components/front/HeroPhoto';
+import TwoHalves from '../components/front/TwoHalves';
+import Firsts from '../components/front/Firsts';
 import Noticed from '../components/front/Noticed';
+import Quiet from '../components/front/Quiet';
+import { RollBlank, RollEverywhere, RollGaps, RollLearns, RollPrivacy } from '../components/front/Roll';
 import TicketWall from '../components/front/TicketWall';
 import Title from '../components/front/Title';
-import { Between, BringIt, LastWord } from '../components/front/Parts';
+import Tonight from '../components/front/Tonight';
+import { Between, BringIt, LastWord, OffYourPhone } from '../components/front/Parts';
 import { go } from '../lib/go';
 import { openHalf } from '../lib/half/open';
 import { TONES } from '../lib/deck';
@@ -69,17 +75,25 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#f7a8d3] selection:text-slate-900 overflow-x-hidden relative">
-      <SiteNav current="home"
+      <SiteNav current="home" onDark
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroHalves onTake={take} onLogin={onLogin} />
+      <HeroPhoto onTake={take} onStart={start('hero')} />
+
+      <TwoHalves onTake={take} />
 
       <DaysAfter onStart={start('days')} />
 
       <BetterHalf onTake={take} />
 
+      <Tonight />
+
       <TicketWall onStart={start('dates')} />
+
+      <RollGaps />
+
+      <OffYourPhone />
 
       <BelluhFilm />
 
@@ -89,7 +103,19 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
 
       <Noticed />
 
+      <Quiet />
+
+      <RollBlank />
+
+      <RollLearns />
+
+      <RollPrivacy />
+
+      <RollEverywhere />
+
       <BringIt onStart={start('bring')} />
+
+      <Firsts onStart={start('ask')} />
 
       <TextingDemo />
 

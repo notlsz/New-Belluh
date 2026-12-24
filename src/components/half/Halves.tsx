@@ -1,7 +1,8 @@
-// Two people as one face, on two colors: the front page's first picture, and what Other Half makes of anyone. The line
+// Two people as one face, on two colors: under the front page's first screen, and what Other Half makes of anyone. The line
 // between them follows a finger or a pointer, so she turns into him and back; let go and they meet in the middle again.
 // The portraits are of people who don't exist (public/half/README.md), laid on the sheet by the same eye as everyone's.
 import React, { useCallback, useEffect, useRef } from 'react';
+import { calm } from '../../lib/useSeen';
 
 export type Person = 'him' | 'her';
 /** The part of the sheet the portraits show: all of its width, from above the hair to under the chin */
@@ -13,8 +14,6 @@ export const Portrait: React.FC<{ who: Person; now?: boolean; sizes: string; cla
     <img src={`/half/${who}-1120.webp`} srcSet={`/half/${who}-1120.webp 1120w, /half/${who}-1798.webp 1798w`} sizes={sizes} width={PORTRAIT.w} height={PORTRAIT.h} alt="" draggable={false} decoding="async" loading={now ? 'eager' : 'lazy'} {...(now ? { fetchpriority: 'high' } as object : {})} className={`half-portrait ${className}`} />
   </picture>
 );
-
-const calm = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const Halves: React.FC<{
   pair: [string, string]; people?: [Person, Person]; now?: boolean; sizes: string; className?: string;
@@ -36,10 +35,13 @@ const Halves: React.FC<{
     const go = (t: number) => { let n = Math.min(4, Math.max(1, Math.round((t - last) / 8.3))); last = t; let x = at.current; while (n--) { v = (v + (to - x) * stiff) * damp; x += v; } put(x); if (Math.abs(to - x) > 0.05 || Math.abs(v) > 0.05) raf.current = requestAnimationFrame(go); else put(to); };
     raf.current = requestAnimationFrame(go);
   }, [put]);
+  // Once, when it's looked at
   useEffect(() => {
-    if (!hint || calm()) return;
-    const a = setTimeout(() => { if (!touched.current) spring(63, 0.006, 0.9); }, 1500), b = setTimeout(() => { if (!touched.current) spring(37, 0.006, 0.9); }, 2350), c = setTimeout(() => { if (!touched.current) spring(50, 0.01, 0.86); }, 3300);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); cancelAnimationFrame(raf.current); };
+    if (!hint || calm() || !box.current) return;
+    const at: ReturnType<typeof setTimeout>[] = [], move = (ms: number, to: number, stiff: number, damp: number) => at.push(setTimeout(() => { if (!touched.current) spring(to, stiff, damp); }, ms));
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); move(900, 63, 0.006, 0.9); move(1750, 37, 0.006, 0.9); move(2700, 50, 0.01, 0.86); }, { threshold: 0.6 });
+    io.observe(box.current);
+    return () => { io.disconnect(); at.forEach(clearTimeout); cancelAnimationFrame(raf.current); };
   }, [hint, spring]);
   useEffect(() => { if (seam !== undefined && seam !== at.current) spring(seam, 0.012, 0.86); }, [seam, spring]);
   const place = (e: React.PointerEvent) => { const r = box.current!.getBoundingClientRect(); return Math.max(3, Math.min(97, ((e.clientX - r.left) / r.width) * 100)); };

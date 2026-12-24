@@ -6,12 +6,13 @@ arrive as finished HTML, one address per language, and the app (`src/App.tsx`) i
 | Same phone, 4G, same test | Before | After |
 |---|---|---|
 | First words on the home page | 7.1 s | 0.6 s |
-| The photo, sharp (a soft blur of it is there with the first words) | 9.0 s | 1.9 s |
-| Phone frozen while scripts run | 2.7 s | 0.2 to 0.3 s |
-| Downloaded | 1,972 KB in 59 requests | 774 KB in 46 requests |
+| The photo, sharp (a soft blur of it is there with the first words) | 9.0 s | 2.0 s |
+| Phone frozen while scripts run | 2.7 s | 0.3 to 0.4 s |
+| Downloaded | 1,972 KB in 59 requests | 534 KB in 51 requests |
 
-Measured on this machine at 1.6 Mbps, 150 ms and a processor slowed four times, median of three. Chrome's "largest
-contentful paint" leaves out a photo that fills the screen, as the old first photo did, so the photo is timed on its own.
+Measured on this machine at 1.6 Mbps, 150 ms and a processor slowed four times, median of three; "after" again on 2026-12-24,
+with the front page as it is below. Chrome's "largest contentful paint" leaves out a photo that fills the screen, as the old
+first photo did, so the photo is timed on its own.
 
 ## How a page gets there
 
@@ -30,33 +31,44 @@ Which address needs what is one list: `src/site/routes.ts` (pages) and `src/site
 
 ## The front page
 
-One thought from top to bottom: a dating app is about day 1, this is for the days after (`src/pages/LandingPage.tsx`).
+One thought from top to bottom: a dating app is about day 1, this is for the days after (`src/pages/LandingPage.tsx`). The founder
+put it together on 2026-12-24 with the page before it and this one side by side: that one's photo, this one's line, and nine parts
+of the old page back in the new look. **Ask him before anything on it is taken away.**
 
-1. **Two people as one face** (`src/components/front/HeroHalves.tsx`): his half and hers meet under "{app} finds love.
-   Belluh keeps it.", and the button takes half of yours (docs/other-half.md). The front page before this one had two people
-   in love on it within a second, and that is what was kept of it; its words lay on their faces, and these don't. The
-   seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
-2. **A deck you can play** (`DaysAfter.tsx`): day 1, day 9, an evening to say yes to, the ticket it prints, and the days
-   after that to day 10,957. The last card asks what day it is for the two of them; that date goes along to signing up
-   (`src/lib/dayOne.ts`), where it's the first thing they see.
-3. **Who's the better half?** (`BetterHalf.tsx`): the visitor taps one, the crown goes on, and the other one owes a date.
-4. What it prints (a wall of tickets), the film, who uses it, the ordinary Tuesdays that slip away, what Bella notices and
-   what stays private (`Noticed.tsx`), the story they bring, texting Bella, the studies, one price for two as a season
-   ticket, a year as a gift, the questions, and day 10,957 again.
+1. **A night out, and one line** (`src/components/front/HeroPhoto.tsx`): "{app} finds love. Belluh keeps it.", then the sentence that
+   says what Belluh is, because a stranger has five seconds. The two of them are beside the words on a laptop and above them on
+   a phone; no word lies on a face. "Take your half" is first, "Start free" second.
+2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
+   The seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
+3. **A deck you can play** (`DaysAfter.tsx`): day 1 (the photo from the top), day 9, an evening to say yes to, the ticket it
+   prints, and the days after that to day 10,957. The last card asks what day it is for the two of them; that date goes along to
+   signing up (`src/lib/dayOne.ts`), where it's the first thing they see.
+4. **Who's the better half?** (`BetterHalf.tsx`): the visitor taps one, the crown goes on, and the other one owes a date.
+5. **What she does.** It's tonight and you forgot (`Tonight.tsx`): four things against a running clock, in the four cities a reader
+   there would know. A wall of tickets, a date a week. The days between two dates filling in (`RollGaps`). Then what all of it is
+   for, on a screen of its own: "Built to get you off your phone and back to each other." The film, and who uses it.
+6. **What she notices.** The ordinary Tuesdays that slip away, the insight she leaves on one (`Noticed.tsx`), and ten weeks of the two
+   of them going quiet, with the note she sends one of them (`Quiet.tsx`, her real words from `_shared/quiet.ts`).
+7. **The story you already have** (`Roll.tsx`): a blank page and the photos that come in around it; what they remember, each kind on
+   its own color; the phone in airplane mode they never leave; where each piece comes from and the one story it becomes. Then
+   the app you met on.
+8. For every first and every 78th (`Firsts.tsx`): a question asked there waits inside the app. Texting Bella, the studies, one price for
+   two as a season ticket, a year as a gift, the questions, and day 10,957 again.
 
-Three lines are the older page's own, because they said it best: the ordinary Tuesdays, the insight Bella leaves on a
-Tuesday, and what is and isn't shared.
+What holds for every part: one solid color a screen and never the neighbor's, no lines, nothing pale to read, pictures drawn no larger than
+they are. What moves does it once, when it's looked at (`src/lib/useSeen.ts`), and the page arrives with it already in place. Cards
+that change keep the size of the longest, in every language, so nothing under them jumps.
 
 It names the app that leads where the reader lives only where `leadingApp` in `src/components/MetOnApp.tsx` allows it, with
 a line saying whose trademark it is; everywhere else it says "dating apps". The share cards never name one.
 
-Everything else Belluh does (Bella at work, the camera roll, the app's own screens, what she notices, Clarity, why) is on
-`/inside` (`src/pages/Inside.tsx`). A link to a section works from either page: `go('/inside#stories')`.
+Everything else Belluh does (the app's own screens, what it works with, entries and what she makes of them, the vault, Clarity, why) is
+on `/inside` (`src/pages/Inside.tsx`), which opens on the app itself. A link to a section works from either page: `go('/inside#stories')`.
 
 The gift (`src/components/GiftSection.tsx`) is a season ticket in an envelope: one question at a time, and what's being
 celebrated colors the section. Every part of the page starts at the footer's left edge (`.page-x` in `src/styles.css`).
 
-The three phones on `/inside` are the app itself in the page's own language, taken by `scripts/app-screens.mjs`. Run it when
+The three phones at the top of `/inside` are the app itself in the page's own language, taken by `scripts/app-screens.mjs`. Run it when
 the app's look changes.
 
 Signing up (`src/pages/Auth.tsx`) keeps the card beside the form, and `src/pages/Onboarding.tsx` deals four more: how you
@@ -98,10 +110,14 @@ open it for themselves. Only "Start our year" and "I have an account" keep the c
 
 ## The first photo
 
-Two faces: half of each on `/` and `/half`, and both of them in one photo on `/inside` and `/invite`
-(`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the page). No word goes over them, and on the
-first screens anyone sees, the button is in reach without scrolling. `tests/e2e/site/faces.mjs` measures it. Photos are never shown larger than they are: the cards are at most 440 px wide for
-pictures of 928.
+Two faces: both of them in one photo on `/` and `/invite` (`src/components/FirstPhoto.tsx`; a blurred copy of 500 bytes comes inside the
+page), and half of each on `/half`. No word goes over them, and on the first screens anyone sees, the button is in reach without
+scrolling. `tests/e2e/site/faces.mjs` measures it.
+
+The photo is asked for in the size the screen needs: 928, 1,392 or 1,856 px wide. What was taken is 928; the two larger ones
+were made from it on 2026-12-24 (a small enlarging network, Real-ESRGAN's, mixed with the plain enlargement so skin and cloth stay
+what they were). The page and `scripts/prerender.mjs` must ask with the same words, or a phone fetches it twice
+(`tests/front-door.test.ts`). Every other photo is drawn at most 440 px wide for a picture of 928.
 
 ## The notice in Europe
 
@@ -123,7 +139,7 @@ node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /         # and /half, /invi
 
 Copy `dist` somewhere else before serving it if you'll rebuild meanwhile.
 
-Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first line, an
+Share cards (`public/og/`) are drawn by `scripts/og-cards.mjs`; run it after changing the front page's first screen, an
 invitation's or a gift's. An invitation's card is a ticket for two, a gift's is its envelope, a half's is one face with the other
 side still empty and a vote's asks its question, because in a chat that picture is what was sent. The first two and the
 vote say `noindex` and are not in robots.txt, which some chat apps ask before they

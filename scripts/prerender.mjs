@@ -44,6 +44,8 @@ const entry = needs('index.tsx'); // already in the template
 const sheets = Object.fromEntries([...new Set(Object.values(chunks.files).flatMap(f => f.css))].map(c => [c, stylesheet(readFileSync(join(dist, c), 'utf8'))]));
 /** The two portraits, in the size this screen will ask for (sizes: as in the page, or a phone would fetch them twice) */
 const HALVES = ['her', 'him'].map(w => `<link rel="preload" as="image" type="image/avif" imagesrcset="/half/${w}-1120.avif 1120w, /half/${w}-1798.avif 1798w" imagesizes="(min-width: 1024px) min(62vw, 110vh), 125vw" fetchpriority="high">`);
+/** The photo of a night out: on the front page (FIRST_SIZES in src/components/front/HeroPhoto.tsx), and on an invitation's card */
+const first = sizes => [`<link rel="preload" as="image" type="image/avif" imagesrcset="/milestones/first-date.avif 928w, /milestones/first-date-1392.avif 1392w, /milestones/first-date-1856.avif 1856w" imagesizes="${sizes}" fetchpriority="high">`];
 const preloads = ({ js }, fonts, pictures = []) => [
   ...fonts.map(f => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${f}.woff2" crossorigin>`),
   ...pictures,
@@ -54,7 +56,7 @@ const preloads = ({ js }, fonts, pictures = []) => [
 const OG = { '/half': { image: '/og/half.jpg', alt: 'Half a face on blue, and a question mark on pink where the other half goes.' }, '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
 const CJK = new Set(['ja', 'ko', 'zh']);
 /** The pages that open on a picture, and the ones in the big voice */
-const PHOTO = Object.fromEntries([...['/', '/half'].map(p => [p, HALVES]), ...['/inside', '/invite'].map(p => [p, ['<link rel="preload" as="image" type="image/avif" href="/milestones/first-date.avif" fetchpriority="high">']])]), BIG = new Set([...Object.keys(PHOTO), '/vote', '/gift', '/give']);
+const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/gift', '/give']);
 /** A link meant for someone is previewed with a card of its own */
 const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */

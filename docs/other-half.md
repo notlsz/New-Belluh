@@ -3,8 +3,8 @@
 You take half a face, the one you love takes the other half, and the two halves meet as one. Each of you tells one thing on
 the other. Then your friends say who's the better half, and the other one owes a date, which Bella plans.
 
-belluh.com/half, no account. It's the first thing on the front page, a card on Home, and what a couple sends to people who
-have never heard of Belluh.
+belluh.com/half, no account. It's the first button on the front page and the screen right under it, a card on Home, and what a
+couple sends to people who have never heard of Belluh.
 
 ## Why it travels
 

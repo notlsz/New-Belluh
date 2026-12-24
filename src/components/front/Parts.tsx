@@ -1,5 +1,5 @@
-// The landing page's middle and end: three cards from the ordinary days, the story a couple already has, and the last
-// photo, thirty years on. Everything in them is an example.
+// The landing page's middle and end: three cards from the ordinary days, what all of it is for, the story a couple already has,
+// and the last photo, thirty years on. Everything in them is an example.
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { LineFace, MemoryFace, QuestionFace } from '../deck/faces';
@@ -11,7 +11,8 @@ import deckUi from '../../i18n/ui/deck';
 import { TONES } from '../../lib/deck';
 import { widest } from '../../lib/ems';
 import PageLink from '../PageLink';
-import Title from './Title';
+import Title, { Lead } from './Title';
+import science from '../../i18n/ui/science';
 
 export const Between: React.FC = () => {
   const T = useUi(hero), L = useUi(dates), K = useUi(deckUi);
@@ -28,6 +29,17 @@ export const Between: React.FC = () => {
       <ul className="page-x mt-12 md:mt-16 flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory no-scrollbar lg:grid lg:grid-cols-3">
         {cards.map(x => <li key={x.key} className="deck-card relative shrink-0 snap-center w-[min(84vw,22rem)] lg:w-auto h-[29rem] rounded-[2.4rem] overflow-hidden bg-white">{x}</li>)}
       </ul>
+    </section>
+  );
+};
+
+/** What it's for, as large as a screen allows, and nothing else on it */
+export const OffYourPhone: React.FC = () => {
+  const S = useUi(science);
+  return (
+    <section id="off-your-phone" className="page-x py-24 md:py-36 scroll-mt-0" style={{ background: '#f0addd' }}>
+      <Title className="say-big">{S.missionLine}</Title>
+      <Lead className="mt-8 md:mt-10 max-w-2xl text-slate-900">{S.missionSub}</Lead>
     </section>
   );
 };

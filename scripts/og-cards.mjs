@@ -1,5 +1,5 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
-// the pages (its first line, half on each half of a face), invite-<words>.jpg for an invitation (a ticket for two),
+// the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
 // vote-<words>.jpg for friends who are asked. They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
@@ -33,15 +33,12 @@ const FACE = { her: photo('public/half/her-1120.webp'), him: photo('public/half/
 const halves = (l, r, w) => [[l, 'left'], [r, 'right']].map(([who, side]) => (who ? `<div style="position:absolute;${side}:0;bottom:0;width:600px;height:630px;overflow:hidden"><img src="${FACE[who]}" style="position:absolute;bottom:0;${side}:${600 - w / 2}px;width:${w}px"></div>` : '')).join('');
 const two = (a, b) => `linear-gradient(90deg,${a} 50%,${b} 50%)`;
 const mark = '.b{left:0;right:0;top:34px;justify-content:center;z-index:2;font-size:44px} .b img{height:40px;filter:brightness(.5) saturate(1.5)}';
-/** Where a line may break: as on the page (src/components/front/HeroHalves.tsx) */
-const breaks = (s, id) => (id === 'ja' ? s.split(/(?<=[、，])/) : id === 'zh' ? s.split(/(?=负责)|\s+/) : s.split(/ +/)).filter(Boolean);
-const home = (id, H) => {
-  const words = H.generic.match(/[^.。]+[.。]/g).map(x => breaks(x.trim(), id)), stacked = words.every(w => w.length <= 3), gap = CJK[id] && id !== 'ko' ? '' : ' ';
-  const say = w => w.map(x => `<span>${esc(x)}</span>`).join(stacked ? '' : gap);
-  return page(id, two('#9bbecb', '#f0addd'), `${halves('her', 'him', 600)}
-    <div class="w d fit" data-room="${stacked ? 300 : 282}" data-max="112"><h1>${say(words[0])}</h1><h2>${say(words[1])}</h2></div>`,
-    `${mark} .w{position:absolute;inset:148px 48px auto;display:grid;grid-template-columns:${stacked ? '300px 300px' : '286px 286px'};justify-content:space-between;line-height:${CJK[id] ? 1.16 : 0.95}} .w h1,.w h2{font:inherit} ${stacked ? '' : '.w span{display:inline-block}'}`);
-};
+/** The front page's first screen (src/components/front/HeroPhoto.tsx). The line runs over his jacket, under both their faces */
+const NIGHT = photo('public/milestones/first-date-1392.webp');
+const home = (id, H) => page(id, '#0b0b0c', `<div class="p"><img src="${NIGHT}"></div>
+  <div class="w"><h1 class="d fit" data-room="740" data-max="${CJK[id] ? 82 : 94}">${lines(H.generic)}</h1><p>${esc(H.what.match(/[^.。]+[.。]/)[0].trim())}</p></div>`,
+  `body{color:#fff} .b{z-index:2} .p{position:absolute;inset:0 0 0 400px} .p img{width:100%;height:100%;object-fit:cover;object-position:center 58%} .p::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0c 0,rgba(11,11,12,.92) 8%,rgba(11,11,12,.45) 19%,rgba(11,11,12,0) 31%),linear-gradient(0deg,rgba(11,11,12,.86) 0,rgba(11,11,12,.6) 28%,rgba(11,11,12,0) 47%)}
+   .w{position:absolute;left:72px;bottom:52px} .w p{margin-top:18px;font-size:32px;color:#fff}`);
 /** Someone's half, and nobody's yet */
 const half = () => page('en', two('#9bbecb', '#f0addd'), `${halves('her', '', 600)}<b class="q">?</b>`, `${mark} .q{position:absolute;left:600px;right:0;top:92px;text-align:center;font:400 500px/1 'D'}`);
 const vote = (id, D) => page(id, two('#f6d264', '#c3b2f0'), `${halves('him', 'her', 470)}<h1 class="d fit v" data-room="1090" data-max="116"><span>${esc(D.better)}</span></h1>`, `${mark} .v{position:absolute;left:0;right:0;top:98px;text-align:center} .v span{margin:0 auto}`);

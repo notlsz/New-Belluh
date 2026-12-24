@@ -13,7 +13,7 @@ const en = {
     steps: ['Years of you two, already on your phones.', 'Belluh reads them there, on the phone.', 'Bella knows your story.'],
   },
   learns: {
-    title: 'Your camera roll remembers more than you do.',
+    title: 'Your camera\u00a0roll remembers more than you do.',
     sub: 'Belluh turns it into what matters to the two of you: where you go, what you eat, your firsts and your rhythm.',
     items: [
       { name: 'Trips', insight: 'Lisbon twice, and the coast every August.', facts: [{ k: 'trips', v: '11' }, { k: 'farthest', v: 'Lisbon' }, { k: 'every August', v: 'Big Sur' }] },

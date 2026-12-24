@@ -18,4 +18,7 @@ const Title: React.FC<{ children: string | string[]; className?: string; /** The
   return <div className={`front-title-box ${className}`}><H className="front-title font-display" style={{ ['--word' as any]: (Math.max(...lines.map(widest)) * 1.03).toFixed(2) }}>{lines.length === 1 ? <Line text={lines[0]} /> : lines.map(x => <span key={x} className="block"><Line text={x} /></span>)}</H></div>;
 };
 
+/** What stands under a title, everywhere on the page */
+export const Lead: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => <p className={`text-[18px] md:text-[1.3rem] leading-[1.5] [text-wrap:pretty] ${className}`}>{children}</p>;
+
 export default Title;

@@ -24,6 +24,12 @@ test('Every address the app answers is sent to the app, and nothing else is', ()
   assert.ok(!sent.some(s => s === '/(.*)' || s === '/:path*'), 'a catch-all would turn every typo into a page');
 });
 
+test('The photo is asked for ahead in the very size the page will use, or a phone would fetch it twice', () => {
+  const ahead = read('scripts/prerender.mjs'), top = /FIRST_SIZES = '([^']+)'/.exec(read('src/components/front/HeroPhoto.tsx'))![1], card = /sizes = '([^']+)'/.exec(read('src/components/FirstPhoto.tsx'))![1];
+  assert.ok(ahead.includes(`'/': first('${top}')`), top); assert.ok(ahead.includes(`'/invite': first('${card}')`), card);
+  for (const f of ['first-date', 'first-date-1392', 'first-date-1856']) for (const type of ['avif', 'webp']) assert.ok(existsSync(join(root, `public/milestones/${f}.${type}`)), f);
+});
+
 test('An address nobody made is a 404', () => {
   for (const p of ['/wp-admin', '/ja', '/about/us', '/g/', '/login/x', '/careers/designer']) assert.ok(!knownPath(p), p);
   for (const p of ['/', '/about', '/about/', '/index.html', '/login', '/g/abc12345', '/report/9']) assert.ok(knownPath(p), p);

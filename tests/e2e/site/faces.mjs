@@ -1,5 +1,5 @@
-// The first thing people see has two faces in it: half of each on the front page and on /half, both of them in a photo on an
-// invitation. In every language, at every size: no word lies over either of them, both are on screen, and the main button can be
+// The first thing people see has two faces in it: both of them in a photo on the front page and on an invitation, half of each on
+// /half. In every language, at every size: no word lies over either of them, both are on screen, and the main button can be
 // reached without scrolling.
 //   node tests/e2e/site/faces.mjs http://127.0.0.1:8788 /        (or /half, or /invite)
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
@@ -11,7 +11,7 @@ for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024
     const p = await ctx.newPage();
     await p.goto(base + (page === '/invite' ? `${l}/invite?invite=abcdef123456&lang=x&from=${encodeURIComponent(NAMES[l] ?? 'Alexandra')}` : `${l}${page}?lang=x`), { waitUntil: 'load' }); await p.waitForTimeout(page === '/invite' ? 500 : 900);
     const r = await p.evaluate(() => {
-      const half = document.querySelector('[data-halves] img.half-portrait'), img = half ?? document.querySelector('img[src*="first-date.webp"]'), R = img.getBoundingClientRect(), W = 928, H = 1152, k = Math.max(R.width / W, R.height / H);
+      const top1 = document.querySelector('[data-testid=hero]') ?? document, half = top1.querySelector('[data-halves] img.half-portrait'), img = half ?? top1.querySelector('img[src*="first-date.webp"]'), R = img.getBoundingClientRect(), W = 928, H = 1152, k = Math.max(R.width / W, R.height / H);
       const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(v => parseFloat(v) / 100);
       const X = f => R.left + (R.width - W * k) * px + f * W * k, Y = f => R.top + (R.height - H * k) * py + f * H * k;
       // A half is on the sheet every face is laid on (src/lib/half/half.ts): brow to chin, ear to nose

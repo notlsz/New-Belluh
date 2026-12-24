@@ -1,8 +1,7 @@
-// Everything inside Belluh, one part at a time: what the landing page (LandingPage.tsx) leaves out so it can say one thing.
-// How it starts from your photos, Bella at work, the app's own screens, where your story comes from, what she notices, what
-// stays private, and why it exists.
+// Everything inside Belluh: what the landing page (LandingPage.tsx) leaves for whoever wants to look closer. The app's own
+// screens, what it works with, entries and what she makes of them, what stays private, Clarity, and why it exists.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Lock, Sparkles, Activity, TrendingUp, Fingerprint, Heart, MessageCircle } from 'lucide-react';
+import { ArrowRight, Lock, Sparkles, Activity, TrendingUp, Fingerprint } from 'lucide-react';
 import { Emoji } from '../lib/emoji3d';
 import { rememberCta } from '../services/analytics';
 import { belluh } from '../lib/belluhPresence';
@@ -10,31 +9,24 @@ import { go } from '../lib/go';
 import { useI18n, useUi } from '../i18n';
 import { wordsId } from '../i18n/locale';
 import { TONES } from '../lib/deck';
-import science from '../i18n/ui/science';
 import clarityLanding from '../i18n/ui/clarityLanding';
 import understood from '../i18n/ui/understood';
-import quietNotice from '../i18n/ui/quietNotice';
 import logoStrip from '../i18n/ui/logoStrip';
 import Receipt from '../components/Receipt';
 import BelluhOrb from '../components/BelluhOrb';
-import BellaAtWork from '../components/BellaAtWork';
-import BelluhSpeech from '../components/BelluhSpeech';
 import SiteFooter from '../components/SiteFooter';
 import SiteNav from '../components/SiteNav';
-import QuietNotice from '../components/QuietNotice';
-import FirstPhoto from '../components/FirstPhoto';
-import AskMoments, { PENDING_ASK } from '../components/AskMoments';
 import LogoMarquee, { FADE_X } from '../components/LogoMarquee';
-import { RollSteps, RollLearns, RollPrivacy, RollGaps, RollEverywhere } from '../components/CameraRollStory';
+import Title, { Lead } from '../components/front/Title';
 
-// A real app screen in a phone frame; sizes scale with the phone's width
-// The three screens in Inside Belluh, left to right, each in the page's own language (scripts/app-screens.mjs)
+// A real app screen in a phone frame; sizes scale with the phone's width.
+// The three screens at the top, left to right, each in the page's own language (scripts/app-screens.mjs)
 const INSIDE_SCREENS = ['write', 'on', 'deck'];
 
-const PhoneFrame: React.FC<{ src: string; alt: string; className?: string }> = ({ src, alt, className = '' }) => (
+const PhoneFrame: React.FC<{ src: string; alt: string; className?: string; now?: boolean }> = ({ src, alt, className = '', now }) => (
   <div className={`[container-type:inline-size] ${className}`}>
-    <div className="rounded-[15cqw] bg-[#0f172a] p-[2.6cqw] shadow-[0_50px_100px_-30px_rgba(15,23,42,0.45),0_30px_80px_-30px_rgba(240,173,221,0.55)] ring-1 ring-black/5">
-      <img src={src} alt={alt} width={390} height={898} loading="lazy" decoding="async" className="block w-full h-auto rounded-[12.6cqw]" />
+    <div className="rounded-[15cqw] bg-[#0f172a] p-[2.6cqw]">
+      <img src={src} alt={alt} width={390} height={898} loading={now ? 'eager' : 'lazy'} decoding="async" className="block w-full h-auto rounded-[12.6cqw]" />
     </div>
   </div>
 );
@@ -71,14 +63,8 @@ interface InsideProps { onGetStarted: () => void; onLogin: () => void; onGoToAbo
 const Inside: React.FC<InsideProps> = ({ onGetStarted, onLogin, onGoToAbout }) => {
   const { d, f, lang, country } = useI18n();
   const c = d.common;
-  // The headline is set to the longest of its two lines, so each stays on one line on a phone where it can, and the words
-  // never climb onto the couple's faces (characters of Chinese, Japanese and Korean are twice as wide)
-  const longest = Math.max(...[d.hero.line1, d.hero.line2].map(l => [...l].reduce((n, ch) => n + (ch > '\u2e80' ? 2 : 1), 0)));
-  const heroSize = longest <= 15 ? 'text-[clamp(2.4rem,12.3vw,3rem)] sm:text-[4.5rem] lg:text-[clamp(3.4rem,5.4vw,5.5rem)]'
-    : longest <= 18 ? 'text-[clamp(1.95rem,9.6vw,2.5rem)] sm:text-[4rem] lg:text-[clamp(3rem,4.7vw,4.9rem)]'
-      : 'text-[clamp(1.8rem,8.6vw,2.2rem)] sm:text-[3.4rem] lg:text-[clamp(2.7rem,4.2vw,4.4rem)]';
   const MOMENTS = d.stories.moments;
-  const SC = useUi(science), CLA = useUi(clarityLanding), LU = useUi(understood), QN = useUi(quietNotice), LS = useUi(logoStrip);
+  const CLA = useUi(clarityLanding), LU = useUi(understood), LS = useUi(logoStrip);
   const ctaTap = useShapeTap();
   // Settled once the page is up, so its first drawing is the same everywhere
   const [isDesktop, setIsDesktop] = useState(false);
@@ -93,114 +79,43 @@ const Inside: React.FC<InsideProps> = ({ onGetStarted, onLogin, onGoToAbout }) =
 
   return (
     <div className="min-h-screen bg-[#fcfcfc] text-slate-900 font-sans selection:bg-[#f0addd] selection:text-white overflow-x-hidden relative">
-      <SiteNav current="inside" onDark onHome={() => go('/')} onLogin={onLogin} onGetStarted={() => { rememberCta('nav'); onGetStarted(); }} />
+      <SiteNav current="inside" clear onHome={() => go('/')} onLogin={onLogin} onGetStarted={() => { rememberCta('nav'); onGetStarted(); }} />
 
-      {/* Hero, after hinge.co: one photo and one line, set large. The couple keep their faces: they sit above the words on
-          a phone and to the right of them on a laptop, and the dark of the bar carries on behind the words. */}
-      <section className="relative z-10 h-[100svh] min-h-[620px] overflow-hidden bg-[#0b0b0c]">
-          <div className="absolute inset-x-0 top-0 h-[66%] lg:h-full lg:left-[36%] overflow-hidden">
-              <div className="relative h-full" style={{ animation: 'heroIn 1.6s cubic-bezier(0.16,1,0.3,1) both' }}>
-                  <FirstPhoto className="object-[center_24%] bg-[position:center_24%] md:object-[center_40%] md:bg-[position:center_40%] lg:object-[center_34%] lg:bg-[position:center_34%]" />
-              </div>
-              <div className="absolute inset-x-0 bottom-0 h-[52%] bg-gradient-to-t from-[#0b0b0c] via-[#0b0b0c]/65 to-transparent lg:hidden" />
-              <div className="absolute inset-y-0 left-0 w-[42%] bg-gradient-to-r from-[#0b0b0c] to-transparent hidden lg:block" />
-          </div>
-          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0">
-              <div className="max-w-[1440px] mx-auto px-5 md:px-20 pb-10 md:pb-16" style={{ animation: 'heroRise 1s 0.1s cubic-bezier(0.16,1,0.3,1) both' }}>
-                  <h1 className={`font-serif font-bold text-white tracking-[-0.02em] leading-[1.02] ${heroSize} lg:max-w-[44vw] [text-wrap:balance] [word-break:auto-phrase]`}>
-                      {d.hero.line1}<br />{d.hero.line2}
-                  </h1>
-                  <p className="mt-5 text-[17px] md:text-[1.3rem] text-white/85 leading-relaxed max-w-xl lg:max-w-[min(36rem,41vw)] min-h-[3.4rem] [text-wrap:pretty]">
-                      <BelluhSpeech key={d.hero.sub} text={d.hero.sub} delay={150} pace={3.2} />
-                  </p>
-                  <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                      <button onClick={() => { rememberCta('hero'); onGetStarted(); }} className="group h-14 px-8 rounded-full bg-white text-[#1a1a1a] text-[16px] font-bold inline-flex items-center justify-center gap-2 hover:bg-white/90 transition-colors">
-                          {c.startFree} <ArrowRight size={17} className="transition-transform group-hover:translate-x-0.5" />
-                      </button>
-                      <button onClick={onLogin} className="h-12 sm:h-14 px-4 rounded-full text-[15px] font-semibold text-white/90 hover:text-white underline-offset-4 hover:underline">
-                          {c.haveAccount}
-                      </button>
-                  </div>
-                  <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[13px] sm:text-sm text-white/80 [@media(max-height:780px)_and_(max-width:639px)]:hidden">
-                      <span className="inline-flex items-center gap-2"><Heart size={15} /> {d.hero.chipFree}</span>
-                      <span className="inline-flex items-center gap-2"><Lock size={15} /> {d.hero.chipPrivate}</span>
-                      <span className="inline-flex items-center gap-2"><MessageCircle size={15} /> {d.hero.chipText}</span>
-                  </div>
+      {/* It opens on the app itself: three of its own screens, in the page's own language. On a phone they swipe. */}
+      <section id="inside" className="relative z-10 pt-28 md:pt-36 pb-20 md:pb-24 overflow-hidden" style={{ background: TONES.butter.bg }}>
+          <div className="page-x">
+              <div className="max-w-4xl mx-auto text-center">
+                  <Title first>{d.inside.title}</Title>
+                  <Lead className="mt-6 max-w-2xl mx-auto text-slate-800">{d.inside.sub}</Lead>
               </div>
           </div>
-          {/* The words move but never fade: they can be read from the first moment the page is on screen */}
-          <style dangerouslySetInnerHTML={{ __html: `@keyframes heroIn { from { transform: scale(1.06); opacity: .6; } to { transform: scale(1); opacity: 1; } } @keyframes heroRise { from { transform: translateY(18px); } to { transform: none; } } @media (prefers-reduced-motion: reduce) { [style*="heroIn"], [style*="heroRise"] { animation: none !important; } }` }} />
+          <div className="group mt-10 md:mt-14 flex md:justify-center items-start gap-5 md:gap-12 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar px-[calc(50%-130px)] md:px-10 pb-2">
+              {INSIDE_SCREENS.map((src, i) => (
+                  <figure key={src} className={`snap-center shrink-0 w-[260px] ${i === 1 ? 'md:w-[316px] relative z-10' : 'md:w-[280px] md:mt-20'} transition-transform duration-700 ${i === 0 ? 'md:-rotate-[4deg] md:group-hover:-rotate-[5deg]' : i === 2 ? 'md:rotate-[4deg] md:group-hover:rotate-[5deg]' : 'md:group-hover:-translate-y-2'}`}>
+                      <PhoneFrame src={`/screens/${wordsId(lang, country)}/${src}.webp`} alt={d.inside.captions[i]} now={i < 2} />
+                      <figcaption className="mt-5 text-center text-[16px] font-semibold text-slate-900">{d.inside.captions[i]}</figcaption>
+                  </figure>
+              ))}
+          </div>
+          <ol className="page-x mt-14 md:mt-20 grid gap-8 md:grid-cols-3 md:gap-12">
+              {d.inside.steps.map((s, i) => (
+                  <li key={s.title} className="flex md:block items-baseline gap-5">
+                      <span className="w-7 md:w-auto shrink-0 block font-display text-[2.6rem] md:text-[3.4rem] leading-none" style={{ color: TONES.butter.ink }}>{i + 1}</span>
+                      <div className="md:mt-3"><p className="font-display text-[1.75rem] md:text-[2rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{s.title}</p><p className="mt-2.5 text-[16.5px] leading-relaxed text-slate-800 [text-wrap:pretty]">{s.text}</p></div>
+                  </li>
+              ))}
+          </ol>
       </section>
 
-      {/* The promise in one line, the way Hinge leads with its mission */}
-      <section className="relative z-10 px-6 pt-16 pb-4 md:pt-24">
-          <div className="max-w-3xl mx-auto text-center">
-              <p className="font-serif text-[1.9rem] md:text-[2.8rem] leading-[1.15] tracking-tight text-slate-900 [text-wrap:balance]">{SC.missionLine}</p>
-              <p className="mt-4 text-[17px] md:text-lg text-slate-500 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">{SC.missionSub}</p>
+      {/* What it's all against, in the words the front page used to open on */}
+      <section className="relative z-10 page-x py-24 md:py-32" style={{ background: '#f0addd' }}>
+          <Title className="say-big">{[d.hero.line1, d.hero.line2]}</Title>
+          <Lead className="mt-8 max-w-2xl text-slate-900">{d.hero.sub}</Lead>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <button type="button" onClick={() => { rememberCta('hero'); onGetStarted(); }} className="deck-btn !px-9 bg-slate-900 text-white hover:bg-black">{c.startFree}</button>
+              <button type="button" onClick={onLogin} className="h-12 text-[16.5px] font-semibold text-slate-900 hover:opacity-65">{c.haveAccount}</button>
           </div>
       </section>
-
-      {/* The problem: a blank journal while years of the two of you sit on your phones; then what the photos hold, and
-          that they never leave the phone */}
-      <RollSteps />
-      <RollLearns />
-      <RollPrivacy />
-
-      <BellaAtWork />
-
-      {/* Between dates, Belluh keeps up, so the next one isn't a guess */}
-      <RollGaps />
-
-      {/* Real app screens */}
-      <section id="inside" className="relative z-10 px-6 pb-28 scroll-mt-24">
-          <div className="max-w-6xl mx-auto">
-              <h2 className="text-3xl md:text-5xl font-serif text-center leading-tight mb-4 drop-shadow-sm">
-                  <span className="text-slate-900">{d.inside.title}</span>
-              </h2>
-              <p className="text-center text-lg text-slate-500 font-light mb-12">{d.inside.sub}</p>
-
-              <div className="group relative md:h-[760px] rounded-[2.5rem] md:rounded-[3rem] overflow-hidden" style={{ background: TONES.butter.bg }}>
-
-                  {/* Three real screens side by side, each fully in view; on phones they swipe */}
-                  <div className="relative flex md:justify-center items-start gap-5 md:gap-12 overflow-x-auto md:overflow-visible snap-x snap-mandatory no-scrollbar px-[calc(50%-125px)] md:px-10 pt-10 md:pt-16 pb-8 md:pb-0">
-                      {INSIDE_SCREENS.map((src, i) => (
-                          <figure key={src} className={`snap-center shrink-0 w-[250px] ${i === 1 ? 'md:w-[316px] relative z-10' : 'md:w-[280px] md:mt-20'} transition-transform duration-700 ${i === 0 ? 'md:-rotate-[4deg] md:group-hover:-rotate-[5deg] md:group-hover:-translate-x-1' : i === 2 ? 'md:rotate-[4deg] md:group-hover:rotate-[5deg] md:group-hover:translate-x-1' : 'md:group-hover:-translate-y-2'}`}>
-                              <PhoneFrame src={`/screens/${wordsId(lang, country)}/${src}.webp`} alt={d.inside.captions[i]} />
-                              <figcaption className="md:hidden mt-4 text-center text-sm font-semibold text-slate-600">{d.inside.captions[i]}</figcaption>
-                          </figure>
-                      ))}
-                  </div>
-              </div>
-
-              <div className="mt-6 flex flex-col md:flex-row items-center justify-center gap-3">
-                  <div className="w-full max-w-[340px] rounded-3xl bg-white border border-slate-100 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.25)] p-3.5 flex gap-3">
-                      <div className="shrink-0 pt-0.5"><BelluhOrb size={32} /></div>
-                      <div className="min-w-0">
-                          <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold text-slate-900">Bella</span><span className="text-xs text-slate-400">{c.now}</span></div>
-                          <p className="text-[13px] md:text-sm text-slate-600 leading-snug mt-0.5">{f(d.inside.picked, { partner: c.partner })}</p>
-                      </div>
-                  </div>
-                  <div className="inline-flex items-center gap-2.5 rounded-full bg-white border border-slate-100 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.25)] px-5 py-3.5">
-                      <Lock size={16} className="text-[#3f7486]" />
-                      <span className="text-sm font-bold text-slate-700">{d.inside.private}</span>
-                  </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 mt-14 px-2">
-                  {d.inside.steps.map((s, i) => (
-                      <div key={i}>
-                          <p className="text-xs font-bold tracking-widest text-[#f0addd]">{i + 1}</p>
-                          <p className="mt-2 font-serif text-2xl text-slate-900">{s.title}</p>
-                          <p className="mt-2 text-slate-500 font-light leading-relaxed">{s.text}</p>
-                      </div>
-                  ))}
-              </div>
-          </div>
-      </section>
-
-      {/* Where the story comes from, and Bella acting on it; this took the place of the "works with" logo strip */}
-      <RollEverywhere />
 
       {/* What Belluh works with */}
       <LogoMarquee title={LS.worksWith} orgs={INTEGRATIONS} note={LS.worksWithNote} />
@@ -290,21 +205,6 @@ const Inside: React.FC<InsideProps> = ({ onGetStarted, onLogin, onGoToAbout }) =
 
       <section id="features" className="relative z-10 py-24 md:py-32 px-6 bg-slate-50/50 scroll-mt-24">
         <div className="max-w-7xl mx-auto space-y-10 md:space-y-16">
-            <div className="group relative bg-white rounded-[3rem] p-8 md:p-20 shadow-2xl shadow-slate-200/50 border border-white overflow-hidden transition-transform duration-700 hover:scale-[1.01]">
-                <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-to-b from-[#f0addd]/25 to-transparent rounded-full blur-[120px] -translate-y-1/2 translate-x-1/3 opacity-60 group-hover:opacity-100 transition-opacity duration-1000 pointer-events-none"></div>
-                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] items-center gap-12 lg:gap-16">
-                    <div>
-                        <div className="inline-flex items-center gap-2 h-9 px-4 bg-slate-100 rounded-full mb-8">
-                             <Sparkles size={14} className="text-[#f0addd]" />
-                             <span className="text-xs font-bold uppercase tracking-widest text-slate-500">{QN.label}</span>
-                        </div>
-                        <h2 className="text-[2.6rem] md:text-7xl font-serif font-semibold tracking-tighter [word-break:auto-phrase] [text-wrap:balance] text-slate-900 mb-6 leading-[1.02]">{LU.pattern1}<br/><span className="text-[#9bbecb]">{LU.pattern2}</span></h2>
-                        <p className="text-xl md:text-2xl text-slate-500 leading-relaxed font-light max-w-lg [word-break:auto-phrase] [text-wrap:pretty]">{QN.body}</p>
-                    </div>
-                    <QuietNotice />
-                </div>
-            </div>
-
             <div className="group relative bg-[#CDE9F2] rounded-[3rem] p-8 md:p-20 shadow-2xl overflow-hidden text-slate-900 transition-transform duration-700 hover:scale-[1.01]">
                  <div className="absolute top-[-20%] right-[-10%] w-[600px] h-[600px] bg-white/40 rounded-full blur-[80px] pointer-events-none animate-float"></div>
                  <div className="absolute bottom-[-10%] left-[-20%] w-[500px] h-[500px] bg-white/30 rounded-full blur-[60px] pointer-events-none animate-pulse-slow"></div>
@@ -353,8 +253,6 @@ const Inside: React.FC<InsideProps> = ({ onGetStarted, onLogin, onGoToAbout }) =
             </div>
         </div>
       </section>
-
-      <AskMoments title={LU.firstsTitle} lead={LU.askLead} names={LU.firsts} asks={LU.asks} onAsk={(text) => { try { localStorage.setItem(PENDING_ASK, text); } catch { /* storage off */ } rememberCta('ask'); onGetStarted(); }} />
 
       <section id="moments" className="relative z-10 py-24 overflow-hidden bg-white/50 backdrop-blur-sm scroll-mt-24">
         <div className="max-w-7xl mx-auto px-6 mb-14 text-center">

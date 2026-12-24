@@ -50,7 +50,7 @@ const Press: React.FC<PageProps> = (p) => {
     ),
     icon: <img src="/icon-512.png" alt="" className="w-28 h-28 md:w-40 md:h-40 rounded-[22%] shadow-[0_20px_40px_-20px_rgba(26,26,26,0.45)]" />,
     lifestyle: <img src="/milestones/first-date.webp" alt="" loading="lazy" className="w-full h-full object-cover" />,
-    social: <img src="/og.png" alt="" loading="lazy" className="w-[86%] h-auto rounded-lg shadow-[0_20px_40px_-24px_rgba(26,26,26,0.45)]" />,
+    social: <img src="/og/en.jpg" alt="" loading="lazy" className="w-[86%] h-auto rounded-lg shadow-[0_20px_40px_-24px_rgba(26,26,26,0.45)]" />,
   };
 
   return (

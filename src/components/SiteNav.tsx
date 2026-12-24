@@ -44,12 +44,12 @@ const SiteNav: React.FC<{
   const T = useUi(siteUi);
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
-  // Over the top of the home page the bar takes the color of the deck's own ground
-  const over = (current === 'home' || onDark || clear) && atTop, light = over && onDark;
+  // Over the first screen the bar is clear, and stays so while it slips away: it only turns white to come back further down
+  const over = (current === 'home' || onDark || clear) && (atTop || hidden), light = over && onDark;
   const [open, setOpen] = useState(false);
   const last = useRef(0);
   useEffect(() => {
-    const on = () => { const y = window.scrollY; setAtTop(y < 40); setHidden(y > 120 && y > last.current + 2 ? true : y < last.current - 2 || y < 120 ? false : hidden); last.current = y; };
+    const on = () => { const y = window.scrollY; setAtTop(y < 120); setHidden(y > 120 && y > last.current + 2 ? true : y < last.current - 2 || y < 120 ? false : hidden); last.current = y; };
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, [hidden]);
