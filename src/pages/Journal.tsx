@@ -6,7 +6,7 @@ import { EntryType, Mood } from '../types';
 import { DAILY_PROMPTS, MOOD_EMOJIS } from '../constants';
 import { questionForDay } from '../lib/daily';
 import { Mic, Image as ImageIcon, X, Loader2, Lock, Users } from 'lucide-react';
-import { TONES } from '../lib/deck';
+import { groundSoft } from '../lib/deck';
 import BelluhOrb from '../components/BelluhOrb';
 import { transcribeAudio } from '../services/geminiService';
 import { uploadPrivate } from '../services/media';
@@ -201,7 +201,7 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPromp
   const brief = !content.includes('\n') && [...content].reduce((n, x) => n + (x > '\u2e80' ? 2 : 1), 0) <= 130;
   // The ground says who will read it: rose for the two of you, grey for you alone
   return (
-    <div className="h-full overflow-y-auto transition-[background-color] duration-500" style={{ background: isPrivate ? '#e9eef2' : TONES.rose.soft }}>
+    <div className="h-full overflow-y-auto transition-[background-color] duration-500" style={{ background: isPrivate ? '#e9eef2' : groundSoft('rose') }}>
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileSelect} />
       {step === 'success' ? (
         <div className="min-h-full px-6 flex flex-col items-center justify-center text-center animate-scale-in">

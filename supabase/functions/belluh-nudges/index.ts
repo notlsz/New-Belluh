@@ -34,6 +34,7 @@ import { quietSpell, maySayQuiet, myTurn, quietHour, quietInstruction, quietLine
 import { eitherMayBeUnsafe } from '../_shared/unsafe.ts';
 import { dateRounds, datePlanIds, renewalRounds, rhythmOf } from '../_shared/datesdb.ts';
 import { sweepHalves } from '../_shared/halves.ts';
+import { sweepAsks } from '../_shared/asks.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -245,6 +246,7 @@ Deno.serve(async (req) => {
   if (force !== 'daily' && force !== 'dates' && force !== 'halves' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
   // Other Half keeps a sealed half and a vote for a week and no longer
   if (!onlyUser) { try { const s = await sweepHalves(db); results.halves_dropped = s.packets; results.votes_dropped = s.votes; } catch (e) { console.error('halves', e); } }
+  if (!onlyUser) { try { results.asks_dropped = await sweepAsks(db); } catch (e) { console.error('sweep asks', String((e as Error)?.message ?? e).slice(0, 160)); } }
   // Someone who came in with a tap, left nothing and never came back
   if (!onlyUser) { const { data } = await db.rpc('sweep_guests'); results.guests_dropped = Number(data ?? 0); }
   if (force === 'halves') return Response.json({ people: 0, ...results });

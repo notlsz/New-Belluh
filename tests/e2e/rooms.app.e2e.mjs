@@ -62,8 +62,9 @@ check('The day you met is the count at the top', await says(p, 'Day 100') && awa
 check('And the next one to look forward to', await says(p, 'Day 200 is in 100 days')); await pic(p, '12-dates');
 
 // ---------- settings, and what opens over it ----------
-const was = await ground(p, 20, 120); await btn(p, 'Settings').click(); const set = p.getByTestId('settings'); check('Settings come up as cards', await says(set, 'Your calendar') && await says(set, 'Appearance')); await pic(p, '13-settings');
-await set.getByRole('button', { name: /Mint/ }).click(); await set.getByRole('button', { name: 'Terms of Service' }).click();
+const was = await ground(p, 20, 120); await btn(p, 'Settings').click(); const set = p.getByTestId('settings'); check('Settings come up as cards', await says(set, 'Your calendar') && await says(set, 'Pick your color.')); await pic(p, '13-settings');
+await set.getByRole('button', { name: 'Open the box' }).click(); const colors = p.getByTestId('colors'); await colors.locator('[data-color=mint]').click(); await colors.getByRole('button', { name: 'Done' }).click(); await colors.waitFor({ state: 'detached' });
+await set.getByRole('button', { name: 'Terms of Service' }).click();
 check('The Terms open over them', await until(async () => (await dialogs(p)).includes('Terms of Service'))); await p.keyboard.press('Escape');
 check('One Escape closes only what’s on top', await until(async () => { const d = await dialogs(p); return !d.includes('Terms of Service') && d.includes('Settings'); }), (await dialogs(p)).join(', '));
 await set.getByRole('button', { name: 'Add to my calendar' }).click(); check('Your calendar has an address of its own', await until(async () => (await must(service.from('calendar_feeds').select('token').eq('user_id', sam.id))).length === 1));

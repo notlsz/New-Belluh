@@ -6,7 +6,7 @@ import PlanCard from './PlanCard';
 import { trackEvent } from '../services/analytics';
 import { useI18n, useUi } from '../i18n';
 import usThread from '../i18n/ui/usThread';
-import { TONES } from '../lib/deck';
+import { ground, TONES } from '../lib/deck';
 import { useAutosize } from '../lib/useAutosize';
 import { Big } from '../lib/emoji3d';
 
@@ -70,7 +70,7 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
   const myFirst = (myName || T.you).split(' ')[0];
 
   return (
-    <div className={`flex flex-col ${inSheet ? 'h-full' : 'h-screen'} text-slate-900`} style={{ background: TONES.rose.bg }}>
+    <div className={`flex flex-col ${inSheet ? 'h-full' : 'h-screen'} text-slate-900`} style={{ background: ground('rose') }}>
       {header}
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto px-4 md:px-6 pt-5 space-y-3">
@@ -120,7 +120,7 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
           <div ref={end} className="h-64" aria-hidden="true" />
         </div>
       </div>
-      <div className={`fixed bottom-0 left-0 right-0 z-20 pt-3 ${inSheet ? 'pb-6' : 'pb-28 md:pb-32 lg:pb-8 lg:left-[var(--sidebar-w,16rem)]'}`} style={{ background: TONES.rose.bg }}>
+      <div className={`fixed bottom-0 left-0 right-0 z-20 pt-3 ${inSheet ? 'pb-6' : 'pb-28 md:pb-32 lg:pb-8 lg:left-[var(--sidebar-w,16rem)]'}`} style={{ background: ground('rose') }}>
         <div className="max-w-3xl mx-auto px-4 md:px-6">
           <div className="w-full rounded-[2rem] bg-white flex items-end p-2 min-h-[4rem]">
             <button type="button" onClick={() => setAsk(!ask)} aria-pressed={ask} title={ask ? T.bellaAnswers : f(T.justTo, { partner: partnerName })}

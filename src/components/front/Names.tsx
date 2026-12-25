@@ -31,7 +31,11 @@ const FIELD = 'w-full h-[4.25rem] lg:h-[4.6rem] rounded-[1.6rem] bg-white px-6 f
 const Names: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const W = useUi(table), K = useUi(deckUi), { d, f, num, at } = useI18n(), two = useTwo();
   const [me, setMe] = useState(''), [them, setThem] = useState(''), [copied, setCopied] = useState(false), counted = useRef(false);
-  useEffect(() => { const t = openTwo(); if (t) { setMe(t.me); setThem(t.them); counted.current = true; } }, []);
+  useEffect(() => {
+    // On a slow line somebody can type before the page has woken up: the fields have it, and nobody heard
+    const t = openTwo(), typed = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value.slice(0, 24) ?? '', early = [typed('two-me'), typed('two-them')];
+    if (early.some(Boolean)) { setMe(early[0]); setThem(early[1]); } else if (t) { setMe(t.me); setThem(t.them); counted.current = true; }
+  }, []);
   // The page follows a breath behind the typing
   useEffect(() => {
     const id = window.setTimeout(() => { const t = twoFrom(me, them); setTwo(t); if (t && !counted.current) { counted.current = true; trackEvent('two_named'); } }, 280);

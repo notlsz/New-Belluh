@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { belluhAgent, type Plan } from '../services/belluhAgent';
 import { useI18n, useUi } from '../i18n';
 import storyUi from '../i18n/ui/story';
-import { TONES } from '../lib/deck';
+import { ground } from '../lib/deck';
 import { stickerFor } from '../lib/sticker';
 import { Emoji } from '../lib/emoji3d';
 import Page from './deck/Sheet';
@@ -60,7 +60,7 @@ const OurWeeks: React.FC<{ onClose: () => void; partnerName?: string | null }> =
   const mark = (yes: boolean, color: string) => <span aria-hidden className="block h-11 rounded-[.8rem]" style={{ background: yes ? color : '#eef1f4' }} />;
 
   return (
-    <Page title={T.ourWeeks} onClose={onClose} bg={TONES.mint.bg}>
+    <Page title={T.ourWeeks} onClose={onClose} bg={ground('mint')}>
       {weeks && weeks.length > 0 && <p className="-mt-2 mb-5 text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:pretty]">{f(weeks.length === 1 ? T.tallyOne : T.tally, { n: weeks.length, mine: did(true), partner: other, theirs: did(false) })}</p>}
       <div className="space-y-2.5">
           {weeks === null && <div className="h-32 rounded-[1.7rem] bg-white/50 animate-pulse" />}

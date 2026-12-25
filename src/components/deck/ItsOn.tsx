@@ -11,7 +11,7 @@ import Ticket from './Ticket';
 import { Pair, artOf } from './faces';
 import { Big } from '../../lib/emoji3d';
 import { buzz } from '../../lib/buzz';
-import { ticketImage } from '../../lib/ticketImage';
+import { shareTicket, ticketImage } from '../../lib/ticketImage';
 import { trackEvent } from '../../services/analytics';
 import { whenText } from '../../../supabase/functions/_shared/datewords';
 import type { NightView } from '../../../supabase/functions/_shared/dates';
@@ -21,15 +21,6 @@ const KEY = 'belluh_on_seen';
 export const sawIt = (id: string): boolean => { try { return (JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]).includes(id); } catch { return true; } };
 export const markSeen = (id: string) => { try { localStorage.setItem(KEY, JSON.stringify([id, ...(JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]).filter(x => x !== id)].slice(0, 60))); } catch { /* storage off: once more, then */ } };
 
-/** Sends the ticket as a picture where the phone can, and as words everywhere else. 'copied' means they still have to paste it. */
-export async function shareTicket(text: string, picture: () => Promise<Blob | null>): Promise<'shared' | 'copied' | null> {
-  const blob = await picture(), file = blob ? new File([blob], 'ticket.png', { type: 'image/png' }) : null;
-  try {
-    if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return 'shared'; }
-    if (navigator.share) { await navigator.share({ text }); return 'shared'; }
-  } catch (e) { if ((e as Error)?.name === 'AbortError') return null; }
-  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return null; }
-}
 export function useTicketShare() {
   const T = useUi(words);
   const { f, num, tag, lang } = useI18n();

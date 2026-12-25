@@ -24,6 +24,7 @@ const TABLES: [string, Filter][] = [
   ['us_messages', { or: ['user_a', 'user_b'] }],
   ['weekly_actions', { or: ['user_a', 'user_b'] }],
   ['weekly_checkins', { eq: 'user_id' }],
+  ['jinx', { eq: 'user_id' }],
   ['agent_settings', { eq: 'user_id' }],
   ['agent_messages', { eq: 'user_id' }],
   ['agent_memories', { eq: 'user_id' }],

@@ -10,6 +10,10 @@ of `notlsz/placetta`, so its branch `belluh` holds two small files: `COMMIT` (wh
 script that clones that commit, runs `npm ci && npm run build:cloudflare` and hands over `dist`. To release: put the new
 commit in `COMMIT`, commit, push. Never merge that branch into Placetta's `main`. Search engines are told not to list it.
 
+While belluh.com answers nobody, a shared link's picture has to come from where the site is, or every link sent from it shows an empty
+card. So the build script sets `SITE_URL` (`scripts/prerender.mjs`: canonical, share card and sitemap addresses) to
+`https://belluh.placetta.pages.dev`. Once belluh.com is back, take that line out; the build says belluh.com by itself.
+
 Signing in with Google and the links in confirmation and password emails come back there too: the deploy workflow adds the
 address to Belluh's sign-in settings (`scripts/sign-in-addresses.jq`, approved by the founder on 2026-12-23). Once belluh.com
 is back, take the address out of that step (what's left of it lets people in with one tap, docs/one-tap.md) and delete the two

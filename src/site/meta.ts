@@ -6,6 +6,7 @@ import type { UiTable } from '../i18n/ui';
 import { legalAt, resourceAt } from './routes';
 import siteMeta from '../i18n/ui/siteMeta';
 import half from '../i18n/ui/half';
+import ask from '../i18n/ui/ask';
 import invitePage from '../i18n/ui/invitePage';
 import giftPage from '../i18n/ui/giftPage';
 import aboutPage from '../i18n/ui/aboutPage';
@@ -38,6 +39,8 @@ export function metaFor(page: string, { d, ui }: Words): Meta {
   if (page === '/inside') return { title: named(d.nav.inside), description: brief(d.hero.sub) };
   if (page === '/half') { const H = ui(half); return { title: H.docTitle, description: H.docLine }; }
   if (page === '/vote') { const H = ui(half); return { title: H.voteTitle, description: H.voteLine }; }
+  if (page === '/crush') { const A = ui(ask); return { title: A.docTitle, description: A.docLine }; }
+  if (page === '/quiz') { const A = ui(ask); return { title: A.linkTitle, description: A.linkLine }; }
   if (page === '/invite') { const I = ui(invitePage); return { title: I.docTitle, description: I.docLine }; }
   if (page === '/gift') { const G = ui(giftPage); return { title: G.docTitle, description: G.docLine }; }
   if (page === '/give') return { title: named(`${d.gift.title1}${/[\u3040-\u9fff]/.test(d.gift.title1) ? '' : ' '}${d.gift.title2}`), description: brief(d.gift.sub, 220) };

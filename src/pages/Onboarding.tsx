@@ -9,7 +9,7 @@ import Fit from '../components/deck/Fit';
 import Lines from '../components/Lines';
 import { Big } from '../lib/emoji3d';
 import { belluh } from '../lib/belluhPresence';
-import { dateKey, dayNumber, localDate, TONES, type Tone } from '../lib/deck';
+import { dateKey, dayNumber, ground, localDate, TONES, type Tone } from '../lib/deck';
 import { takeDayOne } from '../lib/dayOne';
 import { keptTwo } from '../lib/two';
 import { trackEvent } from '../services/analytics';
@@ -124,7 +124,7 @@ const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => 
   const legal = (type: 'tos' | 'privacy', text: string) => <button type="button" onClick={() => fresh?.onLegal(type)} className="underline underline-offset-2 hover:text-slate-900">{text}</button>;
 
   return (
-    <div data-app data-testid="onboarding" className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:px-20 xl:px-32 transition-[background-color] duration-500 overflow-hidden" style={{ background: TONES[step.tone].bg }}>
+    <div data-app data-testid="onboarding" className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:px-20 xl:px-32 transition-[background-color] duration-500 overflow-hidden" style={{ background: ground(step.tone) }}>
       <header className="w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0">
         <div className="flex items-center justify-between h-[46px]"><span className="flex items-center">
           {(at > 0 || fresh) && at < steps.length && <button type="button" onClick={() => (at ? setAt(at - 1) : fresh?.onBack())} aria-label={A.back} className="w-12 h-12 -ml-3.5 flex items-center justify-center text-slate-900 hover:opacity-65"><ArrowLeft size={24} /></button>}

@@ -3,9 +3,8 @@
 import React, { useState } from 'react';
 import Sheet from './Sheet';
 import Ticket from './Ticket';
-import { shareTicket } from './ItsOn';
 import { Emoji } from '../../lib/emoji3d';
-import { ticketImage } from '../../lib/ticketImage';
+import { shareTicket, ticketImage } from '../../lib/ticketImage';
 import { trackEvent } from '../../services/analytics';
 import { TONES } from '../../lib/deck';
 import { useI18n, useUi } from '../../i18n';

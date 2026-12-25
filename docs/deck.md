@@ -13,7 +13,8 @@ to each other.
 - **The cards:** what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); how the date
   was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
   answers to today's question, or the question; keeping it for good, for someone who came in with one tap (docs/one-tap.md); the two of them as one face, once a month at most (docs/other-half.md);
-  day 1, until it's known; Bella's word; the week's one thing; bringing the
+  day 1, until it's known; five quick picks a day, and how they came out (docs/jinx.md); a color (theirs, yours to pick, or the month's: docs/colors.md); asking
+  the one they have out again, when no evening is planned (docs/plot-twist.md); Bella's word; the week's one thing; bringing the
   story you already have; a day come round again.
 - **A swipe right is the yes on the button under it**, left is the quiet one. Arrow keys and the buttons do the same.
 - **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only the next
@@ -38,7 +39,7 @@ most. Never where payments are off, where Duo isn't sold yet, in the iPhone and 
 
 ## How it looks
 
-- **One solid color per screen,** the color of the card on top (`TONES` in `src/lib/deck.ts`). No gradients behind text, no
+- **One solid color per screen,** the color of the card on top (`TONES` in `src/lib/deck.ts`), or the one they wear, on all of them (docs/colors.md). No gradients behind text, no
   borders around cards, no lines between things.
 - **The big voice** is Belluh Display (`.font-display`; every h1 to h3 set in the serif uses it): Merriweather drawn for
   large sizes, a little narrow. The font is under the SIL Open Font License, whose reserved name is why it isn't called
@@ -47,7 +48,7 @@ most. Never where payments are off, where Duo isn't sold yet, in the iPhone and 
   widths, `.hero-title`, `.front-title` and `Fit.tsx` use them. Don't set a fixed size on a line that gets translated.
 - A short entry is set in the big voice, a long one to be read. Yours is on sky, theirs on rose, private on grey, and the
   page you write on turns grey when only you will see it.
-- Pictures are the 3D emoji at 256 px (`public/emoji/big`), for `Big` in `src/lib/emoji3d.tsx`.
+- Pictures are the 3D emoji at 512 px (`public/emoji/big`, drawn from their vectors by `scripts/art/emoji.mjs`), for `Big` in `src/lib/emoji3d.tsx`.
 
 ## The other rooms
 
@@ -57,7 +58,7 @@ Every screen is one color too, and the color says where you are:
   turns lilac and asks what happened. **The three of you:** rose, with a color a voice: theirs on white, Bella's on blue,
   yours in ink. What she brings (an order, places, a booking, a note to send) lies on white cards; a plan is always
   butter, the week's one thing always mint.
-- **Your page** stands on the color you picked in Settings, pink until then. The count at the top is the same Day 412 as
+- **Your page** stands on the color you wear, pink until then. The count at the top is the same Day 412 as
   Home's; the first tile says what's coming next. Duo is the season ticket: with a stub to press, or already torn.
 - **What opens over a page** is `src/components/deck/Sheet.tsx`, in one color, with one Escape closing only what's on top
   (`data-over` on whatever opens above it). Settings, Bella's sheet and your page are made of `SettingCard`: a picture, a

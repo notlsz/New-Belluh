@@ -28,6 +28,15 @@ is decided in `src/lib/deck.ts`. After changing any of it: `npm test` and `tests
 changing how anyone gets in, what the first cards ask, the invitation or logging out: `tests/e2e/onetap.app.e2e.mjs`,
 `tests/e2e/onboarding.e2e.mjs` and `npm run test:e2e`.
 
+## Plot Twist, the colors and Jinx
+
+- Asking a crush out (`/crush`, and the quiz they get): docs/plot-twist.md. It says who it's from and who sees the answers before the first question, and
+  no is as easy as yes. Don't trade either for a better number.
+- The colors people wear: docs/colors.md. A new screen's ground comes from `ground()` in `src/lib/deck.ts`, never a fixed color.
+- Five picks a day for two: docs/jinx.md.
+
+After changing any of them: `npm test`, its scenarios in `tests/e2e/*.e2e.test.mjs` and its walk (`ask`, `colors`, `jinx` in `tests/e2e/*.app.e2e.mjs`).
+
 ## The standing date and Duo
 
 One evening, planned by Bella for the two of them, is the first card on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.

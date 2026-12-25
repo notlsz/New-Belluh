@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useUi } from '../../i18n';
 import datesUi from '../../i18n/ui/dates';
 
-const Sheet: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; bg?: string; heading?: boolean; /** What's in it brings its own margins */ flush?: boolean; testid?: string }> = ({ title, onClose, children, bg = '#fff', heading = true, flush, testid }) => {
+const Sheet: React.FC<{ title: string; onClose: () => void; children: React.ReactNode; bg?: string; heading?: boolean; /** What's in it brings its own margins */ flush?: boolean; /** Stays in reach while the rest scrolls */ foot?: React.ReactNode; testid?: string }> = ({ title, onClose, children, foot, bg = '#fff', heading = true, flush, testid }) => {
   const D = useUi(datesUi), box = useRef<HTMLDivElement>(null), leave = useRef(onClose); leave.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null, was = document.body.style.overflow;
@@ -25,7 +25,8 @@ const Sheet: React.FC<{ title: string; onClose: () => void; children: React.Reac
         className="relative w-full md:max-w-[40rem] max-h-[92dvh] md:max-h-[88vh] rounded-t-[2.2rem] md:rounded-[2.2rem] shadow-2xl flex flex-col overflow-hidden animate-slide-up focus:outline-none">
         {heading && <h2 className="pl-6 md:pl-8 pr-16 pt-6 pb-2 font-display text-[1.9rem] md:text-[2.2rem] leading-[1.05] text-slate-900 [text-wrap:balance]">{title}</h2>}
         <button type="button" onClick={onClose} aria-label={D.close} className="absolute top-4 right-3 z-10 w-12 h-12 flex items-center justify-center text-slate-600 hover:text-slate-900"><X size={22} /></button>
-        <div className={`overflow-y-auto pb-[max(1.75rem,env(safe-area-inset-bottom))] ${heading ? 'pt-3' : ''} ${flush ? '' : 'px-6 md:px-8'}`}>{children}</div>
+        <div className={`overflow-y-auto ${foot ? 'pb-2' : 'pb-[max(1.75rem,env(safe-area-inset-bottom))]'} ${heading ? 'pt-3' : ''} ${flush ? '' : 'px-6 md:px-8'}`}>{children}</div>
+        {foot && <div className="px-6 md:px-8 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">{foot}</div>}
       </div>
     </div>, document.body);
 };

@@ -200,6 +200,8 @@ jobs:
           supabase functions deploy belluh-gift --project-ref "$PROJECT_REF" --no-verify-jwt
           # Other Half: carries sealed halves between two phones and counts friends' taps; nobody signs in for either
           supabase functions deploy belluh-half --project-ref "$PROJECT_REF" --no-verify-jwt
+          # Plot Twist: carries a sealed quiz from one phone to another and says how it's going; nobody signs in for it
+          supabase functions deploy belluh-ask --project-ref "$PROJECT_REF" --no-verify-jwt
           # Belluh Memory's agent (query and profile): checks the sign-in itself, stores nothing but counts
           supabase functions deploy memory-agent --project-ref "$PROJECT_REF" --no-verify-jwt
           # Belluh Memory's places: only ~1 km cells in, public map data out; checks the sign-in itself, like memory-agent

@@ -17,12 +17,11 @@ const GREY = 'min-h-[3.25rem] px-5 py-2 rounded-full bg-slate-100 text-slate-900
 import DragBento, { type BentoItem } from '../components/DragBento';
 import ProfileStudio from '../components/ProfileStudio';
 const OurWorld = React.lazy(() => import('../components/OurWorld'));
-import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt, ColorTheme } from '../types';
+import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt } from '../types';
 import { Settings, Heart, Plus, ChevronRight, Users, Check, Mail, Archive, Star, Edit3, LogOut, Infinity, Receipt, Share2, MessageCircle, Twitter, Camera as CameraIcon, Calendar, Gift, MoreHorizontal, Sparkles } from 'lucide-react';
 import { signedIn, supabase } from '../lib/supabaseClient';
 import { makeInviteLink } from '../services/invites';
 import { generateRelationshipReceipt } from '../services/geminiService';
-import { THEMES } from '../constants';
 import Duo from '../components/dates/Duo';
 import WhatsAppDates from '../components/WhatsAppDates';
 import CalendarSync from '../components/CalendarSync';
@@ -37,7 +36,11 @@ import { dayNumber, dayOneOf, nextBigDay } from '../lib/deck';
 import deckUi from '../i18n/ui/deck';
 import inviteFirstUi from '../i18n/ui/inviteFirst';
 import oneTap from '../i18n/ui/oneTap';
-import { TONES } from '../lib/deck';
+import { TONES, ground as groundOf } from '../lib/deck';
+import { colorOf } from '../lib/colors';
+import colorsUi from '../i18n/ui/colors';
+import { useColorName } from '../components/ColorBox';
+import { Macaron } from '../components/Macaron';
 import Page from '../components/deck/Sheet';
 import SettingCard, { PRESS, PRESS_QUIET } from '../components/SettingCard';
 
@@ -71,8 +74,6 @@ const RECEIPT_COLORS = [
     { name: 'Cream', hex: '#fef3c7', text: 'text-amber-950', border: 'border-amber-200' }, 
 ];
 
-/** The color they chose, as the two of them stand on it */
-const pageColor = (t: ColorTheme) => (t === 'pink' ? TONES.rose.bg : THEMES[t]?.[200] ?? TONES.rose.bg);
 const NO_DATE = () => new Date(NaN);
 const FROM_PROFILE = 'From your About us dates';
 const isSet = (d?: Date) => d instanceof Date && !isNaN(d.getTime());
@@ -85,7 +86,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
   const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
   const K = useUi(deckUi);
   const M = L.app.me;
-  const T = useUi(profile), G = useUi(oneTap);
+  const T = useUi(profile), G = useUi(oneTap), CO = useUi(colorsUi), colorName = useColorName();
   const CL = useUi(clarityUi), I = useUi(inviteFirstUi);
   /** "4 years ago", "in 12 days", "2年前", "dans 12 jours": past dates count back, birthdays count to the next one. */
   const relative = (when: Date, mode: 'past' | 'future') => {
@@ -322,7 +323,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
       return activeCircle.memberProfiles;
   }, [activeCircle, user]);
 
-  const own = user.settings.colorTheme || 'pink', ground = pageColor(own);
+  const ground = groundOf('rose');
 
   return (
     <div className="pb-32 min-h-screen bg-paper">
@@ -677,28 +678,12 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                   <CalendarSync onShowToast={onShowToast} />
                   <ClaritySettings on={clarityOn} onChange={v => { setClarityOn(v); if (!v) setClarityOpen(false); }} />
 
-                  {/* Theme Selector */}
-                  <SettingCard e="🎨" tone="rose" title={T.appearance}>
-                      <p>{T.appearanceBody}</p>
-                      <div className="mt-4 rounded-[1.5rem] bg-white p-4 grid grid-cols-4 sm:grid-cols-6 gap-x-1 gap-y-4">
-                          {Object.keys(THEMES).map((themeKey) => {
-                              const on = own === themeKey;
-                              const name = T.themes[themeKey as keyof typeof T.themes] || themeKey.charAt(0).toUpperCase() + themeKey.slice(1);
-                              return (
-                                  <button
-                                    key={themeKey}
-                                    onClick={() => onUpdateUser({ settings: { ...user.settings, colorTheme: themeKey as ColorTheme } })}
-                                    aria-label={fill(T.themeLabel, { name })}
-                                    aria-pressed={on}
-                                    className="min-w-0 flex flex-col items-center gap-2"
-                                  >
-                                    <span className={`w-12 h-12 rounded-full ${on ? 'ring-[3px] ring-offset-[3px] ring-slate-900' : ''}`} style={{ background: pageColor(themeKey as ColorTheme) }} />
-                                    <span className={`max-w-full text-[13px] leading-tight text-center [overflow-wrap:anywhere] ${on ? 'text-slate-900 font-semibold' : 'text-slate-600'}`}>{name}</span>
-                                  </button>
-                              );
-                          })}
-                      </div>
-                  </SettingCard>
+                  {/* The color your whole Belluh wears */}
+                  <section className="rounded-[1.9rem] p-5 md:p-6 grid grid-cols-[minmax(0,1fr)_7.4rem] sm:grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-x-4 gap-y-4" style={{ background: groundOf('rose') }} data-testid="color-setting">
+                      <div className="min-w-0"><h3 className="font-display text-[1.6rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{CO.title}</h3><p className="mt-2 text-[16px] leading-[1.45] text-slate-700 [text-wrap:pretty]">{colorOf(user.color) ? fill(CO.you, { color: colorName(user.color) }) : CO.sub}</p></div>
+                      <Macaron top={colorOf(user.color)} bottom={colorOf(user.partnerColor) ?? colorOf(user.color)} />
+                      <button onClick={() => window.dispatchEvent(new Event('belluh:colors'))} className={`col-span-2 ${PRESS}`}>{CO.open}</button>
+                  </section>
                   <YourData />
 
                   <section className="rounded-[1.9rem] p-5 md:p-6" style={{ background: TONES.paper.bg }}>

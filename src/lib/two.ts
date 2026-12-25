@@ -42,10 +42,10 @@ export function openTwo(): Two | null {
 /** The first drawing has the page's own two in it, exactly as the page arrived; theirs follow */
 export const useTwo = (): Two | null => useSyncExternalStore(f => { ears.add(f); return () => { ears.delete(f); }; }, () => now, () => null);
 
-/** Somebody we've no picture of: the first letter of their name, on the color of their half (src/lib/half/poster.ts) */
-export function letterFace(name: string, side: 0 | 1): string {
+/** Somebody we've no picture of: the first letter of their name, on the color they wear, else on the color of their half (src/lib/half/poster.ts) */
+export function letterFace(name: string, side: 0 | 1, color?: string | null): string {
   const letter = ([...name.normalize('NFC')][0] ?? '').toLocaleUpperCase().replace(/[<>&"]/g, '');
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice"><path fill="${side ? '#f0addd' : '#9bbecb'}" d="M0 0h80v100H0z"/><text x="40" y="51" font-family="system-ui,sans-serif" font-weight="600" font-size="34" fill="#0f172a" text-anchor="middle" dominant-baseline="central">${letter}</text></svg>`)}`;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice"><path fill="${color ?? (side ? '#f0addd' : '#9bbecb')}" d="M0 0h80v100H0z"/><text x="40" y="51" font-family="system-ui,sans-serif" font-weight="600" font-size="34" fill="#0f172a" text-anchor="middle" dominant-baseline="central">${letter}</text></svg>`)}`;
 }
 
 /** Thirty years on: where the page ends */

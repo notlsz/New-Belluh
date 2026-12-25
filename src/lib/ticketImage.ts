@@ -1,7 +1,7 @@
 // A ticket as a picture to send: the size of a story, drawn on this device (nothing is uploaded), in the reader's own words.
 import { emojiKey } from './emoji3d';
 
-export interface TicketPicture { itsOn: string; when: string; title: string; admit: string; two: string; no: string | null; icons: string[]; cjk: boolean; serif: string }
+export interface TicketPicture { itsOn: string; when: string; title: string; admit: string; two: string; no: string | null; icons: string[]; cjk: boolean; serif: string; /** Under the name, where somebody can find one of these */ foot?: string }
 const W = 1080, H = 1920;
 
 const load = (src: string) => new Promise<HTMLImageElement | null>(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
@@ -24,13 +24,15 @@ export async function ticketImage(t: TicketPicture): Promise<Blob | null> {
     const small = (px: number) => { c.font = `600 ${px}px Inter, sans-serif`; try { (c as any).letterSpacing = '0px'; } catch { /* same */ } };
     c.fillStyle = '#f7a8d3'; c.fillRect(0, 0, W, H);
 
-    // "It's on.", as large as the width allows
+    // "It's on.", as large as the width allows; a sentence goes on two lines, below what a story's own buttons cover
     c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    let px = 270; big(px); while (c.measureText(t.itsOn).width > W - 160 && px > 90) { px -= 6; big(px); }
-    c.fillText(t.itsOn, W / 2, 470);
+    const long = [...t.itsOn].length > (t.cjk ? 9 : 15); let px = long ? 204 : 270, head = [t.itsOn]; big(px);
+    const over = () => { head = long ? wrap(c, t.itsOn, W - 150) : [t.itsOn]; return head.length > 2 || head.some(l => c.measureText(l).width > W - 150); };
+    while (over() && px > 90) { px -= 6; big(px); }
+    head.forEach((l, i) => c.fillText(l, W / 2, long ? 222 + px * (0.8 + i * 1.04) : 470));
     // What the evening is
     const pics = (await Promise.all(t.icons.slice(0, 2).map(e => load(`/emoji/big/${emojiKey(e)}.webp`)))).filter((x): x is HTMLImageElement => !!x);
-    const at = pics.length > 1 ? [[330, 740, 400, -8], [690, 790, 300, 9]] : [[540, 760, 420, -6]];
+    const at = pics.length > 1 ? (long ? [[350, 850, 346, -8], [700, 884, 260, 9]] : [[330, 740, 400, -8], [690, 790, 300, 9]]) : [[540, 760, 420, -6]];
     pics.forEach((im, i) => { const [x, y, s, r] = at[i]; c.save(); c.translate(x, y); c.rotate((r * Math.PI) / 180); c.shadowColor = 'rgba(80,16,60,.22)'; c.shadowBlur = 40; c.shadowOffsetY = 26; c.drawImage(im, -s / 2, -s / 2, s, s); c.restore(); });
 
     // The ticket: white stock, two bites, a dotted line
@@ -47,7 +49,18 @@ export async function ticketImage(t: TicketPicture): Promise<Blob | null> {
     const mid = (cut + x0 + w) / 2; c.textAlign = 'center'; big(74); c.fillText(t.admit, mid, y0 + h / 2 - (t.no ? 22 : 0), 220); c.fillText(t.two, mid, y0 + h / 2 + (t.no ? 54 : 76), 220);
     if (t.no) { small(34); c.fillStyle = '#b03a86'; c.fillText(t.no, mid, y0 + h / 2 + 122); }
     // Who printed it
-    c.fillStyle = '#0f172a'; c.font = `400 68px 'Belluh Display', Georgia, serif`; try { (c as any).letterSpacing = '-1.6px'; } catch { /* same */ } c.fillText('Belluh', W / 2, 1744);
+    c.fillStyle = '#0f172a'; c.font = `400 68px 'Belluh Display', Georgia, serif`; try { (c as any).letterSpacing = '-1.6px'; } catch { /* same */ } c.fillText('Belluh', W / 2, t.foot ? 1716 : 1744);
+    if (t.foot) { small(36); c.fillText(t.foot, W / 2, 1786, W - 160); }
     return await new Promise(done => cv.toBlob(done, 'image/png'));
   } catch { return null; }
+}
+
+/** Sends the ticket as a picture where the phone can, and as words everywhere else. 'copied' means they still have to paste it. */
+export async function shareTicket(text: string, picture: () => Promise<Blob | null>): Promise<'shared' | 'copied' | null> {
+  const blob = await picture(), file = blob ? new File([blob], 'ticket.png', { type: 'image/png' }) : null;
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text }); return 'shared'; }
+    if (navigator.share) { await navigator.share({ text }); return 'shared'; }
+  } catch (e) { if ((e as Error)?.name === 'AbortError') return null; }
+  try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return null; }
 }

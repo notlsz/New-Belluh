@@ -27,7 +27,10 @@ import BetterHalf from '../components/front/BetterHalf';
 import DaysAfter from '../components/front/DaysAfter';
 import HeroPhoto from '../components/front/HeroPhoto';
 import TwoHalves from '../components/front/TwoHalves';
+import ForAll from '../components/front/ForAll';
+import DayZero from '../components/front/DayZero';
 import Names from '../components/front/Names';
+import Colors from '../components/front/Colors';
 import DayBar from '../components/front/DayBar';
 import Firsts from '../components/front/Firsts';
 import Noticed from '../components/front/Noticed';
@@ -87,7 +90,13 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
 
       <TwoHalves onTake={take} />
 
+      <ForAll onShow={show} />
+
+      <DayZero />
+
       <Names onStart={start('names')} />
+
+      <Colors onStart={start('colors')} />
 
       {/* From here down the page is about whoever put their names on it */}
       <WithNames two={two}>

@@ -1,0 +1,21 @@
+// What Belluh is for, in four lines (src/components/front/ForAll.tsx). Each one opens the part of the page that shows it.
+import type { UiTable } from '../ui';
+
+const en = {
+  dates: { t: 'For dates.', b: 'Bella finds a real place every week. Two yeses, and it’s on.' }, memory: { t: 'For remembering.', b: 'Every photo, every line, from day 1 to day 10,957.' },
+  fun: { t: 'For fun.', b: 'A quiz for your crush. A game a day for the two of you.' }, between: { t: 'For everything in between.', b: 'The flowers you forgot, the fight you made up after, the ordinary Tuesday.' },
+};
+const t: UiTable<typeof en> = {
+  en,
+  ja: { dates: { t: 'デートのために。', b: 'Bellaが毎週、本当にあるお店を見つけます。ふたりが「行く」と言えば、決まり。' }, memory: { t: '思い出のために。', b: '写真も、ひとことも。1日目から10,957日目まで。' }, fun: { t: 'あそびのために。', b: '好きな人に送る質問。ふたりでやる、1日1回のゲーム。' }, between: { t: 'そのあいだの、全部のために。', b: '忘れていた花も、仲直りしたけんかも、なんでもない火曜日も。' } },
+  ko: { dates: { t: '데이트할 때.', b: '벨라가 매주 진짜 있는 곳을 찾아요. 둘 다 좋다고 하면 확정.' }, memory: { t: '기억할 때.', b: '사진 하나, 한 줄까지. 1일부터 10,957일까지.' }, fun: { t: '같이 놀 때.', b: '좋아하는 사람에게 보내는 질문. 둘이서 하는 하루 한 판.' }, between: { t: '그 사이의 모든 날에.', b: '깜빡한 꽃, 화해한 다툼, 그리고 평범한 화요일.' } },
+  zh: { dates: { t: '为了约会。', b: 'Bella每周找一个真实的地方。两个人都说好，就定了。' }, memory: { t: '为了记得。', b: '每张照片、每句话，从第1天到第10,957天。' }, fun: { t: '为了好玩。', b: '发给crush的小测验，还有你们俩每天一局的小游戏。' }, between: { t: '为了中间的每一刻。', b: '你忘了的花，吵完又和好的架，还有平平常常的星期二。' } },
+  fr: { dates: { t: 'Pour les rendez-vous.', b: 'Bella trouve un vrai endroit chaque semaine. Deux oui, et c’est parti.' }, memory: { t: 'Pour se souvenir.', b: 'Chaque photo, chaque ligne, du jour 1 au jour 10 957.' }, fun: { t: 'Pour s’amuser.', b: 'Un quiz pour ton crush. Un jeu par jour pour vous deux.' }, between: { t: 'Pour tout ce qu’il y a entre.', b: 'Les fleurs que tu avais oubliées, la dispute et sa réconciliation, le mardi ordinaire.' } },
+  it: { dates: { t: 'Per gli appuntamenti.', b: 'Bella trova un posto vero ogni settimana. Due sì, e si va.' }, memory: { t: 'Per ricordare.', b: 'Ogni foto, ogni riga, dal giorno 1 al giorno 10.957.' }, fun: { t: 'Per divertirsi.', b: 'Un quiz per la tua cotta. Un gioco al giorno per voi due.' }, between: { t: 'Per tutto quello che sta in mezzo.', b: 'I fiori che avevi dimenticato, la lite e la pace dopo, un martedì qualunque.' } },
+  de: { dates: { t: 'Für Dates.', b: 'Bella findet jede Woche einen echten Ort. Zwei Ja, und es steht.' }, memory: { t: 'Zum Erinnern.', b: 'Jedes Foto, jede Zeile, von Tag 1 bis Tag 10.957.' }, fun: { t: 'Zum Spaß.', b: 'Ein Quiz für deinen Crush. Ein Spiel am Tag für euch zwei.' }, between: { t: 'Für alles dazwischen.', b: 'Die vergessenen Blumen, der Streit und die Versöhnung, der ganz normale Dienstag.' } },
+  es: { dates: { t: 'Para las citas.', b: 'Bella encuentra un sitio real cada semana. Dos síes, y ya está.' }, memory: { t: 'Para recordar.', b: 'Cada foto, cada línea, del día 1 al día 10.957.' }, fun: { t: 'Para divertirse.', b: 'Un test para tu crush. Un juego al día para vosotros dos.' }, between: { t: 'Para todo lo de en medio.', b: 'Las flores que se te olvidaron, la pelea y su reconciliación, un martes cualquiera.' } },
+  'es-MX': { dates: { t: 'Para las citas.', b: 'Bella encuentra un lugar real cada semana. Dos síes, y ya quedó.' }, memory: { t: 'Para recordar.', b: 'Cada foto, cada línea, del día 1 al día 10,957.' }, fun: { t: 'Para divertirse.', b: 'Un test para tu crush. Un juego al día para ustedes dos.' } },
+  pt: { dates: { t: 'Para os encontros.', b: 'A Bella acha um lugar de verdade toda semana. Dois sins, e está marcado.' }, memory: { t: 'Para lembrar.', b: 'Cada foto, cada linha, do dia 1 ao dia 10.957.' }, fun: { t: 'Para se divertir.', b: 'Um quiz para o crush. Um jogo por dia para vocês dois.' }, between: { t: 'Para tudo no meio do caminho.', b: 'As flores que você esqueceu, a briga e as pazes, a terça-feira comum.' } },
+  'pt-PT': { dates: { t: 'Para os encontros.', b: 'A Bella encontra um sítio a sério todas as semanas. Dois sins, e está marcado.' }, memory: { t: 'Para recordar.', b: 'Cada fotografia, cada linha, do dia 1 ao dia 10.957.' }, fun: { t: 'Para se divertirem.', b: 'Um quiz para o teu crush. Um jogo por dia para vocês os dois.' }, between: { t: 'Para tudo o que fica no meio.', b: 'As flores que te esqueceste, a discussão e as pazes, a terça-feira normal.' } },
+};
+export default t;

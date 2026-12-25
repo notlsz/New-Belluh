@@ -16,12 +16,8 @@
 import { db } from '../_shared/agentdb.ts';
 import { jsonAnswer, type Asked } from '../_shared/gemini.ts';
 import { serverKey } from '../_shared/keys.ts';
+import { cors } from '../_shared/origins.ts';
 import { A_DAY, CHECK, checkWords, DAY, isId, isPicture, isProof, isVote, isWho, langOf, LIMITS, newId, PACKET, PICTURE, sha, verdict, voteFacts, WEEK, whoAsks } from '../_shared/halves.ts';
-
-// The site, its preview, the iPhone and Android apps (docs/native-app.md), and a developer's own
-const ORIGINS = ['https://belluh.com', 'https://www.belluh.com', 'https://belluh.placetta.pages.dev', 'https://belluh-next.placetta.pages.dev', 'capacitor://localhost', 'https://localhost', 'http://localhost:5173', 'http://localhost:4173'];
-const ours = (o: string) => ORIGINS.includes(o) || /^https:\/\/([a-z0-9-]+\.)?belluh\.pages\.dev$/.test(o) || (/^http:\/\/127\.0\.0\.1/.test(Deno.env.get('SUPABASE_URL') ?? '') && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(o));
-const cors = (origin: string | null) => ({ 'Access-Control-Allow-Origin': origin && ours(origin) ? origin : ORIGINS[0], 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'content-type, apikey, authorization, x-client-info', 'Vary': 'Origin', 'Cache-Control': 'no-store' });
 
 const packets = db.storage.from('halves'), posters = db.storage.from('posters');
 const count = (what: string) => db.rpc('half_count', { p_what: what }).then(() => {}, () => {});

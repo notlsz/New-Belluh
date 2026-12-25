@@ -71,6 +71,11 @@ export interface User {
   avatar: string;
   partnerName?: string | null;
   partnerAvatar?: string;
+  /** What each of them wears (src/lib/colors.ts); null while they haven't picked */
+  color?: string | null;
+  partnerColor?: string | null;
+  /** They chose it themselves. Until then it's the one they were given on the front page. */
+  partnerPicked?: boolean;
   circles: Circle[];
   isPremium: boolean;
   joinDate: Date;

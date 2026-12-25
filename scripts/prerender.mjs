@@ -19,7 +19,9 @@ import { stylesheet } from './first-css.mjs';
 import { groupOf } from './words.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), dist = join(root, 'dist'), work = join(root, 'node_modules/.belluh-prerender');
-const SITE = 'https://belluh.com';
+/** Where the site is reached: the addresses in shared links' previews, the sitemap and the canonical tags. belluh.com unless the host says otherwise
+ *  (docs/hosting.md): a preview whose picture is at an address that doesn't answer shows no picture. */
+const SITE = (process.env.SITE_URL ?? 'https://belluh.com').replace(/\/$/, '');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
@@ -56,9 +58,9 @@ const preloads = ({ js }, fonts, pictures = []) => [
 const OG = { '/half': { image: '/og/half.jpg', alt: 'Half a face on blue, and a question mark on pink where the other half goes.' }, '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
 const CJK = new Set(['ja', 'ko', 'zh']);
 /** The pages that open on a picture, and the ones in the big voice */
-const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/gift', '/give']);
+const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/crush', '/quiz', '/gift', '/give']);
 /** A link meant for someone is previewed with a card of its own */
-const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-' };
+const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-', '/crush': 'crush-', '/quiz': 'quiz-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
 const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 
@@ -114,7 +116,7 @@ for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
 }
 
 // The app's shell keeps the general title and card (a shared guide's link shows them) and stays out of search results
-const shell = template.match(/<!--page-->([\s\S]*?)<!--\/page-->/)[1].trimEnd().replace(/^\n/, '') + '\n    <meta name="robots" content="noindex">';
+const shell = template.match(/<!--page-->([\s\S]*?)<!--\/page-->/)[1].trimEnd().replace(/^\n/, '').replaceAll('https://belluh.com', SITE) + '\n    <meta name="robots" content="noindex">';
 save('app.html', fillIn({ lang: 'en', meta: shell, attrs: ' data-boot="app"', links: preloads(needs('src/boot/app.tsx'), []) }));
 save('404.html', fillIn({ lang: 'en', meta: shell, links: preloads(needs('src/boot/site.tsx', 'src/pages/NotFound.tsx'), []) }));
 

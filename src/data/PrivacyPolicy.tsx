@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: December 24, 2026
+Effective Date: December 25, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -94,6 +94,18 @@ You can start, or join your partner from their link, without giving an email add
 Joining from a link: until you change it, you are called by the name your partner gave you in Belluh;
 Keeping it: you can add a Google account or an email address at any time. Until you do, we cannot open the account for you if your browser's data is cleared or you log out; and
 If nothing is ever written: an account like this with nothing in it is deleted when it has not been opened for 30 days.
+
+2.10 Plot Twist (a Quiz That Asks Someone Out)
+Plot Twist is optional and needs no account. Whoever asks types two first names and picks the questions and two evenings; whoever is asked opens the link and taps three answers;
+Sealed: the names, the evenings, the questions and the answers are sealed in the browser with a key that exists only in the link. Belluh's server carries them and cannot open them. What it does know is that a quiz was sent and opened, how many questions were answered, how often "Maybe" was chased, and whether the answer was yes or no;
+Who sees what: whoever sent the quiz sees each answer as it is tapped, and the yes or the no. The page says so, and who it is from, before the first question. Whoever answers is told when the sender is looking at that moment;
+"Again?": after the evening each of you can say whether you would like another one. You are told only if you both say yes;
+How long we keep it: a quiz nobody answers is deleted after two weeks, a no after two days (and what was sealed at once), and a yes after 45 days. Whoever sent it can take it back at any time before the answer; and
+We contact nobody: you send the link yourself. To stop abuse the server keeps the one-way hash described in 2.8. Plot Twist is only for people who are both 18 or older.
+
+2.11 Jinx and Colors
+Jinx: your five picks for a day are kept with your account. Your partner is told that you have played, and sees your picks only once both of you have played that day; and
+Colors: the color you pick is kept on your profile, and your partner sees it on you. A color picked before you have an account stays in your browser until you make one.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
