@@ -2,6 +2,7 @@
 // (out of quota, down), the turn carries on with a backup provider (backups.ts).
 
 import { backups, askBackup, toJsonSchema, type Backup } from './backups.ts';
+import { quickest } from './quickest.ts';
 
 export interface GeminiPart { text?: string; inlineData?: { mimeType: string; data: string }; functionCall?: { name: string; args?: Record<string, unknown> }; functionResponse?: unknown }
 export interface GeminiContent { role: 'user' | 'model'; parts: GeminiPart[] }
@@ -33,13 +34,13 @@ export async function geminiFirst(bodyFor: (model: string) => unknown, models = 
   return null;
 }
 
-async function callRaw(body: unknown, model: string): Promise<{ ok: boolean; status: number; content: GeminiContent | null }> {
+async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null }> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('Missing secret GEMINI_API_KEY');
   const res = await fetch(`${Deno.env.get('GEMINI_API_BASE') ?? 'https://generativelanguage.googleapis.com'}/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
+    body: JSON.stringify(body), signal,
   });
   if (!res.ok) {
     console.error('Gemini failed', model, res.status, (await res.text()).slice(0, 500));
@@ -146,16 +147,21 @@ export async function chatWithTools(opts: {
   return finish(null);
 }
 
-/** One structured JSON answer, no tools. */
-export async function jsonAnswer(system: string, prompt: string, schema: unknown, images: { mimeType: string; data: string }[] = []): Promise<unknown | null> {
-  const got = await geminiFirst(m => ({
+/**
+ * One structured JSON answer, no tools. `quick` is for a yes or a no that somebody is waiting for: the steady model first, which
+ * answers straight away, and the newest one as well if it's slow (quickest.ts).
+ */
+export async function jsonAnswer(system: string, prompt: string, schema: unknown, images: { mimeType: string; data: string }[] = [], quick = false): Promise<unknown | null> {
+  const body = (m: string) => ({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [...images.map(inlineData => ({ inlineData })), { text: prompt }] }],
     generationConfig: { ...genFor(m, 0.6), responseMimeType: 'application/json', responseSchema: schema },
-  }));
-  const reply = got?.content;
+  });
   const parse = (t: string | undefined) => { try { return t ? JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, '')) : null; } catch { return null; } };
-  const out = parse(reply?.parts?.map(p => p.text ?? '').join(''));
+  const read = (c: GeminiContent | null | undefined) => parse(c?.parts?.map(p => p.text ?? '').join(''));
+  const out = quick
+    ? (Deno.env.get('GEMINI_API_KEY') ? await quickest(MODELS().reverse().map(m => async (signal: AbortSignal) => read((await callRaw(body(m), m, signal)).content))) : null)
+    : read((await geminiFirst(body))?.content);
   if (out || images.length) return out;
   // Gemini couldn't answer: the backups get the same question, with the shape spelled out
   const shaped = `${system}\n\nAnswer with one JSON object only, matching this JSON Schema:\n${JSON.stringify(toJsonSchema(schema))}`;

@@ -10,6 +10,7 @@ import { PAIRS, wrap } from '../src/lib/half/poster.ts';
 import { phrases } from '../src/lib/phrases.ts';
 import { nameFrom } from '../src/lib/invite.ts';
 import { firstName, isPicture, isProof, isVote, isWho, jpegSize, newId, PICTURE, sha, toldFrom, verdict, voteFacts, whoAsks } from '../supabase/functions/_shared/halves.ts';
+import { quickest } from '../supabase/functions/_shared/quickest.ts';
 import half from '../src/i18n/ui/half.ts';
 import deck from '../src/i18n/ui/deck.ts';
 
@@ -101,4 +102,14 @@ test('a line of Japanese or Chinese never ends inside a word, on the card or in 
   for (const l of ['ja', 'zh'] as const) for (const t of [...half[l]!.tells!, ...half[l]!.local!]) {
     assert.equal(phrases(t).join(''), t); assert.ok(phrases(t).every(x => !/^[、。，！？」”]/.test(x) && x.length <= 11), phrases(t).join('|'));
   }
+});
+
+test('Somebody is waiting for a yes: a slow model is overtaken, a broken one skipped, and everybody is asked once more', async () => {
+  const says = (v: string | null, ms: number, seen: string[] = [], name = '') => async (signal: AbortSignal) => { seen.push(name); await new Promise((ok, no) => { const t = setTimeout(ok, ms); signal.addEventListener('abort', () => { clearTimeout(t); no(new Error('stopped')); }); }); if (v === 'throws') throw new Error('down'); return v; };
+  const fast = { hedge: 30, patience: 400, rest: 5 };
+  let seen: string[] = []; assert.equal(await quickest([says('a', 5, seen, 'a'), says('b', 5, seen, 'b')], fast), 'a'); assert.deepEqual(seen, ['a'], 'the second is only asked when the first is slow');
+  let t = Date.now(); assert.equal(await quickest([says('a', 300), says('b', 10)], fast), 'b'); assert.ok(Date.now() - t < 200, 'a slow one is overtaken');
+  t = Date.now(); assert.equal(await quickest([says('throws', 1), says('b', 5)], { ...fast, hedge: 10_000 }), 'b'); assert.ok(Date.now() - t < 200, 'one that’s down isn’t waited for');
+  seen = []; assert.equal(await quickest([says(null, 1, seen, 'a'), says('throws', 1, seen, 'b')], fast), null); assert.deepEqual(seen, ['a', 'b', 'a', 'b'], 'everybody twice, and then it says so');
+  t = Date.now(); assert.equal(await quickest([says('a', 5000), says('b', 5000)], { ...fast, patience: 60 }), null); assert.ok(Date.now() - t < 400, 'nobody is waited for forever');
 });

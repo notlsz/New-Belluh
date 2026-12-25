@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
         const b = file instanceof Blob && file.size <= PICTURE.max ? new Uint8Array(await file.arrayBuffer()) : null;
         if (!facts || !b || !isPicture(b)) return json({ error: 'Bad request' }, 400);
         if (!await allowed('open') || await today('half_votes') >= A_DAY.votes) return json({ error: 'Too many at once' }, 429);
-        const up = verdict(await jsonAnswer(CHECK.system, checkWords(facts), CHECK.schema, [{ mimeType: 'image/jpeg', data: base64(b) }]).catch(() => null));
+        const up = verdict(await jsonAnswer(CHECK.system, checkWords(facts), CHECK.schema, [{ mimeType: 'image/jpeg', data: base64(b) }], true).catch(() => null));
         if (!up) return json({ error: 'Nobody could look at it' }, 503);
         if (up === 'no') { await count('refused'); return json({ error: 'Not this one' }, 422); }
         const n = newId(10), owner = newId(32), name = `${n}-${newId(12)}.jpg`, { error: kept } = await posters.upload(name, b, { contentType: 'image/jpeg', cacheControl: '60' }); if (kept) throw kept;

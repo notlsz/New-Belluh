@@ -56,7 +56,7 @@ const HalfMaker: React.FC<{ link?: { id: string; key: string } | null; /** On be
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
 
   const colors = PAIRS[pair], done = async (h: Half): Promise<Done> => { const { picture, side: _s, ...rest } = h; return { ...rest, cut: (await unpack(picture))[0] }; };
-  const wrong = (status: number) => (status === 429 ? T.busy : T.failed);
+  const wrong = (status: number) => (status === 429 || status === 503 ? T.busy : T.failed);
 
   // ---- A link: ours, still waiting; theirs, to be answered; or one that's already whole ----
   const open = useCallback(async (id: string, key: string) => {
