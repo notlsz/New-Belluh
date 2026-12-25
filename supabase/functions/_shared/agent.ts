@@ -2,7 +2,7 @@
 // No Deno or Supabase imports, so it is unit-tested in Node.
 
 import { countryCode } from './region.ts';
-import { daysInMonth, formatMonthDay, nextOccurrence, daysBetween, type LocalDate } from './occasions.ts';
+import { daysInMonth, formatMonthDay, isoDate, localDateParts, nextOccurrence, daysBetween, type LocalDate } from './occasions.ts';
 import { readableFacts } from './facts.ts';
 import { formatOption, type PlanOption } from './plans.ts';
 
@@ -40,7 +40,31 @@ export function visibleEntries(viewerId: string, partnerIds: string[], rows: Ent
   });
 }
 
-const fmtDate = (iso: string) => new Date(iso).toISOString().slice(0, 10);
+/**
+ * The day it happened on their own calendar. A line written at eight in the evening in Los Angeles is that day's, though it's already
+ * tomorrow in London: told otherwise, Bella believed the journal over the date and wished people a merry Christmas on the 24th.
+ */
+export function dayOf(iso: string, timeZone: string, now: Date = new Date()): string {
+  const day = localDateParts(new Date(iso), timeZone), ago = daysBetween(day, localDateParts(now, timeZone));
+  return `${isoDate(day)}${ago === 0 ? ' (today)' : ago === 1 ? ' (yesterday)' : ''}`;
+}
+
+/** "today", "tomorrow", "in 3 days": said back to her when she sets something, so a wrong day shows */
+export function howSoon(iso: string, timeZone: string, now: Date = new Date()): string {
+  const n = daysBetween(localDateParts(now, timeZone), localDateParts(new Date(iso), timeZone));
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+}
+
+/** "Thursday, December 24, 2026" */
+export const todayIs = (timeZone: string, now: Date = new Date()): string =>
+  new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(now);
+
+/** The clock where they are, and the two dates her tools ask for most. It goes last: it's read best there, and it changes every minute. */
+export function rightNow(timeZone: string, now: Date = new Date()): string {
+  const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(now), today = localDateParts(now, timeZone);
+  const next = new Date(Date.UTC(today.y, today.m - 1, today.d + 1)), tomorrow = next.toISOString().slice(0, 10);
+  return `It's ${time} on ${todayIs(timeZone, now)}, where they are (${timeZone}). In a tool, today is ${isoDate(today)} and tomorrow is ${tomorrow} (${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(next)}).`;
+}
 
 /**
  * The daily question works like the app: your partner's answer stays hidden until you've answered it too.
@@ -70,10 +94,10 @@ export function factsBlock(rows: EntryRow[], names: Record<string, string>): str
 }
 
 export interface NoteRow { from_user: string; to_user: string; body: string; created_at: string }
-export function notesBlock(notes: NoteRow[], names: Record<string, string>): string | null {
+export function notesBlock(notes: NoteRow[], names: Record<string, string>, timeZone: string, now: Date = new Date()): string | null {
   if (!notes.length) return null;
   return [...notes].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6)
-    .map(n => `- ${fmtDate(n.created_at)} ${names[n.from_user] ?? 'Partner'} to ${names[n.to_user] ?? 'Partner'}: ${n.body.replace(/\s+/g, ' ').slice(0, 300)}`)
+    .map(n => `- ${dayOf(n.created_at, timeZone, now)} ${names[n.from_user] ?? 'Partner'} to ${names[n.to_user] ?? 'Partner'}: ${n.body.replace(/\s+/g, ' ').slice(0, 300)}`)
     .join('\n');
 }
 
@@ -106,7 +130,7 @@ export function weeksBlock(weeks: PastWeek[]): string | null {
     (w.checkins.length ? `(${w.checkins.map(c => `${c.name} ${words[c.status] ?? c.status}`).join(', ')})` : '(no check-ins)')).join('\n');
 }
 
-export function entriesBlock(entries: EntryRow[], names: Record<string, string>, viewerId: string, limit = 40): string {
+export function entriesBlock(entries: EntryRow[], names: Record<string, string>, viewerId: string, timeZone: string, limit = 40, now: Date = new Date()): string {
   if (!entries.length) return '(No journal entries yet.)';
   return [...entries]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
@@ -117,12 +141,12 @@ export function entriesBlock(entries: EntryRow[], names: Record<string, string>,
       const mood = e.mood ? ` mood: ${e.mood}.` : '';
       const answering = e.title ? ` answering "${String(e.title).slice(0, 140)}":` : '';
       const media = `${e.photo_url ? ' [with a photo]' : ''}${e.audio_url ? ' [voice note]' : ''}`;
-      return `- ${fmtDate(e.created_at)} ${who}${privacy}${media}:${mood}${answering} ${String(e.content).replace(/\s+/g, ' ').slice(0, 600)}`;
+      return `- ${dayOf(e.created_at, timeZone, now)} ${who}${privacy}${media}:${mood}${answering} ${String(e.content).replace(/\s+/g, ' ').slice(0, 600)}`;
     })
     .join('\n');
 }
 
-export function occasionsBlock(rows: OccasionRow[], today: LocalDate): string {
+export function occasionsBlock(rows: OccasionRow[], today: LocalDate, timeZone: string): string {
   const upcoming = rows
     .map(o => ({ o, next: nextOccurrence(o, today) }))
     .filter((x): x is { o: OccasionRow; next: LocalDate } => x.next !== null)
@@ -131,7 +155,7 @@ export function occasionsBlock(rows: OccasionRow[], today: LocalDate): string {
   if (!upcoming.length) return '(No saved dates.)';
   return upcoming.map(({ o, next }) => {
     const n = daysBetween(today, next);
-    const told = o.mentioned_at ? `; they first told you on ${String(o.mentioned_at).slice(0, 10)}${o.source === 'whatsapp' ? ' on WhatsApp' : ''}` : '';
+    const told = o.mentioned_at ? `; they first told you on ${isoDate(localDateParts(new Date(o.mentioned_at), timeZone))}${o.source === 'whatsapp' ? ' on WhatsApp' : ''}` : '';
     return `- ${o.label}: ${formatMonthDay(o.month, o.day)}${o.year && !o.repeats_yearly ? ` ${o.year}` : ''} (${n === 0 ? 'today' : `in ${n} days`}${told})`;
   }).join('\n');
 }
@@ -142,7 +166,8 @@ export interface PersonContext {
   memories: string[];
   entries: string;   // from entriesBlock
   dates: string;     // from occasionsBlock
-  today: string;     // YYYY-MM-DD
+  today: string;     // from todayIs
+  now?: string | null;       // from rightNow
   weekly?: string | null;  // this week's shared thing to try, and who has checked in
   facts?: string | null;   // what the couple wrote about their relationship
   notes?: string | null;   // recent notes between them, sent through Belluh
@@ -271,12 +296,13 @@ Keeping watch
 ${c.watch ?? '(Nothing coming up.)'}
 
 Recent journal (newest first)
-${c.entries}`;
+${c.entries}${c.now ? `\n\nRight now\n${c.now}` : ''}`;
 }
 
 export interface UsContext {
   names: [string, string];   // the two of them
   today: string;
+  now?: string | null;
   facts: string | null;      // "about us" either of them wrote (shared by design)
   weekly: string | null;
   pastWeeks: string | null;
@@ -331,7 +357,7 @@ Plans together
 ${c.plans ?? '(None yet.)'}
 
 What they've shared (newest first)
-${c.entries}`;
+${c.entries}${c.now ? `\n\nRight now\n${c.now}` : ''}`;
 }
 
 export const MEDIATE_INSTRUCTION =

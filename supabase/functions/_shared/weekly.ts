@@ -2,7 +2,7 @@
 // Sunday: a private insight for each person + one shared thing to try. Wednesday: a check-in.
 
 import { isoDate, type LocalDate } from './occasions.ts';
-import type { EntryRow } from './agent.ts';
+import { dayOf, type EntryRow } from './agent.ts';
 
 export type LocalDateTime = LocalDate & { hour: number };
 export type CheckinStatus = 'done' | 'not_yet' | 'skipped';
@@ -65,13 +65,14 @@ export function pairActionPrompt(opts: {
   entries: EntryRow[];
   lastWeek: LastWeek | null;
   today: string;
+  timeZone: string;
   facts?: string | null;
 }): string {
   const shared = opts.entries
     .filter(e => e.is_shared === true && e.content?.trim())
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 40)
-    .map(e => `- ${e.created_at.slice(0, 10)} ${opts.names[e.user_id] ?? 'Partner'}: ${String(e.content).replace(/\s+/g, ' ').slice(0, 500)}`)
+    .map(e => `- ${dayOf(e.created_at, opts.timeZone)} ${opts.names[e.user_id] ?? 'Partner'}: ${String(e.content).replace(/\s+/g, ' ').slice(0, 500)}`)
     .join('\n') || '(No shared entries yet.)';
   const people = Object.values(opts.names).join(' and ');
   return [

@@ -245,6 +245,8 @@ Deno.serve(async (req) => {
   if (force !== 'daily' && force !== 'dates' && force !== 'halves' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
   // Other Half keeps a sealed half and a vote for a week and no longer
   if (!onlyUser) { try { const s = await sweepHalves(db); results.halves_dropped = s.packets; results.votes_dropped = s.votes; } catch (e) { console.error('halves', e); } }
+  // Someone who came in with a tap, left nothing and never came back
+  if (!onlyUser) { const { data } = await db.rpc('sweep_guests'); results.guests_dropped = Number(data ?? 0); }
   if (force === 'halves') return Response.json({ people: 0, ...results });
   { const w = await checkWatches(onlyUser); results.watches_checked = w.checked; results.watches_found = w.found; }
   // The standing dates, couple by couple
