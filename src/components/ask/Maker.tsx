@@ -12,6 +12,7 @@ import { keptTwo, setTwo } from '../../lib/two';
 import { asks } from '../../lib/ask/api';
 import { dropAsk, keepAsk, type Sent } from '../../lib/ask/keep';
 import { AFTER, afters, askHash, EAT, eats, eveningsFrom, firstChoice, firstEvenings, HOURS, newKey, seal, shuffled, type Ask, type Choice } from '../../lib/ask/quiz';
+import { webOrigin } from '../../lib/address';
 import { trackEvent } from '../../services/analytics';
 import { GROUND, useEvening } from './Quiz';
 import Watch from './Watch';
@@ -36,7 +37,7 @@ const Maker: React.FC<{ open?: Sent | null; onClose: () => void; onStart: () => 
     ready.current = { of, made }; void made.then(s => { if (!s && ready.current?.of === of) ready.current = null; }); return made;
   };
   useEffect(() => { if (step === 'hold') void prepare(); }, [step]);
-  const linkOf = (s: Sent) => `${window.location.origin}${at('/quiz')}${askHash(s.id, s.key)}`;
+  const linkOf = (s: Sent) => `${webOrigin()}${at('/quiz')}${askHash(s.id, s.key)}`;
   /** Out through the phone's own share sheet, or onto the clipboard. False: they closed it again. */
   const pass = async (s: Sent): Promise<boolean> => {
     const url = linkOf(s);
@@ -79,8 +80,8 @@ const Maker: React.FC<{ open?: Sent | null; onClose: () => void; onStart: () => 
     <div role="dialog" aria-modal="true" aria-label={T.docTitle} data-testid="maker" data-step={step} className="fixed inset-0 z-[120] font-sans text-slate-900 transition-[background-color] duration-500 overflow-hidden" style={{ background: ground }}>
       {step === 'hold' && <div aria-hidden="true" className="absolute inset-x-0 bottom-0" style={{ height: `${held * 100}%`, background: '#ff8fc0' }} />}
       <header className="absolute z-20 inset-x-0 top-0 h-[4rem] px-2 flex items-center justify-between">
-        {step === 'quiz' || step === 'hold' ? <button type="button" onClick={back} aria-label={T.back} className="w-12 h-12 flex items-center justify-center hover:opacity-65"><ArrowLeft size={24} /></button> : <span className="w-12" />}
-        <button type="button" onClick={onClose} aria-label={T.done} className="w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>
+        {step === 'quiz' || step === 'hold' ? <button type="button" onClick={back} aria-label={T.prev} className="w-12 h-12 flex items-center justify-center hover:opacity-65"><ArrowLeft size={24} /></button> : <span className="w-12" />}
+        <button type="button" onClick={onClose} aria-label={T.close} className="w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>
       </header>
       {step === 'who' && (
         <form className="absolute inset-0 overflow-y-auto" onSubmit={e => { e.preventDefault(); if (a && b) { trackEvent('ask_named'); setStep('quiz'); } }}>

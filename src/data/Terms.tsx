@@ -1,5 +1,5 @@
 export const TOS_TEXT = `BELLUH AI - TERMS OF SERVICE
-Effective Date: December 24, 2026
+Effective Date: December 25, 2026
 
 1. ACCEPTANCE OF TERMS
 By accessing or using Belluh AI ("Service," "Platform," "we," "us," or "our"), you ("User," "you," or "your") agree to be bound by these Terms of Service ("Terms"). If you do not agree, do not use the Service.
@@ -55,6 +55,7 @@ Infringes intellectual property rights;
 Contains malware, viruses, or harmful code;
 Harasses, threatens, or harms others;
 Shows another person who has not agreed to be shown, including in a picture you put up for friends to vote on (Other Half);
+Uses Plot Twist to pressure someone, to ask again after a no, or with anyone under 18;
 Impersonates any person or entity; or
 Contains child sexual abuse material or exploitation content.
 

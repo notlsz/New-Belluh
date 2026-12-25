@@ -16,6 +16,12 @@ import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, l
 import { colorOf, monthColor } from '../lib/colors';
 import { middleOf, type At } from '../lib/wear';
 import colorsUi from '../i18n/ui/colors';
+import jinxUi from '../i18n/ui/jinx';
+import twistUi from '../i18n/ui/twist';
+import { dayBefore, score, type JinxDay } from '../lib/jinx';
+import { jinx } from '../services/jinx';
+import { setTwo } from '../lib/two';
+import Jinx, { jinxWord } from '../components/deck/Jinx';
 import { useColorName } from '../components/ColorBox';
 import { stickerFor } from '../lib/sticker';
 import { isNative } from '../lib/native/platform';
@@ -64,6 +70,8 @@ interface Props {
   onHalf: (link?: { id: string; key: string }) => void;
   /** What each of you wears, and whether the other one chose theirs */
   colors: { mine: string | null; theirs: string | null; picked: boolean };
+  /** Whose picks yours are held against (docs/jinx.md) */
+  themId: string | null;
   onColor: (key: string, at: At | null) => void;
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
@@ -74,8 +82,8 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
-  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), colorName = useColorName();
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), J = useUi(jinxUi), TW = useUi(twistUi), colorName = useColorName();
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
 
@@ -109,6 +117,13 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     }).catch(() => {});
     return () => { off = true; };
   }, [me.id, partnerName, tick]);
+  // Today's five, and yesterday's, for whoever went to bed before the other one played
+  const jinxDay = dateKey(now), [five, setFive] = useState<{ today: JinxDay | null; before: JinxDay | null }>({ today: null, before: null }), [jinxOpen, setJinxOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!themId || !them) return; let off = false;
+    Promise.all([jinx.day(jinxDay, themId), jinx.day(dayBefore(jinxDay), themId)]).then(([today, before]) => { if (!off) setFive({ today, before }); }).catch(() => {});
+    return () => { off = true; };
+  }, [themId, !!them, jinxDay, tick]);
   // Nothing is dealt until the evening is known, so the first card never changes under a thumb
   const [ready, setReady] = useState(d.known);
   useEffect(() => { if (d.known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [d.known]);
@@ -162,6 +177,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     ...toPick.map(p => ({ kind: 'plan' as const, id: `plan:${p.id}` })),
     loved && !solo && { kind: 'loved', id: `loved:${loved.id}` },
     ...lines.map(e => ({ kind: 'line' as const, id: `line:${e.id}` })),
+    ...(five.today?.theirs ? [{ kind: 'jinxed' as const, id: `jinxed:${jinxDay}` }] : five.before?.theirs ? [{ kind: 'jinxed' as const, id: `jinxed:${dayBefore(jinxDay)}` }] : []),
+    five.today && !five.today.mine && { kind: 'jinx', id: `jinx:${jinxDay}` },
     mine && theirs && { kind: 'both', id: `both:${theirs.id}` },
     !mine && { kind: 'question', id: `question:${dateKey(now)}` },
     // Came in with one tap: it's theirs on any phone once there's an email or Google to it
@@ -170,6 +187,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     !half && !halvesOut().length && { kind: 'half', id: `half:${period(30, now)}` },
     !dayOne && { kind: 'dayone', id: `dayone:${period(4, now)}` },
     colorId && { kind: 'color', id: colorId },
+    them && !night && { kind: 'crush', id: `crush:${period(14, now)}` },
     ...sayings.map(m => ({ kind: 'bella' as const, id: `bella:${m.id}` })),
     week && week.mine !== 'done' && week.mine !== 'skipped' && { kind: 'week', id: `week:${week.id}` },
     few && { kind: 'story', id: `story:met:${period(7, now)}` },
@@ -227,6 +245,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
     }
     if (kind === 'safe') return { id, tone, label: G.title, face: <PlainFace art={['🗝️', '📖']} tone={tone} title={G.title} body={G.body} />, left: later, right: { label: G.cta, stay: true, run: () => window.dispatchEvent(new Event('belluh:keep')) } };
+    if (kind === 'jinx' && five.today) return { id, tone, label: J.name, open: () => setJinxOpen(jinxDay), face: <PlainFace art={['💗', '💥']} tone={tone} label={five.today.played ? f(J.turn, { name }) : J.name} title={J.title} />, left: later, right: { label: J.play, stay: true, run: () => setJinxOpen(jinxDay) } };
+    if (kind === 'jinxed') {
+      const d2 = id.slice(7), x = d2 === jinxDay ? five.today : five.before; if (!x?.mine || !x.theirs) return null; const n = score(x.mine, x.theirs);
+      return { id, tone, label: J.open, open: () => { gone(id); setJinxOpen(d2); }, face: <PlainFace art={['💗', n >= 4 ? '💥' : '💬']} tone={tone} label={J.open} title={f(J.of, { n: num(n), all: num(5) })} body={jinxWord(J, n)} />, left: { label: T.gotIt, run: () => gone(id) }, right: { label: J.see, stay: true, run: () => { gone(id); setJinxOpen(d2); } } };
+    }
+    if (kind === 'crush') return { id, tone, label: f(TW.stillTitle, { name }), face: <PlainFace art={['👀', '😳']} tone={tone} title={f(TW.stillTitle, { name })} body={TW.stillBody} />, left: later, right: { label: f(TW.stillYes, { name }), stay: true, run: () => { gone(id); setTwo({ me: me.name.split(' ')[0], them: name }); window.dispatchEvent(new Event('belluh:ask')); } } };
     if (kind === 'color') {
       const open = { label: CO.open, stay: true, run: () => { gone(id); window.dispatchEvent(new Event('belluh:colors')); } }, mineNow = colorOf(colors.mine), theirsNow = colorOf(colors.theirs);
       if (id.startsWith('color:they:')) return { id, tone, label: f(CO.they, { name, color: colorName(colors.theirs) }), face: <ColorFace top={mineNow} bottom={theirsNow} tone={tone} title={f(CO.they, { name, color: colorName(colors.theirs) })} />, left: { label: T.gotIt, run: () => gone(id) }, right: open };
@@ -336,6 +360,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
         {approvals && <div className="mt-4 empty:hidden">{approvals}</div>}
       </section>
 
+      {jinxOpen && them && themId && <Jinx me={{ ...me, name: me.name.split(' ')[0], color: colors.mine }} them={{ id: themId, name, avatar: them.avatar, color: colors.theirs }} day={jinxOpen} now={jinxOpen === jinxDay ? five.today : five.before} say={say} onClose={() => setJinxOpen(null)}
+        onState={x => { setFive(v => (jinxOpen === jinxDay ? { ...v, today: x } : { ...v, before: x })); if (x.theirs) gone(`jinxed:${jinxOpen}`); }} />}
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
       {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} season={sellable && view ? { n: view.pay.season, year: view.pay.year, month: view.pay.month, each: view.pay.each, state: d.pay, buy: every => void d.checkout(every) } : null} />}

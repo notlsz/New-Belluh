@@ -3,7 +3,9 @@
 import type { UiTable } from '../ui';
 
 const en = {
-  who: 'Who is it?', whoB: 'First names are enough. Nobody sees this but the two of you.', them: 'Their name', me: 'Your name', next: 'Next',
+  who: 'Who is it?',
+  close: 'Close', prev: 'Back',
+  whoB: 'First names are enough. Nobody sees this but the two of you.', them: 'Their name', me: 'Your name', next: 'Next',
   quiz: 'This is the quiz.', quizB: 'Tap anything to change it. {name} won’t know the last one is about you.', shuffle: 'Shuffle', at: 'at {time}', looks: 'Looks good',
   hold: 'Hold it. Breathe in.', holdB: 'Letting go sends it to {name}.', press: 'Hold here', longer: 'Not yet. Hold it a little longer.', letGo: 'Now let go.', failed: 'That didn’t go through. Hold it again.',
   text: 'Three questions, ten seconds. Don’t think, just tap 👀', copied: 'Copied. Now paste it to {name}.', pasted: 'Copied.', send: 'Send it', resend: 'Send it again',
@@ -21,7 +23,9 @@ const en = {
 const t: UiTable<typeof en> = {
   en,
   ja: {
-    who: 'お相手は？', whoB: '下の名前だけで大丈夫。ふたり以外には見えません。', them: 'お相手の名前', me: 'あなたの名前', next: 'つぎへ',
+    who: 'お相手は？',
+    close: '閉じる', prev: '戻る',
+    whoB: '下の名前だけで大丈夫。ふたり以外には見えません。', them: 'お相手の名前', me: 'あなたの名前', next: 'つぎへ',
     quiz: '送る質問は、これ。', quizB: 'タップすれば変えられます。最後の質問があなたのことだとは、{name}さんはまだ知りません。', shuffle: 'シャッフル', at: '{time}から', looks: 'これでいい',
     hold: '長押しして、深呼吸。', holdB: '指を離すと、{name}さんに送れます。', press: 'ここを長押し', longer: 'まだです。もう少し長く。', letGo: 'さあ、離して。', failed: '送れませんでした。もう一度、長押ししてください。',
     text: '質問3つ、10秒で終わるから直感で答えて 👀', copied: 'コピーしました。{name}さんに貼り付けてください。', pasted: 'コピーしました。', send: '送る', resend: 'もう一度送る',
@@ -37,7 +41,9 @@ const t: UiTable<typeof en> = {
     safe: 'アプリも登録もいりません。鍵はリンクの中にあるので、わたしたちにも読めません。18歳以上の方向けです。', docTitle: '10秒の質問で、好きな人をデートに誘う', docLine: 'かんたんな質問が3つ。最後の答えは、あなたとのデート。無料、登録なし。', linkTitle: 'どっちが好き？', linkLine: '質問は3つ、10秒で終わります。',
   },
   ko: {
-    who: '누구예요?', whoB: '이름만 적으면 돼요. 두 사람 말고는 아무도 못 봐요.', them: '그 사람 이름', me: '내 이름', next: '다음',
+    who: '누구예요?',
+    close: '닫기', prev: '뒤로',
+    whoB: '이름만 적으면 돼요. 두 사람 말고는 아무도 못 봐요.', them: '그 사람 이름', me: '내 이름', next: '다음',
     quiz: '이런 질문이 가요.', quizB: '눌러서 바꿀 수 있어요. 마지막 질문이 나랑 만나는 날이라는 건 {name}님은 아직 몰라요.', shuffle: '섞기', at: '{time}에', looks: '좋아요',
     hold: '꾹 누르고, 숨 들이쉬기.', holdB: '손을 떼면 {name}님에게 보낼 수 있어요.', press: '여기를 꾹', longer: '아직이요. 조금만 더 꾹.', letGo: '이제 손을 떼요.', failed: '전송이 안 됐어요. 다시 꾹 눌러 주세요.',
     text: '질문 3개, 10초면 끝. 고민하지 말고 그냥 눌러 👀', copied: '복사했어요. {name}님에게 붙여넣기 하세요.', pasted: '복사했어요.', send: '보내기', resend: '다시 보내기',
@@ -53,7 +59,9 @@ const t: UiTable<typeof en> = {
     safe: '앱도 가입도 필요 없어요. 열쇠가 링크 안에 있어서 저희도 못 읽어요. 만 18세 이상만 이용할 수 있어요.', docTitle: '10초 질문으로 데이트 신청하기', docLine: '짧은 질문 세 개. 마지막 대답은 나와의 데이트. 무료, 가입 없음.', linkTitle: '이거 아니면 저거?', linkLine: '질문 세 개, 10초면 끝나요.',
   },
   zh: {
-    who: 'TA是谁？', whoB: '写个名字或昵称就好，除了你们俩没人看得到。', them: 'TA的名字', me: '你的名字', next: '下一步',
+    who: 'TA是谁？',
+    close: '关闭', prev: '返回',
+    whoB: '写个名字或昵称就好，除了你们俩没人看得到。', them: 'TA的名字', me: '你的名字', next: '下一步',
     quiz: '就问这三个。', quizB: '点一下就能换。{name}不会知道，最后一题问的其实是你们俩。', shuffle: '换一换', at: '{time}', looks: '就这样',
     hold: '按住，深呼吸。', holdB: '一松手，就发给{name}。', press: '按住这里', longer: '还没好，再按久一点。', letGo: '现在，松手。', failed: '没发出去，再按一次。',
     text: '三个问题，十秒搞定，别想直接点 👀', copied: '已复制，去粘贴给{name}吧。', pasted: '已复制。', send: '发出去', resend: '再发一次',
@@ -69,7 +77,9 @@ const t: UiTable<typeof en> = {
     safe: '不用下载，不用注册。钥匙只在链接里，我们也看不到内容。仅限18岁及以上。', docTitle: '用十秒小测验约crush出来', docLine: '三个小问题，最后一个答案就是和你的约会。免费，不用注册。', linkTitle: '二选一', linkLine: '三个问题，十秒就好。',
   },
   fr: {
-    who: 'C’est qui ?', whoB: 'Les prénoms suffisent. Personne d’autre que vous deux ne les voit.', them: 'Son prénom', me: 'Ton prénom', next: 'Suivant',
+    who: 'C’est qui ?',
+    close: 'Fermer', prev: 'Retour',
+    whoB: 'Les prénoms suffisent. Personne d’autre que vous deux ne les voit.', them: 'Son prénom', me: 'Ton prénom', next: 'Suivant',
     quiz: 'Voilà le quiz.', quizB: 'Touche ce que tu veux changer. {name} ne saura pas que la dernière question parle de toi.', shuffle: 'Mélanger', at: 'à {time}', looks: 'Parfait',
     hold: 'Appuie. Inspire.', holdB: 'Si tu lâches, ça part chez {name}.', press: 'Appuie ici', longer: 'Pas encore. Encore un peu.', letGo: 'Maintenant, lâche.', failed: 'Ce n’est pas parti. Appuie encore une fois.',
     text: 'Trois questions, dix secondes. Réfléchis pas, tape 👀', copied: 'Copié. Colle-le à {name}.', pasted: 'Copié.', send: 'Envoyer', resend: 'Renvoyer',
@@ -85,7 +95,9 @@ const t: UiTable<typeof en> = {
     safe: 'Sans appli, sans compte. On ne peut pas le lire : la clé est dans le lien. Réservé aux adultes, 18 ans et plus.', docTitle: 'Invite ton crush avec un quiz de 10 secondes', docLine: 'Trois petites questions. La dernière réponse est un rendez-vous avec toi. Gratuit, sans compte.', linkTitle: 'Plutôt ça ou ça ?', linkLine: 'Trois questions, dix secondes.',
   },
   it: {
-    who: 'Chi è?', whoB: 'Bastano i nomi. Li vedete solo voi due.', them: 'Il suo nome', me: 'Il tuo nome', next: 'Avanti',
+    who: 'Chi è?',
+    close: 'Chiudi', prev: 'Indietro',
+    whoB: 'Bastano i nomi. Li vedete solo voi due.', them: 'Il suo nome', me: 'Il tuo nome', next: 'Avanti',
     quiz: 'Ecco il quiz.', quizB: 'Tocca quello che vuoi cambiare. {name} non saprà che l’ultima domanda parla di te.', shuffle: 'Mescola', at: 'alle {time}', looks: 'Perfetto',
     hold: 'Tieni premuto. Respira.', holdB: 'Quando lasci, parte per {name}.', press: 'Tieni premuto qui', longer: 'Non ancora. Ancora un po’.', letGo: 'Adesso lascia.', failed: 'Non è partito. Tieni premuto di nuovo.',
     text: 'Tre domande, dieci secondi. Non pensarci, tocca e basta 👀', copied: 'Copiato. Incollalo a {name}.', pasted: 'Copiato.', send: 'Invia', resend: 'Invia di nuovo',
@@ -101,7 +113,9 @@ const t: UiTable<typeof en> = {
     safe: 'Niente app, niente account. Non possiamo leggerlo: la chiave è nel link. Solo per maggiorenni, dai 18 anni in su.', docTitle: 'Invita la tua cotta con un quiz di 10 secondi', docLine: 'Tre domande veloci. L’ultima risposta è un appuntamento con te. Gratis, senza account.', linkTitle: 'Questo o quello?', linkLine: 'Tre domande, dieci secondi.',
   },
   de: {
-    who: 'Wer ist es?', whoB: 'Vornamen reichen. Außer euch beiden sieht sie niemand.', them: 'Name deines Crushs', me: 'Dein Name', next: 'Weiter',
+    who: 'Wer ist es?',
+    close: 'Schließen', prev: 'Zurück',
+    whoB: 'Vornamen reichen. Außer euch beiden sieht sie niemand.', them: 'Name deines Crushs', me: 'Dein Name', next: 'Weiter',
     quiz: 'Das ist das Quiz.', quizB: 'Tipp auf alles, was du ändern willst. {name} weiß nicht, dass es bei der letzten Frage um dich geht.', shuffle: 'Mischen', at: 'um {time}', looks: 'Passt',
     hold: 'Gedrückt halten. Einatmen.', holdB: 'Wenn du loslässt, geht es an {name}.', press: 'Hier halten', longer: 'Noch nicht. Halt noch kurz.', letGo: 'Jetzt loslassen.', failed: 'Das ging nicht raus. Halt noch einmal.',
     text: 'Drei Fragen, zehn Sekunden. Nicht denken, einfach tippen 👀', copied: 'Kopiert. Jetzt bei {name} einfügen.', pasted: 'Kopiert.', send: 'Senden', resend: 'Noch mal senden',
@@ -117,7 +131,9 @@ const t: UiTable<typeof en> = {
     safe: 'Keine App, kein Konto. Wir können es nicht lesen: Der Schlüssel steckt im Link. Nur für Erwachsene ab 18.', docTitle: 'Frag deinen Crush mit einem 10-Sekunden-Quiz', docLine: 'Drei schnelle Fragen. Die letzte Antwort ist ein Date mit dir. Kostenlos, ohne Konto.', linkTitle: 'Das oder das?', linkLine: 'Drei Fragen, zehn Sekunden.',
   },
   es: {
-    who: '¿Quién es?', whoB: 'Con el nombre basta. Solo lo veis vosotros dos.', them: 'Su nombre', me: 'Tu nombre', next: 'Siguiente',
+    who: '¿Quién es?',
+    close: 'Cerrar', prev: 'Atrás',
+    whoB: 'Con el nombre basta. Solo lo veis vosotros dos.', them: 'Su nombre', me: 'Tu nombre', next: 'Siguiente',
     quiz: 'Este es el test.', quizB: 'Toca lo que quieras cambiar. {name} no sabrá que la última pregunta va de ti.', shuffle: 'Mezclar', at: 'a las {time}', looks: 'Me gusta',
     hold: 'Mantén pulsado. Respira.', holdB: 'Al soltar, le llega a {name}.', press: 'Mantén pulsado aquí', longer: 'Aún no. Un poquito más.', letGo: 'Ahora suelta.', failed: 'No ha salido. Mantén pulsado otra vez.',
     text: 'Tres preguntas, diez segundos. No lo pienses, toca y ya 👀', copied: 'Copiado. Ahora pégaselo a {name}.', pasted: 'Copiado.', send: 'Enviar', resend: 'Enviar otra vez',
@@ -138,7 +154,9 @@ const t: UiTable<typeof en> = {
     missions: ['Averigua qué canción pondría a las 2 de la mañana.', 'Sácale una risa antes de que llegue la comida.', 'Consigue una historia que sus amigos no sepan.', 'Intercambien un bocado.', 'Tómense una foto borrosa.', 'Averigua cómo se llamaba su primera mascota.', 'Deja que elija el camino de regreso.', 'Di una verdad que normalmente te callarías.'],
   },
   pt: {
-    who: 'Quem é?', whoB: 'Só o primeiro nome já basta. Ninguém além de vocês dois vê.', them: 'Nome do crush', me: 'Seu nome', next: 'Avançar',
+    who: 'Quem é?',
+    close: 'Fechar', prev: 'Voltar',
+    whoB: 'Só o primeiro nome já basta. Ninguém além de vocês dois vê.', them: 'Nome do crush', me: 'Seu nome', next: 'Avançar',
     quiz: 'Este é o quiz.', quizB: 'Toque no que quiser mudar. {name} não vai saber que a última pergunta é sobre você.', shuffle: 'Embaralhar', at: 'às {time}', looks: 'Tá ótimo',
     hold: 'Segure. Respire.', holdB: 'Quando soltar, vai pra {name}.', press: 'Segure aqui', longer: 'Ainda não. Só mais um pouco.', letGo: 'Agora solte.', failed: 'Não foi. Segure de novo.',
     text: 'Três perguntas, dez segundos. Não pensa, só toca 👀', copied: 'Copiado. Agora cole pra {name}.', pasted: 'Copiado.', send: 'Enviar', resend: 'Enviar de novo',

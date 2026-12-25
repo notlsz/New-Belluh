@@ -9,7 +9,7 @@ import Burst from '../Burst';
 import Ticket from '../deck/Ticket';
 import { Big } from '../../lib/emoji3d';
 import { shareTicket, ticketImage } from '../../lib/ticketImage';
-import { addressHere } from '../../lib/address';
+import { addressHere, webOrigin } from '../../lib/address';
 import { buzz } from '../../lib/buzz';
 import { asks, type Again } from '../../lib/ask/api';
 import { holdDate } from '../../lib/ask/keep';
@@ -29,7 +29,7 @@ const Dated: React.FC<{ id: string; sealKey: string; owner?: string; ask: Ask; p
   const [note, setNote] = useState<string | null>(null), [open, setOpen] = useState(false), [said, setSaid] = useState<Again>(again ?? null), [busy, setBusy] = useState(false), [rain, setRain] = useState(!!fresh || again === 'both'), timer = useRef(0);
   useEffect(() => { holdDate({ me, them: name, day }); return () => clearTimeout(timer.current); }, []);
   const say = (x: string) => { setNote(x); clearTimeout(timer.current); timer.current = window.setTimeout(() => setNote(null), 5000); };
-  const link = `${window.location.origin}${at(side ? '/quiz' : '/crush')}${askHash(id, sealKey, side ? undefined : owner)}`;
+  const link = `${webOrigin()}${at(side ? '/quiz' : '/crush')}${askHash(id, sealKey, side ? undefined : owner)}`;
   const tell = async () => {
     const text = f(T.tellText, { when }); trackEvent('ask_told');
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if ((e as Error)?.name === 'AbortError') return; }

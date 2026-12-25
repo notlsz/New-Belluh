@@ -1,7 +1,7 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
 // the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
-// vote-<words>.jpg for friends who are asked. They're committed, so the build doesn't draw them; run this after changing
+// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md). They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
@@ -56,13 +56,22 @@ const gift = (id, G) => page(id, '#cfe9f3', `
   `.w{position:absolute;left:72px;top:118px;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center} .w h1{text-wrap:balance} .w p{margin-top:24px}
    .e{position:absolute;right:64px;top:170px;width:510px;transform:rotate(-4deg);filter:drop-shadow(0 40px 40px rgba(20,70,95,.28))} .h{position:absolute;right:252px;top:296px;width:132px;transform:rotate(-4deg);filter:drop-shadow(0 8px 8px rgba(15,23,42,.2))}`);
 
+/** What a crush there is asked first, the same as firstChoice in src/lib/ask/quiz.ts */
+const EAT = { en: ['ramen:1f35c', 'tacos:1f32e'], ja: ['coffee:2615', 'gelato:1f368'], ko: ['pasta:1f35d', 'kbbq:1f969'], zh: ['hotpot:1f372', 'boba:1f9cb'], fr: ['wine:1f377', 'ramen:1f35c'], it: ['wine:1f377', 'gelato:1f368'], de: ['doner:1f959', 'pizza:1f355'], es: ['tapas:1f958', 'wine:1f377'], 'es-MX': ['tacos:1f32e', 'sushi:1f363'], pt: ['pizza:1f355', 'burgers:1f354'], 'pt-PT': ['gelato:1f368', 'pizza:1f355'] };
+const PILL = "background:#0f172a;color:#fff;border-radius:99px;font-family:'D',serif;line-height:1;position:absolute;transform:translate(-50%,-50%);left:50%;top:50%;white-space:nowrap";
+const pick = (T, x, px, size) => { const [k, code] = x.split(':'); return `<div style="text-align:center"><img src="${photo(`public/emoji/big/${code}.webp`)}" style="width:${px}px;filter:drop-shadow(0 18px 16px rgba(15,23,42,.16))"><div class="d" style="font-size:${size}px;margin-top:10px">${esc(T.eat[k])}</div></div>`; };
+/** The page that makes one, with the first question beside it. And the quiz itself: only the question, because what it is mustn't be said. */
+const crush = (id, lang, T, A) => { const [a, b] = EAT[id]; return page(lang, '#ffd9c7', `<div class="w"><h1 class="d fit" data-room="620" data-max="${CJK[lang] ? 88 : 104}">${T.title.split(/(?<=[.。、，])\s*|(?<=,)\s+/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}</h1><p>${esc(A.docLine.match(/[^.。]+[.。]/g).slice(0, 2).join(CJK[lang] && lang !== 'ko' ? '' : ' ').trim())}</p></div><div class="q"><div style="background:#fdf2a0;align-items:flex-start;padding-top:26px">${pick(T, a, 146, 42)}</div><div style="background:#ffc3df;align-items:flex-end;padding-bottom:26px">${pick(T, b, 146, 42)}</div><b style="${PILL};font-size:34px;padding:10px 20px 14px">${esc(T.or)}</b></div>`,
+  `.w{position:absolute;left:72px;top:118px;bottom:0;width:620px;display:flex;flex-direction:column;justify-content:center} .w p{margin-top:26px} .q{position:absolute;right:64px;top:42px;width:356px;height:546px;border-radius:52px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr} .q>div{display:flex;align-items:center;justify-content:center}`); };
+const quiz = (id, lang, T) => { const [a, b] = EAT[id]; return page(lang, two('#fdf2a0', '#ffc3df'), `<div class="q"><div>${pick(T, a, 290, 74)}</div><div>${pick(T, b, 290, 74)}</div></div><b style="${PILL};top:55%;font-size:46px;padding:12px 28px 18px">${esc(T.or)}</b>`, `${mark} .q{position:absolute;inset:84px 0 0;display:grid;grid-template-columns:1fr 1fr} .q>div{display:flex;align-items:center;justify-content:center}`); };
+
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)]]) {
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)]]) {
     if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow
