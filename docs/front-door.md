@@ -19,7 +19,7 @@ first photo did, so the photo is timed on its own.
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 28 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 30 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
@@ -42,12 +42,16 @@ of the old page back in the new look. **Ask him before anything on it is taken a
    pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
 2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
    The seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
+   Under it, what Belluh is for in four lines (`ForAll.tsx`): dates, remembering, fun, everything in between. Each goes to the part that shows it.
+   Then **day 0** (`DayZero.tsx`): the reader plays the quiz a crush gets, and the page asks them out (docs/plot-twist.md).
 3. **Put your names on it** (`Names.tsx`): two names, and every part of the page under it says them instead of the sample couple
    (`WithNames` in `src/i18n/index.tsx` lays them over `d.common.me` and `d.common.partner`). They stay in the browser. "Send it to
    Tom" passes the page on with the names after its #, which no server is ever sent (`src/lib/two.ts`), and Tom is told who it's
    from before anything else. "Open our Belluh" beside it opens the real thing with those names in it, no form (docs/one-tap.md). A line that names somebody uses `{name}`, fits any name and never says
    he or she; one that has to (hero.line) has a second version in `src/i18n/ui/two.ts`.
    From here on a small bar counts the days while the page scrolls, 1 to 10,957, and leaves when the scrolling stops (`DayBar.tsx`).
+   Then **pick your color** (`Colors.tsx`, docs/colors.md): the part of the page it's on turns whatever is picked, and both colors go along to
+   signing up.
 4. **A deck you can play** (`DaysAfter.tsx`): day 1 (the photo from the top), day 9, an evening to say yes to, the ticket it
    prints, and the days after that to day 10,957. The last card asks what day it is for the two of them; that date goes along to
    signing up (`src/lib/dayOne.ts`), where it's the first thing they see.

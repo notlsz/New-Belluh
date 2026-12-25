@@ -24,13 +24,15 @@ export async function ticketImage(t: TicketPicture): Promise<Blob | null> {
     const small = (px: number) => { c.font = `600 ${px}px Inter, sans-serif`; try { (c as any).letterSpacing = '0px'; } catch { /* same */ } };
     c.fillStyle = '#f7a8d3'; c.fillRect(0, 0, W, H);
 
-    // "It's on.", as large as the width allows
+    // "It's on.", as large as the width allows; a sentence goes on two lines, below what a story's own buttons cover
     c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    let px = 270; big(px); while (c.measureText(t.itsOn).width > W - 160 && px > 90) { px -= 6; big(px); }
-    c.fillText(t.itsOn, W / 2, 470);
+    const long = [...t.itsOn].length > (t.cjk ? 9 : 15); let px = long ? 204 : 270, head = [t.itsOn]; big(px);
+    const over = () => { head = long ? wrap(c, t.itsOn, W - 150) : [t.itsOn]; return head.length > 2 || head.some(l => c.measureText(l).width > W - 150); };
+    while (over() && px > 90) { px -= 6; big(px); }
+    head.forEach((l, i) => c.fillText(l, W / 2, long ? 222 + px * (0.8 + i * 1.04) : 470));
     // What the evening is
     const pics = (await Promise.all(t.icons.slice(0, 2).map(e => load(`/emoji/big/${emojiKey(e)}.webp`)))).filter((x): x is HTMLImageElement => !!x);
-    const at = pics.length > 1 ? [[330, 740, 400, -8], [690, 790, 300, 9]] : [[540, 760, 420, -6]];
+    const at = pics.length > 1 ? (long ? [[350, 850, 346, -8], [700, 884, 260, 9]] : [[330, 740, 400, -8], [690, 790, 300, 9]]) : [[540, 760, 420, -6]];
     pics.forEach((im, i) => { const [x, y, s, r] = at[i]; c.save(); c.translate(x, y); c.rotate((r * Math.PI) / 180); c.shadowColor = 'rgba(80,16,60,.22)'; c.shadowBlur = 40; c.shadowOffsetY = 26; c.drawImage(im, -s / 2, -s / 2, s, s); c.restore(); });
 
     // The ticket: white stock, two bites, a dotted line

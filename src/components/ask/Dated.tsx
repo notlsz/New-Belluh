@@ -40,7 +40,7 @@ const Dated: React.FC<{ id: string; sealKey: string; owner?: string; ask: Ask; p
   };
   const post = async () => {
     const probe = document.createElement('span'); probe.className = 'font-display'; document.body.appendChild(probe); const serif = getComputedStyle(probe).fontFamily; probe.remove(); trackEvent('ask_posted');
-    const r = await shareTicket(`${Q.twist} ${Q.planned} ${addressHere(at('/crush'))}`, () => ticketImage({ itsOn: Q.twist, when, title, admit: K.admit, two: K.two, no: null, icons: [EAT[ask.eat[picks.p[0] ?? 0]], AFTER[ask.after[picks.p[1] ?? 0]]], cjk: ['ja', 'zh', 'ko'].includes(lang), serif, foot: addressHere(at('/crush')) })); if (r === 'copied') say(T.pasted);
+    const line = side ? T.postMe : T.postThem, r = await shareTicket(`${line} ${addressHere(at('/crush'))}`, () => ticketImage({ itsOn: line, when, title, admit: K.admit, two: K.two, no: null, icons: [EAT[ask.eat[picks.p[0] ?? 0]], AFTER[ask.after[picks.p[1] ?? 0]]], cjk: ['ja', 'zh', 'ko'].includes(lang), serif, foot: addressHere(at('/crush')) })); if (r === 'copied') say(T.pasted);
   };
   const start = () => { setTwo({ me, them: name }); if (after) keepDayOne(day); trackEvent('ask_to_belluh', { side }); onStart(); };
   const answer = async (yes: boolean) => { if (busy) return; setBusy(true); buzz(14); const r = await asks.again(id, yes, side ? undefined : owner); setBusy(false); if (!r.data) { say(T.broken); return; } setSaid(r.data.again); if (r.data.again === 'both') { setRain(true); buzz([30, 50, 30, 50, 120]); } };

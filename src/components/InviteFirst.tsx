@@ -12,6 +12,7 @@ import deckUi from '../i18n/ui/deck';
 import oneTap from '../i18n/ui/oneTap';
 import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
+import twistUi from '../i18n/ui/twist';
 import { Emoji } from '../lib/emoji3d';
 import { dayNumber, dayOneOf, ground } from '../lib/deck';
 import { heldOwes } from '../lib/half/keep';
@@ -48,7 +49,7 @@ interface Props {
 const CARD_EMOJI = ['📖', '💬', '✨'];
 
 const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
-  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap);
+  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
@@ -147,6 +148,8 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
         {status && <p aria-live="polite" className="pb-2 text-[14.5px] leading-snug text-slate-700">{status}</p>}
         {link && state === 'copied' && <p className="pb-2 text-[13px] text-slate-600 break-all select-all">{link}</p>}
         {onHalf && <button onClick={onHalf} className={link2} data-testid="invite-half"><Emoji e="📸" size={24} />{K.halfTitle.join(' ')}</button>}
+        {/* No name yet may mean there's nobody yet, only somebody they think about */}
+        {!name && <button onClick={() => window.dispatchEvent(new Event('belluh:ask'))} className={link2} data-testid="invite-ask"><Emoji e="😳" size={24} />{W.title}</button>}
         {guest && <button onClick={() => window.dispatchEvent(new Event('belluh:keep'))} className={link2} data-testid="invite-keep"><Emoji e="🗝️" size={24} />{G.title}</button>}
         <button onClick={onAskBella} className={link2}><Emoji e="🎁" size={24} />{T.surprise}</button>
         <button onClick={onLookAround} className={link2}><Emoji e="👋" size={24} />{T.lookAround}</button>
