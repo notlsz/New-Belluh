@@ -2,6 +2,8 @@
 # By hand: Actions, "Check the AI answers", Run workflow.
 name: Check the AI answers
 on:
+  push:
+    branches: [ai-check]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +13,6 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - run: node scripts/ai-check.mjs
+      - run: node scripts/ai-check-turns.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
