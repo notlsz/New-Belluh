@@ -19,7 +19,7 @@ const rows: EntryRow[] = [
 test("privacy: Belluh never sees a partner's private entries or strangers' entries", () => {
   const seen = visibleEntries(ME, [DAN], rows).map(r => r.id);
   assert.deepEqual(seen.sort(), ['1', '2', '3']);
-  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME);
+  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME, 'UTC');
   assert.ok(!block.includes('DAN PRIVATE SECRET'));
   assert.ok(!block.includes('stranger'));
   assert.ok(!block.includes('firstMet'));
@@ -30,7 +30,7 @@ test("privacy: without a connection, none of the other person's entries are visi
 });
 
 test("the viewer's own private entries are labelled so Belluh won't pass them on", () => {
-  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME);
+  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME, 'UTC');
   assert.match(block, /Maya \(you\) \[private: only you can see this\]: My private entry/);
   assert.match(block, /^- 2026-10-11/m, 'newest first');
   assert.match(block, /Dan: Dan shared this/);
@@ -39,7 +39,7 @@ test("the viewer's own private entries are labelled so Belluh won't pass them on
 test('system prompt carries memories, dates, privacy and safety rules', () => {
   const p = systemPrompt({
     myName: 'Maya', partnerName: 'Dan', memories: ['Dan needs ten minutes after work'],
-    entries: '- e', dates: occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true }], { y: 2026, m: 10, d: 12 }),
+    entries: '- e', dates: occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true }], { y: 2026, m: 10, d: 12 }, 'UTC'),
     today: '2026-10-12',
   });
   assert.match(p, /Dan needs ten minutes after work/);
@@ -118,7 +118,7 @@ test('the couple\'s story, notes and past weeks reach Belluh', () => {
   const names = { m: 'Maya', d: 'Dan' };
   assert.match(factsBlock([{ id: 'f', user_id: 'm', content: 'Together since 2021. Met at a climbing gym.', is_shared: true, tags: ['system_facts'], created_at: '2026-01-01T00:00:00Z' }], names)!, /Maya wrote: Together since 2021/);
   assert.equal(factsBlock([], names), null);
-  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-10-12T10:00:00Z' }], names)!, /Maya to Dan: Miss you/);
+  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-10-12T10:00:00Z' }], names, 'UTC')!, /Maya to Dan: Miss you/);
   assert.match(weeksBlock([{ week_start: '2026-10-04', action: 'Walk after dinner.', checkins: [{ name: 'Maya', status: 'done' }] }])!, /"Walk after dinner\." \(Maya did it\)/);
   const p = systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '', dates: '', today: '2026-10-13', facts: 'Together since 2021.', notes: null, pastWeeks: null });
   assert.match(p, /Their story, in their words\nTogether since 2021\./);
@@ -130,7 +130,7 @@ test('in-app Belluh can do everything WhatsApp can with dates', () => {
   assert.equal(validateToolCall('forget_date', { query: 'x' }), null);
   assert.deepEqual(validateToolCall('set_reminders', { on: false }), { name: 'set_reminders', on: false });
   assert.equal(validateToolCall('set_reminders', { on: 'no' }), null);
-  const block = occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true, mentioned_at: '2026-03-03T10:00:00Z', source: 'whatsapp' }], { y: 2026, m: 10, d: 13 });
+  const block = occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true, mentioned_at: '2026-03-03T10:00:00Z', source: 'whatsapp' }], { y: 2026, m: 10, d: 13 }, 'UTC');
   assert.match(block, /Dan's birthday: October 20 \(in 7 days; they first told you on 2026-03-03 on WhatsApp\)/);
 });
 
@@ -185,4 +185,36 @@ test('Backup AI: Gemini tools and turns translate to the OpenAI format and back'
   assert.deepEqual(fromOpenAIMessage({ content: null, tool_calls: [{ function: { name: 'order_food', arguments: '{"what":"pho"}' } }] }), { role: 'model', parts: [{ functionCall: { name: 'order_food', args: { what: 'pho' } } }] });
   assert.deepEqual(fromOpenAIMessage({ content: 'Hi', tool_calls: [{ function: { name: 'x', arguments: 'not json' } }] })?.parts, [{ text: 'Hi' }, { functionCall: { name: 'x', args: {} } }]);
   assert.equal(fromOpenAIMessage({ content: '  ' }), null);
+});
+
+import { dayOf, rightNow, todayIs, whenSaid } from '../supabase/functions/_shared/agent.ts';
+
+test('the day is theirs, not London’s: an evening in Los Angeles isn’t tomorrow yet', () => {
+  const now = new Date('2026-12-25T04:20:00Z'), LA = 'America/Los_Angeles';   // twenty past eight in the evening, on the 24th
+  assert.equal(todayIs(LA, now), 'Thursday, December 24, 2026'); assert.equal(todayIs('Asia/Tokyo', now), 'Friday, December 25, 2026');
+  assert.equal(rightNow(LA, now), "It's 8:20 PM on Thursday, December 24, 2026, where they are (America/Los_Angeles). In a tool, today is 2026-12-24 and tomorrow is 2026-12-25 (Friday).");
+  assert.match(rightNow('America/New_York', new Date('2027-01-01T04:59:00Z')), /today is 2026-12-31 and tomorrow is 2027-01-01 \(Friday\)/);
+  assert.equal(dayOf('2026-12-25T04:10:00Z', LA, now), '2026-12-24 (today)'); assert.equal(dayOf('2026-12-24T03:00:00Z', LA, now), '2026-12-23 (yesterday)'); assert.equal(dayOf('2026-12-20T20:00:00Z', LA, now), '2026-12-20');
+  assert.deepEqual(['2026-12-26T02:00:00Z', '2026-12-25T06:00:00Z', '2026-12-28T01:00:00Z', '2027-01-09T17:00:00Z'].map(x => whenSaid(x, LA, now).replace(/\u202f/g, ' ')), ['tomorrow at 6:00 PM', 'tonight at 10:00 PM', 'Sunday at 5:00 PM', 'Sat, Jan 9 at 9:00 AM']);
+  const row: EntryRow = { id: 'e', user_id: ME, content: 'He saved me the last dumpling.', is_shared: false, created_at: '2026-12-25T04:10:00Z' };
+  assert.match(entriesBlock([row], { me: 'Maya' }, ME, LA, 40, now), /^- 2026-12-24 \(today\) Maya \(you\)/);
+  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-12-25T04:10:00Z' }], { m: 'Maya', d: 'Dan' }, LA, now)!, /^- 2026-12-24 \(today\) Maya to Dan/);
+  assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '- e', dates: '', today: todayIs(LA, now), now: rightNow(LA, now) }), /- e\n\nRight now\nIt's 8:20 PM/);
+});
+
+import { alike, onlyThanks, saysDone } from '../supabase/functions/_shared/agent.ts';
+
+test('words that say something is done are told apart from an offer, in every language Belluh speaks', () => {
+  // What the real models answered, word for word, on December 24, 2026
+  for (const x of ['Saved that for you. It sounds like a sweet moment. Do you want to share it with Tom?', 'I will remind you tomorrow at 6.', 'I have that set for tomorrow at 6.', "I'll remind you tomorrow at 6.", 'You are all set, I will remind you to set the alarm tonight at 10.', 'Got it.', 'Saved.', 'Kept that in your journal.', "That's in your journal now. It sounds like a sweet moment.", "Done. I've added that to your journal for today.", 'I have set that reminder for you, so you will hear from me tonight at 10.', 'That one stays with you for a while. I saved that in your journal.', 'I set a reminder for Sunday at five.',
+    '明日、12月25日の18時に花を買うリマインドを設定しました。何を買うか決めていますか。', '明日の18時にリマインドしますね。', '明日18時に花を買うこと、リマインドしておきますね。', '明日の18時に、花を買うようにお知らせするね。', '日記に残しておきました。', '내일 6시에 알려 드릴게요.', '일기에 저장했어요.', '已经帮你记下了。', '好的，明天6点我会提醒你。', 'C’est noté.', 'J’ai enregistré ça dans ton journal.', 'Je te le rappelle demain à 18 h.', 'Te lo ricordo domani alle 18.', 'Ho salvato tutto nel tuo diario.', 'Ich habe das in dein Tagebuch eingetragen.', 'Ich erinnere dich morgen um 18 Uhr.', 'Te lo recordaré mañana a las 6.', 'Listo. Está en tu diario.', 'Guardei no seu diário.', 'Vou te lembrar amanhã às 18h.']) assert.equal(saysDone(x), true, x);
+  for (const x of ['That film leaves a mark on you. If you want to keep that feeling in your journal before the night is over, I can save those words for you.', 'Would you like me to keep this in your journal so you can find it later?', "That sounds like a pretty good way to start Christmas Eve. Do you want to jot that down in your journal so you don't forget it?", 'Oh, Anna! That is the best news. Congratulations to you both.', 'It is Thursday, December 24, Christmas Eve.', 'Hey. Merry Christmas Eve. What are you and Tom up to tonight?', 'He remembered. That is the whole thing, really.',
+    'この気持ち、日記に残しておきませんか。', 'そうですね。きれいな夕焼けでしたね。', '일기에 남겨 둘까요?', '要不要我帮你记到日记里？', 'Tu veux que je le garde dans ton journal ?', 'Vuoi che lo tenga nel tuo diario?', 'Soll ich das für dich festhalten?', '¿Quieres que lo guarde en tu diario?', 'Quer que eu guarde isso no seu diário?']) assert.equal(saysDone(x), false, x);
+  assert.ok(alike('buy flowers', 'Buy flowers for Tom')); assert.ok(alike('花を買う', '花を買うこと')); assert.ok(!alike('buy flowers', 'call his mom')); assert.ok(!alike('set the alarm', 'water the plants'));
+});
+
+test('thanks asks for nothing, and a yes or a second ask does', () => {
+  for (const x of ['thanks!', 'Thank you so much 🥰', 'ok thanks', 'good night', 'perfect, thank you Bella', 'gracias', 'Merci beaucoup !', 'danke', 'grazie mille', 'obrigada', 'ありがとう', 'おやすみ', '고마워', '谢谢', '晚安']) assert.equal(onlyThanks(x), true, x);
+  for (const x of ['yes', 'yes please', 'ok', 'perfect!', 'sí', '好', 'はい', 'thanks! and remind me at 7 to call mom', 'thanks, journal that', '谢谢，再提醒我七点打电话', 'he said thanks for the dumplings']) assert.equal(onlyThanks(x), false, x);
+  assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '', dates: '', today: '', reminders: '- tomorrow at 6:00 PM: buy flowers' }), /Reminders you've set for them \(done, and they still stand\)\n- tomorrow at 6:00 PM: buy flowers/);
 });

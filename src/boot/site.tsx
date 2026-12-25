@@ -41,7 +41,9 @@ export async function startSite(el: HTMLElement): Promise<void> {
   // The app is fetched ahead once they show interest, so Start free opens at once. Not on a metered or very slow line.
   const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (net?.saveData || /2g/.test(net?.effectiveType ?? '')) return;
-  const ready = () => { off(); idle(() => { void import('./app').catch(() => {}); }, 3000); };
+  const ready = () => { off(); idle(() => { void import('./app').then(m => m.warm(locale.lang, locale.country)).catch(() => {}); }, 3000); };
   const off = () => { removeEventListener('scroll', ready); removeEventListener('pointerdown', ready); removeEventListener('keydown', ready); };
+  // Somebody they love sent them this link: that's interest enough, and one tap lets them in
+  if (page === '/invite') { ready(); return; }
   addEventListener('scroll', ready, { passive: true }); addEventListener('pointerdown', ready); addEventListener('keydown', ready);
 }

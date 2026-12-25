@@ -189,7 +189,7 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
   const all = (rows ?? []) as EntryRow[], names: Record<string, string> = { [lead.id!]: lead.name, ...(other.id ? { [other.id]: other.name } : {}) };
   // Only what both can see: this is read by both of them
   const shared = other.id ? sharedBetween(lead.id!, other.id, all) : all.filter(x => x.is_shared && x.content?.trim() && !x.tags?.some(t => t.startsWith('system_')));
-  const words = shared.length ? entriesBlock(shared, names, '__nobody__', 30) : '';
+  const words = shared.length ? entriesBlock(shared, names, '__nobody__', lead.tz, 30) : '';
   const past = had(o.past), been = past.flatMap(n => [...n.idea.stops, ...(n.idea.theirs ? [n.idea.theirs] : [])].map(s => s.name));
     const avoid = [lead, other].filter(s => s.avoid).map(s => `${s.name}: ${s.avoid}`);
   const at = onClock(e.starts_at, lead.tz), theirs = onClock(e.starts_at, other.tz);

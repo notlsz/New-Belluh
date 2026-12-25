@@ -36,7 +36,7 @@ test("the shared action never sees either partner's private entries", () => {
     { id: '3', user_id: 'd', content: 'DAN SECRET plan', is_shared: false, created_at: '2026-10-10T12:00:00Z' },
     { id: '4', user_id: 'd', content: 'Long week, missed dinner together.', is_shared: true, created_at: '2026-10-09T12:00:00Z' },
   ];
-  const p = pairActionPrompt({ names: { m: 'Maya', d: 'Dan' }, entries: rows, lastWeek: null, today: '2026-10-11' });
+  const p = pairActionPrompt({ names: { m: 'Maya', d: 'Dan' }, entries: rows, lastWeek: null, today: '2026-10-11', timeZone: 'UTC' });
   assert.ok(!p.includes('SECRET'));
   assert.match(p, /Maya: We loved the Saturday market/);
   assert.match(p, /Dan: Long week/);
@@ -45,7 +45,7 @@ test("the shared action never sees either partner's private entries", () => {
 
 test('last week shapes this week', () => {
   const p = pairActionPrompt({
-    names: { m: 'Maya', d: 'Dan' }, entries: [], today: '2026-10-18',
+    names: { m: 'Maya', d: 'Dan' }, entries: [], today: '2026-10-18', timeZone: 'UTC',
     lastWeek: { action: 'Phones away at dinner twice.', checkins: [{ name: 'Maya', status: 'done' }, { name: 'Dan', status: 'skipped' }] },
   });
   assert.match(p, /Phones away at dinner twice\.". Maya did it; Dan skipped it\./);

@@ -73,8 +73,8 @@ Deno.serve(async (req) => {
     switch (body.action) {
       case 'history': {
         // Remember the person's time zone so the weekly loop arrives at their Sunday morning
-        await db.from('agent_settings').upsert({ user_id: user.id, timezone: tz, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-        return json({ messages: await history(user.id), partner_name: ctx.partnerName, week: await weekView(ctx).catch(() => null) });
+        const [messages, week] = await Promise.all([history(user.id), weekView(ctx).catch(() => null), db.from('agent_settings').upsert({ user_id: user.id, timezone: tz, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })]);
+        return json({ messages, partner_name: ctx.partnerName, week });
       }
       case 'checkin': return out(await checkin(ctx, String(body.action_id ?? ''), String(body.status ?? '')));
       case 'plan_respond': return out(await planRespond(ctx, String(body.plan_id ?? ''), body.option_id ? String(body.option_id) : null, String(body.note ?? '')));

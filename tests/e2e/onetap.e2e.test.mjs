@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 
@@ -64,6 +65,31 @@ test('Bella answers them, for an evening’s talk an hour, and they can’t look
   // Guests together never use up more than a quarter: there's room left for everybody else
   const crowd = await tap(); let got = 0; for (let i = 0; i < 25; i++) if (await take(crowd.id)) got++; assert.ok(got <= 19, `${got}`);
   assert.equal((await anna.db.rpc('find_user_by_email', { p_email: zoe.email })).data, null, 'not with a tap'); assert.equal((await (await signedUp('Kim')).db.rpc('find_user_by_email', { p_email: zoe.email })).data, zoe.id, 'someone we can write to may');
+});
+
+test('Bella is told the day and the hour where they are, not London’s', async () => {
+  // One of these two is always on another date than the server
+  const day = z => new Intl.DateTimeFormat('en-CA', { timeZone: z }).format(new Date()), tz = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find(z => day(z) !== day('UTC'));
+  const anna = await tap('Anna'); await must(anna.db.from('journal_entries').insert({ user_id: anna.id, content: 'Noodles on the fire escape', type: 'Freeform', is_shared: false, tags: ['circle:c1'], date: new Date().toISOString() }));
+  await anna.call({ action: 'chat', message: 'what day is it?', timezone: tz });
+  const told = fs.readFileSync(process.env.GEMINI_LOG, 'utf8').trim().split('\n').filter(l => l.includes('Noodles on the fire escape')).at(-1);
+  assert.ok(told.includes(`- ${day(tz)} (today) Anna (you)`), 'her line is from today'); assert.match(told, new RegExp(`Right now.{1,4}It's \\d+:\\d\\d.[AP]M on .{10,40}, where they are \\(${tz}\\)\\. In a tool, today is ${day(tz)} and tomorrow is `));
+});
+
+test('what Bella says she did is done, and once however often it’s asked for', async () => {
+  const anna = await tap('Anna'), set = () => sql(`select count(*) || ' ' || coalesce(max(body), '') from personal_reminders where user_id = '${anna.id}'`), say = () => anna.call({ action: 'chat', message: 'Hold me to it: flowers tomorrow at 6', timezone: 'America/New_York' });
+  const first = await say(); assert.ok(first.messages.at(-1).body.length > 0); assert.ok(!/no tool|From Belluh/i.test(JSON.stringify(first)), 'nobody reads what she was told'); assert.equal(set(), '1 Buy flowers', 'her words alone set nothing: the tool did');
+  await say(); assert.equal(set(), '1 Buy flowers', 'asked for twice, set once');
+  const told = fs.readFileSync(process.env.GEMINI_LOG, 'utf8').trim().split('\n').filter(l => /flowers tomorrow at 6/i.test(l)).at(-1); assert.match(told, /still stand\)\\n- tomorrow at 6:00.PM: Buy flowers/, 'and she knows what she has set');
+});
+
+test('she keeps what they told her a moment ago when they say yes, once, in their words, and shares it only when that’s asked', async () => {
+  const anna = await tap('Anna'), tom = await tap('Tom'); await must(tom.db.rpc('accept_partner_invite', { p_token: await must(anna.db.rpc('create_partner_invite')) }));
+  const kept = () => sql(`select count(*) || ' ' || coalesce(string_agg(content || ' ' || is_shared, ', '), '') from journal_entries where user_id = '${anna.id}'`), say = message => anna.call({ action: 'chat', message });
+  await say('we just watched Past Lives and cried'); assert.equal(kept(), '0', 'telling her isn’t asking');
+  await say('Yes, keep it'); assert.equal(kept(), '1 We watched Past Lives and cried false'); await say('yes, keep it!'); assert.equal(kept(), '1 We watched Past Lives and cried false', 'once');
+  await say('make something up'); assert.equal(kept(), '1 We watched Past Lives and cried false', 'never words they didn’t say');
+  await say('oh and let Tom see it'); assert.equal(kept(), '1 We watched Past Lives and cried true'); assert.equal((await must(tom.db.from('journal_entries').select('content'))).length, 1);
 });
 
 test('nobody is rung up for them, and nobody pays for what one browser holds', async () => {

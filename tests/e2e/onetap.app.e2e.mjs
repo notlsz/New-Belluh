@@ -63,5 +63,16 @@ await anna.getByTestId('keep-it').getByRole('button', { name: 'Log out anyway' }
   const r = await open(null, { path: '/signup' }); await seen(start(r)); await btn(r, 'Log in').click(); check('Whoever has an account logs in from the first card', await seen(r.locator('#auth-email')) && await says(r, 'Welcome back.')); await r.context().close();
   check('No JavaScript errors', [anna, tom, q, r].every(x => !x.errs.length), [anna, tom, q, r].flatMap(x => x.errs).join(' / '));
 }
+// ---------- The page is closed before the server has it ----------
+{
+  const q = await open(null, { path: '/signup' }), write = u => /\/rest\/v1\/(journal_entries|occasions)/.test(u.pathname); await seen(start(q)); await q.getByRole('radio').first().click(); await q.waitForTimeout(1100);
+  await q.locator('#start-one').fill('2024-03-09'); await next(q); await q.locator('#start-name').fill('Kai'); await q.locator('#start-me').fill('Mo'); await next(q); await q.locator('#start-line').fill('We missed the last train.');
+  await q.route(write, r => (r.request().method() === 'POST' ? r.abort() : r.continue())); await next(q);
+  check('Home opens on what they said while nothing can be saved', await seen(q.getByTestId('invite-first')) && await says(q, 'Ask Kai out.')); await q.waitForTimeout(600);
+  const m = await who(q), held = () => q.evaluate(id => localStorage.getItem(`belluh_begun:${id}`), m.id), kept = () => sql(`select (select count(*) from journal_entries where user_id='${m.id}' and content like '%last train%') || ' line, ' || (select count(*) from occasions where user_id='${m.id}' and source_message='day one') || ' day one'`);
+  check('It waits on their phone', kept() === '0 line, 0 day one' && /last train/.test(await held() ?? ''), `${kept()} ${await held()}`);
+  await q.unroute(write); await q.reload(); await seen(q.getByTestId('invite-first')); await q.waitForTimeout(1800); check('And is saved when they come back', kept() === '1 line, 1 day one' && await held() === null, `${kept()} ${await held()}`);
+  await q.reload(); await seen(q.getByTestId('invite-first')); await q.waitForTimeout(1500); check('Once', kept() === '1 line, 1 day one', kept()); check('No JavaScript errors here either', !q.errs.length, q.errs.join(' / ')); await q.context().close();
+}
 console.log(`First card ${first} ms after the tap, home ${inside} ms after the last card, the other one in ${joined} ms`);
 await finish();
