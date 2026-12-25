@@ -40,10 +40,10 @@ test('someone who joins with a tap is called what their partner calls them, unti
 
 test('Bella answers them, for an evening’s talk an hour, and they can’t look up who has a Belluh', async () => {
   const anna = await tap('Anna'), said = await anna.call({ action: 'chat', message: 'how are we doing this week?' }); assert.ok(said.messages.at(-1).body.length > 0);
-  const zoe = await signedUp('Zoe'), take = (id, n) => must(service.rpc('ai_take_call', { p_user: id, p_limit: 40, p_kind: 'test', p_global_limit: 100 }));
+  const zoe = await signedUp('Zoe'), take = (id, n) => must(service.rpc('ai_take_call', { p_user: id, p_limit: 40, p_kind: 'test', p_global_limit: 200 }));
   for (let i = 0; i < 30; i++) assert.equal(await take(anna.id), true, `call ${i + 1}`);
   assert.equal(await take(anna.id), false, 'thirty an hour, not forty'); for (let i = 0; i < 40; i++) assert.equal(await take(zoe.id), true);
-  // Guests together never use up more than half: there's room left for everybody else
+  // Guests together never use up more than a quarter: there's room left for everybody else
   const crowd = await tap(); let got = 0; for (let i = 0; i < 25; i++) if (await take(crowd.id)) got++; assert.ok(got <= 19, `${got}`);
   assert.equal((await anna.db.rpc('find_user_by_email', { p_email: zoe.email })).data, null, 'not with a tap'); assert.equal((await (await signedUp('Kim')).db.rpc('find_user_by_email', { p_email: zoe.email })).data, zoe.id, 'someone we can write to may');
 });

@@ -63,8 +63,8 @@ $$;
 revoke all on function public.find_user_by_email(text) from public, anon;
 grant execute on function public.find_user_by_email(text) to authenticated;
 
--- Bella answers a guest as she answers anyone, for a good evening's talk an hour. All guests together get half of what there is, so
--- a crowd of made-up ones can never leave a couple without her.
+-- Bella answers a guest as she answers anyone, for a good evening's talk an hour. All guests together get a quarter of what there is, so
+-- a crowd of made-up ones can never leave a couple without her, or run up a bill.
 create or replace function public.ai_take_call(p_user uuid, p_limit integer, p_kind text default 'proxy', p_global_limit integer default 3000)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare v_mine integer; v_all integer; v_guests integer := 0; v_guest boolean := public.is_guest(p_user);
@@ -80,7 +80,7 @@ begin
     on conflict (kind, hour) do update set calls = public.ai_usage_global.calls + 1
     returning calls into v_guests;
   end if;
-  return v_mine <= (case when v_guest then least(p_limit, 30) else p_limit end) and v_all <= p_global_limit and v_guests <= p_global_limit / 2;
+  return v_mine <= (case when v_guest then least(p_limit, 30) else p_limit end) and v_all <= p_global_limit and v_guests <= p_global_limit / 4;
 end $$;
 revoke all on function public.ai_take_call(uuid, integer, text, integer) from public, anon, authenticated;
 grant execute on function public.ai_take_call(uuid, integer, text, integer) to service_role;

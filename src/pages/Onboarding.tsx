@@ -2,7 +2,7 @@
 // makes it), your names (unless the front page has them already), one line worth keeping. Nobody has signed up for anything yet:
 // the last card lets them in (docs/one-tap.md), and the next screen asks that person out (src/components/InviteFirst.tsx).
 import React, { useEffect, useRef, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import BelluhOrb from '../components/BelluhOrb';
 import Deck, { type DeckHandle, type DeckItem } from '../components/deck/Deck';
 import Fit from '../components/deck/Fit';
@@ -36,7 +36,7 @@ interface Props {
   /** What they're called, when that's known */
   me?: string | null;
   /** There's no account yet: a way in for those who have one, and what starting means */
-  fresh?: { onLogin: () => void; onLegal: (type: 'tos' | 'privacy') => void };
+  fresh?: { onBack: () => void; onLogin: () => void; onLegal: (type: 'tos' | 'privacy') => void };
 }
 const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => {
   const T = useUi(words), S = useUi(start), D = useUi(deck), O = useUi(oneTap), A = useUi(auth), W = useUi(twoUi);
@@ -79,7 +79,7 @@ const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => 
         <div role="radiogroup" aria-label={S.met} className="mt-auto grid gap-2">
           {WAYS.map(([id, e]) => (
             <button key={id} type="button" role="radio" aria-checked={met === id} onClick={() => { setMet(id); setTimeout(() => cards.current?.go('right'), 260); }}
-              className="min-h-[3.35rem] rounded-full pl-3.5 pr-5 flex items-center gap-3 text-left text-[16.5px] font-semibold text-slate-900 transition-colors" style={{ background: met === id ? TONES.peach.bg : TONES.peach.soft }}>
+              className="deck-pick rounded-full pl-3.5 pr-5 flex items-center gap-3 text-left text-[16.5px] leading-tight font-semibold text-slate-900 transition-colors" style={{ background: met === id ? TONES.peach.bg : TONES.peach.soft }}>
               <Big e={e} size={34} className="shrink-0" /><span className="min-w-0">{S.ways[id]}</span>
             </button>
           ))}
@@ -125,7 +125,9 @@ const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => 
   return (
     <div data-app data-testid="onboarding" className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:px-20 xl:px-32 transition-[background-color] duration-500 overflow-hidden" style={{ background: TONES[step.tone].bg }}>
       <header className="w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0">
-        <div className="flex items-center justify-between h-[46px]"><span className="font-display text-[1.75rem] leading-none text-slate-900">Belluh</span>{fresh && at === 0 ? <button type="button" onClick={fresh.onLogin} className="lg:hidden h-12 -mr-2 px-2 text-[16px] font-semibold text-slate-900">{A.logIn}</button> : <span className="lg:hidden"><BelluhOrb size={46} thinking={busy} /></span>}</div>
+        <div className="flex items-center justify-between h-[46px]"><span className="flex items-center">
+          {(at > 0 || fresh) && at < steps.length && <button type="button" onClick={() => (at ? setAt(at - 1) : fresh?.onBack())} aria-label={A.back} className="w-12 h-12 -ml-3.5 flex items-center justify-center text-slate-900 hover:opacity-65"><ArrowLeft size={24} /></button>}
+          <span className="font-display text-[1.75rem] leading-none text-slate-900">Belluh</span></span>{fresh && at === 0 ? <button type="button" onClick={fresh.onLogin} className="lg:hidden h-12 -mr-2 px-2 text-[16px] font-semibold text-slate-900">{A.logIn}</button> : <span className="lg:hidden"><BelluhOrb size={46} thinking={busy} /></span>}</div>
         <h1 className="hidden lg:block mt-10 font-display text-slate-900 text-[clamp(3.4rem,5.6vw,5.6rem)] leading-[.98] !tracking-[-0.03em] [text-wrap:balance]"><Lines text={S.headline} /></h1>
         {fresh && <p className={`hidden lg:block mt-8 text-[17px] text-slate-800 transition-opacity ${at ? 'opacity-0' : ''}`} {...(at ? { inert: '' } : {})}>{A.haveAccount} <button type="button" onClick={fresh.onLogin} className="font-semibold text-slate-900 underline decoration-2 underline-offset-[5px] hover:opacity-65">{A.logIn}</button></p>}
       </header>

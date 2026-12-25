@@ -1038,7 +1038,7 @@ const App: React.FC = () => {
   // Someone who starts, with nothing in hand but themselves, is dealt the first cards; a yes to an invitation is let in. A gift
   // still goes through the form: it's worth money, and shouldn't hang on one browser.
   const starts = !isAuthenticated && !hasSession() && authView === 'auth' && authMode === 'signup' && !form && !guideSlug, waitingInvite = openedInvite?.token ?? heldInvite();
-  const lettingIn = joining || (starts && isYesTo(waitingInvite)), dealt = cards || (starts && !lettingIn && !openedInvite && !giftIn(window.location.search) && !heldGift());
+  const lettingIn = joining || (starts && isYesTo(waitingInvite)), dealt = cards || (starts && !lettingIn && !openedInvite && !signInRefused && !giftIn(window.location.search) && !heldGift());
   useEffect(() => {
     if (!lettingIn || joining) return;
     setJoining(true);
@@ -1419,7 +1419,7 @@ const App: React.FC = () => {
   if (guideSlug) return <React.Suspense fallback={<div className="min-h-screen bg-[#fdf0e9]" />}><GuidePage slug={guideSlug} /></React.Suspense>;
   if (dealt) return (
     <>
-      <Onboarding key="start" onComplete={finishStart} me={isAuthenticated ? null : keptTwo()?.me ?? null} fresh={{ onLogin: () => setAuthMode('login'), onLegal: type => setLegalModalOpen(type) }} />
+      <Onboarding key="start" onComplete={finishStart} me={isAuthenticated ? null : keptTwo()?.me ?? null} fresh={{ onBack: () => (window.history.state?.from === 'site' ? window.history.back() : setAuthView(lastPublicView.current)), onLogin: () => setAuthMode('login'), onLegal: type => setLegalModalOpen(type) }} />
       {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
     </>
   );

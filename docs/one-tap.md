@@ -32,7 +32,8 @@ through the form too: it's worth money and shouldn't hang on one browser.
 
 `supabase/migrations/20261225010000_one_tap.sql`. The rules on what they may read and write are everybody's.
 
-- Bella answers 30 times an hour instead of 40, and all guests together never use more than half of what there is in an hour.
+- Bella answers 30 times an hour instead of 40, and all guests together never use more than a quarter of what there is in an hour. That's
+  also what keeps a script from running up Google's bill: 500 talks and 750 of the app's own questions an hour, for all of them together.
 - They can't look up whether an email has a Belluh (`find_user_by_email`).
 - No restaurant is phoned for them, and nobody pays for Duo, until there's an email or Google behind the account.
 - Someone who came in, left nothing and hasn't been back for 30 days is deleted (`sweep_guests`, from `belluh-nudges`). One line, one saved
@@ -51,4 +52,4 @@ Safari forgets what a site keeps after seven days without a visit, and a guest w
 
 ## Checking it
 
-`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (30 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (4 scenarios).
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (32 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (4 scenarios).

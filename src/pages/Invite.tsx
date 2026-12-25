@@ -73,7 +73,7 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
         <p className="hidden lg:block mt-5 max-w-[33rem] text-[15px] font-semibold leading-snug text-slate-700">{small}</p>
       </div>
       <div className="flex-1 lg:flex-none flex flex-col w-full max-w-[33rem] mx-auto lg:max-w-none">
-        <div className="invite-hello relative flex-1 lg:flex-none mt-5 lg:mt-0 mx-1 lg:mx-0 min-h-[19rem] max-h-[37rem] lg:h-[min(38.5rem,calc(100svh-10rem))]">
+        <div className="invite-hello relative flex-1 lg:flex-none mt-5 lg:mt-0 mx-1 lg:mx-0 min-h-[19rem] [@media(max-height:700px)]:min-h-[16.5rem] max-h-[37rem] lg:h-[min(38.5rem,calc(100svh-10rem))]">
           <Deck ref={deck} items={[item]} loose hint className="absolute inset-0" />
         </div>
         <div className="invite-hello lg:hidden pt-6 flex flex-col">{go}{have}</div>
