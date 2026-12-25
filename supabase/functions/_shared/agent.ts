@@ -168,6 +168,7 @@ export interface PersonContext {
   memories: string[];
   entries: string;   // from entriesBlock
   dates: string;     // from occasionsBlock
+  reminders?: string | null;  // what they asked to be reminded of, still to come
   today: string;     // from todayIs
   now?: string | null;       // from rightNow
   weekly?: string | null;  // this week's shared thing to try, and who has checked in
@@ -197,6 +198,13 @@ const DONE = [
   /\b(?:guardei|salvei|anotei|adicionei|coloquei|marquei|agendei|enviei|reservei)\b|\b(?:te|vou te|eu te) (?:lembro|lembrar|aviso|avisar)|\blembro[- ]te\b|\bvou lembrar|(?:^|[.!?] )(?:salvo|guardado|feito|pronto|anotado)\b|\bestá (?:no (?:teu|seu) diário|guardad|salv|anotad)/i,
 ];
 export const saysDone = (text: string): boolean => DONE.some(r => r.test(text));
+
+const THANKS = /thank(?:s| you)(?: so much| a lot)?|\bth?x\b|\bty\b|good ?night|night night|gracias|buenas noches|merci(?: beaucoup)?|bonne nuit|danke(?: schön)?|gute nacht|grazie(?: mille)?|buona ?notte|obrigad[oa]|boa noite|ありがとう(?:ございます|ね)?|おやすみ(?:なさい)?|고마워요?|감사합니다|감사해요|잘 ?자요?|谢谢你?|謝謝你?|多谢|晚安/gu;
+/** "Thanks!", "ok thank you so much 🥰", "good night": nothing is asked for, so nothing has to be done. "Ok" by itself may be a yes. */
+export function onlyThanks(text: string): boolean {
+  const t = text.toLowerCase(), left = t.replace(THANKS, '');
+  return left.length < t.length && left.replace(/\b(?:ok(?:ay)?|great|perfect|cool|nice|awesome|bella|perfecto|genial|parfait|super|perfetto|perfeito)\b/gu, '').replace(/[^\p{L}\p{N}]+/gu, '').length < 3;
+}
 
 /** "buy flowers" and "Buy flowers for Tom", in any script: the same thing asked for twice */
 export function alike(a: string, b: string): boolean {
@@ -315,6 +323,9 @@ ${c.memories.length ? c.memories.map(m => `- ${m}`).join('\n') : '(Nothing yet.)
 
 Their saved dates
 ${c.dates}
+
+Reminders you've set for them (done, and they still stand)
+${c.reminders ?? '(None.)'}
 
 Their Afterglow (what their photos say about their taste, written by Belluh Memory and approved by them line by line)
 ${c.passport ?? '(Not shared with you.)'}

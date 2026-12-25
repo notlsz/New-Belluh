@@ -114,7 +114,7 @@ const forModel = (r: Record<string, unknown>) => {
 };
 
 // She said it was done and it wasn't. They never see that message.
-const NOT_DONE = '[From Belluh, not from them. They have not seen your last message. It says something is done, but no tool ran, so this time nothing has been saved, set or sent. If their last message asks for it, call the tool now. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.]';
+const NOT_DONE = '[From Belluh, not from them. They have not seen your last message. It says something is done, but no tool did it this time, so nothing has been saved, set or sent. If their last message asks for it, call the tool now, and if it cannot be done, say so plainly. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.]';
 // What can be insisted on: it's for them alone, reaches nobody else and costs nothing
 const OWN = ['remind_me', 'write_entry', 'save_date', 'remember_fact'];
 const NUDGE = 'Now reply to them as Belluh, in your own words: one to three natural sentences saying what you did or found and what you would pick. Never quote tool results, their keys or their guidance.';
@@ -190,7 +190,7 @@ export async function chatWithTools(opts: {
     if (!reply) return usedTools ? finish(null) : null;
     const calls = (reply.parts ?? []).filter(p => p.functionCall);
     if (!calls.length) {
-      if (usedTools || told === 2 || !opts.claims?.(words(reply))) return finish(reply);
+      if (did.size || told === 2 || !opts.claims?.(words(reply))) return finish(reply);   // `did` holds only what worked
       told++; contents.push({ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_DONE }] });
       continue;
     }
