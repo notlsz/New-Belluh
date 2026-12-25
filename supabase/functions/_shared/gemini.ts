@@ -72,8 +72,9 @@ export async function geminiFirst(bodyFor: (model: string) => unknown, { calm = 
     for (const m of order) { const got = await ask(m, AbortSignal.timeout(m === BEST() ? 30_000 : 20_000)); if (got) return got; }
     return null;
   }
-  // Nobody waits half a minute to be told nothing: nine seconds, and everybody once more (whoever asks who said what decides that itself)
-  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(9_000)]))), { hedge: 1400, patience: 9_500, rounds: tried ? 1 : 2, rest: 400 });
+  // Nobody waits half a minute to be told nothing: nine seconds, then the backup, or everybody once more when there is none (whoever asks
+  // who said what decides for itself)
+  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(9_000)]))), { hedge: 1400, patience: 9_500, rounds: tried || backups().length ? 1 : 2, rest: 400 });
 }
 
 async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null; rest: number }> {
@@ -112,6 +113,10 @@ const forModel = (r: Record<string, unknown>) => {
   return { status: ok === false || error ? 'could not do it' : 'done', ...(note || error ? { private_guidance: String(note ?? error) } : {}), ...rest };
 };
 
+// She said it was done and it wasn't. They never see that message.
+const NOT_DONE = '[From Belluh, not from them. They have not seen your last message. It says something is done, but no tool ran, so this time nothing has been saved, set or sent. If their last message asks for it, call the tool now. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.]';
+// What can be insisted on: it's for them alone, reaches nobody else and costs nothing
+const OWN = ['remind_me', 'write_entry', 'save_date', 'remember_fact'];
 const NUDGE = 'Now reply to them as Belluh, in your own words: one to three natural sentences saying what you did or found and what you would pick. Never quote tool results, their keys or their guidance.';
 
 export async function chatWithTools(opts: {
@@ -122,6 +127,8 @@ export async function chatWithTools(opts: {
   maxRounds?: number;
   /** Filled with the tools that worked this turn, in order */
   ran?: string[];
+  /** Whether words say something was done (agent.ts, saysDone): when no tool ran, she's told so, and does it */
+  claims?: (text: string) => boolean;
   /**
    * A tool that runs on the person's phone, not here (look_in_photos). When the model asks for it before any tool has
    * run in this request, the turn stops: its parts land in `paused` and this returns null, for the app to run it.
@@ -142,17 +149,17 @@ export async function chatWithTools(opts: {
     }
     return null;
   };
-  const ask = async (toolsOn: boolean) => {
+  const ask = async (toolsOn: boolean, only: string[] | null = null) => {
     if (via) return viaBackup(toolsOn);
-    const c = await askGemini(toolsOn);
+    const c = await askGemini(toolsOn, only);
     return c ?? viaBackup(toolsOn);
   };
-  const askGemini = async (toolsOn: boolean) => {
+  const askGemini = async (toolsOn: boolean, only: string[] | null) => {
     const body = (m: string) => ({
       systemInstruction: { parts: [{ text: opts.system }] },
       contents: m === (model ?? FAST()) ? contents : unsigned(contents),
       tools: [{ functionDeclarations: opts.tools }],
-      ...(toolsOn ? {} : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
+      ...(only ? { toolConfig: { functionCallingConfig: { mode: 'ANY', allowedFunctionNames: only } } } : toolsOn ? {} : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
       generationConfig: genFor(m, 0.7),
     });
     // Whoever answered last in this turn goes on (Gemini 3 replays its own thought signatures)
@@ -175,11 +182,18 @@ export async function chatWithTools(opts: {
     const retry = again ? words(again) : '';
     return retry && !looksLikeToolEcho(retry) ? retry : null;
   };
+  const own = OWN.filter(n => (opts.tools as { name?: string }[]).some(t => t?.name === n));
+  let told = 0;
   for (let round = 0; round <= (opts.maxRounds ?? 3); round++) {
-    const reply = await ask(true);
+    // Told once, she does it or says something else. If she only says it again, she's given nothing but the tools for it.
+    const reply = await ask(true, told === 2 && own.length ? own : null);
     if (!reply) return usedTools ? finish(null) : null;
     const calls = (reply.parts ?? []).filter(p => p.functionCall);
-    if (!calls.length) return finish(reply);
+    if (!calls.length) {
+      if (usedTools || told === 2 || !opts.claims?.(words(reply))) return finish(reply);
+      told++; contents.push({ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_DONE }] });
+      continue;
+    }
     if (calls.every(p => did.has(same(p)))) return finish(null);
     if (opts.pauseOn && opts.paused && !usedTools && calls.some(p => p.functionCall!.name === opts.pauseOn)) { opts.paused.parts = reply.parts; return null; }
     // The model's parts go back verbatim (Gemini 3 needs its thought signatures)
