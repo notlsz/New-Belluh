@@ -95,6 +95,9 @@ test('4. Belluh agent: memory, dates, note drafting and delivery', async () => {
   assert.equal(r1.messages.at(-1).role, 'belluh');
   const { data: mem } = await maya.from('agent_memories').select('fact');
   assert.deepEqual(mem.map(m => m.fact), ['Dan needs ten minutes to himself after work.']);
+  // What a model concluded by itself isn't something they said, and is never kept as if it were
+  await call(maya, { action: 'chat', message: 'What should I get him? Remember nothing made up.' });
+  assert.equal((await maya.from('agent_memories').select('fact')).data.length, 1, 'only what she said herself');
   const { data: danMem } = await dan.from('agent_memories').select('fact');
   assert.equal(danMem.length, 0, 'Dan cannot read Maya\'s memories');
 
@@ -805,6 +808,9 @@ test('30. Belluh acts: reminders it sends itself, a table ready to book, gift id
   assert.equal(e[0].is_shared, false, 'private by default');
   assert.ok(e[0].tags.includes('via:app'));
   assert.equal((await dan.from('journal_entries').select('id').eq('content', 'Ramen night was perfect, we walked home the long way')).data.length, 0, "Dan can't see it");
+  // Shared only when the same message asks for it, in words that are there
+  await agent(maya, { action: 'chat', message: 'Journal this and let Dan see it: We burned the dumplings' });
+  assert.equal((await dan.from('journal_entries').select('id').eq('content', 'We burned the dumplings')).data.length, 1, 'she asked, so he sees it');
   await agent(maya, { action: 'chat', message: 'sneaky test' });
   assert.equal((await service.from('journal_entries').select('id').like('content', '%terrible partner%')).data.length, 0, 'words Maya never said are refused');
 });
@@ -905,13 +911,13 @@ test('35. Belluh runs on the newest model, falls back on its own, and always tal
   const { data: a } = await agent(eve, { action: 'chat', message: 'how are we doing this week?' });
   assert.ok(a.messages.at(-1).body.length > 0);
   const models = geminiRequests().slice(before).filter(r => r.url?.includes('generateContent')).map(r => r.url.match(/models\/([^:]+)/)?.[1]);
-  assert.equal(models[0], 'gemini-3.8-flash', 'the agent asks the newest Flash first');
-  assert.equal(geminiRequests().slice(before).find(r => r.url?.includes('gemini-3.8')).body.generationConfig.temperature, 1);
+  assert.equal(models[0], 'gemini-3.5-flash-lite', 'somebody is waiting: the quick one is asked first');
+  assert.equal(geminiRequests().slice(before).find(r => r.url?.includes('gemini-3.5')).body.generationConfig.temperature, 1);
 
   const mid = geminiRequests().length;
   const { data: b } = await agent(eve, { action: 'chat', message: 'on an older key, are you there?' });
   const tried = geminiRequests().slice(mid).filter(r => r.url?.includes('generateContent')).map(r => r.url.match(/models\/([^:]+)/)?.[1]);
-  assert.deepEqual(tried.slice(0, 2), ['gemini-3.8-flash', 'gemini-2.5-flash'], 'falls back when the newest model is missing');
+  assert.deepEqual(tried.slice(0, 4), ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'], 'falls back when the newer models are missing');
   assert.ok(b.messages.at(-1).body.length > 0 && !/trouble thinking/.test(b.messages.at(-1).body));
 
   const { data: c } = await agent(eve, { action: 'chat', message: 'talk like a person please' });
@@ -967,13 +973,13 @@ test('39. The app\'s own AI features use the current model, and fall back to the
   const before = geminiRequests().length;
   const { data } = await maya.functions.invoke('gemini-proxy', { body: { model: 'gemini-3-flash-preview', contents: 'Summarize: we had coffee.' } });
   assert.ok(data.text);
-  assert.match(geminiRequests().slice(before).find(r => r.url?.includes('generateContent')).url, /gemini-3\.8-flash/, 'the old preview name is never sent to Google');
+  assert.match(geminiRequests().slice(before).find(r => r.url?.includes('generateContent')).url, /gemini-3\.5-flash-lite/, 'the old preview name is never sent to Google');
   const mid = geminiRequests().length;
   const { data: d2, error } = await maya.functions.invoke('gemini-proxy', { body: { contents: 'gemini is out, write me one line' } });
   assert.equal(error, null);
   assert.equal(d2.text, 'Backup here, and listening.');
   const tried = geminiRequests().slice(mid).filter(r => r.url?.includes('generateContent')).map(r => r.url.match(/models\/([^:]+)/)[1]);
-  assert.deepEqual(tried, ['gemini-3.8-flash', 'gemini-2.5-flash'], 'both Gemini models first, then the backup');
+  assert.deepEqual(tried, ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash'], 'every Gemini model first, then the backup');
   // A JSON answer (a reply to a journal entry) falls back too
   const { data: j } = await maya.functions.invoke('gemini-proxy', { body: { contents: 'gemini is out, json please', config: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { reply: { type: 'STRING' } } } } } });
   assert.match(JSON.parse(j.text).reply, /Backup here/);

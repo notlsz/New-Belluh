@@ -53,7 +53,7 @@ async function ensurePairAction(ctx: Ctx, ws: string, lastWeek: LastWeek | null)
   // Shared entries only (both of them see the result); system rows like circle settings never count as writing
   const entries = visibleEntries(ctx.userId, ctx.partnerId ? [ctx.partnerId] : [], (rows ?? []) as EntryRow[]).filter(e => e.is_shared === true);
   const prompt = pairActionPrompt({ names, entries, lastWeek, today: ws, facts: factsBlock((factRows ?? []) as EntryRow[], names) });
-  const picked = validateAction(await jsonAnswer('You are Bella, the AI in Belluh. Answer with JSON only.', prompt, ACTION_SCHEMA));
+  const picked = validateAction(await jsonAnswer('You are Bella, the AI in Belluh. Answer with JSON only.', prompt, ACTION_SCHEMA, [], { calm: true }));
   if (!picked) return null;
 
   const { error } = await db.from('weekly_actions').insert({ ...pairOf(ctx.userId, ctx.partnerId), week_start: ws, ...picked });
@@ -70,7 +70,7 @@ async function weekly(ctx: Ctx, ws: string) {
 
   const lastWeek = await lastWeekFor(ctx, ws);
   const action = await ensurePairAction(ctx, ws, lastWeek);
-  const out = await jsonAnswer(await buildSystem(ctx), personalInsightInstruction(action?.action ?? null, lastWeek), INSIGHT_SCHEMA) as { insight?: unknown } | null;
+  const out = await jsonAnswer(await buildSystem(ctx), personalInsightInstruction(action?.action ?? null, lastWeek), INSIGHT_SCHEMA, [], { calm: true }) as { insight?: unknown } | null;
   let insight = cleanReply(typeof out?.insight === 'string' ? out.insight : '').slice(0, 1200);
   if (insight.length < 20) {
     if (!action) return 'failed';

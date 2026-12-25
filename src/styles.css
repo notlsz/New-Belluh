@@ -151,7 +151,8 @@ html:lang(ja) .date-title, html:lang(zh) .date-title, html:lang(ko) .date-title 
 html:lang(ja) .deck-title, html:lang(zh) .deck-title, html:lang(ko) .deck-title { font-size: clamp(1.4rem, 5.9cqh, 1.8rem); line-height: 1.2; }
 html:lang(ja) .deck-title-long, html:lang(zh) .deck-title-long, html:lang(ko) .deck-title-long { font-size: clamp(1.3rem, 5.2cqh, 1.55rem); line-height: 1.24; }
 html:lang(ja) .fit, html:lang(zh) .fit, html:lang(ko) .fit { line-height: 1.27; }
-@container (max-height: 26rem) { .deck-face { padding: 1.35rem 1.5rem; } .deck-more { font-size: .9375rem; line-height: 1.4; } .deck-optional { display: none !important; } }
+.deck-pick { min-height: 3.35rem; }
+@container (max-height: 26rem) { .deck-pick { min-height: 2.95rem; } .deck-face { padding: 1.35rem 1.5rem; } .deck-more { font-size: .9375rem; line-height: 1.4; } .deck-optional { display: none !important; } }
 @container (max-height: 21rem) { .deck-more { display: none !important; } }
 @media (min-width: 1024px) { .deck-face { padding: 2.1rem 2.1rem 2rem; } }
 /* A date on its tile: one line of it, however the language writes it */

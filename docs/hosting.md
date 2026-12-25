@@ -12,8 +12,8 @@ commit in `COMMIT`, commit, push. Never merge that branch into Placetta's `main`
 
 Signing in with Google and the links in confirmation and password emails come back there too: the deploy workflow adds the
 address to Belluh's sign-in settings (`scripts/sign-in-addresses.jq`, approved by the founder on 2026-12-23). Once belluh.com
-is back, take that step out and delete the two `belluh.placetta.pages.dev` lines in Supabase, Authentication, URL
-Configuration. Previews of other branches offer email and password only.
+is back, take the address out of that step (what's left of it lets people in with one tap, docs/one-tap.md) and delete the two
+`belluh.placetta.pages.dev` lines in Supabase, Authentication, URL Configuration. Previews of other branches offer email and password only.
 
 ## The project belluh.com should have
 

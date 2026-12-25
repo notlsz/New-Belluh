@@ -12,7 +12,7 @@ to each other.
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.
 - **The cards:** what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); how the date
   was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
-  answers to today's question, or the question; the two of them as one face, once a month at most (docs/other-half.md);
+  answers to today's question, or the question; keeping it for good, for someone who came in with one tap (docs/one-tap.md); the two of them as one face, once a month at most (docs/other-half.md);
   day 1, until it's known; Bella's word; the week's one thing; bringing the
   story you already have; a day come round again.
 - **A swipe right is the yes on the button under it**, left is the quiet one. Arrow keys and the buttons do the same.

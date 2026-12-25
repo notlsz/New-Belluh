@@ -1,7 +1,7 @@
 // Home until your partner joins. You've found each other; the one thing to do now is ask them out: Bella plans a real
 // evening, and that evening is the invitation (a plain link works too). It's worked like the deck it will become. Below
 // it, what opens once they're in, and a way to plan a surprise with Bella in the meantime.
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { makeInviteLink } from '../services/invites';
 import { useI18n, useUi } from '../i18n';
 import strings from '../i18n/ui/inviteFirst';
@@ -9,6 +9,7 @@ import onboarding from '../i18n/ui/onboarding';
 import datesUi from '../i18n/ui/dates';
 import card from '../i18n/ui/dateCard';
 import deckUi from '../i18n/ui/deck';
+import oneTap from '../i18n/ui/oneTap';
 import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
 import { Emoji } from '../lib/emoji3d';
@@ -26,6 +27,8 @@ import { EveningFace, LookingFace, PlainFace, RatherFace } from './deck/faces';
 
 interface Pending { id: string; inviter: { id: string; name: string; avatar: string } }
 interface Props {
+  /** Only this browser can open it so far (KeepIt.tsx) */
+  guest?: boolean;
   me: { id: string; name: string; avatar: string };
   onWrite: (prompt?: string) => void;
   partnerName?: string | null;
@@ -42,8 +45,8 @@ interface Props {
 }
 const CARD_EMOJI = ['📖', '💬', '✨'];
 
-const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
-  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi);
+const InviteFirst: React.FC<Props> = ({ guest, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
+  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
@@ -62,6 +65,13 @@ const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pending
     try { if (navigator.share) { await navigator.share({ text: f(O.shareText, { url }) }); setState('shared'); return; } } catch (err) { if ((err as Error)?.name === 'AbortError') { setState('idle'); return; } }
     try { await navigator.clipboard.writeText(url); setState('copied'); } catch { setState('idle'); }
   };
+  // Once the other one has the link there's something to lose: a guest is asked to keep it, one time
+  const sent = state === 'shared' || state === 'copied' || d.asked === 'shared' || d.asked === 'copied';
+  useEffect(() => {
+    if (!guest || !sent) return;
+    try { if (localStorage.getItem('belluh_keep_asked')) return; localStorage.setItem('belluh_keep_asked', '1'); } catch { return; }
+    const t = setTimeout(() => window.dispatchEvent(new Event('belluh:keep')), 1600); return () => clearTimeout(t);
+  }, [guest, sent]);
   const status = state === 'making' ? T.making : state === 'copied' ? T.copied : state === 'shared' ? T.shared : state === 'error' ? T.error : null;
   const asked = !!night && (d.asked === 'shared' || d.asked === 'copied' || night.mine), title = name ? f(D.soloTitle, { name }) : D.soloTitleNoName;
 
@@ -135,6 +145,7 @@ const InviteFirst: React.FC<Props> = ({ me, onWrite, partnerName, facts, pending
         {status && <p aria-live="polite" className="pb-2 text-[14.5px] leading-snug text-slate-700">{status}</p>}
         {link && state === 'copied' && <p className="pb-2 text-[13px] text-slate-600 break-all select-all">{link}</p>}
         {onHalf && <button onClick={onHalf} className={link2} data-testid="invite-half"><Emoji e="📸" size={24} />{K.halfTitle.join(' ')}</button>}
+        {guest && <button onClick={() => window.dispatchEvent(new Event('belluh:keep'))} className={link2} data-testid="invite-keep"><Emoji e="🗝️" size={24} />{G.title}</button>}
         <button onClick={onAskBella} className={link2}><Emoji e="🎁" size={24} />{T.surprise}</button>
         <button onClick={onLookAround} className={link2}><Emoji e="👋" size={24} />{T.lookAround}</button>
       </div>

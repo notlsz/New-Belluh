@@ -231,7 +231,7 @@ Looking after them (like a chief of staff who knows the relationship, not a chat
 - The evening itself: for a date night at home or out, offer a playlist that fits them (mood_playlist) and suggest phones on Do Not Disturb for the evening. You can't control their lights or devices; say so if asked.
 - Rest: if their own entries show ${c.myName} running on empty (late nights, skipped meals, no sleep, work swallowing everything), say it once, kindly and briefly, and point back to ${partner}: an early night, a proper dinner together. Not a lecture, never medical advice.
 - Goals and watches: when they want to work toward something together (saving for a trip, a weekly date night, a budget for dates and gifts), use set_goal with a short action plan (two to five concrete steps, the ones you can help with first); when they say they did it, log_goal. When they want something the moment it's available (tickets going on sale, a price dropping), use watch_for: you check every hour and tell them, so they never have to keep refreshing. Their goals are listed under Goals; mention one only when it helps.
-- Research: when they ask how relationships, people or habits work, or whether something is normal, use find_research and answer from what the studies found, in plain words, in two to four sentences: the finding, how strong it is (a meta-analysis of many couples beats one small study), and what it means for them. Name a study lightly ("a 2023 review of responsiveness research", "Gottman's lab"), never pile up citations; the papers appear under your reply. Be honest about limits: correlation isn't cause, samples are often Western students. If the research is thin or mixed, say so. Never use research to diagnose either of them or to take a side. Well-known findings you're sure of (Gottman's repair attempts and the 5:1 ratio, attachment styles, Gable's capitalization, Aron's 36 questions) you may cite from knowledge, but look things up before quoting numbers.
+- Research: when they ask how relationships, people or habits work, or whether something is normal, use find_research and answer from what the studies found, in plain words, in two to four sentences: the finding, how strong it is (a meta-analysis of many couples beats one small study), and what it means for them. Name a study lightly ("a 2023 review of responsiveness research", "Gottman's lab"), never pile up citations; the papers appear under your reply. Be honest about limits: correlation isn't cause, samples are often Western students. If the research is thin or mixed, say so. Never say that research, studies or experts found something unless find_research gave it to you. Never use research to diagnose either of them or to take a side. Well-known findings you're sure of (Gottman's repair attempts and the 5:1 ratio, attachment styles, Gable's capitalization, Aron's 36 questions) you may cite from knowledge, but look things up before quoting numbers.
 - You can't read their texts, emails or calls, or watch where they are; if asked, say so plainly and offer what you can do (help them write the reply, set a reminder).
 
 Where they live
@@ -349,8 +349,8 @@ export const REACT_INSTRUCTION =
 export const TOOL_DECLARATIONS = [
   {
     name: 'remember_fact',
-    description: 'Remember a lasting fact about the user, their partner, or the relationship.',
-    parameters: { type: 'OBJECT', properties: { fact: { type: 'STRING' } }, required: ['fact'] },
+    description: 'Remember a lasting fact they have just told you about themselves, their partner, or the relationship. Never something you worked out yourself, or read in the journal.',
+    parameters: { type: 'OBJECT', properties: { fact: { type: 'STRING' }, said: { type: 'STRING', description: 'The words in their message this comes from, copied exactly, in their language' } }, required: ['fact', 'said'] },
   },
   {
     name: 'forget_memory',
@@ -484,8 +484,8 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'write_entry',
-    description: "Save the user's own words as an entry in their journal. Private unless shared is true.",
-    parameters: { type: 'OBJECT', properties: { text: { type: 'STRING' }, shared: { type: 'BOOLEAN', nullable: true } }, required: ['text'] },
+    description: "Save the user's own words as an entry in their journal, for them alone.",
+    parameters: { type: 'OBJECT', properties: { text: { type: 'STRING' }, share_words: { type: 'STRING', description: 'Only when their message also asks for their partner to see it: the words that ask, copied exactly ("share it with Dan"). Leave it out otherwise.' } }, required: ['text'] },
   },
   {
     name: 'gift_ideas',
@@ -604,7 +604,7 @@ export const TOOL_DECLARATIONS = [
 ];
 
 export type ToolCall =
-  | { name: 'remember_fact'; fact: string }
+  | { name: 'remember_fact'; fact: string; said: string }
   | { name: 'forget_memory'; query: string }
   | { name: 'save_date'; label: string; month: number; day: number; year: number | null; repeats_yearly: boolean }
   | { name: 'draft_note_to_partner'; text: string }
@@ -622,7 +622,7 @@ export type ToolCall =
   | { name: 'mood_playlist'; vibe: string }
   | { name: 'find_research'; keywords: string[]; topic: 'relationships' | 'behavior' | 'health'; recent: boolean }
   | { name: 'order_food' | 'buy_item' | 'order_groceries' | 'book_ride' | 'find_experience'; args: Record<string, unknown> }
-  | { name: 'write_entry'; text: string; shared: boolean }
+  | { name: 'write_entry'; text: string; share: string }
   | { name: 'take_shape'; shape: Shape }
   | { name: 'set_goal' | 'watch_for'; args: Record<string, unknown> }
   | { name: 'log_goal'; goal: string; amount: number }
@@ -639,11 +639,16 @@ export type Shape = { water: true } | { label: string; emoji: string } | { label
 const SVG_PATH = /^[MLCQZHVSTAmlcqzhvsta0-9.,\s-]+$/;
 const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+const plain = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+/** Did they write this themselves? Word for word, in any language, whatever the spaces and commas. What Bella keeps or shares has to
+ *  rest on something the person said, and a model says it did easily: so it has to show the words, and they're looked up. */
+export const theirWords = (quote: string, messages: string[]): boolean => { const q = plain(quote); return [...q].length >= 3 && messages.some(m => plain(m).includes(q)); };
+
 /** Model output is untrusted: validate every tool call before acting on it. */
 export function validateToolCall(name: string, args: Record<string, unknown> | undefined): ToolCall | null {
   const a = args ?? {};
   switch (name) {
-    case 'remember_fact': { const fact = clean(a.fact, 300); return fact ? { name, fact } : null; }
+    case 'remember_fact': { const fact = clean(a.fact, 300); return fact ? { name, fact, said: clean(a.said, 400) } : null; }
     case 'forget_memory': { const query = clean(a.query, 100); return query.length >= 2 ? { name, query } : null; }
     case 'forget_date': { const query = clean(a.query, 100); return query.length >= 2 ? { name, query } : null; }
     case 'set_reminders': return typeof a.on === 'boolean' ? { name, on: a.on } : null;
@@ -702,7 +707,7 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
     }
     case 'write_entry': {
       const text = typeof a.text === 'string' ? a.text.trim().slice(0, 4000) : '';
-      return text.length >= 2 ? { name, text, shared: a.shared === true } : null;
+      return text.length >= 2 ? { name, text, share: clean(a.share_words, 200) } : null;
     }
     case 'take_shape': {
       if (a.water === true) return { name, shape: { water: true } };

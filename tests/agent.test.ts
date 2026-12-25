@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  visibleEntries, entriesBlock, occasionsBlock, systemPrompt, validateToolCall, cleanReply, type EntryRow,
+  visibleEntries, entriesBlock, occasionsBlock, systemPrompt, validateToolCall, theirWords, cleanReply, type EntryRow,
 } from '../supabase/functions/_shared/agent.ts';
 
 const ME = 'me', DAN = 'dan', STRANGER = 'x';
@@ -50,7 +50,10 @@ test('system prompt carries memories, dates, privacy and safety rules', () => {
 });
 
 test('tool calls from the model are validated', () => {
-  assert.deepEqual(validateToolCall('remember_fact', { fact: '  Loves  rainy days ' }), { name: 'remember_fact', fact: 'Loves rainy days' });
+  assert.deepEqual(validateToolCall('remember_fact', { fact: '  Loves  rainy days ', said: 'i love  rain' }), { name: 'remember_fact', fact: 'Loves rainy days', said: 'i love rain' });
+  // Word for word, whatever the commas and capitals, in any language; and never on the strength of nothing
+  assert.ok(theirWords('dan needs time, after work', ['Please remember that Dan needs time after work.'])); assert.ok(theirWords('肩を貸してくれた', ['帰りの電車で、ずっと肩を 貸してくれた。']));
+  for (const q of ['', 'ok', 'Dan wants a film camera']) assert.equal(theirWords(q, ['what should i get dan? like $80']), false, q);
   assert.equal(validateToolCall('remember_fact', { fact: '' }), null);
   assert.equal(validateToolCall('forget_memory', { query: 'a' }), null);
   assert.deepEqual(validateToolCall('save_date', { label: 'Anniversary', month: 6, day: 3, repeats_yearly: true }),

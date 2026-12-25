@@ -37,7 +37,8 @@ Deno.serve(async (req) => {
   try {
     switch (body.action) {
       case 'status': return json({ pay: await pay() });
-      case 'checkout': return !sold ? json({ error: 'Not sold there yet' }, 409) : json(await startCheckout(db, { user: user.id, partner: ctx.partnerId, email: user.email ?? null, country, tag, every: body.every === 'year' ? 'year' : 'month', origin }));
+      // Nobody pays for something only one browser can open: an email or Google first (src/components/KeepIt.tsx)
+      case 'checkout': return user.is_anonymous ? json({ error: 'keep' }, 409) : !sold ? json({ error: 'Not sold there yet' }, 409) : json(await startCheckout(db, { user: user.id, partner: ctx.partnerId, email: user.email ?? null, country, tag, every: body.every === 'year' ? 'year' : 'month', origin }));
       case 'done': return json({ done: await finishCheckout(db, user.id, String(body.session ?? '')), pay: await pay() });
       case 'stop': case 'keep': return (await setEnding(db, user.id, body.action === 'stop')) ? json({ pay: await pay() }) : json({ error: 'Nothing to change' }, 404);
       case 'portal': { const url = await portal(db, user.id, origin, tag); return url ? json({ url }) : json({ error: 'Nothing to show' }, 404); }

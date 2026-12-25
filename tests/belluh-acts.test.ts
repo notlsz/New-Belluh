@@ -83,8 +83,8 @@ test('Gift ideas: up to three, each a link to buy it', () => {
 });
 
 test('New tools are validated before Belluh acts', () => {
-  assert.deepEqual(validateToolCall('write_entry', { text: '  Ramen was perfect  ', shared: true }), { name: 'write_entry', text: 'Ramen was perfect', shared: true });
-  assert.deepEqual(validateToolCall('write_entry', { text: 'Private by default' }), { name: 'write_entry', text: 'Private by default', shared: false });
+  assert.deepEqual(validateToolCall('write_entry', { text: '  Ramen was perfect  ', shared: true, share_words: 'show Dan' }), { name: 'write_entry', text: 'Ramen was perfect', share: 'show Dan' });
+  assert.deepEqual(validateToolCall('write_entry', { text: 'Private by default' }), { name: 'write_entry', text: 'Private by default', share: '' });
   assert.equal(validateToolCall('write_entry', { text: '' }), null);
   assert.equal(validateToolCall('remind_me', { text: 'x' }), null);
   assert.equal(validateToolCall('gift_ideas', { ideas: [] }), null);

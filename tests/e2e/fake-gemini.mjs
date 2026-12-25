@@ -129,9 +129,10 @@ http.createServer((req, res) => {
       if (lastText.includes('remind me')) return reply(res, [{ functionCall: { name: 'remind_me', args: { text: 'Call his mom', at: at(2, 17) } } }]);
       if (lastText.includes('book a table')) return reply(res, [{ functionCall: { name: 'find_table', args: { what: 'ramen', where: 'San Jose', start: at(3, 19), people: 2 } } }]);
       if (lastText.includes('help me plan something for')) return reply(res, [{ functionCall: { name: 'gift_ideas', args: { ideas: ['film camera', 'poetry books'] } } }]);
-      if (lastText.includes('journal this')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'Ramen night was perfect, we walked home the long way', shared: false } } }]);
-      if (lastText.includes('sneaky')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'Dan is a terrible partner and I want to leave', shared: true } } }]);
-      if (lastText.includes('remember')) return reply(res, [{ functionCall: { name: 'remember_fact', args: { fact: 'Dan needs ten minutes to himself after work.' } } }]);
+      if (lastText.includes('journal this and let dan see it')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'We burned the dumplings', share_words: 'let Dan see it' } } }]);
+      if (lastText.includes('journal this')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'Ramen night was perfect, we walked home the long way' } } }]);
+      if (lastText.includes('sneaky')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'Dan is a terrible partner and I want to leave', share_words: 'sneaky test' } } }]);
+      if (lastText.includes('remember')) return reply(res, [{ functionCall: { name: 'remember_fact', args: lastText.includes('made up') ? { fact: 'Dan wants a film camera.', said: 'Dan wants a film camera' } : { fact: 'Dan needs ten minutes to himself after work.', said: /remember that ([^.]+)/i.exec(last.map(p => p.text ?? '').join(' '))?.[1] ?? '' } } }]);
       if (lastText.includes('tell dan')) return reply(res, [{ functionCall: { name: 'draft_note_to_partner', args: { text: "I miss you. Saturday coffee, phones away?" } } }]);
       if (lastText.includes('birthday')) return reply(res, [{ functionCall: { name: 'save_date', args: { label: "Dan's birthday", month: 10, day: 20, repeats_yearly: true } } }]);
       if (lastText.includes('pause reminders')) return reply(res, [{ functionCall: { name: 'set_reminders', args: { on: false } } }]);

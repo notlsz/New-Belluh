@@ -2,7 +2,7 @@
 // One step = one model call: it either asks for tools (which run on the phone) or writes the answer, streamed.
 // Nothing here logs or stores a question, schema, tool result or answer; errors log only status codes.
 
-import { MODELS } from './gemini.ts';
+import { TALK } from './gemini.ts';
 import { TOPICS, type Topic } from './memoryrules.ts';
 
 export interface Part { text?: string; thought?: boolean; thoughtSignature?: string; functionCall?: { name: string; args?: Record<string, unknown> }; functionResponse?: { name: string; response: unknown } }
@@ -10,7 +10,9 @@ export interface Content { role: 'user' | 'model'; parts: Part[] }
 
 const base = () => Deno.env.get('GEMINI_API_BASE') ?? 'https://generativelanguage.googleapis.com';
 const key = () => Deno.env.get('GEMINI_API_KEY') ?? '';
-const CHECK_MODELS = () => [...new Set([Deno.env.get('MEMORY_CHECK_MODEL') || 'gemini-2.5-flash-lite', ...MODELS()])];
+const CHECK_MODELS = () => [...new Set([Deno.env.get('MEMORY_CHECK_MODEL'), ...TALK()].filter((m): m is string => !!m))];
+// A model that hasn't said a word by now isn't going to be quick about it: the next one is asked
+const START_MS = 9000;
 const gen = (m: string, json = false) => ({
   ...(m.startsWith('gemini-2.5') ? { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } } : { temperature: 1 }),
   maxOutputTokens: 4096, ...(json ? { responseMimeType: 'application/json' } : {}),
@@ -28,7 +30,7 @@ export interface StepResult { parts: Part[]; tokens: number; model: string }
  */
 export async function streamStep(system: string, contents: Content[], tools: unknown[], toolsOn: boolean, ev: StepEvents, signal?: AbortSignal): Promise<StepResult | null> {
   if (!key()) return null;
-  for (const model of MODELS()) {
+  for (const model of TALK()) {
     const body = {
       systemInstruction: { parts: [{ text: system }] },
       contents,
@@ -37,11 +39,12 @@ export async function streamStep(system: string, contents: Content[], tools: unk
       generationConfig: gen(model),
     };
     let res: Response;
+    const slow = new AbortController(), late = setTimeout(() => slow.abort(), START_MS);
     try {
       res = await fetch(`${base()}/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() }, body: JSON.stringify(body), signal,
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() }, body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, slow.signal]) : slow.signal,
       });
-    } catch { continue; }
+    } catch { if (signal?.aborted) return null; continue; } finally { clearTimeout(late); }
     if (!res.ok || !res.body) { console.error('memory-agent model', model, res.status); await res.body?.cancel().catch(() => {}); continue; }
     const parts: Part[] = [];
     let text = '', tokens = 0, buf = '';
@@ -89,7 +92,7 @@ async function jsonCheck(system: string, prompt: string): Promise<{ value: any; 
     try {
       const res = await fetch(`${base()}/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key() },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen(model, true) }),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gen(model, true) }), signal: AbortSignal.timeout(START_MS),
       });
       if (!res.ok) { console.error('memory-agent check', model, res.status); await res.body?.cancel().catch(() => {}); continue; }
       const j = await res.json();

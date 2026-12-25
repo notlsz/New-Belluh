@@ -29,8 +29,10 @@ import { guardPhotos } from './lib/guardPhotos';
 import { hasSession, isPublic, knownPath, legalAt, resourceAt, type LegalDoc } from './site/routes';
 import { isNative } from './lib/native/platform';
 import { splitPath, localeFor, pathIn } from './i18n/locale';
-import { inviteIn, holdInvite, heldInvite, dropInvite } from './lib/invite';
-import { keptTwo } from './lib/two';
+import { inviteIn, holdInvite, heldInvite, dropInvite, isYesTo } from './lib/invite';
+import { comeIn, isGuest, keptIn } from './lib/oneTap';
+import { keepDayOne } from './lib/dayOne';
+import { keptTwo, setTwo, twoFrom } from './lib/two';
 import { dropGift, giftIn, giftToOpen, heldGift, holdGift } from './lib/gift';
 const ResourcePage = React.lazy(() => import('./pages/company/Resources'));
 const HelpCenter = React.lazy(() => import('./pages/company/HelpCenter'));
@@ -42,19 +44,21 @@ const openedInvite = inviteIn(window.location.search);
 if (openedInvite) holdInvite(openedInvite.token);
 // Coming back from Google without signing in
 const signInRefused = /[?&#]error=/.test(window.location.search + window.location.hash);
+// Coming back from Google or an email that was to keep what a guest has
+const openedKept = keptIn(window.location.search, window.location.hash);
 const guideSlug = window.location.pathname.match(/^\/g\/([a-z0-9]{6,32})\/?$/i)?.[1] ?? null;
 import TabBar from './components/TabBar';
 import Timeline from './pages/Timeline';
 import Today from './pages/Today';
-import type { Began } from './pages/Onboarding';
-import { withDayOne } from './lib/deck';
+import Onboarding, { type Began } from './pages/Onboarding';
+import KeepIt from './components/KeepIt';
+import { TONES, withDayOne } from './lib/deck';
 const screens = {
   journal: () => import('./pages/Journal'), coach: () => import('./pages/AICoach'), profile: () => import('./pages/Profile'),
 };
 const Journal = later(screens.journal);
 const AICoach = later(screens.coach, true);
 const Profile = later(screens.profile, true);
-const Onboarding = later(() => import('./pages/Onboarding'), true);
 const Auth = later(() => import('./pages/Auth'), true);
 const LandingPage = later(() => import('./pages/LandingPage'), true);
 const About = later(() => import('./pages/About'), true);
@@ -80,6 +84,7 @@ const Acquisition = later(() => import('./pages/Acquisition'), true);
 const Report = later(() => import('./pages/Report'), true);
 import { useI18n, useUi } from './i18n';
 import shell from './i18n/ui/shell';
+import oneTapUi from './i18n/ui/oneTap';
 import Saudade from './components/Saudade';
 import datesUi from './i18n/ui/dates';
 import { dates, duo } from './services/dates';
@@ -136,7 +141,7 @@ const loadSavedSettings = (): Record<string, unknown> => {
 const App: React.FC = () => {
   const { f, lang, country } = useI18n();
   const T = useUi(shell).app;
-  const DW = useUi(datesUi), paid = DW.thanks;
+  const DW = useUi(datesUi), paid = DW.thanks, O = useUi(oneTapUi);
   const loadedUserId = useRef<string | null>(null);
   // Auth State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -153,6 +158,12 @@ const App: React.FC = () => {
   // Belluh Memory's Keep adding: new photos in a kept folder are indexed when signed-in people come back (desktop Chrome and Edge)
   useEffect(() => { if (isAuthenticated) startKeepAdding(); }, [isAuthenticated]);
   const [isOnboarding, setIsOnboarding] = useState(false);
+  // In with one tap (docs/one-tap.md). `cards`: the first ones are on screen and carry on while the account is made behind them.
+  // `joining`: they said yes to an invitation and are on their way in. `form`: one tap couldn't do it, so here's the form.
+  const [cards, setCards] = useState(false), [joining, setJoining] = useState(false), [form, setForm] = useState(false);
+  /** Only this browser can open their Belluh so far, and the sheet that changes that: opened by them, or before logging out */
+  const [guest, setGuest] = useState(false), [keep, setKeep] = useState<'open' | 'leaving' | null>(null);
+  useEffect(() => { const open = () => setKeep('open'); window.addEventListener('belluh:keep', open); return () => window.removeEventListener('belluh:keep', open); }, []);
   
   // View State for Unauthenticated Users ('landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'inside' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound')
   const getInitialAuthView = () => {
@@ -175,7 +186,8 @@ const App: React.FC = () => {
     return 'landing';
   };
   const [authView, setAuthView] = useState<'landing' | 'auth' | 'about' | 'careers' | 'acquisition' | 'report' | 'mission' | 'impact' | 'research' | 'inside' | 'resource' | 'legal' | 'faq' | 'press' | 'notfound'>(getInitialAuthView());
-  const [recovering, setRecovering] = useState(false);
+  /** Choosing a password: 'first' for someone who came in with one tap and has never had one */
+  const [recovering, setRecovering] = useState<boolean | 'first'>(false);
   const [resource, setResource] = useState<string | null>(resourceAt(splitPath(window.location.pathname).page));
   const [legal, setLegal] = useState<LegalDoc | null>(legalAt(splitPath(window.location.pathname).page));
   const [newPassword, setNewPassword] = useState('');
@@ -438,8 +450,14 @@ const App: React.FC = () => {
         const inviteToken = [openedInvite?.token, heldInvite(), kept].find(t => !!t && t !== answeredInvite.current) ?? null;
         if (kept) { holdInvite(inviteToken!); void supabase.auth.updateUser({ data: { pending_invite: null } }).then(() => {}, () => {}); }
 
+        // They said yes on the invitation itself a moment ago: connected, and not asked again
+        if (inviteToken && isYesTo(inviteToken) && answeredInvite.current !== inviteToken) {
+            answeredInvite.current = inviteToken;
+            const { error } = await db.rpc('accept_partner_invite', { p_token: inviteToken });
+            if (error) showNotification(T.inviteExpired, 'error'); else { trackEvent('invite_yes'); if (openedInvite?.from) showNotification(f(T.connectedWith, { name: openedInvite.from }), 'success'); }
+            dropInvite();
         // Invite links carry a one-time token. We ask before connecting: opening a link alone never links accounts.
-        if (inviteToken) {
+        } else if (inviteToken) {
             const { data: inviterName, error: previewError } = await db.rpc('preview_partner_invite', { p_token: inviteToken });
             const rpcMissing = !!previewError && /could not find the function|PGRST202/i.test(`${previewError.message} ${(previewError as any).code ?? ''}`);
             const isLegacyUserId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inviteToken);
@@ -549,7 +567,7 @@ const App: React.FC = () => {
         stage = 'circles';
         // 5. Build Circles
         const newCircles: any[] = [];
-        const myFirstName = myProfile?.full_name?.trim().split(' ')[0] || sessionUser.email?.split('@')[0] || T.me;
+        const myName = myProfile?.full_name?.trim() || sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0], myFirstName = myName?.split(' ')[0] || T.me;
         
         const getCircleMetadata = (circleId: string) => {
             const isMeta = (e: any) => e.tags && e.tags.includes('system_circle_metadata') && e.tags.includes(`circle:${circleId}`);
@@ -808,7 +826,7 @@ const App: React.FC = () => {
         setUser(prev => ({ 
             ...prev, 
             id: sessionUser.id, 
-            name: myProfile?.full_name || sessionUser.email?.split('@')[0] || T.user,
+            name: myName || T.user,
             avatar: calmAvatar(myProfile?.avatar_url) || avatarFor(sessionUser.id),
             partnerName: displayPartnerName,
             // No picture yet: the same drawn face here as beside what they write
@@ -841,6 +859,7 @@ const App: React.FC = () => {
         } catch { /* the shape is a nicety: never hold up the journal */ }
 
         stage = 'done';
+        setGuest(isGuest(sessionUser));
         setIsAuthenticated(true);
         identify(sessionUser.id);
         trackEvent('load_done', { attempt, entries: mappedEntries.length });
@@ -865,6 +884,8 @@ const App: React.FC = () => {
     let mounted = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         lastSession.current = session ?? null;
+        // Kept, in this tab or another one
+        if (mounted && session?.user && session.user.id === loadedUserId.current) setGuest(isGuest(session.user));
         // Token refreshes happen every hour and must not reload everything or reset your place
         if (event === 'SIGNED_IN') {
             if (session?.user && mounted && loadedUserId.current !== session.user.id) {
@@ -936,6 +957,9 @@ const App: React.FC = () => {
   const handleLogin = () => {};
 
   const handleLogout = async () => {
+      // For someone only this browser knows, logging out is the end of it: they're told, and can keep it first
+      if (guest && keep !== 'leaving') { setKeep('leaving'); return; }
+      setKeep(null);
       try {
         await supabase.auth.signOut();
       } finally {
@@ -943,7 +967,7 @@ const App: React.FC = () => {
       }
   };
 
-  const handleOnboardingComplete = async ({ name: partnerName, line: firstEntry, one, met }: Began) => {
+  const handleOnboardingComplete = async ({ me, name: partnerName, line: firstEntry, one, met }: Began) => {
     // Whatever happens below, onboarding is done: it never shows again for this person
     try { if (user.id) localStorage.setItem(`belluh_onboarded:${user.id}`, '1'); } catch { /* storage blocked */ }
     try {
@@ -952,8 +976,8 @@ const App: React.FC = () => {
       try { localStorage.setItem(`belluh_onboarded:${currentUser.id}`, '1'); } catch { /* storage blocked */ }
 
       // 1. Save their partner's name, creating the profile if sign-up didn't (Google sign-in, confirming by email)
-      //    Their own name comes along when they put both on the front page and signing up had only an email to go by
-      const two = keptTwo(), mine = two && two.them === partnerName && user.name === (currentUser.email ?? '').split('@')[0] ? two.me : null;
+      //    Their own name comes along, from the front page or the card that asked, when there was only an email to go by or nothing
+      const mine = me && (!currentUser.email || user.name === currentUser.email.split('@')[0]) ? me : null;
       if (partnerName) await supabase.from('profiles').upsert({ id: currentUser.id, partner_name: partnerName, ...(mine ? { full_name: mine } : {}) }, { onConflict: 'id' });
 
       // 2. Insert Entry
@@ -974,7 +998,7 @@ const App: React.FC = () => {
           const newEntry: JournalEntry = {
               id: entryData.id,
               userId: currentUser.id,
-              authorName: user.name,
+              authorName: mine ?? user.name,
               authorAvatar: user.avatar,
               content: firstEntry,
               timestamp: new Date(entryData.created_at),
@@ -997,6 +1021,43 @@ const App: React.FC = () => {
       setIsOnboarding(false);
     }
   };
+
+  // The last of the first cards: now there's something to keep, so now there's an account. The same screen says so until Home is there.
+  const completeRef = useRef(handleOnboardingComplete); completeRef.current = handleOnboardingComplete;
+  const finishStart = async (b: Began) => {
+    setCards(true); trackEvent('one_tap_start');
+    if (!(await comeIn(b.me || null))) {
+      // The form, with what they've said already waiting on the other side of it
+      setTwo(twoFrom(b.me, b.name)); if (b.one) keepDayOne(`${b.one.getFullYear()}-${String(b.one.getMonth() + 1).padStart(2, '0')}-${String(b.one.getDate()).padStart(2, '0')}`);
+      setForm(true); setCards(false); return;
+    }
+    for (let i = 0; i < 100 && !hereRef.current; i++) await new Promise(r => setTimeout(r, 80));
+    await completeRef.current(b);
+    setCards(false);
+  };
+  // Someone who starts, with nothing in hand but themselves, is dealt the first cards; a yes to an invitation is let in. A gift
+  // still goes through the form: it's worth money, and shouldn't hang on one browser.
+  const starts = !isAuthenticated && !hasSession() && authView === 'auth' && authMode === 'signup' && !form && !guideSlug, waitingInvite = openedInvite?.token ?? heldInvite();
+  const lettingIn = joining || (starts && isYesTo(waitingInvite)), dealt = cards || (starts && !lettingIn && !openedInvite && !signInRefused && !giftIn(window.location.search) && !heldGift());
+  useEffect(() => {
+    if (!lettingIn || joining) return;
+    setJoining(true);
+    void comeIn().then(ok => { if (!ok) { setForm(true); setJoining(false); } });
+  }, [lettingIn, joining]);
+  useEffect(() => { if (isAuthenticated) setJoining(false); }, [isAuthenticated]);
+
+  // Back from Google, or from the link in the email: say how it went, once, and tidy the address
+  const saidKept = useRef(false);
+  useEffect(() => {
+    if (!openedKept || !isAuthenticated || saidKept.current) return;
+    saidKept.current = true;
+    const url = new URL(window.location.href); ['kept', 'error', 'error_code', 'error_description'].forEach(k => url.searchParams.delete(k)); url.hash = '';
+    window.history.replaceState({}, document.title, url.toString());
+    if (guest) { showNotification(openedKept.error === 'identity_already_exists' ? O.takenGoogle : O.failed, 'error'); setKeep('open'); return; }
+    showNotification(O.kept, 'success'); trackEvent('kept', { by: openedKept.by });
+    // An email has no password yet, and other phones will ask for one
+    if (openedKept.by === 'email') setRecovering('first');
+  }, [isAuthenticated, guest]);
 
   const handleUpdateUser = async (updates: Partial<User>) => {
       if (updates.relationshipFacts) {
@@ -1356,6 +1417,17 @@ const App: React.FC = () => {
   // --- Rendering ---
   // A shared guide (belluh.com/g/<link>) opens for anyone, signed in or not
   if (guideSlug) return <React.Suspense fallback={<div className="min-h-screen bg-[#fdf0e9]" />}><GuidePage slug={guideSlug} /></React.Suspense>;
+  if (dealt) return (
+    <>
+      <Onboarding key="start" onComplete={finishStart} me={isAuthenticated ? null : keptTwo()?.me ?? null} fresh={{ onBack: () => (window.history.state?.from === 'site' ? window.history.back() : setAuthView(lastPublicView.current)), onLogin: () => setAuthMode('login'), onLegal: type => setLegalModalOpen(type) }} />
+      {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
+    </>
+  );
+  if (lettingIn) return (
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-7 px-6 text-center" style={{ background: TONES.rose.bg }} role="status" data-testid="joining">
+      <BelluhOrb size={112} thinking /><p className="font-display text-[clamp(2.6rem,12vw,4.4rem)] leading-[1] text-slate-900 [text-wrap:balance]">{openedInvite?.from ? f(O.two, { name: openedInvite.from }) : O.twoNoName}</p>
+    </div>
+  );
   if (isLoading) return <div className="min-h-screen bg-[#fcfcfc] flex flex-col items-center justify-center gap-5" role="status" aria-label={T.opening}><DragonflyMark size={64} rippleOnMount={false} className="animate-pulse" />{opening && <p className="text-sm text-slate-400">{T.opening}</p>}</div>;
   if (showAdmin && isUserAdmin) return <AdminMetrics onBack={() => setShowAdmin(false)} />;
 
@@ -1501,8 +1573,8 @@ const App: React.FC = () => {
               if (error) { showNotification(error.message, 'error'); return; }
               setRecovering(false); setNewPassword(''); showNotification(T.passwordUpdated, 'success');
           }}>
-            <h2 className="font-serif text-2xl text-slate-900">{T.newPasswordTitle}</h2>
-            <p className="mt-2 text-sm text-slate-500">{T.passwordHint}</p>
+            <h2 className="font-serif text-2xl text-slate-900">{recovering === 'first' ? O.pass : T.newPasswordTitle}</h2>
+            <p className="mt-2 text-sm text-slate-500">{recovering === 'first' ? `${O.passWhy} ` : ''}{T.passwordHint}</p>
             <input type="password" autoComplete="new-password" autoFocus value={newPassword} onChange={e => setNewPassword(e.target.value)} aria-label={T.newPasswordLabel} className="mt-6 w-full bg-white border border-slate-200 rounded-2xl px-4 py-3.5 text-[16px] focus:outline-none focus:ring-4 focus:ring-[#CDE9F2]/70 focus:border-[#9bbecb]" />
             <button type="submit" className="mt-5 w-full h-12 rounded-full bg-slate-900 text-white font-bold text-sm hover:bg-black">{T.savePassword}</button>
             <button type="button" onClick={() => setRecovering(false)} className="mt-2 w-full h-10 text-sm font-semibold text-slate-400 hover:text-slate-700">{T.notNow}</button>
@@ -1510,7 +1582,7 @@ const App: React.FC = () => {
         </div>
       ) : null;
 
-  if (isOnboarding) return <>{inviteModal}{recoveryModal}<Onboarding onComplete={handleOnboardingComplete} partnerName={user.partnerName || inviteOffer?.name || null} /></>;
+  if (isOnboarding) return <>{inviteModal}{recoveryModal}{notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}<Onboarding onComplete={handleOnboardingComplete} partnerName={user.partnerName || inviteOffer?.name || null} me={user.name === T.user ? null : user.name} /></>;
   // Home is the invite until a partner joins (Bella stays reachable, to plan a surprise for them)
   // Today is for the two of you as you are now, whichever chapter Our story is open at
   const todayCircle = user.circles.find(c => c.id === user.activeCircleId && c.status === CircleStatus.Active && c.type !== CircleType.Custom)?.id ?? 'c1';
@@ -1518,10 +1590,10 @@ const App: React.FC = () => {
 
   return (
     <div data-app className={`bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in ${inviteFirst ? '' : 'lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300'}`}>
-      {inviteFirst && <InviteFirst me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} onHalf={() => setHalfOpen({ link: null })} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
+      {inviteFirst && <InviteFirst guest={guest} me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} onHalf={() => setHalfOpen({ link: null })} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
-      {!inviteFirst && currentTab === 'today' && <Today key={user.id} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') } : null} partnerName={user.partnerName}
+      {!inviteFirst && currentTab === 'today' && <Today key={user.id} guest={guest} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') } : null} partnerName={user.partnerName}
         facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
         reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
@@ -1534,11 +1606,12 @@ const App: React.FC = () => {
         </div>
       )}
       {!inviteFirst && currentTab === 'afterglow' && <React.Suspense fallback={null}><PassportPage userName={user.name} partnerName={user.partnerName || null} hasPartner={hasPartner} onHowWeMet={() => setHowWeMetOpen(true)} /></React.Suspense>}
-      {!inviteFirst && currentTab === 'profile' && <Profile user={user} entries={readableEntries} streak={streak} onCircleChange={handleCircleChange} onCreateCircle={handleCreateCircle} onArchiveCircle={handleArchiveCircle} onRenameCircle={handleRenameCircle} onLogout={handleLogout} onUpdateUser={handleUpdateUser} onShowLegal={(type) => setLegalModalOpen(type)} onViewArtifact={(type) => setArtifactModalOpen(type)} onShowToast={showNotification} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite} />}
+      {!inviteFirst && currentTab === 'profile' && <Profile user={user} guest={guest} entries={readableEntries} streak={streak} onCircleChange={handleCircleChange} onCreateCircle={handleCreateCircle} onArchiveCircle={handleArchiveCircle} onRenameCircle={handleRenameCircle} onLogout={handleLogout} onUpdateUser={handleUpdateUser} onShowLegal={(type) => setLegalModalOpen(type)} onViewArtifact={(type) => setArtifactModalOpen(type)} onShowToast={showNotification} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite} />}
       
       {notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
       {inviteModal}
       {recoveryModal}
+      {keep && <KeepIt onClose={() => setKeep(null)} onKept={() => { setKeep(null); setGuest(false); showNotification(O.kept, 'success'); }} onLeave={keep === 'leaving' ? handleLogout : undefined} />}
       {belluhReply && currentTab !== 'ai-coach' && currentTab !== 'today' && !isComposeOpen && (
         <div className="fixed bottom-28 left-0 right-0 px-6 z-[55] flex justify-center animate-slide-up lg:bottom-8 lg:left-[var(--sidebar-w,16rem)]">
           <div className="max-w-[24rem] w-full bg-white rounded-[1.8rem] shadow-[0_24px_50px_-20px_rgba(15,23,42,0.35)] pl-5 pr-2 py-4 flex gap-3">

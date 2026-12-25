@@ -13,6 +13,10 @@ const verify = (tok) => {
   if (sig !== s) return null;
   return JSON.parse(Buffer.from(p, 'base64url').toString());
 };
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const token = claims => { const x = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64(claims)}`; return `${x}.${crypto.createHmac('sha256', SECRET).update(x).digest('base64url')}`; };
+/** A database function, called the way Supabase's own sign-in reaches its tables */
+const rest = (fn, body) => fetch(`http://127.0.0.1:3001/rpc/${fn}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token({ role: 'service_role', exp: Math.floor(Date.now() / 1000) + 60 })}` }, body: JSON.stringify(body) }).then(r => { if (!r.ok) return r.text().then(t => console.error(fn, r.status, t)); });
 const forward = (req, res, port, path) => {
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
     const body = Buffer.concat(chunks);
@@ -96,18 +100,31 @@ http.createServer((req, res) => {
   }
   // Sign-up with an email that already has an account: like Supabase, answer with an empty identities list and no session
   if (u.pathname === '/auth/v1/signup') {
-    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
-      const { email } = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', async () => {
+      const { email, data } = JSON.parse(Buffer.concat(chunks).toString() || '{}');
       res.writeHead(200, { 'content-type': 'application/json' });
+      // No email: somebody coming in with one tap (Supabase's anonymous sign-in)
+      if (!email) {
+        const id = crypto.randomUUID(), now = Math.floor(Date.now() / 1000), user = { id, aud: 'authenticated', role: 'authenticated', email: '', is_anonymous: true, app_metadata: {}, user_metadata: data ?? {}, identities: [], created_at: new Date().toISOString() };
+        await rest('test_guest', { p_id: id });
+        return res.end(JSON.stringify({ access_token: token({ sub: id, role: 'authenticated', aud: 'authenticated', is_anonymous: true, user_metadata: data ?? {}, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'local', user }));
+      }
       res.end(JSON.stringify({ id: crypto.randomUUID(), aud: 'authenticated', role: 'authenticated', email, identities: [], user_metadata: {}, app_metadata: {}, created_at: new Date().toISOString() }));
     });
     return;
   }
   if (u.pathname === '/auth/v1/logout') { res.writeHead(204); return res.end(); }
+  // A guest keeps it with Google: Supabase answers with Google's address, signed in as they are
+  if (u.pathname === '/auth/v1/user/identities/authorize') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ url: `http://127.0.0.1:3000/__google?${u.searchParams}` })); }
+  if (u.pathname === '/__google') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<p>Google</p>'); }
   if (u.pathname === '/auth/v1/user') {
     const c = verify((req.headers.authorization || '').replace(/^Bearer /, ''));
     if (!c || !c.sub) { res.writeHead(401, { 'content-type': 'application/json' }); return res.end('{"message":"invalid"}'); }
-    res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ id: c.sub, aud: 'authenticated', role: 'authenticated', email: c.email }));
+    const me = { id: c.sub, aud: 'authenticated', role: 'authenticated', email: c.email ?? '', is_anonymous: c.is_anonymous === true, user_metadata: c.user_metadata ?? {}, app_metadata: {}, created_at: new Date().toISOString() };
+    if (req.method !== 'PUT') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(me)); }
+    // ... or with an email: the address waits until the link in it is opened (a test opens it by calling test_keep)
+    const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => { const { email } = JSON.parse(Buffer.concat(chunks).toString() || '{}'); if (/^taken@/.test(email ?? '')) { res.writeHead(422, { 'content-type': 'application/json', 'x-sb-error-code': 'email_exists' }); return res.end('{"code":"email_exists","error_code":"email_exists","msg":"A user with this email address has already been registered","message":"A user with this email address has already been registered"}'); } res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ...me, ...(email ? { new_email: email } : {}) })); });
+    return;
   }
   const m = /^\/functions\/v1\/([\w-]+)/.exec(u.pathname);
   if (m && FN[m[1]]) {

@@ -46,7 +46,7 @@ export const dates = {
 /** Duo. Cards are only ever typed on Stripe's page. */
 export const duo = {
   status: async (): Promise<PayView | null> => (await ask<{ pay?: PayView }>('belluh-pay', { action: 'status' }))?.pay ?? null,
-  checkout: (every: 'month' | 'year') => ask<{ url?: string; already?: true }>('belluh-pay', { action: 'checkout', every }),
+  checkout: (every: 'month' | 'year') => ask<{ url?: string; already?: true; error?: string }>('belluh-pay', { action: 'checkout', every }),
   done: (session: string) => ask<{ done?: boolean; pay?: PayView }>('belluh-pay', { action: 'done', session }),
   /** A year someone gave them (src/lib/gift.ts), opened for the two of them. Null when the server can't be reached. */
   open: (code: string) => ask<{ state?: 'open' | 'later' | 'opened' | 'unpaid' | 'gone' | 'unknown'; from?: string }>('belluh-gift', { action: 'open', code }),

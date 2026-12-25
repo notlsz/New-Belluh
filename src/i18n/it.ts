@@ -14,7 +14,7 @@ const it: Dict = {
   hero: {
     line1: 'La vita corre.', line2: 'L’amore scivola via.',
     sub: 'I programmi rimandati. I momenti dimenticati. Belluh, il diario con l’AI per le coppie, li custodisce per tutti e due.',
-    chipFree: 'Gratis per iniziare', chipPrivate: 'Privato di serie', chipText: 'Funziona anche via messaggio',
+    chipFree: 'Gratis, senza account', chipPrivate: 'Privato di serie', chipText: 'Funziona anche via messaggio',
     cardBella: 'Tra 12 giorni è il compleanno di {partner}. Ha scritto che gli manca scattare in pellicola. Vuoi che organizzi io?',
     planIt: 'Organizza', notNow: 'Non ora',
     cardPlanLabel: 'Un piano per te e {partner}', cardPlanTitle: 'Aperitivo, poi pizza in centro', cardPlanWhen: 'Venerdì alle 19:30, in entrambi i calendari',
@@ -200,7 +200,7 @@ const it: Dict = {
       { q: 'Il mio partner può leggere le mie note private?', a: 'No. Ogni nota è condivisa o privata, decidi tu. Il tuo partner non vede mai le tue note private, e nemmeno Bella quando parla con lui o con lei.' },
       { q: 'Siamo già pieni di impegni. Non è l’ennesima cosa da gestire?', a: 'Tutto il contrario. Scrivi una riga al giorno, o anche niente. A ricordare, organizzare e farvi da promemoria ci pensa Bella, così nessuno dei due deve tenere il conto.' },
       { q: 'Cosa fa Belluh, in pratica?', a: 'Ricorda quello che conta per entrambi, organizza uscite che il tuo partner accetta con un tocco e prepara tutto da chiudere con un tocco: il tavolo, la cena a domicilio, il regalo, i fiori, un passaggio, i biglietti, la luna di miele. Ti avvisa prima di compleanni e anniversari, ti aiuta a trovare le parole per un biglietto e ogni domenica vi dà uno spunto e una piccola cosa da provare insieme.' },
-      { q: 'Dobbiamo iscriverci tutti e due?', a: 'Belluh è fatto per due, quindi dà il meglio in coppia. Puoi iniziare da solo o da sola e mandare il link al tuo partner quando ti senti pronto.' },
+      { q: 'Dobbiamo iscriverci tutti e due?', a: 'No. Uno dei due inizia con un tocco e manda il link, l’altro entra con un tocco anche lui. Aggiungete Google o un’email quando lo volete su un altro telefono.' },
       { q: 'Chi è Bella?', a: 'Bella è l’AI dentro Belluh. Ricorda quello che conta per entrambi, organizza uscite a cui dite sì tutti e due e vi prepara il tavolo, i fiori e il regalo da pagare con un tocco. Non compra mai niente senza di te.' },
       { q: 'Belluh è una fidanzata o un fidanzato virtuale?', a: 'No. Bella non flirta e non fa la parte del partner. Lavora per voi due e vi riporta l’uno verso l’altra.' },
       { q: 'Posso scrivere a Bella via messaggio?', a: 'Sì. Collega {apps} dalle Impostazioni con un tocco e scrivi a Bella come le parleresti nell’app. Stessa Bella, stessa memoria.' },

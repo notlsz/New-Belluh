@@ -89,6 +89,12 @@ Letting friends decide: only if you press it, the picture of both halves, your f
 Friends who tap: each browser makes up a number, tied to nothing else, so that it counts once. It is deleted with the vote. To stop abuse, the server keeps a one-way hash of the address a request came from for one day, and the hash is a different one every day; and
 Keeping it: if you keep the picture in your story, it becomes a photo in your journal like any other.
 
+2.9 Starting Without a Sign-Up
+You can start, or join your partner from their link, without giving an email address or a password. Belluh then makes an account that only the browser you used can open, and treats what you write in it like anyone else's;
+Joining from a link: until you change it, you are called by the name your partner gave you in Belluh;
+Keeping it: you can add a Google account or an email address at any time. Until you do, we cannot open the account for you if your browser's data is cleared or you log out; and
+If nothing is ever written: an account like this with nothing in it is deleted when it has not been opened for 30 days.
+
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
 Deliver core features: Process journal entries, generate AI insights, create relationship summaries;

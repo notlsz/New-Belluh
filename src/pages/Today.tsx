@@ -9,6 +9,7 @@ import datesUi from '../i18n/ui/dates';
 import storyUi from '../i18n/ui/story';
 import photoStoryUi from '../i18n/ui/photoStory';
 import howWeMetUi from '../i18n/ui/howWeMet';
+import oneTap from '../i18n/ui/oneTap';
 import { DAILY_PROMPTS } from '../constants';
 import { questionForDay, isSameDay } from '../lib/daily';
 import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, unsee, TONES, type CardKind, type Tone } from '../lib/deck';
@@ -38,6 +39,8 @@ import SeasonFace from '../components/deck/SeasonFace';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
 interface Props {
+  /** Only this browser can open it so far (src/components/KeepIt.tsx) */
+  guest?: boolean;
   entries: JournalEntry[];
   me: Face & { id: string };
   /** Null until a partner has joined */
@@ -64,8 +67,8 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
-  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi);
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap);
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
 
@@ -152,6 +155,8 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
     ...lines.map(e => ({ kind: 'line' as const, id: `line:${e.id}` })),
     mine && theirs && { kind: 'both', id: `both:${theirs.id}` },
     !mine && { kind: 'question', id: `question:${dateKey(now)}` },
+    // Came in with one tap: it's theirs on any phone once there's an email or Google to it
+    guest && { kind: 'safe', id: `safe:${period(2, now)}` },
     // The two of them as one face: once a month at most, and not while one is out
     !half && !halvesOut().length && { kind: 'half', id: `half:${period(30, now)}` },
     !dayOne && { kind: 'dayone', id: `dayone:${period(4, now)}` },
@@ -211,6 +216,7 @@ const Today: React.FC<Props> = ({ entries, me, them, partnerName, facts, onDayOn
       const title = half.win === null ? T.tie : f(T.wins, { name: half.names[half.win] }), debt = half.win === null ? '' : half.names[half.win ? 0 : 1];
       return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
     }
+    if (kind === 'safe') return { id, tone, label: G.title, face: <PlainFace art={['🗝️', '📖']} tone={tone} title={G.title} body={G.body} />, left: later, right: { label: G.cta, stay: true, run: () => window.dispatchEvent(new Event('belluh:keep')) } };
     if (kind === 'half') return { id, tone, label: T.halfTitle.join(' '), face: <HalfFace title={T.halfTitle} />, left: later, right: { label: T.halfYes, stay: true, run: () => { trackEvent('half_start', { app: true }); onHalf(); } } };
     if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={owes ? f(T.owes, { name: owes }) : view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
     if (kind === 'dayone') return { id, tone, label: T.oneTitle, face: <DayOneFace value={one} onChange={setOne} max={dateKey(now)} />, left: later, right: { label: T.oneYes, stay: true, run: () => { if (one) void saveOne(one); else { const i = document.getElementById('day-one') as HTMLInputElement | null; i?.focus(); try { i?.showPicker?.(); } catch { /* the field is enough */ } } } } };

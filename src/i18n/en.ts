@@ -15,7 +15,7 @@ const en = {
   hero: {
     line1: 'Life gets busy.', line2: 'Love drifts.',
     sub: 'The plans you never made. The moments you forgot. Belluh, the AI journal for couples, keeps them for you both.',
-    chipFree: 'Free to start', chipPrivate: 'Private by default', chipText: 'Works over text',
+    chipFree: 'Free, no account needed', chipPrivate: 'Private by default', chipText: 'Works over text',
     cardBella: "{partner}'s birthday is in 12 days. He wrote that he misses shooting film. Want me to plan it?",
     planIt: 'Plan it', notNow: 'Not now',
     cardPlanLabel: 'Plan for you & {partner}', cardPlanTitle: 'Ramen, then the night market', cardPlanWhen: 'Friday 7:00 PM, in both calendars',
@@ -229,7 +229,7 @@ const en = {
       { q: 'Can my partner read my private entries?', a: 'No. Every entry is shared or private, your call. Your partner never sees your private entries, and neither does Bella when she talks with them.' },
       { q: "We're already busy. Isn't this one more thing to keep up with?", a: "It's the opposite. Write one line a day, or none at all. Bella does the remembering, the planning and the reminding, so neither of you has to keep track." },
       { q: 'What does Belluh actually do?', a: 'It remembers what matters to you both, plans dates your partner can accept with one tap, and gets things ready to finish in a tap: the table, dinner delivered, the gift, the flowers, a ride, tickets, the honeymoon. It reminds you before birthdays and anniversaries, helps you find the words for a note, and every Sunday gives you one insight and one small thing to try together.' },
-      { q: 'Do we both need to sign up?', a: "Belluh is made for two, so it's best together. You can start on your own and send your partner the link whenever you're ready." },
+      { q: 'Do we both need to sign up?', a: 'No. One of you starts with a tap and sends the link, and the other one is in with a tap too. Add Google or an email when you want it on another phone.' },
       { q: 'Who is Bella?', a: 'Bella is the AI inside Belluh. She remembers what matters to you both, plans dates you can both say yes to, and gets the table, the flowers and the gift ready to pay for in one tap. She never buys anything without you.' },
       { q: 'Is Belluh an AI girlfriend or boyfriend?', a: "No. Bella doesn't flirt or play a partner. She works for the two of you and points you back to each other." },
       { q: 'Can I text Bella?', a: 'Yes. Connect {apps} in Settings with one tap and text Bella like you’d talk to her in the app. Same Bella, same memory.' },

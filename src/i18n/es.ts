@@ -15,7 +15,7 @@ const es: Dict = {
   hero: {
     line1: 'La vida va a mil.', line2: 'El amor se enfría.',
     sub: 'Los planes que nunca hicisteis. Los momentos que se os olvidaron. Belluh, el diario con IA para parejas, los guarda por los dos.',
-    chipFree: 'Gratis para empezar', chipPrivate: 'Privado por defecto', chipText: 'Funciona por WhatsApp',
+    chipFree: 'Gratis y sin cuenta', chipPrivate: 'Privado por defecto', chipText: 'Funciona por WhatsApp',
     cardBella: 'El cumple de {partner} es dentro de 12 días. Escribió que echa de menos hacer fotos con carrete. ¿Lo preparo yo?',
     planIt: 'Prepáralo', notNow: 'Ahora no',
     cardPlanLabel: 'Plan para ti y {partner}', cardPlanTitle: 'Ramen y luego unas cañas por La Latina', cardPlanWhen: 'Viernes a las 21:00, en los calendarios de los dos',
@@ -225,7 +225,7 @@ const es: Dict = {
       { q: '¿Mi pareja puede leer mis entradas privadas?', a: 'No. Cada entrada es compartida o privada, tú decides. Tu pareja nunca ve tus entradas privadas, y Bella tampoco cuando habla con ella.' },
       { q: 'Ya vamos a tope. ¿No es una cosa más de la que estar pendientes?', a: 'Es justo al revés. Una línea al día, o ninguna. Bella se encarga de recordar, planear y avisar, para que ninguno de los dos tenga que llevar la cuenta.' },
       { q: '¿Qué hace Belluh exactamente?', a: 'Recuerda lo que os importa a los dos, propone planes que tu pareja acepta con un toque y deja listo para cerrar con otro toque: la mesa, la cena a domicilio, el regalo, las flores, el Cabify, las entradas, la luna de miel. Te avisa antes de cumpleaños y aniversarios, te ayuda a encontrar las palabras para una nota y cada domingo os da una idea y una cosita que probar juntos.' },
-      { q: '¿Tenemos que registrarnos los dos?', a: 'Belluh está hecho para dos, así que mejor juntos. Puedes empezar tú y mandarle el enlace a tu pareja cuando quieras.' },
+      { q: '¿Tenemos que registrarnos los dos?', a: 'No. Uno de los dos empieza con un toque y manda el enlace, y el otro entra también con un toque. Añadid Google o un correo cuando lo queráis en otro móvil.' },
       { q: '¿Quién es Bella?', a: 'Bella es la IA de Belluh. Recuerda lo que os importa a los dos, propone planes a los que los dos digáis que sí y deja la mesa, las flores y el regalo listos para pagar con un toque. Nunca compra nada sin ti.' },
       { q: '¿Belluh es una novia o un novio virtual?', a: 'No. Bella no liga ni hace de pareja. Trabaja para vosotros dos y os devuelve el uno al otro.' },
       { q: '¿Puedo escribirle a Bella por mensaje?', a: 'Sí. Conecta {apps} en Ajustes con un toque y escríbele a Bella como le hablarías en la app. La misma Bella, la misma memoria.' },

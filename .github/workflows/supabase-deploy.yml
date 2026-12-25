@@ -331,24 +331,25 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
             --data @- "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query" > /dev/null
 
-      - name: Where sign-in may come back to
+      - name: Where sign-in may come back to, and coming in with one tap
         if: steps.setup.outputs.ready == 'true'
         run: |
           # belluh.com is always allowed (it's the Site URL). While it's being moved the site lives at MEANWHILE, and Google
-          # sign-in and the links in emails have to be able to return there (docs/hosting.md). This only adds to the list.
+          # sign-in and the links in emails have to be able to return there (docs/hosting.md). This only adds to the list, and
+          # turns on what lets people in without a form (docs/one-tap.md).
           MEANWHILE="https://belluh.placetta.pages.dev"
           api="https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth"
           # The answer holds other settings too, some of them secret: it goes to a file and only the list is read from it
           if ! curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api" -o "$RUNNER_TEMP/auth.json"; then
-            echo "::warning::Couldn't read the sign-in settings; add $MEANWHILE/** by hand (Supabase, Authentication, URL Configuration)."; exit 0
+            echo "::warning::Couldn't read the sign-in settings; add $MEANWHILE/** by hand (Supabase, Authentication, URL Configuration), and turn on anonymous sign-ins and manual linking (Sign In / Providers)."; exit 0
           fi
           jq -c --arg a "$MEANWHILE" -f scripts/sign-in-addresses.jq "$RUNNER_TEMP/auth.json" > "$RUNNER_TEMP/patch.json"
           rm -f "$RUNNER_TEMP/auth.json"
-          if [ ! -s "$RUNNER_TEMP/patch.json" ]; then echo "Sign-in can already come back to $MEANWHILE."; exit 0; fi
+          if [ ! -s "$RUNNER_TEMP/patch.json" ]; then echo "Sign-in can already come back to $MEANWHILE, and one tap lets people in."; exit 0; fi
           if curl -sf -X PATCH -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H 'Content-Type: application/json' --data @"$RUNNER_TEMP/patch.json" "$api" -o /dev/null; then
-            echo "Sign-in can now come back to $MEANWHILE."
+            echo "Sign-in settings updated: $(jq -r 'keys | join(", ")' "$RUNNER_TEMP/patch.json")."
           else
-            echo "::warning::Couldn't add $MEANWHILE/** to the sign-in addresses; add it by hand (Supabase, Authentication, URL Configuration)."
+            echo "::warning::Couldn't change the sign-in settings. By hand in Supabase, Authentication: add $MEANWHILE/** (URL Configuration), turn on anonymous sign-ins and manual linking (Sign In / Providers)."
           fi
 
       - name: Schedule the weekly loop (hourly) and nudges (every 5 minutes)

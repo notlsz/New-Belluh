@@ -45,7 +45,7 @@ of the old page back in the new look. **Ask him before anything on it is taken a
 3. **Put your names on it** (`Names.tsx`): two names, and every part of the page under it says them instead of the sample couple
    (`WithNames` in `src/i18n/index.tsx` lays them over `d.common.me` and `d.common.partner`). They stay in the browser. "Send it to
    Tom" passes the page on with the names after its #, which no server is ever sent (`src/lib/two.ts`), and Tom is told who it's
-   from before anything else. Signing up takes them along. A line that names somebody uses `{name}`, fits any name and never says
+   from before anything else. "Open our Belluh" beside it opens the real thing with those names in it, no form (docs/one-tap.md). A line that names somebody uses `{name}`, fits any name and never says
    he or she; one that has to (hero.line) has a second version in `src/i18n/ui/two.ts`.
    From here on a small bar counts the days while the page scrolls, 1 to 10,957, and leaves when the scrolling stops (`DayBar.tsx`).
 4. **A deck you can play** (`DaysAfter.tsx`): day 1 (the photo from the top), day 9, an evening to say yes to, the ticket it
@@ -79,8 +79,9 @@ celebrated colors the section. Every part of the page starts at the footer's lef
 The three phones at the top of `/inside` are the app itself in the page's own language, taken by `scripts/app-screens.mjs`. Run it when
 the app's look changes.
 
-Signing up (`src/pages/Auth.tsx`) keeps the card beside the form, and `src/pages/Onboarding.tsx` deals four more: how you
-met, day 1, a name, one line. Only the name has to be answered. How Home works after that is in docs/deck.md.
+Starting needs no form: `src/pages/Onboarding.tsx` deals four cards (how you met, day 1, your names, one line), only the names have to
+be answered, and the last one opens Home. How that works, and how someone keeps it with Google or an email, is in docs/one-tap.md. The
+form (`src/pages/Auth.tsx`) is for logging in, for opening a gift, and for when the server can't. How Home works is in docs/deck.md.
 
 ## Words
 
