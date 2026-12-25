@@ -4,9 +4,9 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import {
   visibleEntries, entriesBlock, occasionsBlock, systemPrompt, hideUnansweredDaily, factsBlock, notesBlock, weeksBlock,
-  plansBlock, sharedBetween, usSystemPrompt, type EntryRow, type OccasionRow, type NoteRow, type PastWeek, type PlanRow,
+  plansBlock, sharedBetween, usSystemPrompt, todayIs, rightNow, type EntryRow, type OccasionRow, type NoteRow, type PastWeek, type PlanRow,
 } from './agent.ts';
-import { localDateParts, isoDate } from './occasions.ts';
+import { localDateParts } from './occasions.ts';
 import { weekStart, pairOf, type CheckinStatus } from './weekly.ts';
 import { serverKey } from './keys.ts';
 import { countryOf, partnerCountryOf, regionBrief } from './region.ts';
@@ -94,7 +94,6 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   const wk = await weekAction(ctx).catch(() => ({ action: null, checkins: [] }));
   const words: Record<string, string> = { done: 'did it', not_yet: 'not yet', skipped: 'skipped' };
   const [notes, pastWeeks, plans, passport] = await Promise.all([recentNotes(ctx), earlierWeeks(ctx, names, wk.action?.id ?? null), couplePlans(ctx), passportFor(ctx)]);
-  const weekdayName = new Intl.DateTimeFormat('en-US', { timeZone: ctx.timezone, weekday: 'long' }).format(new Date());
   const weekly = wk.action
     ? `"${wk.action.action}"` + (wk.checkins.length ? ` (${wk.checkins.map(c => `${names[c.user_id] ?? 'Partner'}: ${words[c.status]}`).join(', ')})` : ' (no check-ins yet)')
     : null;
@@ -115,12 +114,13 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
     myName: ctx.myName,
     partnerName: ctx.partnerName,
     memories: (mem ?? []).map(m => m.fact),
-    entries: entriesBlock(entries, names, ctx.userId),
-    dates: occasionsBlock((occ ?? []) as OccasionRow[], today),
-    today: `${isoDate(today)} (${weekdayName}, time zone ${ctx.timezone})`,
+    entries: entriesBlock(entries, names, ctx.userId, ctx.timezone),
+    dates: occasionsBlock((occ ?? []) as OccasionRow[], today, ctx.timezone),
+    today: todayIs(ctx.timezone),
+    now: rightNow(ctx.timezone),
     weekly,
     facts,
-    notes: notesBlock(notes, names),
+    notes: notesBlock(notes, names, ctx.timezone),
     plans: plansBlock(plans, names, ctx.timezone),
     pastWeeks: weeksBlock(pastWeeks),
     region: regionBrief(ctx.country, ctx.partnerCountry, ctx.partnerName),
@@ -156,7 +156,6 @@ export async function passportFor(ctx: Ctx): Promise<string | null> {
 /** Belluh's context for the couple's shared thread: only what both of them can see. */
 export async function buildUsSystem(ctx: Ctx): Promise<string> {
   if (!ctx.partnerId || !ctx.partnerName) throw new Error('no partner');
-  const today = localDateParts(new Date(), ctx.timezone);
   const { data: rows } = await db.from('journal_entries')
     .select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
     .in('user_id', [ctx.userId, ctx.partnerId]).eq('is_shared', true)
@@ -166,12 +165,12 @@ export async function buildUsSystem(ctx: Ctx): Promise<string> {
   const wk = await weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
   const words: Record<string, string> = { done: 'did it', not_yet: 'not yet', skipped: 'skipped' };
   const [pastWeeks, plans] = await Promise.all([earlierWeeks(ctx, names, wk.action?.id ?? null), couplePlans(ctx)]);
-  const weekdayName = new Intl.DateTimeFormat('en-US', { timeZone: ctx.timezone, weekday: 'long' }).format(new Date());
   // Entry text is written from nobody's point of view here ("Maya", "Dan"), never "you"
-  const neutral = (e: EntryRow[]) => entriesBlock(e, names, '__nobody__');
+  const neutral = (e: EntryRow[]) => entriesBlock(e, names, '__nobody__', ctx.timezone);
   return usSystemPrompt({
     names: [ctx.myName, ctx.partnerName],
-    today: `${isoDate(today)} (${weekdayName}, time zone ${ctx.timezone})`,
+    today: todayIs(ctx.timezone),
+    now: rightNow(ctx.timezone),
     facts: factsBlock(all.filter(r => r.is_shared), names),
     weekly: wk.action ? `"${wk.action.action}"` + (wk.checkins.length ? ` (${wk.checkins.map(c => `${names[c.user_id] ?? 'Partner'}: ${words[c.status]}`).join(', ')})` : ' (no check-ins yet)') : null,
     pastWeeks: weeksBlock(pastWeeks),

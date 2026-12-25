@@ -19,7 +19,7 @@ const rows: EntryRow[] = [
 test("privacy: Belluh never sees a partner's private entries or strangers' entries", () => {
   const seen = visibleEntries(ME, [DAN], rows).map(r => r.id);
   assert.deepEqual(seen.sort(), ['1', '2', '3']);
-  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME);
+  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME, 'UTC');
   assert.ok(!block.includes('DAN PRIVATE SECRET'));
   assert.ok(!block.includes('stranger'));
   assert.ok(!block.includes('firstMet'));
@@ -30,7 +30,7 @@ test("privacy: without a connection, none of the other person's entries are visi
 });
 
 test("the viewer's own private entries are labelled so Belluh won't pass them on", () => {
-  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME);
+  const block = entriesBlock(visibleEntries(ME, [DAN], rows), { me: 'Maya', dan: 'Dan' }, ME, 'UTC');
   assert.match(block, /Maya \(you\) \[private: only you can see this\]: My private entry/);
   assert.match(block, /^- 2026-10-11/m, 'newest first');
   assert.match(block, /Dan: Dan shared this/);
@@ -39,7 +39,7 @@ test("the viewer's own private entries are labelled so Belluh won't pass them on
 test('system prompt carries memories, dates, privacy and safety rules', () => {
   const p = systemPrompt({
     myName: 'Maya', partnerName: 'Dan', memories: ['Dan needs ten minutes after work'],
-    entries: '- e', dates: occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true }], { y: 2026, m: 10, d: 12 }),
+    entries: '- e', dates: occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true }], { y: 2026, m: 10, d: 12 }, 'UTC'),
     today: '2026-10-12',
   });
   assert.match(p, /Dan needs ten minutes after work/);
@@ -118,7 +118,7 @@ test('the couple\'s story, notes and past weeks reach Belluh', () => {
   const names = { m: 'Maya', d: 'Dan' };
   assert.match(factsBlock([{ id: 'f', user_id: 'm', content: 'Together since 2021. Met at a climbing gym.', is_shared: true, tags: ['system_facts'], created_at: '2026-01-01T00:00:00Z' }], names)!, /Maya wrote: Together since 2021/);
   assert.equal(factsBlock([], names), null);
-  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-10-12T10:00:00Z' }], names)!, /Maya to Dan: Miss you/);
+  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-10-12T10:00:00Z' }], names, 'UTC')!, /Maya to Dan: Miss you/);
   assert.match(weeksBlock([{ week_start: '2026-10-04', action: 'Walk after dinner.', checkins: [{ name: 'Maya', status: 'done' }] }])!, /"Walk after dinner\." \(Maya did it\)/);
   const p = systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '', dates: '', today: '2026-10-13', facts: 'Together since 2021.', notes: null, pastWeeks: null });
   assert.match(p, /Their story, in their words\nTogether since 2021\./);
@@ -130,7 +130,7 @@ test('in-app Belluh can do everything WhatsApp can with dates', () => {
   assert.equal(validateToolCall('forget_date', { query: 'x' }), null);
   assert.deepEqual(validateToolCall('set_reminders', { on: false }), { name: 'set_reminders', on: false });
   assert.equal(validateToolCall('set_reminders', { on: 'no' }), null);
-  const block = occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true, mentioned_at: '2026-03-03T10:00:00Z', source: 'whatsapp' }], { y: 2026, m: 10, d: 13 });
+  const block = occasionsBlock([{ label: "Dan's birthday", month: 10, day: 20, year: null, repeats_yearly: true, mentioned_at: '2026-03-03T10:00:00Z', source: 'whatsapp' }], { y: 2026, m: 10, d: 13 }, 'UTC');
   assert.match(block, /Dan's birthday: October 20 \(in 7 days; they first told you on 2026-03-03 on WhatsApp\)/);
 });
 
@@ -185,4 +185,19 @@ test('Backup AI: Gemini tools and turns translate to the OpenAI format and back'
   assert.deepEqual(fromOpenAIMessage({ content: null, tool_calls: [{ function: { name: 'order_food', arguments: '{"what":"pho"}' } }] }), { role: 'model', parts: [{ functionCall: { name: 'order_food', args: { what: 'pho' } } }] });
   assert.deepEqual(fromOpenAIMessage({ content: 'Hi', tool_calls: [{ function: { name: 'x', arguments: 'not json' } }] })?.parts, [{ text: 'Hi' }, { functionCall: { name: 'x', args: {} } }]);
   assert.equal(fromOpenAIMessage({ content: '  ' }), null);
+});
+
+import { dayOf, howSoon, rightNow, todayIs } from '../supabase/functions/_shared/agent.ts';
+
+test('the day is theirs, not London’s: an evening in Los Angeles isn’t tomorrow yet', () => {
+  const now = new Date('2026-12-25T04:20:00Z'), LA = 'America/Los_Angeles';   // twenty past eight in the evening, on the 24th
+  assert.equal(todayIs(LA, now), 'Thursday, December 24, 2026'); assert.equal(todayIs('Asia/Tokyo', now), 'Friday, December 25, 2026');
+  assert.equal(rightNow(LA, now), "It's 8:20 PM on Thursday, December 24, 2026, where they are (America/Los_Angeles). In a tool, today is 2026-12-24 and tomorrow is 2026-12-25 (Friday).");
+  assert.match(rightNow('America/New_York', new Date('2027-01-01T04:59:00Z')), /today is 2026-12-31 and tomorrow is 2027-01-01 \(Friday\)/);
+  assert.equal(dayOf('2026-12-25T04:10:00Z', LA, now), '2026-12-24 (today)'); assert.equal(dayOf('2026-12-24T03:00:00Z', LA, now), '2026-12-23 (yesterday)'); assert.equal(dayOf('2026-12-20T20:00:00Z', LA, now), '2026-12-20');
+  assert.equal(howSoon('2026-12-26T02:00:00Z', LA, now), 'tomorrow'); assert.equal(howSoon('2026-12-25T05:00:00Z', LA, now), 'today'); assert.equal(howSoon('2026-12-28T01:00:00Z', LA, now), 'in 3 days');
+  const row: EntryRow = { id: 'e', user_id: ME, content: 'He saved me the last dumpling.', is_shared: false, created_at: '2026-12-25T04:10:00Z' };
+  assert.match(entriesBlock([row], { me: 'Maya' }, ME, LA, 40, now), /^- 2026-12-24 \(today\) Maya \(you\)/);
+  assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-12-25T04:10:00Z' }], { m: 'Maya', d: 'Dan' }, LA, now)!, /^- 2026-12-24 \(today\) Maya to Dan/);
+  assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '- e', dates: '', today: todayIs(LA, now), now: rightNow(LA, now) }), /- e\n\nRight now\nIt's 8:20 PM/);
 });
