@@ -28,10 +28,18 @@ export const thinkingFor = (model: string) => (model.startsWith('gemini-2.5') ? 
 /** Generation settings per model family: 3.x thinks for itself and wants temperature 1; 2.5 replies straight away. */
 const genFor = (model: string, temperature: number) => (model.startsWith('gemini-2.5') ? { temperature, maxOutputTokens: 8192, ...thinkingFor(model) } : { temperature: 1, maxOutputTokens: 8192 });
 
-// A model that just said no is left alone for a while, by this copy of the server: not here (404), nothing left today (429), swamped (5xx, or silent)
+// A model that just said no is left alone for a while, by this copy of the server
 const resting = new Map<string, number>();
 const awake = (models: string[]) => { const up = models.filter(m => (resting.get(m) ?? 0) < Date.now()); return up.length ? up : models; };
-const tire = (model: string, status: number) => { if (status !== 400) resting.set(model, Date.now() + (status === 404 || status === 403 ? 3600_000 : 180_000)); };
+/** For how long: not here, an hour; nothing left today, half an hour; too many this minute, as long as Google says; swamped or silent, three minutes */
+export function restFor(status: number, said = ''): number {
+  if (status === 400) return 0;
+  if (status === 404 || status === 403) return 3600_000;
+  if (status !== 429) return 180_000;
+  return /PerDay/i.test(said) ? 1800_000 : Math.min(120, Number(/"retryDelay":\s*"(\d+)/.exec(said)?.[1] ?? 30)) * 1000;
+}
+/** Words, or something to do: a turn of nothing but private thoughts is no answer */
+const speaks = (c: GeminiContent | null) => !!c?.parts?.some(p => p.functionCall || p.inlineData || (!(p as any).thought && p.text?.trim()));
 
 export interface Asked {
   /** Nobody is waiting: CALM(), one after the other, each given its time */
@@ -48,22 +56,27 @@ export interface Asked {
  */
 export async function geminiFirst(bodyFor: (model: string) => unknown, { calm = false, models = calm ? CALM() : TALK(), tried }: Asked = {}): Promise<{ content: GeminiContent; model: string } | null> {
   if (!Deno.env.get('GEMINI_API_KEY')) return null;
-  const ask = async (m: string, signal: AbortSignal) => {
-    const r = await callRaw(bodyFor(m), m, signal).catch(() => ({ ok: false, status: 0, content: null }));
-    if (r.ok && r.content?.parts?.length) return { content: r.content, model: m };
-    // Called off because another one spoke first says nothing about this one
-    if (!signal.aborted || (signal.reason as Error)?.name === 'TimeoutError') { tried?.push(r.status); if (!r.ok) tire(m, r.status); }
-    return null;
+  const ask = async (m: string, signal: AbortSignal): Promise<{ content: GeminiContent; model: string } | null> => {
+    for (let slip = 0; ; slip++) {
+      const r = await callRaw(bodyFor(m), m, signal).catch(() => ({ ok: false, status: 0, content: null, rest: restFor(0) }));
+      if (r.ok && speaks(r.content)) return { content: r.content!, model: m };
+      // An empty answer is a slip (a tool call it garbled), not a no: the same one is asked once more
+      if (r.ok && !slip && !signal.aborted) continue;
+      // Called off because another one spoke first says nothing about this one
+      if (!signal.aborted || (signal.reason as Error)?.name === 'TimeoutError') { tried?.push(r.status); if (!r.ok && r.rest) resting.set(m, Date.now() + r.rest); }
+      return null;
+    }
   };
   const order = awake(models);
   if (calm) {
     for (const m of order) { const got = await ask(m, AbortSignal.timeout(m === BEST() ? 30_000 : 20_000)); if (got) return got; }
     return null;
   }
-  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(25_000)]))), { hedge: 1400, patience: 40_000, rounds: 1 });
+  // Nobody waits half a minute to be told nothing: nine seconds, and everybody once more (whoever asks who said what decides that itself)
+  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(9_000)]))), { hedge: 1400, patience: 9_500, rounds: tried ? 1 : 2, rest: 400 });
 }
 
-async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null }> {
+async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null; rest: number }> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('Missing secret GEMINI_API_KEY');
   const res = await fetch(`${Deno.env.get('GEMINI_API_BASE') ?? 'https://generativelanguage.googleapis.com'}/v1beta/models/${model}:generateContent`, {
@@ -72,11 +85,12 @@ async function callRaw(body: unknown, model: string, signal?: AbortSignal): Prom
     body: JSON.stringify(body), signal,
   });
   if (!res.ok) {
-    console.error('Gemini failed', model, res.status, (await res.text()).slice(0, 500));
-    return { ok: false, status: res.status, content: null };
+    const said = await res.text();
+    console.error('Gemini failed', model, res.status, said.slice(0, 500));
+    return { ok: false, status: res.status, content: null, rest: restFor(res.status, said) };
   }
   const json = await res.json();
-  return { ok: true, status: res.status, content: json?.candidates?.[0]?.content ?? null };
+  return { ok: true, status: res.status, content: json?.candidates?.[0]?.content ?? null, rest: 0 };
 }
 
 /** What a model kept to itself (Gemini 3 signs its thoughts, and refuses a tool call without one) means nothing to another one, and a
