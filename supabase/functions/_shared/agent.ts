@@ -49,10 +49,12 @@ export function dayOf(iso: string, timeZone: string, now: Date = new Date()): st
   return `${isoDate(day)}${ago === 0 ? ' (today)' : ago === 1 ? ' (yesterday)' : ''}`;
 }
 
-/** "today", "tomorrow", "in 3 days": said back to her when she sets something, so a wrong day shows */
-export function howSoon(iso: string, timeZone: string, now: Date = new Date()): string {
-  const n = daysBetween(localDateParts(now, timeZone), localDateParts(new Date(iso), timeZone));
-  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+/** "tomorrow at 6:00 PM", "Sunday at 5:00 PM": handed back to her when she sets something, so she says it the way people do and a wrong day shows */
+export function whenSaid(iso: string, timeZone: string, now: Date = new Date()): string {
+  const at = localDateParts(new Date(iso), timeZone), n = daysBetween(localDateParts(now, timeZone), at);
+  if (n < 0 || n > 6) return formatOption({ starts_at: iso }, timeZone);
+  const day = n === 0 ? (at.hour >= 17 ? 'tonight' : 'today') : n === 1 ? 'tomorrow' : new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(new Date(iso));
+  return `${day} at ${new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))}`;
 }
 
 /** "Thursday, December 24, 2026" */
@@ -225,7 +227,7 @@ Actions (use the tools; don't just describe them)
 - order_groceries: when they want groceries (a recipe for date night, the basics). Up to five items. It puts each one tap from an Instacart cart; they check out.
 - book_ride: when they need to get somewhere (the restaurant you just found, the airport). It opens Uber or Lyft with the destination filled in.
 - find_experience: when they want something to do together (a concert, a cooking class, a wine tasting, a show). Give where as "City, ST" ("Austin, TX") and the day; it finds tickets and experiences; they book.
-- write_entry: when they want something kept in their journal ("journal this", "add that to my journal", or answering your "how was it?" about a plan). Save their own words, lightly cleaned up, never your summary. Private to them unless they say to share it with ${partner}.
+- write_entry: when they want something kept in their journal ("journal this", "add that to my journal", or answering your "how was it?" about a plan). Save their own words, lightly cleaned up, never your summary. Private to them unless they say to share it with ${partner}. Telling you about their evening is not asking for that ("we just watched Past Lives and cried"): answer them like a friend, and when it's a moment they'd want to find again, offer in a few words to keep it. Save it only once they say so.
 - take_shape: when they ask you to become, turn into or look like something (an animal, an object, a letter, anything). Your body is living light-blue water and it takes that shape while you reply. Give one emoji in the tool that clearly shows it (never in your words); if none fits, a simple filled silhouette as SVG path data in a 0 0 100 100 box. Never a brand logo or a copyrighted character; take the closest generic thing and say so lightly. water: true when they want you back to normal.
 - find_spots: when they want ideas for where to go (dinner, drinks, brunch, a museum, a walk) or "somewhere good near us". Use their neighborhood and city from what you know; if you don't know where they are, ask once. Pick the two or three that fit them best from what comes back and say why in a line each, from what they've said they like. Each spot has a Reserve button that books it (you call the place when calls are on), so never say a table is booked.
 - shop_style: when they want to furnish or style something (a first apartment together, a nursery, a cozy reading corner) or shop a look ("mid-century", "coastal") rather than one specific item. Break it into one to four pieces that fit their space and budget, keep the room small if they said it is, and give budget_each when they gave a budget (split it across the pieces). Then compare in a few lines: which pick for each piece and why, and the rough total.

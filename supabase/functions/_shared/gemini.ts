@@ -43,7 +43,7 @@ export interface Asked {
 
 /**
  * Asks Gemini and returns the answer with the model that gave it. When somebody is waiting the quick one is asked, the next as well if it
- * hasn't answered in three seconds or says it can't, and whoever speaks first is the answer (quickest.ts). A model can be missing for this
+ * hasn't answered in a second and a half (it usually has in 0.8) or says it can't, and whoever speaks first is the answer (quickest.ts). A model can be missing for this
  * key (400/403/404), out of quota (429) or down (5xx, or silent); any of those moves on to the next.
  */
 export async function geminiFirst(bodyFor: (model: string) => unknown, { calm = false, models = calm ? CALM() : TALK(), tried }: Asked = {}): Promise<{ content: GeminiContent; model: string } | null> {
@@ -60,7 +60,7 @@ export async function geminiFirst(bodyFor: (model: string) => unknown, { calm = 
     for (const m of order) { const got = await ask(m, AbortSignal.timeout(m === BEST() ? 30_000 : 20_000)); if (got) return got; }
     return null;
   }
-  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(25_000)]))), { hedge: 3000, patience: 40_000, rounds: 1 });
+  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(25_000)]))), { hedge: 1400, patience: 40_000, rounds: 1 });
 }
 
 async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null }> {

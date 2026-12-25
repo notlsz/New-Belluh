@@ -36,11 +36,12 @@ export async function loadCtx(userId: string, timezone: string): Promise<Ctx> {
     .select('user_id, partner_id, created_at').eq('status', 'connected').or(`user_id.eq.${userId},partner_id.eq.${userId}`)
     .order('created_at', { ascending: true });
   const partnerIds = [...new Set((conns ?? []).map(c => (c.user_id === userId ? c.partner_id : c.user_id)))];
-  const { data: profiles } = await db.from('profiles').select('id, full_name, partner_name').in('id', [userId, ...partnerIds]);
-  const me = profiles?.find(p => p.id === userId);
   const partnerId = partnerIds[0] ?? null;
-  const partnerProfile = profiles?.find(p => p.id === partnerId);
-  const { data: settings } = await db.from('agent_settings').select('user_id, timezone, country').in('user_id', partnerId ? [userId, partnerId] : [userId]);
+  const [{ data: profiles }, { data: settings }] = await Promise.all([
+    db.from('profiles').select('id, full_name, partner_name').in('id', [userId, ...partnerIds]),
+    db.from('agent_settings').select('user_id, timezone, country').in('user_id', partnerId ? [userId, partnerId] : [userId]),
+  ]);
+  const me = profiles?.find(p => p.id === userId), partnerProfile = profiles?.find(p => p.id === partnerId);
   const mine = settings?.find(s => s.user_id === userId), theirs = partnerId ? settings?.find(s => s.user_id === partnerId) : null;
   return {
     userId, partnerIds, partnerId, timezone,
@@ -78,34 +79,32 @@ export async function weekView(ctx: Ctx) {
 
 export async function buildSystem(ctx: Ctx): Promise<string> {
   const today = localDateParts(new Date(), ctx.timezone);
-  const { data: rows } = await db.from('journal_entries')
-    .select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
-    .in('user_id', [ctx.userId, ...ctx.partnerIds])
-    .order('created_at', { ascending: false }).limit(200);
-  const all = (rows ?? []) as EntryRow[];
-  const entries = hideUnansweredDaily(ctx.userId, visibleEntries(ctx.userId, ctx.partnerIds, all));
   const names: Record<string, string> = { [ctx.userId]: ctx.myName };
   if (ctx.partnerId && ctx.partnerName) names[ctx.partnerId] = ctx.partnerName;
+  // Everything she's told is asked for at the same time: somebody is waiting for her answer
+  const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
+  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }] = await Promise.all([
+    db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
+      .in('user_id', [ctx.userId, ...ctx.partnerIds]).order('created_at', { ascending: false }).limit(200),
+    db.from('agent_memories').select('fact').eq('user_id', ctx.userId).order('created_at').limit(60),
+    db.from('occasions').select('label, month, day, year, repeats_yearly, mentioned_at, source').eq('user_id', ctx.userId),
+    week, recentNotes(ctx), week.then(w => earlierWeeks(ctx, names, w.action?.id ?? null)), couplePlans(ctx), passportFor(ctx),
+    db.from('bookings').select('starts_at').eq('user_id', ctx.userId).eq('status', 'booked')
+      .in('kind', ['table', 'trip', 'experience', 'dinner']).lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(1),
+    db.from('couple_goals').select('kind, title, target, progress, currency, period, period_key, due_on, steps').eq('status', 'active').or(`created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`).limit(12),
+    db.from('watches').select('what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
+  ]);
+  const all = (rows ?? []) as EntryRow[];
+  const entries = hideUnansweredDaily(ctx.userId, visibleEntries(ctx.userId, ctx.partnerIds, all));
   // "About us" notes either of them wrote (shared with the couple by design)
   const facts = factsBlock(all.filter(r => r.user_id === ctx.userId || (r.is_shared && ctx.partnerIds.includes(r.user_id))), names);
-
-  const { data: mem } = await db.from('agent_memories').select('fact').eq('user_id', ctx.userId).order('created_at').limit(60);
-  const { data: occ } = await db.from('occasions').select('label, month, day, year, repeats_yearly, mentioned_at, source').eq('user_id', ctx.userId);
-  const wk = await weekAction(ctx).catch(() => ({ action: null, checkins: [] }));
   const words: Record<string, string> = { done: 'did it', not_yet: 'not yet', skipped: 'skipped' };
-  const [notes, pastWeeks, plans, passport] = await Promise.all([recentNotes(ctx), earlierWeeks(ctx, names, wk.action?.id ?? null), couplePlans(ctx), passportFor(ctx)]);
   const weekly = wk.action
     ? `"${wk.action.action}"` + (wk.checkins.length ? ` (${wk.checkins.map(c => `${names[c.user_id] ?? 'Partner'}: ${words[c.status]}`).join(', ')})` : ' (no check-ins yet)')
     : null;
 
   // What a good assistant keeps an eye on: day counts and the next milestone, the night sky, time since a date
-  const { data: lastOut } = await db.from('bookings').select('starts_at').eq('user_id', ctx.userId).eq('status', 'booked')
-    .in('kind', ['table', 'trip', 'experience', 'dinner']).lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(1);
   const chosen = plans.map(p => p.options.find(o => o.id === p.chosen_option)?.starts_at ?? null);
-  const [{ data: goalRows }, { data: watchRows }] = await Promise.all([
-    db.from('couple_goals').select('kind, title, target, progress, currency, period, period_key, due_on, steps').eq('status', 'active').or(`created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`).limit(12),
-    db.from('watches').select('what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
-  ]);
   const goalsBlock = (goalRows ?? []).length ? `Their goals together:\n${(goalRows as Goal[]).map(g => `- ${goalLine(g, today)}`).join('\n')}` : null;
   const watchingBlock = (watchRows ?? []).length ? `You're watching for: ${(watchRows ?? []).map(w => `${w.what} (until ${w.until_on})`).join('; ')}` : null;
   const watch = [goalsBlock, watchingBlock, milestones((occ ?? []) as DatedOccasion[], today, ctx.country), loveCalendar(ctx.country, today), skyBlock(today), noveltyLine([...(lastOut ?? []).map(b => b.starts_at), ...chosen])].filter(Boolean).join('\n') || null;
@@ -156,15 +155,15 @@ export async function passportFor(ctx: Ctx): Promise<string | null> {
 /** Belluh's context for the couple's shared thread: only what both of them can see. */
 export async function buildUsSystem(ctx: Ctx): Promise<string> {
   if (!ctx.partnerId || !ctx.partnerName) throw new Error('no partner');
-  const { data: rows } = await db.from('journal_entries')
-    .select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
-    .in('user_id', [ctx.userId, ctx.partnerId]).eq('is_shared', true)
-    .order('created_at', { ascending: false }).limit(200);
-  const all = (rows ?? []) as EntryRow[];
   const names: Record<string, string> = { [ctx.userId]: ctx.myName, [ctx.partnerId]: ctx.partnerName };
-  const wk = await weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
+  const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
+  const [{ data: rows }, wk, pastWeeks, plans] = await Promise.all([
+    db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
+      .in('user_id', [ctx.userId, ctx.partnerId]).eq('is_shared', true).order('created_at', { ascending: false }).limit(200),
+    week, week.then(w => earlierWeeks(ctx, names, w.action?.id ?? null)), couplePlans(ctx),
+  ]);
+  const all = (rows ?? []) as EntryRow[];
   const words: Record<string, string> = { done: 'did it', not_yet: 'not yet', skipped: 'skipped' };
-  const [pastWeeks, plans] = await Promise.all([earlierWeeks(ctx, names, wk.action?.id ?? null), couplePlans(ctx)]);
   // Entry text is written from nobody's point of view here ("Maya", "Dan"), never "you"
   const neutral = (e: EntryRow[]) => entriesBlock(e, names, '__nobody__', ctx.timezone);
   return usSystemPrompt({
