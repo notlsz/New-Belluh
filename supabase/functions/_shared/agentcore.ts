@@ -2,7 +2,7 @@
 // Anything that reaches the partner (a plan to pick, a note, an answer) also goes to their phone if they've connected one.
 
 import {
-  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, theirWords, whenSaid,
+  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, onlyThanks, saysDone, theirWords, whenSaid,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent } from './gemini.ts';
 import { db, addMessage, history, weekView, buildSystem, buildUsSystem, isGuest, loadCtx, type Ctx } from './agentdb.ts';
@@ -170,7 +170,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
     if (b && prepared.length < 3 && !prepared.some(x => x.kind === b.kind && x.title === b.title)) prepared.push(b);
   };
   const reply = await chatWithTools({
-    system, contents, tools: deviceOn ? [...TOOL_DECLARATIONS, DEVICE_TOOL_DECLARATION] : TOOL_DECLARATIONS, ran,
+    system, contents, tools: deviceOn ? [...TOOL_DECLARATIONS, DEVICE_TOOL_DECLARATION] : TOOL_DECLARATIONS, ran, claims: x => !onlyThanks(text) && saysDone(x),
     ...(deviceOn && roundsDone < DEVICE_ROUNDS_MAX ? { pauseOn: DEVICE_TOOL, paused } : {}),
     runTool: async (name, args) => {
       // Only the phone can run it; here it means the lookups for this message are used up, or another tool ran first
@@ -242,17 +242,27 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
         case 'remind_me': {
           const r = validateReminder(call.args, ctx.timezone);
           if (!r) return { ok: false, error: 'Use a future local time as YYYY-MM-DDTHH:mm (within a year) and a short reminder.' };
+          // Asked for again in other words: it's one reminder
+          const { data: there } = await db.from('personal_reminders').select('body').eq('user_id', ctx.userId).eq('due_at', r.due_at).eq('status', 'scheduled').limit(20);
+          if (there?.some(x => alike(x.body, r.body))) return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'It was set already, and is set once. Say when, in a few words.' };
           const { error } = await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at });
           if (error) return { ok: false, error: "Couldn't save the reminder." };
           return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'Say when you will remind them, in a few words, the way a friend would.' };
         }
         case 'write_entry': {
-          // Their journal holds their own words: the entry must come from what they just said, not from anything Belluh read
-          const words = (x: string) => x.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [];
-          const said = new Set(words(text)), w = words(call.text);
-          if (!w.length || w.filter(x => said.has(x)).length / w.length < 0.6) return { ok: false, error: "Only save the person's own words from their latest message." };
+          // Their journal holds their own words: the entry is something they said, now or a moment ago ("yes, keep it"), not anything Belluh read
+          const words = (x: string) => x.toLowerCase().match(/[\p{L}\p{N}']+/gu) ?? [], w = words(call.text);
+          if (!w.length || !theySaid.some(m => { const said = new Set(words(m)); return w.filter(x => said.has(x)).length / w.length >= 0.6; })) return { ok: false, error: "Only save the person's own words, from something they told you just now." };
           // Theirs alone, unless this very message asks for the other one to see it (and what's kept isn't what asks)
           const shared = theirWords(call.share, [text]) && !theirWords(call.share, [call.text]);
+          // Kept once, however often it's asked for; asked to share what's there already, it's that one the other gets to see
+          const { data: there } = await db.from('journal_entries').select('id, content, is_shared').eq('user_id', ctx.userId).gte('created_at', new Date(Date.now() - 86_400_000).toISOString()).order('created_at', { ascending: false }).limit(30);
+          const same = there?.find(x => alike(String(x.content ?? ''), call.text));
+          if (same) {
+            const now = shared && !same.is_shared;
+            if (now) { const { error } = await db.from('journal_entries').update({ is_shared: true }).eq('id', same.id); if (error) return { ok: false, error: "Couldn't share it." }; }
+            return { ok: true, saved: now ? `shared with ${ctx.partnerName ?? 'their partner'}` : 'it was in their journal already, once', note: 'Say so in a few words.' };
+          }
           const { data: row, error } = await db.from('journal_entries').insert({
             user_id: ctx.userId, content: call.text, type: 'Freeform', is_shared: shared,
             date: new Date().toISOString(), tags: ['circle:c1', `via:${channel}`],
@@ -693,7 +703,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
   const usLinks: ActionLink[] = [];
   const ran: string[] = [];
   const reply = await chatWithTools({
-    system, contents, ran, tools: TOOL_DECLARATIONS.filter((t: any) => ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience'].includes(t.name)),
+    system, contents, ran, claims: saysDone, tools: TOOL_DECLARATIONS.filter((t: any) => ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience'].includes(t.name)),
     runTool: async (name, args) => {
       const call = validateToolCall(name, args);
       if (call?.name === 'plan_trip') {

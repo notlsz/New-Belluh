@@ -67,6 +67,6 @@ Safari forgets what a site keeps after seven days without a visit, and a guest w
 
 ## Checking it
 
-`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (37 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (7 scenarios). After a release,
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (37 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (9 scenarios). After a release,
 `tests/e2e/live/two-people.mjs <address>` does it once on the live site and deletes both accounts. The first time it did, joining failed: the live
 database had no `partner_name`, which every test here took for granted (tests/e2e/README.md, "Database").

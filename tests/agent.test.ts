@@ -201,3 +201,20 @@ test('the day is theirs, not London’s: an evening in Los Angeles isn’t tomor
   assert.match(notesBlock([{ from_user: 'm', to_user: 'd', body: 'Miss you', created_at: '2026-12-25T04:10:00Z' }], { m: 'Maya', d: 'Dan' }, LA, now)!, /^- 2026-12-24 \(today\) Maya to Dan/);
   assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '- e', dates: '', today: todayIs(LA, now), now: rightNow(LA, now) }), /- e\n\nRight now\nIt's 8:20 PM/);
 });
+
+import { alike, onlyThanks, saysDone } from '../supabase/functions/_shared/agent.ts';
+
+test('words that say something is done are told apart from an offer, in every language Belluh speaks', () => {
+  // What the real models answered, word for word, on December 24, 2026
+  for (const x of ['Saved that for you. It sounds like a sweet moment. Do you want to share it with Tom?', 'I will remind you tomorrow at 6.', 'I have that set for tomorrow at 6.', "I'll remind you tomorrow at 6.", 'You are all set, I will remind you to set the alarm tonight at 10.', 'Got it.', 'Saved.', 'Kept that in your journal.', "That's in your journal now. It sounds like a sweet moment.", "Done. I've added that to your journal for today.", 'I have set that reminder for you, so you will hear from me tonight at 10.', 'That one stays with you for a while. I saved that in your journal.', 'I set a reminder for Sunday at five.',
+    '明日、12月25日の18時に花を買うリマインドを設定しました。何を買うか決めていますか。', '明日の18時にリマインドしますね。', '明日18時に花を買うこと、リマインドしておきますね。', '明日の18時に、花を買うようにお知らせするね。', '日記に残しておきました。', '내일 6시에 알려 드릴게요.', '일기에 저장했어요.', '已经帮你记下了。', '好的，明天6点我会提醒你。', 'C’est noté.', 'J’ai enregistré ça dans ton journal.', 'Je te le rappelle demain à 18 h.', 'Te lo ricordo domani alle 18.', 'Ho salvato tutto nel tuo diario.', 'Ich habe das in dein Tagebuch eingetragen.', 'Ich erinnere dich morgen um 18 Uhr.', 'Te lo recordaré mañana a las 6.', 'Listo. Está en tu diario.', 'Guardei no seu diário.', 'Vou te lembrar amanhã às 18h.']) assert.equal(saysDone(x), true, x);
+  for (const x of ['That film leaves a mark on you. If you want to keep that feeling in your journal before the night is over, I can save those words for you.', 'Would you like me to keep this in your journal so you can find it later?', "That sounds like a pretty good way to start Christmas Eve. Do you want to jot that down in your journal so you don't forget it?", 'Oh, Anna! That is the best news. Congratulations to you both.', 'It is Thursday, December 24, Christmas Eve.', 'Hey. Merry Christmas Eve. What are you and Tom up to tonight?', 'He remembered. That is the whole thing, really.',
+    'この気持ち、日記に残しておきませんか。', 'そうですね。きれいな夕焼けでしたね。', '일기에 남겨 둘까요?', '要不要我帮你记到日记里？', 'Tu veux que je le garde dans ton journal ?', 'Vuoi che lo tenga nel tuo diario?', 'Soll ich das für dich festhalten?', '¿Quieres que lo guarde en tu diario?', 'Quer que eu guarde isso no seu diário?']) assert.equal(saysDone(x), false, x);
+  assert.ok(alike('buy flowers', 'Buy flowers for Tom')); assert.ok(alike('花を買う', '花を買うこと')); assert.ok(!alike('buy flowers', 'call his mom')); assert.ok(!alike('set the alarm', 'water the plants'));
+});
+
+test('thanks asks for nothing, and a yes or a second ask does', () => {
+  for (const x of ['thanks!', 'Thank you so much 🥰', 'ok thanks', 'good night', 'perfect, thank you Bella', 'gracias', 'Merci beaucoup !', 'danke', 'grazie mille', 'obrigada', 'ありがとう', 'おやすみ', '고마워', '谢谢', '晚安']) assert.equal(onlyThanks(x), true, x);
+  for (const x of ['yes', 'yes please', 'ok', 'perfect!', 'sí', '好', 'はい', 'thanks! and remind me at 7 to call mom', 'thanks, journal that', '谢谢，再提醒我七点打电话', 'he said thanks for the dumplings']) assert.equal(onlyThanks(x), false, x);
+  assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '', dates: '', today: '', reminders: '- tomorrow at 6:00 PM: buy flowers' }), /Reminders you've set for them \(done, and they still stand\)\n- tomorrow at 6:00 PM: buy flowers/);
+});

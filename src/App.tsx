@@ -258,8 +258,8 @@ const App: React.FC = () => {
   }, [belluhSheet]);
   // With a partner connected, the tab is "Us": the two of you and Belluh together
   const [hasPartner, setHasPartner] = useState(false);
-  // Belluh is for two: until a partner joins, home is the invite (InviteFirst). Known once the first check returns,
-  // so nobody sees it flash; "Look around first" lets someone in for this visit.
+  // Belluh is for two: until a partner joins, home is the invite (InviteFirst). Known by the time the
+  // journal has loaded, so nobody sees one flash before the other; "Look around first" lets someone in for this visit.
   const [partnerKnown, setPartnerKnown] = useState(false);
   const [lookAround, setLookAround] = useState(() => { try { return sessionStorage.getItem('belluh_look_around') === '1'; } catch { return false; } });
   // The tab opens where the news is: your own thread when a note or something from Belluh is waiting, otherwise Us
@@ -292,7 +292,6 @@ const App: React.FC = () => {
   useEffect(() => {
     if (!isAuthenticated) return;
     void signedIn().then(u => { if (u) belluhAgent.saveTimeZone(u.id); });
-    supabase.from('partner_connections').select('id').eq('status', 'connected').limit(1).then(({ data, error }) => { setHasPartner(!!data?.length); if (!error) setPartnerKnown(true); });
     const check = () => {
       belluhAgent.unreadNotes().then(setUnreadNotes);
       belluhAgent.hasNewFromBelluh().then(setNewFromBelluh);
@@ -804,7 +803,7 @@ const App: React.FC = () => {
         setStreak(streakFor(mappedEntries, sessionUser.id));
 
         const primaryPartner = connectedProfiles.length > 0 ? connectedProfiles[0] : null;
-        if (primaryPartner) setHasPartner(true);
+        setHasPartner(connectedUserIds.length > 0); setPartnerKnown(true);
         setPartnerId(primaryPartner?.id ? String(primaryPartner.id) : null);
         // Said on the first cards of an earlier visit, and not saved before the page was closed. Facts saved since then are newer.
         let begun = heldBegun(sessionUser.id);

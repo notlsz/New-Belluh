@@ -76,6 +76,22 @@ test('Bella is told the day and the hour where they are, not London’s', async 
   assert.ok(told.includes(`- ${day(tz)} (today) Anna (you)`), 'her line is from today'); assert.match(told, new RegExp(`Right now.{1,4}It's \\d+:\\d\\d.[AP]M on .{10,40}, where they are \\(${tz}\\)\\. In a tool, today is ${day(tz)} and tomorrow is `));
 });
 
+test('what Bella says she did is done, and once however often it’s asked for', async () => {
+  const anna = await tap('Anna'), set = () => sql(`select count(*) || ' ' || coalesce(max(body), '') from personal_reminders where user_id = '${anna.id}'`), say = () => anna.call({ action: 'chat', message: 'Hold me to it: flowers tomorrow at 6', timezone: 'America/New_York' });
+  const first = await say(); assert.ok(first.messages.at(-1).body.length > 0); assert.ok(!/no tool|From Belluh/i.test(JSON.stringify(first)), 'nobody reads what she was told'); assert.equal(set(), '1 Buy flowers', 'her words alone set nothing: the tool did');
+  await say(); assert.equal(set(), '1 Buy flowers', 'asked for twice, set once');
+  const told = fs.readFileSync(process.env.GEMINI_LOG, 'utf8').trim().split('\n').filter(l => /flowers tomorrow at 6/i.test(l)).at(-1); assert.match(told, /still stand\)\\n- tomorrow at 6:00.PM: Buy flowers/, 'and she knows what she has set');
+});
+
+test('she keeps what they told her a moment ago when they say yes, once, in their words, and shares it only when that’s asked', async () => {
+  const anna = await tap('Anna'), tom = await tap('Tom'); await must(tom.db.rpc('accept_partner_invite', { p_token: await must(anna.db.rpc('create_partner_invite')) }));
+  const kept = () => sql(`select count(*) || ' ' || coalesce(string_agg(content || ' ' || is_shared, ', '), '') from journal_entries where user_id = '${anna.id}'`), say = message => anna.call({ action: 'chat', message });
+  await say('we just watched Past Lives and cried'); assert.equal(kept(), '0', 'telling her isn’t asking');
+  await say('Yes, keep it'); assert.equal(kept(), '1 We watched Past Lives and cried false'); await say('yes, keep it!'); assert.equal(kept(), '1 We watched Past Lives and cried false', 'once');
+  await say('make something up'); assert.equal(kept(), '1 We watched Past Lives and cried false', 'never words they didn’t say');
+  await say('oh and let Tom see it'); assert.equal(kept(), '1 We watched Past Lives and cried true'); assert.equal((await must(tom.db.from('journal_entries').select('content'))).length, 1);
+});
+
 test('nobody is rung up for them, and nobody pays for what one browser holds', async () => {
   const anna = await tap('Anna'), [b] = await must(service.from('bookings').insert({ user_id: anna.id, kind: 'table', title: 'Ramen', place: 'Ramen Taka', phone: '+14085550134', people: 2, starts_at: new Date(Date.now() + 3 * 864e5).toISOString(), status: 'prepared', call_status: 'ready' }).select('id'));
   const r = await anna.call({ action: 'booking_call', booking_id: b.id }); assert.equal(r.called, false); assert.match(r.message.body, /email or a Google account/); assert.equal(sql(`select call_status from bookings where id = '${b.id}'`), 'ready');

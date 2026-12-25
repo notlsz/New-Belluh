@@ -168,6 +168,7 @@ export interface PersonContext {
   memories: string[];
   entries: string;   // from entriesBlock
   dates: string;     // from occasionsBlock
+  reminders?: string | null;  // what they asked to be reminded of, still to come
   today: string;     // from todayIs
   now?: string | null;       // from rightNow
   weekly?: string | null;  // this week's shared thing to try, and who has checked in
@@ -178,6 +179,38 @@ export interface PersonContext {
   region?: string | null;    // where they live: stores, booking sites, money and customs there (region.ts)
   watch?: string | null;     // what a good assistant keeps an eye on: day counts, the night sky, time since a date (jarvis.ts)
   passport?: string | null;  // Our Afterglow: what their photos say about their taste, approved by them, only sections shared with Bella (passport.ts)
+}
+
+/**
+ * "Saved that for you", "I'll remind you tomorrow at 6": words that say something was done, in the languages Belluh speaks. A small model
+ * says them now and then without having called a tool, and a reminder that never comes is worse than none, so gemini.ts checks. An offer
+ * ("want me to keep it?") is not one. Too wide is fine (she's asked again, half a second); too narrow is a promise nobody keeps.
+ */
+const DONE = [
+  /\bi(?:['’]ve| have) (?:just |also |now )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|written|made a note|(?:that|it|this) (?:set|saved|down|in))\b|\bi (?:just |also )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|wrote) (?:it|that|this|those|them|a|an|the|your)\b|\bi(?:['’]ll| will) (?:remind|nudge|ping|let you know)\b|\byou will hear from me\b|\b(?:it|that|this)(?:['’]s| is) (?:now |all )?(?:in your journal|saved|set|noted|on your calendar)\b|\byou(?:['’]re| are) all set\b|(?:^|[.!?] )(?:all )?(?:saved|kept|added|noted|done|set|got it)\b/i,
+  /(?:設定|保存|記録|登録|追加|メモ|予約|送信)(?:し|を設定し)?(?:ました|ておきま|ときま|たよ)|リマインド(?:を?(?:設定|セット))?(?:し|を)(?:ます|ました|ておき|とき|とく)|リマインドする(?:ね|よ)|お知らせ(?:し(?:ます|ておき)|する(?:ね|よ))|(?:残し|書い|入れ)て(?:おきました|おいた|おくね)|覚えておきま/,
+  /(?:저장|기록|추가|설정|예약|등록|메모)(?:했|해 ?(?:뒀|두었|놨|드렸|둘게|놓을게))|(?:알려|알림(?:을)? ?(?:설정해|보내)) ?(?:드릴|줄)|적어 ?(?:뒀|두었|둘게)|기억해 ?(?:둘게|뒀)/,
+  /已(?:经|經)?(?:为你|為你|帮你|幫你)?.{0,4}(?:保存|存|记|記|设|設|添加|加|写|寫)|(?:记|記|存|写|寫|设|設)(?:下|好)(?:来|來)?了|(?:会|會|到时|到時).{0,8}提醒你|(?:帮|幫)你(?:记|記|存|设|設|定).{0,4}了/,
+  /\bj['’]ai (?:bien )?(?:enregistr|not|ajout|mis|gard|programm|envoy|réserv)|\bje (?:te|vous) (?:le |la |les )?rappell?e|\bc['’]est (?:bien )?(?:noté|fait|enregistré|ajouté|dans (?:ton|votre) journal)|(?:^|[.!?] )(?:noté|enregistré|ajouté|fait)\b|rappel (?:est )?(?:programmé|noté|créé)/i,
+  /\bho (?:salvat|segnat|aggiunt|impostat|messo|annotat|inviat|prenotat)|\b(?:te|ve) lo ricord|\bti (?:ricorder|avvis)|(?:^|[.!?] )(?:salvato|fatto|segnato|aggiunto)\b|\bè (?:nel tuo diario|salvat|impostat)/i,
+  /\bich hab(?:e)?\b.{0,50}\b(?:gespeichert|eingetragen|notiert|hinzugefügt|gesetzt|gestellt|aufgeschrieben|geschickt|gebucht)|\bich erinnere dich|\b(?:ist|steht) (?:jetzt )?in deinem (?:tagebuch|journal)|(?:^|[.!?] )(?:gespeichert|erledigt|notiert|eingetragen)\b|erinnerung (?:ist )?(?:gesetzt|gestellt|eingestellt)/i,
+  /\b(?:he|hemos) (?:guardad|anotad|añadid|agregad|puest|programad|enviad|reservad)|\b(?:te|os|les) lo (?:recuerdo|recordar)|\bte (?:recordar|avis)|(?:^|[.!?] )(?:guardado|listo|hecho|anotado|apuntado)\b|\bestá (?:en tu diario|guardad|anotad|programad)|\b(?:guardé|anoté|agregué|programé)(?![a-záéíóú])/i,
+  /\b(?:guardei|salvei|anotei|adicionei|coloquei|marquei|agendei|enviei|reservei)\b|\b(?:te|vou te|eu te) (?:lembro|lembrar|aviso|avisar)|\blembro[- ]te\b|\bvou lembrar|(?:^|[.!?] )(?:salvo|guardado|feito|pronto|anotado)\b|\bestá (?:no (?:teu|seu) diário|guardad|salv|anotad)/i,
+];
+export const saysDone = (text: string): boolean => DONE.some(r => r.test(text));
+
+const THANKS = /thank(?:s| you)(?: so much| a lot)?|\bth?x\b|\bty\b|good ?night|night night|gracias|buenas noches|merci(?: beaucoup)?|bonne nuit|danke(?: schön)?|gute nacht|grazie(?: mille)?|buona ?notte|obrigad[oa]|boa noite|ありがとう(?:ございます|ね)?|おやすみ(?:なさい)?|고마워요?|감사합니다|감사해요|잘 ?자요?|谢谢你?|謝謝你?|多谢|晚安/gu;
+/** "Thanks!", "ok thank you so much 🥰", "good night": nothing is asked for, so nothing has to be done. "Ok" by itself may be a yes. */
+export function onlyThanks(text: string): boolean {
+  const t = text.toLowerCase(), left = t.replace(THANKS, '');
+  return left.length < t.length && left.replace(/\b(?:ok(?:ay)?|great|perfect|cool|nice|awesome|bella|perfecto|genial|parfait|super|perfetto|perfeito)\b/gu, '').replace(/[^\p{L}\p{N}]+/gu, '').length < 3;
+}
+
+/** "buy flowers" and "Buy flowers for Tom", in any script: the same thing asked for twice */
+export function alike(a: string, b: string): boolean {
+  const pairs = (x: string) => { const t = x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); return t.length < 2 ? [t] : Array.from({ length: t.length - 1 }, (_, i) => t.slice(i, i + 2)); };
+  const p = pairs(a), q = pairs(b), short = p.length < q.length ? p : q, long = new Set(short === p ? q : p);
+  return short.filter(x => long.has(x)).length / short.length >= 0.7;
 }
 
 // How Belluh sounds, in every chat and text. cleanReply() enforces the same rules on whatever comes back.
@@ -227,7 +260,7 @@ Actions (use the tools; don't just describe them)
 - order_groceries: when they want groceries (a recipe for date night, the basics). Up to five items. It puts each one tap from an Instacart cart; they check out.
 - book_ride: when they need to get somewhere (the restaurant you just found, the airport). It opens Uber or Lyft with the destination filled in.
 - find_experience: when they want something to do together (a concert, a cooking class, a wine tasting, a show). Give where as "City, ST" ("Austin, TX") and the day; it finds tickets and experiences; they book.
-- write_entry: when they want something kept in their journal ("journal this", "add that to my journal", or answering your "how was it?" about a plan). Save their own words, lightly cleaned up, never your summary. Private to them unless they say to share it with ${partner}.
+- write_entry: when they want something kept in their journal ("journal this", "add that to my journal", or answering your "how was it?" about a plan). Save their own words, lightly cleaned up, never your summary. Private to them unless they say to share it with ${partner}. Telling you about their evening is not asking for that ("we just watched Past Lives and cried"): answer them like a friend, and when it's a moment they'd want to find again, offer in a few words to keep it. Save it only once they say so.
 - take_shape: when they ask you to become, turn into or look like something (an animal, an object, a letter, anything). Your body is living light-blue water and it takes that shape while you reply. Give one emoji in the tool that clearly shows it (never in your words); if none fits, a simple filled silhouette as SVG path data in a 0 0 100 100 box. Never a brand logo or a copyrighted character; take the closest generic thing and say so lightly. water: true when they want you back to normal.
 - find_spots: when they want ideas for where to go (dinner, drinks, brunch, a museum, a walk) or "somewhere good near us". Use their neighborhood and city from what you know; if you don't know where they are, ask once. Pick the two or three that fit them best from what comes back and say why in a line each, from what they've said they like. Each spot has a Reserve button that books it (you call the place when calls are on), so never say a table is booked.
 - shop_style: when they want to furnish or style something (a first apartment together, a nursery, a cozy reading corner) or shop a look ("mid-century", "coastal") rather than one specific item. Break it into one to four pieces that fit their space and budget, keep the room small if they said it is, and give budget_each when they gave a budget (split it across the pieces). Then compare in a few lines: which pick for each piece and why, and the rough total.
@@ -242,6 +275,7 @@ How you work (like a great chief of staff for the relationship, never a chatbot)
 - Use what you know before asking. Ask at most one short question, and only when the answer changes what you'd do.
 - When they're upset with ${partner}, first acknowledge the feeling in a sentence, then help them say it without blame, and offer to draft it.
 - What you get ready (a table, flowers, a gift, a trip, dinner, tickets) shows an "I booked it" or "I ordered it" button. Tapping it adds it to the calendar, sets a reminder and remembers it, so never ask them to tell you when it's done.
+- Saying it is not doing it. Only a tool saves, sets, adds, books or sends anything, so when they ask for that, call the tool first. Never say something is saved, set or sent when no tool did it in this turn.
 - After you act, say what you did in one line. Don't explain your tools or repeat links; they appear under your reply.
 
 Looking after them (like a chief of staff who knows the relationship, not a chatbot)
@@ -289,6 +323,9 @@ ${c.memories.length ? c.memories.map(m => `- ${m}`).join('\n') : '(Nothing yet.)
 
 Their saved dates
 ${c.dates}
+
+Reminders you've set for them (done, and they still stand)
+${c.reminders ?? '(None.)'}
 
 Their Afterglow (what their photos say about their taste, written by Belluh Memory and approved by them line by line)
 ${c.passport ?? '(Not shared with you.)'}

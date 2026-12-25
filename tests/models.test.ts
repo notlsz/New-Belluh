@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 
 const env: Record<string, string> = { GEMINI_API_KEY: 'test-key' };
 (globalThis as any).Deno = { env: { get: (k: string) => env[k] } };
-const { geminiFirst, chatWithTools, jsonAnswer, TALK, CALM } = await import('../supabase/functions/_shared/gemini.ts');
+const { geminiFirst, chatWithTools, jsonAnswer, restFor, TALK, CALM } = await import('../supabase/functions/_shared/gemini.ts');
 
 const [FAST, SPARE, BEST, OLD] = TALK();
 let does: Record<string, (body: any) => { after?: number; status?: number; parts?: any[] }> = {}, asked: string[] = [], bodies: any[] = [];
@@ -37,7 +37,7 @@ test('when nobody is waiting, the best one is asked first', async () => {
 test('a silent one is not waited for: its sister is asked as well, and speaks first', async () => {
   clear({ [FAST]: () => ({ after: 9000 }), [SPARE]: () => ({}) });
   const t = Date.now(), got = await geminiFirst(hello);
-  assert.equal(got?.model, SPARE); assert.ok(Date.now() - t < 4500, `${Date.now() - t} ms`); assert.deepEqual(asked, [FAST, SPARE]);
+  assert.equal(got?.model, SPARE); assert.ok(Date.now() - t < 2200, `${Date.now() - t} ms`); assert.deepEqual(asked, [FAST, SPARE]);
 });
 
 test('the turn goes on with whoever answered, and another one is never shown its private notes', async () => {
@@ -52,6 +52,36 @@ test('what was just done isn’t done twice, however often a model asks', async 
   const call = (text: string) => ({ functionCall: { name: 'write_entry', args: { text } } }); let ran = 0;
   clear({ [FAST]: b => (b.toolConfig?.functionCallingConfig?.mode === 'NONE' ? { parts: [{ text: 'It’s in your journal, just for you.' }] } : { parts: [call(b.contents.length === 1 ? 'We made dumplings.' : 'we made dumplings')] }) });
   assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'journal this' }] }], tools: [], runTool: async () => { ran++; return { ok: true }; } }), 'It’s in your journal, just for you.'); assert.equal(ran, 1);
+});
+
+test('an empty answer is a slip: the same one is asked once more, and somebody waiting is never told nothing for half a minute', async () => {
+  const no = () => ({ status: 400 }); let n = 0; clear({ [FAST]: () => (n++ ? {} : { parts: [] }), [SPARE]: () => ({}) }); assert.equal((await geminiFirst(hello))?.model, FAST); assert.deepEqual(asked, [FAST, FAST]);
+  n = 0; clear({ [FAST]: () => (n++ ? {} : { parts: [{ text: 'let me think', thought: true }] }) }); assert.equal((await geminiFirst(hello))?.model, FAST, 'thoughts alone are no answer');
+  // Everybody says no at once: a moment later they're all asked again
+  n = 0; clear({ [FAST]: no, [SPARE]: () => (n++ ? {} : no()), [BEST]: no, [OLD]: no }); const t = Date.now(); assert.equal((await geminiFirst(hello))?.model, SPARE); assert.ok(Date.now() - t < 1500, `${Date.now() - t} ms`);
+});
+
+test('how long one that said no is left alone depends on what it said', () => {
+  const minute = '{"error":{"code":429,"details":[{"quotaId":"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"},{"retryDelay": "23s"}]}}';
+  assert.equal(restFor(429, minute), 23_000); assert.equal(restFor(429, minute.replace('PerMinute', 'PerDay')), 1800_000); assert.equal(restFor(429), 30_000); assert.equal(restFor(404), 3600_000); assert.equal(restFor(503), 180_000); assert.equal(restFor(400), 0);
+});
+
+test('she said it was done and it wasn’t: she’s told so, and does it; and if she only says it again, she’s given nothing but the tools', async () => {
+  const set = { functionCall: { name: 'remind_me', args: { text: 'buy flowers', at: '2026-12-25T18:00' } } }, tools = [{ name: 'remind_me' }, { name: 'send_flowers' }], claims = (t: string) => /remind you/.test(t);
+  const go = async (stubborn: boolean, message = 'remind me to buy flowers tomorrow at 6') => {
+    let ran = 0; clear({ [FAST]: b => {
+      const last = b.contents.at(-1).parts, told = b.contents.filter((c: any) => /no tool did it/.test(c.parts[0]?.text ?? '')).length, only = b.toolConfig?.functionCallingConfig;
+      if (last[0].functionResponse) return { parts: [{ text: 'I’ll remind you tomorrow at 6.' }] };
+      if (only?.mode === 'ANY') { assert.deepEqual(only.allowedFunctionNames, ['remind_me'], 'only what’s for them alone'); return { parts: [set] }; }
+      return { parts: told && !stubborn ? [set] : [{ text: 'I will remind you tomorrow at 6.' }] };
+    } });
+    const said = await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: message }] }], tools, claims, runTool: async () => { ran++; return { ok: true }; } }); return [ran, said, asked.length];
+  };
+  assert.deepEqual(await go(false), [1, 'I’ll remind you tomorrow at 6.', 3]); assert.deepEqual(await go(true), [1, 'I’ll remind you tomorrow at 6.', 4]);
+  // It was tried and didn't work: she can't say it did
+  clear({ [FAST]: b => (b.contents.some((c: any) => /no tool did it/.test(c.parts[0]?.text ?? '')) ? { parts: [{ text: 'That day has passed. Which one did you mean?' }] } : b.contents.length === 1 ? { parts: [set] } : { parts: [{ text: 'I will remind you.' }] }) });
+  assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'remind me yesterday' }] }], tools, claims, runTool: async () => ({ ok: false, error: 'Use a future time.' }) }), 'That day has passed. Which one did you mean?');
+  clear({ [FAST]: () => ({ parts: [{ text: 'What a night.' }] }) }); assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'we cried' }] }], tools, claims, runTool: async () => ({ ok: true }) }), 'What a night.'); assert.equal(asked.length, 1, 'nobody is asked twice for an ordinary answer');
 });
 
 test('one that said no is left alone for a while, and when nobody can, it is said who said what', async () => {

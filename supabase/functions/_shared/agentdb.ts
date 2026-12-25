@@ -4,7 +4,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import {
   visibleEntries, entriesBlock, occasionsBlock, systemPrompt, hideUnansweredDaily, factsBlock, notesBlock, weeksBlock,
-  plansBlock, sharedBetween, usSystemPrompt, todayIs, rightNow, type EntryRow, type OccasionRow, type NoteRow, type PastWeek, type PlanRow,
+  plansBlock, sharedBetween, usSystemPrompt, todayIs, rightNow, whenSaid, type EntryRow, type OccasionRow, type NoteRow, type PastWeek, type PlanRow,
 } from './agent.ts';
 import { localDateParts } from './occasions.ts';
 import { weekStart, pairOf, type CheckinStatus } from './weekly.ts';
@@ -83,7 +83,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   if (ctx.partnerId && ctx.partnerName) names[ctx.partnerId] = ctx.partnerName;
   // Everything she's told is asked for at the same time: somebody is waiting for her answer
   const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
-  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }] = await Promise.all([
+  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }, { data: set }] = await Promise.all([
     db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
       .in('user_id', [ctx.userId, ...ctx.partnerIds]).order('created_at', { ascending: false }).limit(200),
     db.from('agent_memories').select('fact').eq('user_id', ctx.userId).order('created_at').limit(60),
@@ -93,6 +93,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
       .in('kind', ['table', 'trip', 'experience', 'dinner']).lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(1),
     db.from('couple_goals').select('kind, title, target, progress, currency, period, period_key, due_on, steps').eq('status', 'active').or(`created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`).limit(12),
     db.from('watches').select('what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
+    db.from('personal_reminders').select('body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(8),
   ]);
   const all = (rows ?? []) as EntryRow[];
   const entries = hideUnansweredDaily(ctx.userId, visibleEntries(ctx.userId, ctx.partnerIds, all));
@@ -115,6 +116,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
     memories: (mem ?? []).map(m => m.fact),
     entries: entriesBlock(entries, names, ctx.userId, ctx.timezone),
     dates: occasionsBlock((occ ?? []) as OccasionRow[], today, ctx.timezone),
+    reminders: (set ?? []).map(r => `- ${whenSaid(r.due_at, ctx.timezone)}: ${r.body}`).join('\n') || null,
     today: todayIs(ctx.timezone),
     now: rightNow(ctx.timezone),
     weekly,
