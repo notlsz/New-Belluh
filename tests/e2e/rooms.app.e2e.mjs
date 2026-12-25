@@ -56,7 +56,7 @@ await sheet.getByRole('tab', { name: 'Apps' }).click(); check('And the apps she 
 
 // ---------- your page ----------
 await tab(p, 'Me'); check('The two of you, by name', await says(p, 'Sam & Maya')); await pic(p, '11-me');
-await btn(p, 'Add your dates').click(); const one = new Date(Date.now() - 99 * DAY), key = `${one.getFullYear()}-${String(one.getMonth() + 1).padStart(2, '0')}-${String(one.getDate()).padStart(2, '0')}`;
+await btn(p, 'Add your dates').click(); const one = new Date(); one.setDate(one.getDate() - 99); const key = `${one.getFullYear()}-${String(one.getMonth() + 1).padStart(2, '0')}-${String(one.getDate()).padStart(2, '0')}`;
 await p.getByLabel('First met').fill(key); await btn(p, 'Done').click();
 check('The day you met is the count at the top', await says(p, 'Day 100') && await until(async () => (await must(service.from('journal_entries').select('content').eq('user_id', sam.id).contains('tags', ['system_facts'])))[0]?.content.includes(key)));
 check('And the next one to look forward to', await says(p, 'Day 200 is in 100 days')); await pic(p, '12-dates');
