@@ -975,10 +975,13 @@ const App: React.FC = () => {
       if (!currentUser) return;
       try { localStorage.setItem(`belluh_onboarded:${currentUser.id}`, '1'); } catch { /* storage blocked */ }
 
-      // 1. Save their partner's name, creating the profile if sign-up didn't (Google sign-in, confirming by email)
-      //    Their own name comes along, from the front page or the card that asked, when there was only an email to go by or nothing
-      const mine = me && (!currentUser.email || user.name === currentUser.email.split('@')[0]) ? me : null;
-      if (partnerName) await supabase.from('profiles').upsert({ id: currentUser.id, partner_name: partnerName, ...(mine ? { full_name: mine } : {}) }, { onConflict: 'id' });
+      // 1. Their own name and what they call their partner: Bella and the other one go by these. Their own is from the front page or the card
+      //    that asked, when there was only an email to go by or nothing; else the one they came with (Google gives one, and makes no profile).
+      const mine = me && (!currentUser.email || user.name === currentUser.email.split('@')[0]) ? me : user.name && user.name !== T.user ? user.name : null;
+      if (partnerName || mine) {
+        const { error } = await supabase.from('profiles').upsert({ id: currentUser.id, ...(partnerName ? { partner_name: partnerName } : {}), ...(mine ? { full_name: mine } : {}) }, { onConflict: 'id' });
+        if (error) trackEvent('names_failed', { message: error.message.slice(0, 200) });
+      }
 
       // 2. Insert Entry
       const { data: entryData } = !firstEntry ? { data: null } : await supabase.from('journal_entries').insert([{
