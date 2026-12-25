@@ -6,6 +6,9 @@ import { wordsId } from './locale.ts';
 
 export type UiTable<T> = { en: T } & Partial<Record<Exclude<Lang, 'en'> | 'es-MX' | 'pt-PT', Partial<T>>>;
 
+/** Mexico and Portugal say only what they say another way, however deep in the table it is */
+export type Some<T> = T extends string | readonly unknown[] ? T : { [K in keyof T]?: Some<T[K]> };
+
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 function over(base: any, top: any): any {
   if (Array.isArray(base)) return Array.isArray(top) && top.length === base.length ? top : base;

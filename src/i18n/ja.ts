@@ -222,7 +222,7 @@ const ja: Dict = {
   textApps: 'LINE、iMessage、WhatsApp',
   app: {
     daily: ["今日、覚えておきたい小さな瞬間は？", "今日、相手に笑顔にしてもらったのはどんなとき？", "いま感謝していることをひとつ。", "最近ふたりで乗り越えたことを振り返ってみて。", "去年のふたりの思い出で、いちばん好きなのは？", "今日の相手を三つの言葉で表すと？", "ふたりで挑戦してみたい新しいことは？"],
-    tabs: { story: 'ストーリー', capture: '記録', bella: 'Bella', us: 'ふたり', me: 'マイページ', write: '書く', collapse: '閉じる' },
+    tabs: { story: '美術館', capture: '記録', bella: 'Bella', us: 'ふたり', me: 'マイページ', write: '書く', collapse: '閉じる' },
     sharedJournal: 'ふたりの日記', allMemories: 'すべての思い出', askBella: 'Bellaに聞く…', today: '今日', todaysQuestion: '今日の質問',
     bellaHas: 'Bellaから{n}件のお知らせ', writeAboutIt: 'これについて書く',
     acts: { withTax: "税込", reviewPay: "確認して支払う", checkout: "購入へ", reserve: "予約する", map: "地図", callPlace: "{name}に電話", onPhone: "Bellaが{place}に電話しています…", called: "{place}に電話しました：{note}。", noFit: "あいにく空きがありませんでした", surprise: "サプライズです。{partner}には表示されません。", yourPartner: "パートナー", doneCal: "完了。カレンダーに入れて、リマインドも設定しました。", doneMem: "完了。Bellaが覚えておきます。", calling: "電話中…", callForMe: "代わりに電話して", saving: "保存中…", notNow: "今はいい", tapDone: "済んだらタップ", onIt: "準備中…", helpPlan: "一緒に計画して", okayNot: "わかりました、また今度。", howWasIt: "どうだった？", dismiss: "閉じる", orderAt: "{seller}で注文の準備ができました", checkTerms: "お支払いの前に{seller}のページで内容をご確認ください。お支払いが済むまで請求されることはありません。", deliversTo: "お届け先：{place}", estTotal: "合計（目安）", deny: "やめる", allow: "許可する", denied: "わかりました、注文はしません。" },
@@ -235,7 +235,7 @@ const ja: Dict = {
       title: '今、どんなことを考えてる？', answerQuestion: '今日の質問に答える', placeholder: '1、2行で十分です。', transcribing: '文字に起こしています…',
       howFelt: 'どんな気持ちだった？', optional: '任意', withPartner: '{partner}と共有', justMe: '自分だけ',
       privateNote: 'あなただけが見られます。Bellaが{partner}に見せることはありません。', sharedNote: '{partner}も見られます。', yourPartner: 'パートナー',
-      writeFreely: '自由に書く', prompt: 'お題', save: 'ストーリーに保存', whoSees: '公開範囲', addPhoto: '写真を追加',
+      writeFreely: '自由に書く', prompt: 'お題', save: '飾る', whoSees: '公開範囲', addPhoto: '写真を追加',
     },
     chat: {
       justYou: 'あなただけ', you: 'あなたと{partner}', memory: '記憶', placeholder: 'Bellaにメッセージ…', conflictPlaceholder: '何があった？正直に書いてみて…',

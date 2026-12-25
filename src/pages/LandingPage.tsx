@@ -1,12 +1,12 @@
 // belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. A night out and one
-// line on it; two people as one face and how to become one of them; two names, and from there on it's about them (Names.tsx); a
+// line on it; ten seconds to draw each other and the wall it hangs on; two people as one face and how to become one of them; two names, and from there on it's about them (Names.tsx); a
 // deck of the days after; who's the better half. Then what
 // she does (the night you forgot, a date a week, the days between), a minute of film, the ordinary Tuesdays and what she notices
 // when they go quiet, the photos you already have and where they stay, texting her, the science, one price for two. The order
 // and what each part is for are in docs/front-door.md; what else is inside has its own page (Inside.tsx).
 import React, { useState } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
-import { rememberCta } from '../services/analytics';
+import { rememberCta, trackEvent } from '../services/analytics';
 import { usePrices } from '../lib/prices';
 import { useI18n, useUi, WithNames } from '../i18n';
 import hero from '../i18n/ui/hero';
@@ -25,6 +25,7 @@ import SiteNav from '../components/SiteNav';
 import TextingDemo from '../components/TextingDemo';
 import BetterHalf from '../components/front/BetterHalf';
 import DaysAfter from '../components/front/DaysAfter';
+import DrawEach from '../components/front/DrawEach';
 import HeroPhoto from '../components/front/HeroPhoto';
 import TwoHalves from '../components/front/TwoHalves';
 import ForAll from '../components/front/ForAll';
@@ -86,7 +87,9 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroPhoto onTake={take} onStart={start('hero')} />
+      <HeroPhoto onDraw={() => { trackEvent('draw_cta', { from: 'hero' }); go('/draw#new'); }} onStart={start('hero')} />
+
+      <DrawEach />
 
       <TwoHalves onTake={take} />
 

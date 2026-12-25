@@ -37,6 +37,12 @@ changing how anyone gets in, what the first cards ask, the invitation or logging
 
 After changing any of them: `npm test`, its scenarios in `tests/e2e/*.e2e.test.mjs` and its walk (`ask`, `colors`, `jinx` in `tests/e2e/*.app.e2e.mjs`).
 
+## Draw me and the museum: read docs/draw-me.md
+
+Ten seconds a day each of them draws the other, and the Museum tab (it was Story) is where it hangs. Nobody sees the other's before both have drawn: not
+on a link, not on a wall, not in the app. The plaque's last line is worked out from how it was drawn, never made up, and never about somebody's looks.
+After changing any of it: `npm test`, `tests/e2e/draw.e2e.test.mjs`, and the walks `draw` and `wall` in `tests/e2e/*.app.e2e.mjs`.
+
 ## The standing date and Duo
 
 One evening, planned by Bella for the two of them, is the first card on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.

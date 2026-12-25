@@ -55,6 +55,8 @@ const t: UiTable<typeof en> = {
     card: { label: '예약 완료', title: '연남동 태국 음식점', when: '금 오후 7:30, 2명' },
   },
   'es-MX': { sub: 'Sin apps nuevas que abrir. Bella vive en iMessage, WhatsApp o SMS, recuerda lo que les importa a los dos y lo resuelve.' },
-  'pt-PT': { title: 'Envie mensagem à Bella como a uma amiga.', sub: 'Nenhuma app nova para abrir. A Bella vive no iMessage, no WhatsApp ou em SMS, lembra o que importa aos dois e trata do resto.' },
+  'pt-PT': { title: 'Envie mensagem à Bella como a uma amiga.', sub: 'Nenhuma app nova para abrir. A Bella vive no iMessage, no WhatsApp ou em SMS, lembra o que importa aos dois e trata do resto.',
+    thread: [{ me: true, text: 'O nosso aniversário de namoro é sexta e ainda não planeei nada 😭' }, { me: false, text: 'Deixa comigo. Ainda falam os dois daquele tailandês da Quinta. Mesa para dois, sexta às 19h30?' }, { me: true, text: 'sim!! consegues reservar?' }, { me: false, text: 'Reservado, e já está na agenda dos dois. Queres peónias à espera na mesa? {name} disse que são as preferidas.' }, { me: true, text: 'és incrível' }],
+    card: { label: 'Reservado', title: 'Tailandês da Quinta', when: 'Sex, 19h30, mesa para 2' } },
 };
 export default t;

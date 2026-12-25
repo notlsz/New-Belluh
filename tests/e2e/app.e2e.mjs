@@ -41,7 +41,7 @@ const MAYA = '11111111-1111-1111-1111-111111111111', DAN = '22222222-2222-2222-2
     await p.screenshot({ path: `${OUT}/2-maya-composer.png` });
     await p.getByRole('button', { name: /😊/ }).first().click().catch(() => {});
     await p.waitForTimeout(300);
-    await p.getByRole('button', { name: /Save to Story/ }).click();
+    await p.getByRole('button', { name: /^Hang it$/ }).click();
     await p.waitForTimeout(3000);
     const t2 = await p.locator('body').innerText();
     check('Answering the daily question saves an entry', /Memory captured|coffee this morning/i.test(t2));

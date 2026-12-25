@@ -237,7 +237,12 @@ const ptPT: Partial<typeof en> = {
   error: 'Não foi possível criar a ligação agora. Tente novamente daqui a pouco.',
   surprise: 'Quer preparar uma surpresa primeiro? Pergunte à Bella',
   lookAround: 'Espreitar primeiro',
-  invitedYou: '{name} convidou-o',
+  invitedYou: 'Tem um convite de {name}',
+  cards: [
+    { t: 'Uma história, quatro mãos', b: 'Escrevem os dois. A Bella guarda cada página, e lembra-se.' },
+    { t: 'Uma pergunta por dia', b: 'Respondem os dois. Ninguém vê a resposta do outro até ambos responderem.' },
+    { t: 'A Bella, para os dois', b: 'Encontros, flores e presentes, planeados por quem vos conhece.' },
+  ],
 };
 
 const t: UiTable<typeof en> = { en, ja, fr, it, pt, zh, de, es, ko, 'es-MX': esMX, 'pt-PT': ptPT };

@@ -40,7 +40,7 @@ await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(400);
 await p.getByPlaceholder('Ask Belluh...').fill('What should I plan for Dan this weekend?');
 await p.keyboard.press('Enter'); await p.waitForTimeout(3500);
 const dialog = p.getByRole('dialog', { name: 'Belluh' });
-check('Ask Belluh opens a panel over Home, not another tab', await dialog.count() === 1 && await p.locator('nav button[aria-current="page"]').getAttribute('aria-label') === 'Story');
+check('Ask Belluh opens a panel over Home, not another tab', await dialog.count() === 1 && await p.locator('nav button[aria-current="page"]').getAttribute('aria-label') === 'Museum');
 check('the panel is your own conversation, with Memory and Mediate', (await dialog.innerText()).includes('What should I plan for Dan this weekend?') && await dialog.getByText('Memory').count() === 1 && await dialog.getByText('Mediate Conflict').count() === 1);
 await p.screenshot({ path: `${OUT}/3-ask-panel.png` });
 await dialog.getByRole('button', { name: 'Close' }).click(); await p.waitForTimeout(500);

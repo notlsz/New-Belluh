@@ -223,7 +223,7 @@ const it: Dict = {
   textApps: 'WhatsApp, iMessage o SMS',
   app: {
     daily: ["Qual è un piccolo momento di oggi che vuoi ricordare?", "Come ti ha fatto sorridere oggi la tua metà?", "Per cosa ti senti grato o grata in questo momento?", "Ripensa a una difficoltà che avete superato insieme di recente.", "Qual è il tuo ricordo preferito di noi due dell’anno scorso?", "Descrivi la tua metà in tre parole, oggi.", "Quale nuova avventura vorreste vivere insieme?"],
-    tabs: { story: 'Storia', capture: 'Scrivi', bella: 'Bella', us: 'Noi', me: 'Io', write: 'Scrivi', collapse: 'Riduci' },
+    tabs: { story: 'Museo', capture: 'Scrivi', bella: 'Bella', us: 'Noi', me: 'Io', write: 'Scrivi', collapse: 'Riduci' },
     sharedJournal: 'Diario condiviso', allMemories: 'Tutti i ricordi', askBella: 'Chiedi a Bella...', today: 'Oggi', todaysQuestion: 'La domanda di oggi',
     bellaHas: 'Bella ha {n} cose per te', writeAboutIt: 'Scrivici su',
     acts: { withTax: "IVA inclusa", reviewPay: "Controlla e paga", checkout: "Vai al pagamento", reserve: "Prenota", map: "Mappa", callPlace: "Chiama {name}", onPhone: "Bella è al telefono con {place}…", called: "Ho chiamato {place}: {note}.", noFit: "non avevano posto", surprise: "È una sorpresa. {partner} non lo vedrà.", yourPartner: "La tua metà", doneCal: "Fatto. Nel calendario, con un promemoria.", doneMem: "Fatto. Bella se lo ricorderà.", calling: "Sto chiamando…", callForMe: "Chiama tu per me", saving: "Salvo…", notNow: "Non ora", tapDone: "Tocca quando è fatto", onIt: "Ci penso io…", helpPlan: "Aiutami a organizzarlo", okayNot: "Va bene, un’altra volta.", howWasIt: "Com’è andata?", dismiss: "Chiudi", orderAt: "Bella ha preparato un ordine da {seller}", checkTerms: "Controlla i dettagli sulla pagina di {seller} prima di pagare. Non ti viene addebitato nulla finché non lo fai tu.", deliversTo: "Consegna a {place}", estTotal: "Totale stimato", deny: "Rifiuta", allow: "Consenti", denied: "Va bene, Bella non lo ordina." },
@@ -236,7 +236,7 @@ const it: Dict = {
       title: 'Cosa ti passa per la testa?', answerQuestion: 'Rispondi invece alla domanda di oggi', placeholder: 'Bastano una o due righe.', transcribing: 'Trascrivo i tuoi pensieri...',
       howFelt: 'Che effetto ti ha fatto?', optional: 'Facoltativo', withPartner: 'Con {partner}', justMe: 'Solo per me',
       privateNote: 'La vedi solo tu. Bella non la mostra mai a {partner}.', sharedNote: '{partner} la vedrà.', yourPartner: 'il tuo partner',
-      writeFreely: 'Scrivi liberamente', prompt: 'Spunto', save: 'Salva nella storia', whoSees: 'Chi lo vede', addPhoto: 'Aggiungi una foto',
+      writeFreely: 'Scrivi liberamente', prompt: 'Spunto', save: 'Appendilo', whoSees: 'Chi lo vede', addPhoto: 'Aggiungi una foto',
     },
     chat: {
       justYou: 'Solo tu', you: 'Tu e {partner}', memory: 'Memoria', placeholder: 'Scrivi a Bella...', conflictPlaceholder: 'Cos’è successo? Sii sincero...',

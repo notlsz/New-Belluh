@@ -56,6 +56,7 @@ Contains malware, viruses, or harmful code;
 Harasses, threatens, or harms others;
 Shows another person who has not agreed to be shown, including in a picture you put up for friends to vote on (Other Half);
 Uses Plot Twist to pressure someone, to ask again after a no, or with anyone under 18;
+Uses Draw Me to mock, humiliate or sexualize someone, or puts somebody else up to be drawn without their say;
 Impersonates any person or entity; or
 Contains child sexual abuse material or exploitation content.
 

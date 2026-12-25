@@ -2,7 +2,7 @@
 // dictionaries (d.faq.items); these are the help center's own words and the extra articles, each about something
 // Belluh really does today (see the components named beside each topic). Which article sits in which topic is in the page.
 // {story}, {me}, {invite} and the other names in braces are the app's own tab and button labels, filled in by the page.
-import type { UiTable } from '../ui';
+import type { Some, UiTable } from '../ui';
 
 const en = {
   docTitle: 'Help Center',
@@ -35,7 +35,10 @@ const en = {
   a: {
     // Getting started (Journal, TabBar, i18n)
     firstEntry: { q: 'How do I write my first entry?', a: 'Tap {capture}, write a few lines, and choose whether it’s shared with your partner or private to you. You can add a photo or record a voice note too. Your entries live in {story}, where you can edit or delete them any time.' },
-    tabs: { q: 'What are {story}, {map}, {capture}, Bella and {me}?', a: '{story} is your journal. {map} pins your memories where they happened. {capture} is where you write something new. Bella is where you ask Belluh’s AI for help; once your partner joins, it becomes {us}, a thread for the two of you and Bella. {me} is your profile, your dates and your settings.' },
+    draw: { q: 'How do the ten seconds work?', a: 'Each of you gets ten seconds to draw the other one with a finger. Neither sees anything until you’ve both drawn; then the cloth comes off. If you like how you look, you buy it for a kiss or an evening of dishes, and its frame turns gold. Every day has another title, and now and then a catch: one line, the dark, a pen that’s far too big.' },
+    museum: { q: 'What’s in our museum?', a: 'Everything the two of you have made: your drawings of each other, what you write and your photos, newest first, with a room for every month. Swipe along the wall and tap anything to see it up close. Right below it is the list of everything, with search. A day only one of you drew stays an empty frame.' },
+    drawnBy: { q: 'Can my friends draw me?', a: 'Yes. On belluh.com/draw, open a wall and send its link to your story or a group chat. Everybody with the link gets ten seconds, and you guess who did what. Only you decide what stays up. The wall comes down after 30 days, or whenever you take it down.' },
+    tabs: { q: 'What are {story}, {map}, {capture}, Bella and {me}?', a: '{story} is where everything of yours hangs: the drawings, your lines, your photos. {map} pins your memories where they happened. {capture} is where you write something new. Bella is where you ask Belluh’s AI for help; once your partner joins, it becomes {us}, a thread for the two of you and Bella. {me} is your profile, your dates and your settings.' },
     language: { q: 'Can I use Belluh in my language?', a: 'Yes. Belluh is available in nine languages and picks yours from your browser. To change it, use the Language menu at the bottom of belluh.com. Your choice is remembered on this device.' },
     // Your partner and circles (Profile, UsThread)
     invite: { q: 'How do I invite my partner?', a: 'Open {me} and tap {invite}. Copy the invite link and send it however you like; each link works once, for 14 days. If your partner already has a Belluh account, you can invite them by email instead.' },
@@ -73,6 +76,7 @@ const en = {
   },
 };
 
+const some = (x: Some<(typeof en)['a']>) => x as (typeof en)['a'];
 const t: UiTable<typeof en> = {
   en,
   ja: {
@@ -105,7 +109,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: 'はじめての記録はどう書けばいい？', a: '「{capture}」をタップして数行書き、パートナーと共有するか、自分だけの非公開にするかを選びます。写真を添えたり、ボイスメモを録音したりもできます。記録は「{story}」に並び、いつでも編集や削除ができます。' },
-      tabs: { q: '「{story}」「{map}」「{capture}」「Bella」「{me}」とは？', a: '「{story}」はふたりのジャーナルです。「{map}」は思い出をその場所にピンで残します。「{capture}」は新しく書く場所。BellaはBelluhのAIに相談する場所で、パートナーが参加すると「{us}」になり、ふたりとBellaのスレッドになります。「{me}」はプロフィール、記念日、設定です。' },
+      draw: { q: '10秒の似顔絵って？', a: 'ふたりがそれぞれ10秒ずつ、指で相手を描きます。両方が描き終わるまで、どちらも見られません。そろったら、布がはずれます。気に入ったら、キス1回やお皿洗いひと晩分で買えて、額縁が金色に変わります。お題は毎日変わり、ときどき、一筆がき、まっくら、太すぎるペンなどの条件がつきます。' },
+      museum: { q: 'ふたりの美術館には、何がありますか？', a: 'お互いを描いた絵、書いた言葉、写真。ふたりがつくったものすべてが、新しい順に、月ごとの部屋に並びます。壁に沿ってスワイプし、気になるものをタップすると、近くで見られます。すぐ下には、検索できる一覧もあります。片方しか描かなかった日は、額縁が空のまま残ります。' },
+      drawnBy: { q: '友だちに描いてもらえますか？', a: 'はい。belluh.com/drawで展示室をひらいて、リンクをストーリーやグループに送ってください。リンクを開いた人は10秒であなたを描き、だれの絵かをあなたが当てます。何を飾るかを決められるのは、あなただけ。展示は30日で終わります。いつでも自分で終えられます。' },
+      tabs: { q: '「{story}」「{map}」「{capture}」「Bella」「{me}」とは？', a: '「{story}」には、似顔絵も、言葉も、写真も、ふたりのすべてが飾られます。「{map}」は思い出をその場所にピンで残します。「{capture}」は新しく書く場所。BellaはBelluhのAIに相談する場所で、パートナーが参加すると「{us}」になり、ふたりとBellaのスレッドになります。「{me}」はプロフィール、記念日、設定です。' },
       language: { q: '日本語で使えますか？', a: 'はい。Belluhは9言語に対応していて、ブラウザの設定から言語を選びます。変更するには、belluh.comのいちばん下にある言語メニューを使ってください。選んだ言語はこの端末に保存されます。' },
       invite: { q: 'パートナーを招待するには？', a: '「{me}」を開いて「{invite}」をタップします。招待リンクをコピーして、好きな方法で送ってください。リンクは1回だけ、14日間有効です。パートナーがすでにBelluhのアカウントを持っている場合は、メールで招待することもできます。' },
       circles: { q: 'サークルとは？', a: 'サークルは、そこにいる人たちのための共有スペースです。カップル、家族、友だち、そのほか何のためにでもつくれて、名前をつけられます。すべてのサークルは、ひとつのタイムラインでまとめて見ることもできます。' },
@@ -165,7 +172,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: 'Comment écrire ma première entrée ?', a: 'Touche {capture}, écris quelques lignes et choisis si c’est partagé avec ta moitié ou privé. Tu peux aussi ajouter une photo ou enregistrer un mémo vocal. Tes entrées vivent dans {story}, où tu peux les modifier ou les supprimer à tout moment.' },
-      tabs: { q: 'Que sont {story}, {map}, {capture}, Bella et {me} ?', a: '{story}, c’est votre journal. {map} épingle vos souvenirs là où ils ont eu lieu. {capture} sert à écrire quelque chose de nouveau. Bella, c’est là que tu demandes de l’aide à l’IA de Belluh ; quand ta moitié vous rejoint, l’onglet devient {us}, un fil pour vous deux et Bella. {me}, c’est ton profil, vos dates et tes réglages.' },
+      draw: { q: 'Comment marchent les dix secondes ?', a: 'Vous avez dix secondes chacun pour dessiner l’autre, au doigt. Personne ne voit rien avant que vous ayez fini tous les deux ; puis le drap tombe. Si ton portrait te plaît, tu l’achètes contre un baiser ou une soirée de vaisselle, et son cadre devient doré. Chaque jour a son titre, et parfois une contrainte : un seul trait, le noir complet, un crayon bien trop gros.' },
+      museum: { q: 'Qu’y a-t-il dans notre musée ?', a: 'Tout ce que vous avez fait à deux : vos portraits, ce que vous écrivez et vos photos, du plus récent au plus ancien, avec une salle par mois. Fais défiler le mur et touche une œuvre pour la voir de près. Juste en dessous, il y a la liste complète, avec la recherche. Un jour où une seule personne a dessiné, le cadre reste vide.' },
+      drawnBy: { q: 'Mes amis peuvent-ils me dessiner ?', a: 'Oui. Sur belluh.com/draw, ouvre une expo et envoie son lien dans ta story ou dans un groupe. Chaque personne qui a le lien a dix secondes, et tu devines qui a fait quoi. Toi seul décides de ce qui reste accroché. L’expo ferme au bout de 30 jours, ou quand tu veux.' },
+      tabs: { q: 'Que sont {story}, {map}, {capture}, Bella et {me} ?', a: '{story}, c’est là que tout est accroché : vos dessins, vos mots, vos photos. {map} épingle vos souvenirs là où ils ont eu lieu. {capture} sert à écrire quelque chose de nouveau. Bella, c’est là que tu demandes de l’aide à l’IA de Belluh ; quand ta moitié vous rejoint, l’onglet devient {us}, un fil pour vous deux et Bella. {me}, c’est ton profil, vos dates et tes réglages.' },
       language: { q: 'Puis-je utiliser Belluh en français ?', a: 'Oui. Belluh est disponible en neuf langues et choisit la tienne d’après ton navigateur. Pour la changer, utilise le menu Langue en bas de belluh.com. Ton choix est mémorisé sur cet appareil.' },
       invite: { q: 'Comment inviter ma moitié ?', a: 'Ouvre {me} et touche {invite}. Copie le lien d’invitation et envoie-le comme tu veux ; chaque lien fonctionne une fois, pendant 14 jours. Si ta moitié a déjà un compte Belluh, tu peux aussi l’inviter par e-mail.' },
       circles: { q: 'Que sont les cercles ?', a: 'Un cercle est un espace partagé pour les personnes qui en font partie. Crée-en un pour ton couple, ta famille, tes amis ou autre chose, et donne-lui un nom. Tous tes cercles se retrouvent aussi dans une seule chronologie.' },
@@ -225,7 +235,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: 'Come scrivo il mio primo ricordo?', a: 'Tocca {capture}, scrivi qualche riga e scegli se condividerlo con il partner o tenerlo privato. Puoi anche aggiungere una foto o registrare un memo vocale. I tuoi ricordi stanno in {story}, dove puoi modificarli o eliminarli quando vuoi.' },
-      tabs: { q: 'Cosa sono {story}, {map}, {capture}, Bella e {me}?', a: '{story} è il vostro diario. {map} appunta i ricordi dove sono successi. {capture} è dove scrivi qualcosa di nuovo. Bella è dove chiedi aiuto all’AI di Belluh; quando il partner si unisce diventa {us}, una chat per voi due e Bella. {me} è il tuo profilo, le vostre date e le impostazioni.' },
+      draw: { q: 'Come funzionano i dieci secondi?', a: 'Avete dieci secondi a testa per disegnarvi a vicenda, con un dito. Nessuno vede niente finché non avete finito; poi il telo cade. Se il tuo ritratto ti piace, lo compri per un bacio o una sera di piatti, e la cornice diventa d’oro. Ogni giorno ha un titolo diverso, e ogni tanto una regola in più: una linea sola, il buio, una penna decisamente troppo grossa.' },
+      museum: { q: 'Che cosa c’è nel nostro museo?', a: 'Tutto quello che avete fatto insieme: i ritratti, quello che scrivete e le vostre foto, dal più recente, con una sala per ogni mese. Scorri lungo la parete e tocca un’opera per vederla da vicino. Subito sotto c’è l’elenco completo, con la ricerca. Se un giorno ha disegnato una persona sola, la cornice resta vuota.' },
+      drawnBy: { q: 'I miei amici possono disegnarmi?', a: 'Sì. Su belluh.com/draw apri una mostra e manda il link nella tua storia o in un gruppo. Chi ha il link ha dieci secondi, e tu indovini chi ha fatto cosa. Decidi solo tu che cosa resta appeso. La mostra chiude dopo 30 giorni, o quando vuoi.' },
+      tabs: { q: 'Cosa sono {story}, {map}, {capture}, Bella e {me}?', a: '{story} è dove è appeso tutto: i disegni, le vostre parole, le vostre foto. {map} appunta i ricordi dove sono successi. {capture} è dove scrivi qualcosa di nuovo. Bella è dove chiedi aiuto all’AI di Belluh; quando il partner si unisce diventa {us}, una chat per voi due e Bella. {me} è il tuo profilo, le vostre date e le impostazioni.' },
       language: { q: 'Posso usare Belluh in italiano?', a: 'Sì. Belluh è disponibile in nove lingue e sceglie la tua dal browser. Per cambiarla, usa il menu Lingua in fondo a belluh.com. La scelta resta salvata su questo dispositivo.' },
       invite: { q: 'Come invito il mio partner?', a: 'Apri {me} e tocca {invite}. Copia il link d’invito e mandalo come preferisci; ogni link funziona una volta, per 14 giorni. Se il partner ha già un account Belluh, puoi invitarlo anche via email.' },
       circles: { q: 'Cosa sono le cerchie?', a: 'Una cerchia è uno spazio condiviso per le persone che ne fanno parte. Creane una per la coppia, la famiglia, gli amici o qualsiasi altra cosa, e dalle un nome. Tutte le tue cerchie si ritrovano anche in un’unica cronologia.' },
@@ -285,7 +298,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: 'Como escrevo meu primeiro registro?', a: 'Toque em {capture}, escreva algumas linhas e escolha se é compartilhado com seu par ou privado. Você também pode adicionar uma foto ou gravar uma nota de voz. Seus registros ficam em {story}, onde dá para editar ou apagar quando quiser.' },
-      tabs: { q: 'O que são {story}, {map}, {capture}, Bella e {me}?', a: '{story} é o diário de vocês. {map} marca as memórias onde elas aconteceram. {capture} é onde você escreve algo novo. Bella é onde você pede ajuda à IA do Belluh; quando seu par entra, a aba vira {us}, uma conversa para vocês dois e a Bella. {me} é o seu perfil, as datas de vocês e as configurações.' },
+      draw: { q: 'Como funcionam os dez segundos?', a: 'Cada um tem dez segundos para desenhar o outro com o dedo. Ninguém vê nada até os dois terminarem; aí o pano cai. Se você gostar do seu retrato, compra por um beijo ou uma noite de louça, e a moldura fica dourada. Cada dia tem um título, e de vez em quando uma regra: um traço só, no escuro, uma caneta grossa demais.' },
+      museum: { q: 'O que tem no nosso museu?', a: 'Tudo o que vocês fizeram: os retratos, o que escrevem e as fotos, do mais novo para o mais antigo, com uma sala para cada mês. Deslize pela parede e toque em algo para ver de perto. Logo abaixo fica a lista completa, com busca. No dia em que só um dos dois desenhou, a moldura fica vazia.' },
+      drawnBy: { q: 'Meus amigos podem me desenhar?', a: 'Sim. Em belluh.com/draw, abra uma exposição e mande o link no seu story ou num grupo. Quem tem o link ganha dez segundos, e você adivinha quem fez o quê. Só você decide o que fica na parede. A exposição termina em 30 dias, ou quando você quiser.' },
+      tabs: { q: 'O que são {story}, {map}, {capture}, Bella e {me}?', a: '{story} é onde tudo fica na parede: os desenhos, as palavras, as fotos. {map} marca as memórias onde elas aconteceram. {capture} é onde você escreve algo novo. Bella é onde você pede ajuda à IA do Belluh; quando seu par entra, a aba vira {us}, uma conversa para vocês dois e a Bella. {me} é o seu perfil, as datas de vocês e as configurações.' },
       language: { q: 'Posso usar o Belluh em português?', a: 'Sim. O Belluh está disponível em nove idiomas e escolhe o seu pelo navegador. Para trocar, use o menu Idioma no fim da página belluh.com. Sua escolha fica salva neste dispositivo.' },
       invite: { q: 'Como convido meu par?', a: 'Abra {me} e toque em {invite}. Copie o link de convite e envie como preferir; cada link funciona uma vez, por 14 dias. Se seu par já tiver uma conta no Belluh, você também pode convidar por e-mail.' },
       circles: { q: 'O que são círculos?', a: 'Um círculo é um espaço compartilhado para as pessoas que fazem parte dele. Crie um para o casal, a família, os amigos ou qualquer outra coisa, e dê um nome a ele. Todos os seus círculos também aparecem juntos numa única linha do tempo.' },
@@ -345,7 +361,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: '怎么写第一篇日记？', a: '点击“{capture}”，写几句话，然后选择是和另一半共享，还是只有自己可见。你也可以添加照片或录一段语音。日记都在“{story}”里，随时可以编辑或删除。' },
-      tabs: { q: '“{story}”“{map}”“{capture}”“Bella”和“{me}”分别是什么？', a: '“{story}”是你们的日记。“{map}”把回忆标在它们发生的地方。“{capture}”用来写新的内容。Bella 是你向 Belluh 的 AI 求助的地方；另一半加入后，它会变成“{us}”，你们两人和 Bella 的对话。“{me}”是你的个人主页、纪念日和设置。' },
+      draw: { q: '十秒肖像怎么玩？', a: '两个人各有十秒，用手指画对方。都画完之前，谁也看不到；画完了，布就揭开。喜欢自己的那幅，可以用一个吻或一晚上的碗买下来，画框会变成金色。每天的题目都不一样，偶尔还有难度：一笔画完、关灯画、笔粗得离谱。' },
+      museum: { q: '我们的美术馆里有什么？', a: '你们一起留下的一切：画对方的画、写的话、照片，从新到旧，每个月一间展厅。沿着墙滑动，点哪一件都能凑近看。下面就是可以搜索的完整列表。只有一个人画的那天，画框会一直空着。' },
+      drawnBy: { q: '朋友能画我吗？', a: '可以。在 belluh.com/draw 开一个画展，把链接发到朋友圈或群里。拿到链接的人都有十秒，谁画的由你来猜。挂哪些只有你说了算。画展30天后结束，你也可以随时撤展。' },
+      tabs: { q: '“{story}”“{map}”“{capture}”“Bella”和“{me}”分别是什么？', a: '“{story}”里挂着你们的一切：画、写下的话、照片。“{map}”把回忆标在它们发生的地方。“{capture}”用来写新的内容。Bella 是你向 Belluh 的 AI 求助的地方；另一半加入后，它会变成“{us}”，你们两人和 Bella 的对话。“{me}”是你的个人主页、纪念日和设置。' },
       language: { q: '可以用中文使用 Belluh 吗？', a: '可以。Belluh 支持九种语言，会根据你的浏览器自动选择。想更换，请使用 belluh.com 页面底部的语言菜单。你的选择会保存在这台设备上。' },
       invite: { q: '怎么邀请另一半？', a: '打开“{me}”，点击“{invite}”。复制邀请链接，用你喜欢的方式发给对方；每个链接只能用一次，14 天内有效。如果对方已经有 Belluh 账户，也可以用邮箱邀请。' },
       circles: { q: '什么是圈子？', a: '圈子是给其中的人共享的空间。可以为你们的二人世界、家人、朋友或其他任何关系创建一个，并给它起个名字。所有圈子也会汇总在同一条时间线里。' },
@@ -405,7 +424,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: 'Wie schreibe ich meinen ersten Eintrag?', a: 'Tippe auf {capture}, schreib ein paar Zeilen und wähle, ob er mit deinem Partner geteilt oder privat ist. Du kannst auch ein Foto hinzufügen oder eine Sprachnachricht aufnehmen. Deine Einträge findest du in {story}, wo du sie jederzeit bearbeiten oder löschen kannst.' },
-      tabs: { q: 'Was sind {story}, {map}, {capture}, Bella und {me}?', a: '{story} ist euer Tagebuch. {map} pinnt eure Erinnerungen dorthin, wo sie passiert sind. In {capture} schreibst du etwas Neues. Bei Bella bittest du die KI von Belluh um Hilfe; sobald dein Partner dabei ist, wird daraus {us}, ein Chat für euch beide und Bella. {me} ist dein Profil mit euren Daten und deinen Einstellungen.' },
+      draw: { q: 'Wie funktionieren die zehn Sekunden?', a: 'Ihr habt beide zehn Sekunden, um einander mit dem Finger zu malen. Niemand sieht etwas, bis ihr beide fertig seid; dann fällt das Tuch. Gefällt dir dein Porträt, kaufst du es für einen Kuss oder einen Abend Abwasch, und der Rahmen wird golden. Jeder Tag hat einen anderen Titel und manchmal eine Bedingung: nur eine Linie, im Dunkeln, ein viel zu dicker Stift.' },
+      museum: { q: 'Was hängt in unserem Museum?', a: 'Alles, was ihr zwei gemacht habt: eure Porträts, eure Zeilen und eure Fotos, das Neueste zuerst, mit einem Raum für jeden Monat. Wisch an der Wand entlang und tippe etwas an, um es aus der Nähe zu sehen. Direkt darunter ist die Liste von allem, mit Suche. Hat an einem Tag nur eine Person gemalt, bleibt der Rahmen leer.' },
+      drawnBy: { q: 'Können mich meine Freunde malen?', a: 'Ja. Eröffne auf belluh.com/draw eine Ausstellung und schick den Link in deine Story oder einen Gruppenchat. Alle mit dem Link haben zehn Sekunden, und du rätst, wer was gemalt hat. Nur du entscheidest, was hängen bleibt. Nach 30 Tagen ist Schluss, oder wann immer du willst.' },
+      tabs: { q: 'Was sind {story}, {map}, {capture}, Bella und {me}?', a: 'In {story} hängt alles von euch: die Porträts, eure Zeilen, eure Fotos. {map} pinnt eure Erinnerungen dorthin, wo sie passiert sind. In {capture} schreibst du etwas Neues. Bei Bella bittest du die KI von Belluh um Hilfe; sobald dein Partner dabei ist, wird daraus {us}, ein Chat für euch beide und Bella. {me} ist dein Profil mit euren Daten und deinen Einstellungen.' },
       language: { q: 'Kann ich Belluh auf Deutsch nutzen?', a: 'Ja. Belluh gibt es in neun Sprachen, und es wählt deine anhand deines Browsers. Zum Ändern nutze das Sprachmenü ganz unten auf belluh.com. Deine Wahl wird auf diesem Gerät gespeichert.' },
       invite: { q: 'Wie lade ich meinen Partner ein?', a: 'Öffne {me} und tippe auf {invite}. Kopiere den Einladungslink und schick ihn, wie du magst; jeder Link funktioniert einmal, 14 Tage lang. Hat dein Partner schon ein Belluh-Konto, kannst du ihn auch per E-Mail einladen.' },
       circles: { q: 'Was sind Kreise?', a: 'Ein Kreis ist ein gemeinsamer Ort für die Menschen darin. Erstelle einen für euch als Paar, deine Familie, deine Freunde oder alles andere, und gib ihm einen Namen. Alle deine Kreise kommen außerdem in einer Zeitleiste zusammen.' },
@@ -465,7 +487,10 @@ const t: UiTable<typeof en> = {
     },
     a: {
       firstEntry: { q: '¿Cómo escribo mi primera entrada?', a: 'Toca {capture}, escribe unas líneas y elige si la compartes con tu pareja o es privada. También puedes añadir una foto o grabar una nota de voz. Tus entradas viven en {story}, donde puedes editarlas o borrarlas cuando quieras.' },
-      tabs: { q: '¿Qué son {story}, {map}, {capture}, Bella y {me}?', a: '{story} es vuestro diario. {map} coloca vuestros recuerdos donde ocurrieron. {capture} es donde escribes algo nuevo. Bella es donde pides ayuda a la IA de Belluh; cuando tu pareja se une, se convierte en {us}, una conversación para los dos y Bella. {me} es tu perfil, vuestras fechas y tus ajustes.' },
+      draw: { q: '¿Cómo funcionan los diez segundos?', a: 'Tenéis diez segundos cada uno para dibujar al otro con un dedo. Nadie ve nada hasta que habéis acabado los dos; entonces cae la tela. Si te gusta tu retrato, lo compras por un beso o una noche de platos, y el marco se vuelve dorado. Cada día tiene un título, y de vez en cuando una regla: una sola línea, a oscuras, un lápiz demasiado gordo.' },
+      museum: { q: '¿Qué hay en nuestro museo?', a: 'Todo lo que habéis hecho: vuestros retratos, lo que escribís y vuestras fotos, de lo más nuevo a lo más antiguo, con una sala para cada mes. Desliza por la pared y toca algo para verlo de cerca. Justo debajo está la lista completa, con buscador. El día que solo dibuja una persona, el marco se queda vacío.' },
+      drawnBy: { q: '¿Pueden dibujarme mis amigos?', a: 'Sí. En belluh.com/draw, abre una exposición y manda el enlace a tu historia o a un grupo. Quien tenga el enlace tiene diez segundos, y tú adivinas quién hizo qué. Solo tú decides qué se queda colgado. La exposición se cierra a los 30 días, o cuando quieras.' },
+      tabs: { q: '¿Qué son {story}, {map}, {capture}, Bella y {me}?', a: '{story} es donde está colgado todo: los dibujos, lo que escribís, vuestras fotos. {map} coloca vuestros recuerdos donde ocurrieron. {capture} es donde escribes algo nuevo. Bella es donde pides ayuda a la IA de Belluh; cuando tu pareja se une, se convierte en {us}, una conversación para los dos y Bella. {me} es tu perfil, vuestras fechas y tus ajustes.' },
       language: { q: '¿Puedo usar Belluh en español?', a: 'Sí. Belluh está disponible en nueve idiomas y elige el tuyo según tu navegador. Para cambiarlo, usa el menú Idioma al final de belluh.com. Tu elección se guarda en este dispositivo.' },
       invite: { q: '¿Cómo invito a mi pareja?', a: 'Abre {me} y toca {invite}. Copia el enlace de invitación y envíalo como quieras; cada enlace funciona una vez, durante 14 días. Si tu pareja ya tiene cuenta en Belluh, también puedes invitarla por correo.' },
       circles: { q: '¿Qué son los círculos?', a: 'Un círculo es un espacio compartido para las personas que forman parte de él. Crea uno para tu pareja, tu familia, tus amigos o lo que quieras, y ponle nombre. Todos tus círculos se reúnen también en una sola cronología.' },
@@ -528,9 +553,12 @@ const t: UiTable<typeof en> = {
         q: '첫 글은 어떻게 쓰나요?',
         a: '{capture}를 탭하고 몇 줄 쓴 다음, 연인과 공유할지 나만 볼지 골라 주세요. 사진을 넣거나 음성 메모를 녹음할 수도 있어요. 쓴 글은 {story}에 모이고, 언제든 수정하거나 삭제할 수 있어요.',
       },
+      draw: { q: '10초 초상화는 어떻게 해요?', a: '두 사람이 각자 10초 동안 손가락으로 상대를 그려요. 둘 다 끝날 때까지 아무도 볼 수 없고, 다 그리면 천이 내려가요. 내 초상화가 마음에 들면 뽀뽀 한 번이나 하룻밤 설거지로 살 수 있고, 액자가 금색으로 바뀌어요. 제목은 매일 바뀌고, 가끔 조건이 붙어요. 한 붓으로, 불 끄고, 너무 굵은 펜으로.' },
+      museum: { q: '우리 미술관에는 뭐가 있어요?', a: '둘이 만든 모든 것이요. 서로를 그린 그림, 쓴 글, 사진이 최신순으로 달마다 한 전시실에 걸려요. 벽을 따라 옆으로 넘기고, 눌러서 가까이 봐요. 바로 아래에는 검색할 수 있는 전체 목록이 있어요. 한 사람만 그린 날은 액자가 빈 채로 남아요.' },
+      drawnBy: { q: '친구들이 나를 그려 줄 수 있어요?', a: '네. belluh.com/draw에서 전시를 열고 링크를 스토리나 단톡방에 보내세요. 링크를 받은 사람은 10초 동안 나를 그리고, 누가 그렸는지는 내가 맞혀요. 무엇을 걸어 둘지는 나만 정해요. 전시는 30일 뒤에 끝나고, 언제든 직접 내릴 수 있어요.' },
       tabs: {
         q: '{story}, {map}, {capture}, 벨라, {me}는 각각 뭔가요?',
-        a: '{story}는 다이어리예요. {map}은 추억을 그 일이 있었던 곳에 핀으로 꽂아 둬요. {capture}에서는 새 글을 써요. 벨라에서는 Belluh의 AI에게 도움을 요청해요. 연인이 들어오면 두 사람과 벨라가 함께하는 대화방 {us}로 바뀌어요. {me}는 프로필, 기념일, 설정이 있는 곳이에요.',
+        a: '{story}에는 두 사람의 모든 게 걸려요. 그림도, 글도, 사진도요. {map}은 추억을 그 일이 있었던 곳에 핀으로 꽂아 둬요. {capture}에서는 새 글을 써요. 벨라에서는 Belluh의 AI에게 도움을 요청해요. 연인이 들어오면 두 사람과 벨라가 함께하는 대화방 {us}로 바뀌어요. {me}는 프로필, 기념일, 설정이 있는 곳이에요.',
       },
       language: {
         q: 'Belluh를 한국어로 쓸 수 있나요?',
@@ -616,6 +644,11 @@ const t: UiTable<typeof en> = {
     },
   },
   'es-MX': {
+    // Said another way here; the other articles are the ones above
+    a: some({
+      draw: { q: '¿Cómo funcionan los diez segundos?', a: 'Cada quien tiene diez segundos para dibujar al otro con un dedo. Nadie ve nada hasta que terminan los dos; entonces cae la tela. Si te gusta tu retrato, lo compras por un beso o una noche de platos, y el marco se vuelve dorado. Cada día tiene un título, y de vez en cuando una regla: una sola línea, a oscuras, un lápiz demasiado gordo.' },
+      museum: { q: '¿Qué hay en nuestro museo?', a: 'Todo lo que han hecho: sus retratos, lo que escriben y sus fotos, de lo más nuevo a lo más antiguo, con una sala para cada mes. Desliza por la pared y toca algo para verlo de cerca. Justo abajo está la lista completa, con buscador. El día que solo dibuja una persona, el marco se queda vacío.' },
+    }),
     stillBody: 'Mándanos un mensaje y cuéntanos qué está pasando.',
     cats: {
       start: { title: 'Primeros pasos', blurb: 'Tu primera entrada, las pestañas y tu idioma.' },
@@ -629,6 +662,12 @@ const t: UiTable<typeof en> = {
     },
   },
   'pt-PT': {
+    // Said another way here; the other articles are the ones above
+    a: some({
+      draw: { q: 'Como funcionam os dez segundos?', a: 'Cada um tem dez segundos para desenhar o outro com o dedo. Ninguém vê nada até os dois acabarem; depois o pano cai. Se gostares do teu retrato, compras por um beijo ou uma noite de loiça, e a moldura fica dourada. Cada dia tem um título, e de vez em quando uma regra: um só traço, às escuras, uma caneta grossa demais.' },
+      museum: { q: 'O que há no nosso museu?', a: 'Tudo o que fizeram: os retratos, o que escrevem e as fotografias, do mais recente para o mais antigo, com uma sala para cada mês. Desliza pela parede e toca em algo para ver de perto. Logo abaixo está a lista completa, com pesquisa. No dia em que só um desenhou, a moldura fica vazia.' },
+      drawnBy: { q: 'Os meus amigos podem desenhar-me?', a: 'Sim. Em belluh.com/draw, abre uma exposição e manda o link na tua história ou para um grupo. Quem tem o link tem dez segundos, e tu adivinhas quem fez o quê. Só tu decides o que fica na parede. A exposição termina ao fim de 30 dias, ou quando quiseres.' },
+    }),
     heroTitle: 'Como podemos ajudar?',
     searchPh: 'Procure uma resposta',
     searchLabel: 'Pesquisar no Centro de Ajuda',

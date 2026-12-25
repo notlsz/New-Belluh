@@ -21,6 +21,8 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
   - **A table, ready to book:** for any dinner or drinks plan it prepares OpenTable (time and party size filled in) and Maps links. You finish the booking with one tap; it never claims something is booked.
   - **Gift ideas:** one to three, from things your partner said they love or wished for, each a link to buy.
   - **Your words in your journal:** text it how last night went and say "journal this"; it saves your own words as a private entry (only your words: anything you didn't say is refused).
+- **The museum's word** (docs/draw-me.md) isn't hers: "Maya has drawn you", "It's ready", "Maya bought it", and at eight in the evening that a frame
+  is still empty. A notification only, never a text, once each, between eight and ten, in words written by hand (`_shared/drawwords.ts`, `drawtell.ts`).
 - **Comes to you.** A job runs every 5 minutes (`belluh-nudges`) and, in the daytime, Belluh reaches out on its own, each at most once:
   - 10 to 14 days before a birthday or anniversary with nothing planned, it offers to plan it, in one line drawn from your journal. **Help me plan it** (or texting PLAN IT) runs it like a request; **Not now** closes it.
   - A plan your partner proposed that you haven't answered in 36 hours gets one nudge, with the times.

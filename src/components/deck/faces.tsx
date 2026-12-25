@@ -17,7 +17,7 @@ import type { Face } from '../dates/DateCard';
 import type { Pastel } from '../../lib/colors';
 import { Macaron } from '../Macaron';
 
-const Label: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => <p className="text-[15px] font-semibold leading-snug" style={{ color: groundInk(tone) }}>{children}</p>;
+export const Label: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => <p className="text-[15px] font-semibold leading-snug" style={{ color: groundInk(tone) }}>{children}</p>;
 const Who: React.FC<{ who: Face | null; title: React.ReactNode; sub?: React.ReactNode; light?: boolean }> = ({ who, title, sub, light }) => (
   <div className="flex items-center gap-3 min-w-0">
     {who && <img src={who.avatar} alt="" draggable={false} className="w-[46px] h-[46px] rounded-full object-cover bg-slate-100 shrink-0" />}
@@ -28,7 +28,7 @@ export const Art: React.FC<{ list: string[] }> = ({ list }) => (
   <div className="deck-art" aria-hidden="true">{list.slice(0, 2).map((e, i) => <Big key={e} e={e} style={{ transform: `rotate(${i ? 9 : -8}deg)` }} />)}</div>
 );
 const units = (s: string) => [...s].reduce((a, c) => a + (c > '\u2e80' ? 2 : 1), 0);
-const Title: React.FC<{ children: string }> = ({ children }) => <h2 className={`font-display text-slate-900 ${units(children) > 46 ? 'deck-title-long' : 'deck-title'}`}>{children}</h2>;
+export const Title: React.FC<{ children: string }> = ({ children }) => <h2 className={`font-display text-slate-900 ${units(children) > 46 ? 'deck-title-long' : 'deck-title'}`}>{children}</h2>;
 
 /** The pictures an evening is known by: its places, or what's being made at home */
 export const artOf = (n: Pick<NightView, 'stops' | 'theirs' | 'title'>): string[] => {

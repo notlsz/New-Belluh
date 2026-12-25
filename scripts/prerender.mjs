@@ -60,7 +60,7 @@ const CJK = new Set(['ja', 'ko', 'zh']);
 /** The pages that open on a picture, and the ones in the big voice */
 const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/crush', '/quiz', '/gift', '/give']);
 /** A link meant for someone is previewed with a card of its own */
-const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-', '/crush': 'crush-', '/quiz': 'quiz-' };
+const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-', '/crush': 'crush-', '/quiz': 'quiz-', '/draw': 'draw-', '/drawn': 'drawn-', '/wall': 'wall-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
 const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 

@@ -225,7 +225,7 @@ const de: Dict = {
   textApps: 'WhatsApp, iMessage oder SMS',
   app: {
     daily: ["Welchen kleinen Moment von heute willst du behalten?", "Womit hat dich dein Schatz heute zum Lächeln gebracht?", "Wofür bist du gerade dankbar?", "Denk an eine Herausforderung, die ihr kürzlich zusammen gemeistert habt.", "Was ist deine liebste Erinnerung an uns aus dem letzten Jahr?", "Beschreib deinen Schatz heute in drei Worten.", "Welches neue Abenteuer wollt ihr zusammen erleben?"],
-    tabs: { story: 'Geschichte', capture: 'Schreiben', bella: 'Bella', us: 'Wir', me: 'Ich', write: 'Schreiben', collapse: 'Einklappen' },
+    tabs: { story: 'Museum', capture: 'Schreiben', bella: 'Bella', us: 'Wir', me: 'Ich', write: 'Schreiben', collapse: 'Einklappen' },
     sharedJournal: 'Gemeinsames Tagebuch', allMemories: 'Alle Erinnerungen', askBella: 'Frag Bella …', today: 'Heute', todaysQuestion: 'Frage des Tages',
     bellaHas: 'Bella hat {n} Dinge für dich', writeAboutIt: 'Darüber schreiben',
     acts: { withTax: "inkl. MwSt.", reviewPay: "Prüfen und bezahlen", checkout: "Zur Kasse", reserve: "Reservieren", map: "Karte", callPlace: "{name} anrufen", onPhone: "Bella telefoniert gerade mit {place}…", called: "{place} angerufen: {note}.", noFit: "leider kein Platz frei", surprise: "Eine Überraschung. {partner} sieht das nicht.", yourPartner: "Dein Schatz", doneCal: "Erledigt. Im Kalender, mit Erinnerung.", doneMem: "Erledigt. Bella merkt es sich.", calling: "Rufe an…", callForMe: "Ruf für mich an", saving: "Speichere…", notNow: "Nicht jetzt", tapDone: "Tippe, sobald es erledigt ist", onIt: "Bin dran…", helpPlan: "Hilf mir beim Planen", okayNot: "Okay, ein andermal.", howWasIt: "Wie war’s?", dismiss: "Schließen", orderAt: "Bella hat eine Bestellung bei {seller} vorbereitet", checkTerms: "Prüf die Details auf der Seite von {seller}, bevor du bezahlst. Belastet wird erst, wenn du zahlst.", deliversTo: "Lieferung nach {place}", estTotal: "Geschätzter Betrag", deny: "Ablehnen", allow: "Erlauben", denied: "Okay, Bella bestellt es nicht." },
@@ -238,7 +238,7 @@ const de: Dict = {
       title: 'Was beschäftigt dich?', answerQuestion: 'Lieber die Frage des Tages beantworten', placeholder: 'Ein, zwei Zeilen reichen.', transcribing: 'Deine Gedanken werden aufgeschrieben …',
       howFelt: 'Wie hat es sich angefühlt?', optional: 'Optional', withPartner: 'Mit {partner}', justMe: 'Nur ich',
       privateNote: 'Nur du siehst das. {partner} sieht es nie, auch nicht über Bella.', sharedNote: '{partner} sieht das.', yourPartner: 'dein Schatz',
-      writeFreely: 'Lieber frei schreiben', prompt: 'Impuls', save: 'In die Geschichte', whoSees: 'Wer sieht das', addPhoto: 'Foto hinzufügen',
+      writeFreely: 'Lieber frei schreiben', prompt: 'Impuls', save: 'Aufhängen', whoSees: 'Wer sieht das', addPhoto: 'Foto hinzufügen',
     },
     chat: {
       justYou: 'Nur du', you: 'Du & {partner}', memory: 'Erinnerung', placeholder: 'Nachricht an Bella …', conflictPlaceholder: 'Was ist passiert? Sei ehrlich …',

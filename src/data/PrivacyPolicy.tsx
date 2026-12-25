@@ -107,6 +107,15 @@ We contact nobody: you send the link yourself. To stop abuse the server keeps th
 Jinx: your five picks for a day are kept with your account. Your partner is told that you have played, and sees your picks only once both of you have played that day; and
 Colors: the color you pick is kept on your profile, and your partner sees it on you. A color picked before you have an account stays in your browser until you make one.
 
+2.12 Draw Me and the Museum
+Draw Me is optional and needs no account. You get ten seconds to draw somebody with a finger. A drawing is the lines you made and when you made them, nothing else: there is no camera, and no AI looks at it. What the plaque says about it is worked out on your device;
+Between two people: your drawing, both first names and the words on the plaque are sealed in your browser with a key that exists only in the link you send. Belluh's server carries them and cannot open them. It hands your drawing over only once there is one back. What it does know is that a link was opened, that somebody is drawing, that they have drawn, and that somebody bought theirs, but not for what;
+On a wall: anyone you give the link to can draw you. Those drawings and names are sealed the same way. You see all of them and decide which stay up; whoever has drawn on a wall sees what you have hung there;
+Starting a museum: when one of the two of you opens a Belluh from the link, a one-time invitation is left behind the same link, sealed like the drawings, so that the other one can join with one tap;
+In your museum: a drawing you do inside Belluh is kept with your account. Your partner is told that you have drawn, by a notification if they turned those on, and sees the drawing only once both of you have drawn that day, or when the day is over;
+How long we keep it: a link nobody answers is deleted after two weeks, one that was answered after 45 days, and a wall after 30 days, or at once when whoever sent it takes it down. Drawings in your museum are kept until one of you takes them down, which leaves nothing of them, or you delete your account; and
+We contact nobody: you send the link yourself. To stop abuse the server keeps the one-way hash described in 2.8.
+
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
 Deliver core features: Process journal entries, generate AI insights, create relationship summaries;
@@ -217,8 +226,8 @@ Clarity's patterns are never stored. Your answers and your conversation with Bel
 5.6 Gifts
 A gift that was never paid for is deleted after about a month. One that was paid for is kept so that its link works and a refund can be made; write to privacy@belluh.com to have yours deleted.
 
-5.7 Other Half
-Sealed halves and votes are deleted after a week, with or without an account.
+5.7 Other Half, Plot Twist and Draw Me
+What is sealed behind a link is deleted on its own, with or without an account: halves and votes after a week, quizzes as described in 2.10, and drawings and walls as described in 2.12.
 
 5.8 Legal Holds
 Data subject to legal holds, investigations, or disputes will be retained until the matter is resolved, regardless of account deletion.

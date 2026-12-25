@@ -19,13 +19,16 @@ first photo did, so the photo is timed on its own.
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 30 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 33 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
    A reader of another language: their own address. An older `/?invite=` link: the invitation.
 4. React takes the HTML over in place. The first drawing in the browser must match what was written, so anything that
    depends on the browser (screen, time, WebGL, storage) waits for an effect or asks `src/lib/firstDraw.ts`.
+
+The first buttons of a page are links as well (`src/components/front/Go.tsx`): the page is there a second or two before its scripts are on a slow phone, and
+a tap in between has to count.
 
 Which address needs what is one list: `src/site/routes.ts` (pages) and `src/site/pages.ts` (code and words per page).
 
@@ -36,10 +39,12 @@ put it together on 2026-12-24 with the page before it and this one side by side:
 of the old page back in the new look. **Ask him before anything on it is taken away.**
 
 1. **A night out, and one line** (`src/components/front/HeroPhoto.tsx`): "{app} finds love. Belluh keeps it.", then the sentence that
-   says what Belluh is, because a stranger has five seconds. The two of them are beside the words on a laptop and above them on
-   a phone; no word lies on a face. "Take your half" is first, "Start free" second. Once the page is up the window behind them
+   says what Belluh is, because a stranger has five seconds: "The app for couples. One portrait a day, one date a week." The two of them are beside the words on a laptop and above them on
+   a phone; no word lies on a face. "Draw them" is first and starts the ten seconds at once, "Start free" second. Once the page is up the window behind them
    moves: a few drops run down the glass and now and then a car's light passes over the rain (`rain.ts`, drawn with the photo's own
    pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
+   Right under it, **you draw each other** (`DrawEach.tsx`, docs/draw-me.md): two real drawings in their frames, stroke by stroke as they were
+   made, the plaques, and what each was sold for. The names on them are the page's own two.
 2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
    The seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).
    Under it, what Belluh is for in four lines (`ForAll.tsx`): dates, remembering, fun, everything in between. Each goes to the part that shows it.
@@ -134,8 +139,8 @@ what they were). The page and `scripts/prerender.mjs` must ask with the same wor
 
 ## The notice in Europe
 
-`src/components/ConsentBanner.tsx` asks once someone starts reading. It never covers the first screen, an invitation or a
-sign-up form, and "no" is the same size as "yes". Nothing that needs a yes is kept before the answer.
+`src/components/ConsentBanner.tsx` asks once someone starts reading. It never covers the first screen, a sign-up form, or anything
+somebody was sent (an invitation, a gift, a half, a quiz, a drawing, a wall): their one button is where it would lie, and until 2026-12-25 it did on a quiz, and "no" is the same size as "yes". Nothing that needs a yes is kept before the answer.
 
 ## Checks
 

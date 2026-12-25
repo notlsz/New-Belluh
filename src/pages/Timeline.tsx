@@ -19,6 +19,13 @@ import { askBelluhAboutJournal, generateRelationshipForecast, detectPatterns } f
 import { trackEvent } from '../services/analytics';
 import { belluhAgent, type AgentMessage } from '../services/belluhAgent';
 import OurWeeks from '../components/OurWeeks';
+import { dateKey } from '../lib/deck';
+import { ground } from '../lib/deck';
+import { useDrawing } from '../components/draw/useDrawing';
+import type { One } from '../lib/draw/who';
+import { calm } from '../lib/useSeen';
+
+const Museum = React.lazy(() => import('../components/draw/Museum')), Daily = React.lazy(() => import('../components/draw/Daily'));
 
 interface TimelineProps {
   entries: JournalEntry[];
@@ -49,9 +56,17 @@ interface TimelineProps {
   at?: string | null;
   /** The dates either of you saved: with day 1 in them, each entry says which day of yours it was */
   facts?: string;
+  /** Whose museum it is (docs/draw-me.md): left out for a circle of more than two, or a chapter that's over */
+  museum?: { me: One; them: One | null; theirName: string } | null;
+  /** Drawing somebody who isn't here yet: their way in is behind the link */
+  onDrawThem?: () => void;
+  /** Asked for from the plus: today's portrait, opened once */
+  drawNow?: number;
+  onDrawn?: () => void;
 }
 
-const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName, avatars = [], activeCircleId, circles, onCircleChange, onLikeEntry, onCompose, onSearch: _onSearch, onDeleteEntry, onUpdateEntry, onAskBelluh, onOpenBelluh, onPhotos, onHowWeMet, onMap, onAfterglow, at, facts }) => {
+const NOBODY: One = { id: '', name: '', color: null };
+const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName, avatars = [], activeCircleId, circles, onCircleChange, onLikeEntry, onCompose, onSearch: _onSearch, onDeleteEntry, onUpdateEntry, onAskBelluh, onOpenBelluh, onPhotos, onHowWeMet, onMap, onAfterglow, at, facts, museum, onDrawThem, drawNow = 0, onDrawn }) => {
   const M = useUi(mapUi), G = useUi(passportUi);
   const P = useUi(photoStoryUi);
   const H = useUi(howWeMetUi);
@@ -217,9 +232,17 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
       }
   };
 
+  // The museum (docs/draw-me.md): the drawings, and everything here that both of them can see, hung along one wall
+  const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() })) : []), [entries, museum, currentUserId]);
+  useEffect(() => { if (drawNow && museum?.them) { drawing.setOpen(drawing.day); onDrawn?.(); } }, [drawNow, !!museum?.them]);
+  const toEntry = (id: string) => document.getElementById(`entry-${id}`)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
   return (
     <div className="min-h-screen bg-white" data-testid="story">
-       <div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">
+       {museum && !isConstellation && !isArchived && <React.Suspense fallback={<div className="h-[42rem]" style={{ background: ground('rose') }} />}>
+          <Museum me={museum.me} them={museum.them} theirName={museum.theirName} entries={hung} day={drawing.day} now={drawing.today} tick={tick} onDraw={d => (museum.them ? drawing.setOpen(d ?? drawing.day) : onDrawThem?.())} onEntry={toEntry} />
+          {drawing.open && museum.them && <Daily key={drawing.open} me={museum.me} them={museum.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.open === drawing.late ? drawing.before : null} onState={x => drawing.put(drawing.open!, x)} onClose={() => { drawing.setOpen(null); setTick(t => t + 1); }} />}
+       </React.Suspense>}
+       <div className={museum && !isConstellation && !isArchived ? 'relative -mt-8 rounded-t-[2.4rem] bg-white' : ''}><div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">
        {/* Weekly Report Modal Overlay */}
        {showWeeklyReport && belluhLive && (
            <OurWeeks onClose={() => setShowWeeklyReport(false)} partnerName={(partnerName || '').split(' ')[0] || null} />
@@ -342,10 +365,10 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                                     ))}
                                 </span>
                             )}
-                        <h1 className="font-display text-[2.9rem] md:text-[3.6rem] text-slate-900 leading-[1.02] group-hover:opacity-70 transition-opacity flex items-center gap-2 [text-wrap:balance]">
+                        <h2 className={`font-display ${museum ? 'text-[2.2rem] md:text-[2.7rem]' : 'text-[2.9rem] md:text-[3.6rem]'} text-slate-900 leading-[1.02] group-hover:opacity-70 transition-opacity flex items-center gap-2 [text-wrap:balance]`}>
                             {isConstellation ? T.myConstellation : activeCircle?.name}
                             {isArchived && <Archive size={20} className="text-slate-300" />}
-                        </h1>
+                        </h2>
                         <div className="flex items-center gap-2 mt-2">
                              <span className="text-[15.5px] font-semibold text-slate-600">
                                 {isConstellation ? a.allMemories : a.sharedJournal}
@@ -565,7 +588,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
               );
           })}
        </div>
-       </div>
+       </div></div>
     </div>
   );
 };

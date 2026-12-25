@@ -33,6 +33,11 @@ things a new account can't have. What keeps it fast:
    `accept_partner_invite` connects them without asking again. He's called what she calls him (`partner_name`) until he says otherwise;
    somebody who came with Google goes by the name Google has, which nothing else would have saved.
    A link still works once. Someone who opens a used one is told, and starts one of their own.
+   **Behind a drawing** (docs/draw-me.md) there's no invitation to send: "Start our museum" is the same button for both. Whoever gets in first
+   leaves a one-time token behind the same link, sealed, and the second one's tap uses it (`wayIn` and `leaveWayIn` in `src/lib/draw/museum.ts`). If
+   both tap in the same second, one of them gets the ordinary card to connect.
+   Whoever is waiting inside doesn't have to reload: `src/App.tsx` asks whether the other one has joined, every 5 seconds at first and every minute
+   later, only while the page is being looked at.
 4. **They keep it** (`src/components/KeepIt.tsx`): Google, or a link to their email, on the same account, so nothing moves and nothing is lost.
    It's offered once right after the link has been sent, as a card in the deck every other day (`safe`), on their own page, on the
    invitation screen, and before logging out, because for a guest that's the end of it. An email asks for a password afterwards, for

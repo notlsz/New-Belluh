@@ -22,7 +22,7 @@ for (const [w, h] of [[360, 740], [375, 667], [390, 844], [430, 932], [768, 1024
       while (walk.nextNode()) { const t = walk.currentNode; if (!t.data.trim() || !t.parentElement.checkVisibility() || t.parentElement.closest('[aria-hidden=true]')) continue; const g = document.createRange(); g.selectNodeContents(t);
         for (const c of g.getClientRects()) { if (c.width < 2) continue; if (t.parentElement.closest('h1')) top = Math.min(top, c.top);
           for (const [who, f] of Object.entries(faces)) if (c.left < f[2] && c.right > f[0] && c.top < f[3] && c.bottom > f[1]) hits.push(`${who}: ${t.data.trim().slice(0, 18)}`); } }
-      const go = [...root.querySelectorAll('button.deck-btn')].find(x => x.checkVisibility()); cta = Math.round(go.getBoundingClientRect().bottom);
+      const go = [...root.querySelectorAll('.deck-btn')].find(x => x.checkVisibility()); cta = Math.round(go.getBoundingClientRect().bottom);
       const seen = Object.values(faces).every(f => f[0] >= -4 && f[2] <= innerWidth + 4 && f[1] >= 0 && f[3] <= innerHeight);
       const h1 = root.querySelector('h1'); const lines = new Set(); { const g = document.createRange(); g.selectNodeContents(h1); for (const c of g.getClientRects()) lines.add(Math.round(c.top)); }
       return { hits: [...new Set(hits)], top: Math.round(top), chin: Math.round(Math.max(...Object.values(faces).map(f => f[3]))), cta, fold: innerHeight, seen, lines: lines.size, wide: document.documentElement.scrollWidth > innerWidth + 1 };

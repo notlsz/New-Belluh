@@ -1,13 +1,16 @@
 
 import { useI18n, useUi, localQuestion } from '../i18n';
+import Fit from '../components/deck/Fit';
 import journalEntry from '../i18n/ui/journalEntry';
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { EntryType, Mood } from '../types';
 import { DAILY_PROMPTS, MOOD_EMOJIS } from '../constants';
 import { questionForDay } from '../lib/daily';
 import { Mic, Image as ImageIcon, X, Loader2, Lock, Users } from 'lucide-react';
-import { groundSoft } from '../lib/deck';
-import BelluhOrb from '../components/BelluhOrb';
+import { groundSoft, lineOf } from '../lib/deck';
+import drawUi from '../i18n/ui/draw';
+import { Framed } from '../components/draw/Framed';
+import { roomsOf, type One } from '../lib/draw/who';
 import { transcribeAudio } from '../services/geminiService';
 import { uploadPrivate } from '../services/media';
 import { Emoji } from '../lib/emoji3d';
@@ -15,19 +18,25 @@ import { placesOn, setPlacesOn, herePlace, whereFor } from '../lib/places';
 import mapUi from '../i18n/ui/map';
 
 interface JournalProps {
-  onAddEntry: (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => void;
+  onAddEntry: (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => Promise<boolean>;
+  /** It hangs, and they've seen it */
+  onDone: () => void;
   partnerName: string;
   initialPrompt?: string;
   /** Words already said (Saudade's "write this down ..."): the entry starts with them, for the person to finish and save. */
   initialText?: string;
   userName?: string;
   partnerHasEntry?: boolean;
+  /** Today's portrait instead (docs/draw-me.md) */
+  onDraw?: () => void;
+  /** What each of the two wears: the frame it hangs in */
+  who?: { me: One; them: One | null } | null;
 }
 
-const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPrompt, initialText }) => {
+const Journal: React.FC<JournalProps> = ({ onAddEntry, onDone, partnerName, initialPrompt, initialText, onDraw, who }) => {
   const { d, f } = useI18n();
   const a = d.app, c = d.app.compose;
-  const J = useUi(journalEntry), T = J.compose;
+  const J = useUi(journalEntry), T = J.compose, DR = useUi(drawUi), them = (partnerName || '').split(' ')[0];
   const [content, setContent] = useState(initialText ?? '');
   const [selectedMood, setSelectedMood] = useState<Mood | undefined>(undefined);
   // "+" opens a blank page; today's question is one tap away. Opening from the question card starts on it.
@@ -181,7 +190,7 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPromp
            photoRef = (await uploadPrivate('photos', photoFile, ext, photoFile.type || 'image/jpeg')) ?? undefined;
        }
        const where = await whereFor(hasImage ? photoFile : null);
-       onAddEntry(
+       const kept = await onAddEntry(
            content, 
            selectedMood, 
            hasImage ? EntryType.Photo : (audioUrl ? EntryType.Voice : (dailyPrompt ? EntryType.Prompt : EntryType.Freeform)), 
@@ -192,10 +201,13 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPromp
            where
        );
        setIsSaving(false);
-       setStep('success');
+       // What didn't get through is still here to send again
+       if (kept) setStep('success');
   };
 
-  const isBusy = isTranscribing || isUploading;
+  useEffect(() => { if (step !== 'success') return; const t = window.setTimeout(onDone, 2300); return () => clearTimeout(t); }, [step]);
+
+  const isBusy = isTranscribing || isUploading, room = roomsOf(who?.me ?? { id: '', name: '', color: null }, who?.them ?? null).mine;
 
   // Set the way it will be read in Our story
   const brief = !content.includes('\n') && [...content].reduce((n, x) => n + (x > '\u2e80' ? 2 : 1), 0) <= 130;
@@ -204,16 +216,17 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPromp
     <div className="h-full overflow-y-auto transition-[background-color] duration-500" style={{ background: isPrivate ? '#e9eef2' : groundSoft('rose') }}>
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileSelect} />
       {step === 'success' ? (
-        <div className="min-h-full px-6 flex flex-col items-center justify-center text-center animate-scale-in">
-           <BelluhOrb size={96} />
-           <h2 className="mt-8 font-display text-[3rem] leading-none text-slate-900">{T.captured}</h2>
-           <p className="mt-4 text-slate-700 text-[17px] max-w-xs leading-[1.45] [text-wrap:balance]">{!isPrivate ? f(T.sharedWith, { partner: partnerName || c.yourPartner }) : T.savedForYou}</p>
+        <div className="min-h-full px-6 flex flex-col items-center justify-center text-center cursor-pointer" onClick={onDone} role="status" data-testid="hanging">
+           {/* What's written hangs in the museum too; what's only for them does so under a cloth */}
+           <div className="w-[min(15rem,60vw)] frame-in"><Framed small color={room.frame} paper={room.paper} cloth={isPrivate ? room.cloth : null}>{hasImage && imagePreview ? <img src={imagePreview} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-[8%] flex items-center justify-center text-center"><Fit text={lineOf(content, 90) || '🎙️'} max={31} min={13} whole className="w-full leading-[1.14] [text-wrap:balance] [overflow-wrap:anywhere]" /></span>}</Framed></div>
+           <h2 className="mt-9 font-display text-[2.7rem] leading-none text-slate-900 [text-wrap:balance]">{isPrivate ? DR.under : DR.hanging}</h2>
+           <p className="mt-4 text-slate-700 text-[17px] max-w-xs leading-[1.45] [text-wrap:balance]">{!isPrivate ? f(T.sharedWith, { partner: partnerName || c.yourPartner }) : DR.onlyYou}</p>
         </div>
       ) : (
         <div className="min-h-full max-w-xl mx-auto px-5 md:px-6 pt-[5.2rem] md:pt-24 pb-6 md:pb-12 flex flex-col">
             {/* At the top, so the keyboard never covers it */}
-            {!isRecording && !isBusy && <button onClick={handleFinalSubmit} disabled={isSaving || !(content.trim() || hasImage || audioUrl)} aria-label={c.save} className="fixed z-50 top-4 right-4 md:right-8 md:top-6 h-12 min-w-[5.5rem] px-6 bg-slate-900 text-white rounded-full font-semibold text-[16px] inline-flex items-center justify-center hover:bg-black transition-opacity disabled:opacity-30">
-                {isSaving ? <Loader2 size={18} className="animate-spin" /> : <><span className="sm:hidden">{d.common.done}</span><span className="hidden sm:inline">{c.save}</span></>}
+            {!isRecording && !isBusy && <button onClick={handleFinalSubmit} disabled={isSaving || !(content.trim() || hasImage || audioUrl)} className="fixed z-50 top-4 right-4 md:right-8 md:top-6 h-12 min-w-[5.5rem] px-6 bg-slate-900 text-white rounded-full font-semibold text-[16px] inline-flex items-center justify-center hover:bg-black transition-opacity disabled:opacity-30">
+                {isSaving ? <Loader2 size={18} className="animate-spin" aria-label={c.save} /> : c.save}
             </button>}
             {dailyPrompt ? (
                 <>
@@ -224,6 +237,7 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPromp
             ) : (
                 <>
                     <h2 className="font-display text-[2.6rem] md:text-[3.2rem] text-slate-900 leading-[1.02] [text-wrap:balance] [word-break:auto-phrase]">{c.title}</h2>
+                    {onDraw && them && <button type="button" onClick={onDraw} className="mt-5 w-full rounded-[1.6rem] bg-white pl-4 pr-5 py-3 flex items-center gap-4 text-left hover:bg-slate-50" data-testid="compose-draw"><span className="w-[3.4rem] shrink-0"><Framed small color={room.frame} paper={room.paper}><span className="absolute inset-0 flex items-center justify-center"><Emoji e="✏️" size="64%" /></span></Framed></span><span className="min-w-0"><span className="block font-display text-[1.45rem] leading-[1.1] text-slate-900">{f(DR.drawName, { name: them })}</span><span className="mt-0.5 block text-[15px] leading-snug text-slate-600">{DR.dailyB}</span></span></button>}
                     <button type="button" onClick={() => setDailyPrompt(todaysQuestion)} className="self-start mt-1.5 h-11 text-[15.5px] font-semibold text-slate-600 hover:text-slate-900">{c.answerQuestion}</button>
                 </>
             )}

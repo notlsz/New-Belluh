@@ -19,7 +19,7 @@ check('Nothing private is on it', !/Only for me/.test(await p.evaluate(() => doc
 check('A question for the two of them', await dealTo(p, 'question') && await says(card(p), 'You both answer. Then you see each other’s.')); await pic(p, '2-question');
 const q1 = (await card(p).innerText()).split('\n').filter(x => x.trim() && !/Today’s question|You both answer/.test(x)).join(' ');
 await swipe(p); await p.locator('textarea').waitFor(); check('Swiped right, it opens to write in', await p.getByText('Today’s question').filter({ visible: true }).count() > 0 && (await p.locator('h2').allInnerTexts()).join(' ').replace(/\s+/g, ' ').includes(q1.replace(/\s+/g, ' ').slice(0, 24)), q1);
-await p.locator('textarea').fill('That I was nervous the whole first year.'); await p.getByRole('button', { name: /Save to Story/ }).click(); await until(async () => { const k = await kind(p); return !!k && !k.startsWith('question'); }, 15000);
+await p.locator('textarea').fill('That I was nervous the whole first year.'); await p.getByRole('button', { name: /^Hang it$/ }).click(); await until(async () => { const k = await kind(p); return !!k && !k.startsWith('question'); }, 15000);
 await p.waitForTimeout(1500); // it goes under the card he's on by then, never over it
 check('What Bella says to what he wrote is a card too, not something over the buttons', await dealTo(p, 'reply') && await btn(p, 'Talk to Bella').isVisible(), await kind(p)); await pic(p, '3-reply'); await btn(p, 'Got it').click(); await p.waitForTimeout(500);
 const one = new Date(Date.now() - 411 * DAY), key = dateKey(one);
@@ -27,7 +27,7 @@ check('Day 1 is asked for once', await dealTo(p, 'dayone'), await kind(p)); awai
 check('And then it’s what day it is, at the top', await says(today(p).locator('h1'), 'Day 412')); await pic(p, '4-day');
 const m = await open(maya); await card(m).waitFor({ timeout: 20000 });
 check('Hers says he has answered, and keeps his answer shut', await dealTo(m, 'question') && await says(card(m), /Sam answered/) && !/nervous the whole first year/.test(await m.evaluate(() => document.documentElement.innerHTML))); await pic(m, '5-locked');
-await swipe(m); await m.locator('textarea').fill('That I kept the ticket from our first film.'); await m.getByRole('button', { name: /Save to Story/ }).click(); await card(m).waitFor({ timeout: 15000 });
+await swipe(m); await m.locator('textarea').fill('That I kept the ticket from our first film.'); await m.getByRole('button', { name: /^Hang it$/ }).click(); await card(m).waitFor({ timeout: 15000 });
 check('Once she has, both answers are side by side', (await until(async () => (await kind(m))?.startsWith('both')) || await dealTo(m, 'both')) && await says(card(m), /nervous the whole first year/) && await says(card(m), /ticket from our first film/)); await pic(m, '6-both');
 
 await m.reload(); check('The same day for her', await says(today(m).locator('h1'), 'Day 412'));
@@ -40,7 +40,7 @@ for (let i = 0; i < 12 && !(await p.getByTestId('deck-done').count()); i++) { aw
 check('It ends, and says so', await says(p.getByTestId('deck-done'), 'That’s today.') && await says(p.getByTestId('deck-done'), 'Go be with Maya.')); await pic(p, '8-done');
 await p.reload(); await p.waitForTimeout(3500); check('Still done after a reload', await p.getByTestId('deck-done').count() === 1, await kind(p));
 await btn(p, 'Look again').click(); check('Unless you look again', await card(p).waitFor({ timeout: 6000 }).then(() => true, () => false));
-await p.locator('nav button[aria-label=Story]').click(); const story = p.getByTestId('story');
+await p.locator('nav button[aria-label=Museum]').click(); const story = p.getByTestId('story');
 check('Our story counts the same days', await says(story, 'Day 412') && await says(story, 'Day 47')); await pic(p, '9-story');
 await p.locator('nav button[aria-label=Today]').click(); await p.waitForTimeout(1200); const d = p.locator('[role=group][data-deck]').first(), was = await kind(p), said = await d.getAttribute('aria-label'); await d.focus(); await p.keyboard.press('ArrowLeft');
 check('With the arrow keys too, and read out by its words', !!said && await until(async () => { const k = await kind(p); return k !== was; }, 4000), `${was} ${said}`);

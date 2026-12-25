@@ -248,7 +248,7 @@ const es: Dict = {
   textApps: 'WhatsApp, iMessage o SMS',
   app: {
     daily: ['¿Qué momento pequeñito de hoy quieres recordar?', '¿Cómo te ha sacado una sonrisa tu pareja hoy?', '¿Qué agradeces ahora mismo?', 'Piensa en algo difícil que hayáis superado juntos hace poco.', '¿Cuál es tu recuerdo favorito de nosotros del año pasado?', 'Describe hoy a tu pareja en tres palabras.', '¿Qué aventura nueva os apetece vivir juntos?'],
-    tabs: { story: 'Historia', capture: 'Apuntar', bella: 'Bella', us: 'Nosotros', me: 'Yo', write: 'Escribir', collapse: 'Plegar' },
+    tabs: { story: 'Museo', capture: 'Apuntar', bella: 'Bella', us: 'Nosotros', me: 'Yo', write: 'Escribir', collapse: 'Plegar' },
     sharedJournal: 'Diario compartido', allMemories: 'Todos los recuerdos', askBella: 'Pregúntale a Bella…', today: 'Hoy', todaysQuestion: 'La pregunta de hoy',
     bellaHas: 'Bella tiene {n} cosas para ti', writeAboutIt: 'Escribir sobre ello',
     acts: { withTax: 'IVA incluido', reviewPay: 'Revisar y pagar', checkout: 'Pagar', reserve: 'Reservar', map: 'Mapa', callPlace: 'Llamar a {name}', onPhone: 'Bella está al teléfono con {place}…', called: 'Llamada a {place}: {note}.', noFit: 'no tenían sitio', surprise: 'Es sorpresa. {partner} no lo verá.', yourPartner: 'Tu pareja', doneCal: 'Hecho. En tu calendario, con aviso.', doneMem: 'Hecho. Bella lo recordará.', calling: 'Llamando…', callForMe: 'Llama tú por mí', saving: 'Guardando…', notNow: 'Ahora no', tapDone: 'Toca cuando esté hecho', onIt: 'Me pongo…', helpPlan: 'Ayúdame a planearlo', okayNot: 'Vale, ahora no.', howWasIt: '¿Qué tal fue?', dismiss: 'Descartar', orderAt: 'Bella tiene un pedido listo en {seller}', checkTerms: 'Revisa los detalles en la página de {seller} antes de pagar. No se cobra nada hasta que lo hagas.', deliversTo: 'Entrega en {place}', estTotal: 'Total estimado', deny: 'Rechazar', allow: 'Permitir', denied: 'Vale, Bella no lo pedirá.' },
@@ -261,7 +261,7 @@ const es: Dict = {
       title: '¿Qué te ronda la cabeza?', answerQuestion: 'Mejor responde a la pregunta de hoy', placeholder: 'Con una línea o dos basta.', transcribing: 'Pasando tus ideas a texto…',
       howFelt: '¿Cómo te sentiste?', optional: 'Opcional', withPartner: 'Con {partner}', justMe: 'Solo yo',
       privateNote: 'Solo lo ves tú. Bella nunca se lo enseña a {partner}.', sharedNote: '{partner} lo verá.', yourPartner: 'tu pareja',
-      writeFreely: 'Escribir libremente', prompt: 'Tema', save: 'Guardar en la Historia', whoSees: 'Quién lo ve', addPhoto: 'Añadir una foto',
+      writeFreely: 'Escribir libremente', prompt: 'Tema', save: 'Colgarlo', whoSees: 'Quién lo ve', addPhoto: 'Añadir una foto',
     },
     chat: {
       justYou: 'Solo tú', you: 'Tú y {partner}', memory: 'Memoria', placeholder: 'Escríbele a Bella…', conflictPlaceholder: '¿Qué ha pasado? Sé sincero…',

@@ -13,8 +13,12 @@ import oneTap from '../i18n/ui/oneTap';
 import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
 import twistUi from '../i18n/ui/twist';
+import drawUi from '../i18n/ui/draw';
 import { Emoji } from '../lib/emoji3d';
-import { dayNumber, dayOneOf, ground } from '../lib/deck';
+import { widest } from '../lib/ems';
+import { phrases } from '../lib/phrases';
+import Phrased from './Phrased';
+import { dateKey, dayNumber, dayOneOf, ground } from '../lib/deck';
 import { heldOwes } from '../lib/half/keep';
 import { trackEvent } from '../services/analytics';
 import { whenText } from '../../supabase/functions/_shared/datewords';
@@ -45,17 +49,22 @@ interface Props {
   onPhotos?: () => void;
   /** Half a face each, which the other one can answer without an account */
   onHalf?: () => void;
+  /** Ten seconds each (docs/draw-me.md): drawing back is all it takes to be in here too */
+  onDraw?: () => void;
+  color?: string | null;
 }
-const CARD_EMOJI = ['📖', '💬', '✨'];
+const Museum = React.lazy(() => import('./draw/Museum'));
+const CARD_EMOJI = ['📖', '💬', '✨'], NOTHING: never[] = [];
 
-const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
-  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi);
+const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, color = null }) => {
+  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi), X = useUi(drawUi);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
   const [link, setLink] = useState<string | null>(null);
   const [sheet, setSheet] = useState<'setup' | 'evening' | null>(null);
-  const [rather, setRather] = useState(false), owes = heldOwes();
+  const [rather, setRather] = useState(false), owes = heldOwes(), [tick, setTick] = useState(0);
+  useEffect(() => { const on = () => setTick(n => n + 1); window.addEventListener('belluh:refresh', on); return () => window.removeEventListener('belluh:refresh', on); }, []);
   // Null once the server has answered without one: it has no dates to plan yet, and then it's the link alone
   const d = useDates(me.id), view = d.view, night = view?.night ?? null, none = d.known && !view;
 
@@ -102,7 +111,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
               <div className="mt-3.5 grid grid-cols-2 gap-2"><button onClick={() => onDeclineInvite?.(inv.id)} className="h-12 rounded-full bg-slate-100 text-[15px] font-semibold text-slate-800 hover:bg-slate-200">{T.decline}</button><button onClick={() => onAcceptInvite?.(inv.id)} className="h-12 rounded-full bg-slate-900 text-white text-[15px] font-semibold hover:bg-black">{T.accept}</button></div>
             </div>
           ))}
-          <h1 className="mt-3 lg:mt-7 font-display text-slate-900 text-[clamp(2.5rem,13vw,3.3rem)] lg:text-[clamp(4rem,7vw,6.4rem)] leading-[1] lg:leading-[.96] !tracking-[-0.03em] [text-wrap:balance]">{none ? T.title : title}</h1>
+          <div className="mt-3 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.5rem,13vw,3.3rem),calc(100cqw/var(--word,6)))] lg:text-[length:min(clamp(4rem,7vw,6.4rem),calc(100cqw/var(--word,6)))] leading-[1] lg:leading-[.96] !tracking-[-0.03em] [text-wrap:balance]" style={{ ['--word' as any]: widest(phrases(none ? T.title : title)) }}><Phrased text={none ? T.title : title} /></h1></div>
           {none && <p className="mt-5 text-[18px] leading-relaxed text-slate-700 [text-wrap:pretty]">{name ? f(T.sub, { name }) : T.subNoName}</p>}
           <div className="hidden lg:block mt-9">{links()}</div>
         </div>
@@ -122,7 +131,9 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
         <div className={none ? 'mt-8 lg:mt-0' : 'lg:hidden mt-7'}>{links()}</div>
       </div>
 
-      <section className="bg-white rounded-t-[2.6rem] lg:rounded-none">
+      {/* What came through a link hangs here already, before there are two of them to look at it */}
+      {onDraw && <React.Suspense fallback={null}><Museum me={{ id: me.id, name: me.name.split(' ')[0], color }} them={null} theirName={name} entries={NOTHING} day={dateKey(new Date())} now={null} tick={tick} onDraw={onDraw} quiet /></React.Suspense>}
+      <section className={`bg-white rounded-t-[2.6rem] lg:rounded-none ${onDraw ? 'relative' : ''}`}>
         <div className="max-w-[33rem] mx-auto px-6 pt-12 pb-16 lg:max-w-[72rem] lg:px-16 lg:py-24">
           <h2 className="font-display text-[2.1rem] lg:text-[3.2rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{T.unlock}</h2>
           <ul className="mt-9 lg:mt-14 grid gap-9 lg:grid-cols-3 lg:gap-12">
@@ -144,6 +155,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   function links() {
     return (
       <div className="flex flex-col items-start gap-1">
+        {onDraw && <button onClick={onDraw} className={`${link2} !items-start`} data-testid="invite-draw"><Emoji e="✏️" size={24} className="mt-0.5" /><span>{name ? f(X.solo, { name }) : X.drawOne}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{X.soloB}</span></span></button>}
         <button onClick={send} disabled={state === 'making'} className={`${link2} disabled:opacity-60`}><Emoji e="💌" size={24} />{name ? f(T.send, { name }) : T.sendNoName}</button>
         {status && <p aria-live="polite" className="pb-2 text-[14.5px] leading-snug text-slate-700">{status}</p>}
         {link && state === 'copied' && <p className="pb-2 text-[13px] text-slate-600 break-all select-all">{link}</p>}
