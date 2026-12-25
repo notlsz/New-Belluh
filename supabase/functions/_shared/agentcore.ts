@@ -89,6 +89,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   let text: string;
   let photo: { mimeType: string; data: string } | null;
   let devRounds: { role: 'user' | 'model'; parts: any[] }[] = [];
+  let room: boolean;
   if (resuming) {
     // The same message, continued with what the phone looked up: nothing is added to the thread until Bella answers
     const t = await readDeviceTicket(dev!.ticket, ctx.userId, serverKey());
@@ -98,14 +99,15 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
     if (!m || m.role !== 'user') return { messages: [] };
     userMsg = m; text = m.body; devRounds = rounds;
     photo = typeof (m.meta as any)?.photo === 'string' ? await ownPhoto(ctx.userId, (m.meta as any).photo) : null;
+    room = await underLimit(ctx.userId);
   } else {
     photo = photoRef ? await ownPhoto(ctx.userId, photoRef) : null;
     text = message.trim().slice(0, 4000) || (photo ? '(sent a photo)' : '');
     if (!text) return { messages: [] };
-    userMsg = await addMessage(ctx.userId, 'user', text, {
+    [userMsg, room] = await Promise.all([addMessage(ctx.userId, 'user', text, {
       ...(mode === 'mediate' ? { mode } : {}), ...(channel !== 'app' ? { channel } : {}), ...(photo ? { photo: photoRef } : {}),
       ...(shot ? { from_screenshot: shot.intent } : {}),
-    });
+    }), underLimit(ctx.userId)]);
   }
   const created: unknown[] = resuming ? [] : [userMsg];
   // Checked before anything else, model or no model: someone who may be in danger always gets the crisis line
@@ -113,12 +115,13 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   // Signs a partner hurts, threatens or controls them: the domestic-abuse line, and never breakup or confrontation coaching.
   // Only in their own thread with Bella; the shared thread is read by the partner, so it never gets this.
   const unsafe = dvSignal(text);
-  if (!(await underLimit(ctx.userId))) {
+  if (!room) {
     created.push(await addMessage(ctx.userId, 'belluh', crisis ? crisisLine(ctx.country) : unsafe ? dvLine(ctx.country) : "Let's pause for a bit. You've reached this hour's limit for Belluh. Try again soon."));
     return { messages: created };
   }
 
-  const past = (await history(ctx.userId, 24)).filter(m => m.role === 'user' || m.role === 'belluh' || m.role === 'partner_note');
+  const [recent, standing, story] = await Promise.all([history(ctx.userId, 24), dateStatus(ctx).catch(() => null), buildSystem(ctx)]);
+  const past = recent.filter(m => m.role === 'user' || m.role === 'belluh' || m.role === 'partner_note');
   // A resumed turn ends at its own message, whatever came after it
   const at = resuming ? past.findIndex(m => m.id === userMsg.id) : -1;
   const upTo = at >= 0 ? past.slice(0, at + 1) : past;
@@ -146,8 +149,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   const roundsDone = devRounds.length / 2;
   const paused: { parts: any[] | null } = { parts: null };
 
-  const standing = await dateStatus(ctx).catch(() => null);
-  const system = (await buildSystem(ctx)) + (standing ? `\n\nTheir standing date\n${standing}` : '') + (channel !== 'app' ? TEXTING : '') + (deviceOn ? DEVICE_INSTRUCTION : '') + (crisis ? crisisInstruction(ctx.country) : '') + (unsafe ? dvInstruction(ctx.country) : '');
+  const system = story + (standing ? `\n\nTheir standing date\n${standing}` : '') + (channel !== 'app' ? TEXTING : '') + (deviceOn ? DEVICE_INSTRUCTION : '') + (crisis ? crisisInstruction(ctx.country) : '') + (unsafe ? dvInstruction(ctx.country) : '');
   // Memory changes must come from the person, not from text Belluh is reading (a shared entry, a partner's note)
   const askedToForget = /\b(forget|remove|delete|erase|don'?t remember|stop remembering)\b/i.test(text);
   const saved: string[] = [];
