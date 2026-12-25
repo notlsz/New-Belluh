@@ -300,3 +300,27 @@ html:lang(ja) .hero-half, html:lang(zh) .hero-half { line-height: 1.16; letter-s
 .quiet-day { display: block; aspect-ratio: 1; border-radius: 28%; transition: background-color .5s ease-out; }
 /* The moments, one in the middle and the rest on their way (src/components/front/Firsts.tsx) */
 .firsts-card { width: min(80vw, 27.5rem, 62svh); aspect-ratio: 928 / 1152; } .firsts { padding-inline: calc(50vw - min(80vw, 27.5rem, 62svh) / 2); }
+
+/* The macaron (src/components/Macaron.tsx): any solid color, cut to a shell, deepened in its own hue and given its shine */
+.mac { position: relative; display: block; width: 100%; aspect-ratio: 840 / 556; }
+.mac-p, .mac-p::before, .mac-p::after, .mac-cream { position: absolute; inset: 0; display: block; content: ''; }
+.mac-p { background: var(--c); -webkit-mask: var(--is) center / 100% 100% no-repeat; mask: var(--is) center / 100% 100% no-repeat; }
+.mac-p::before { background: var(--m) 0 0 / 100% 200% no-repeat; mix-blend-mode: color-burn; } .mac-p::after { background: var(--m) 0 100% / 100% 200% no-repeat; mix-blend-mode: screen; }
+.mac-top { --m: url(/macaron/top.webp); --is: url(/macaron/top-is.webp); } .mac-bottom { --m: url(/macaron/bottom.webp); --is: url(/macaron/bottom-is.webp); } .mac-small .mac-p { --m: url(/macaron/small.webp); --is: url(/macaron/small-is.webp); }
+.mac-cream { background: url(/macaron/cream.webp) center / 100% 100% no-repeat; } .mac-small .mac-cream { background-image: url(/macaron/small-cream.webp); }
+/* A half that's just been picked drops on, or comes up from under */
+@keyframes mac-drop { 0% { transform: translateY(-34%) rotate(-7deg); } 55% { transform: translateY(5%) scaleY(.93); } 78% { transform: translateY(-1.5%) scaleY(1.02); } 100% { transform: none; } }
+@keyframes mac-rise { 0% { transform: translateY(34%) rotate(6deg); } 55% { transform: translateY(-4%) scaleY(.94); } 78% { transform: translateY(1.5%) scaleY(1.02); } 100% { transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .mac-top.mac-in { animation: mac-drop .62s cubic-bezier(.3,.7,.3,1) both; } .mac-bottom.mac-in { animation: mac-rise .62s cubic-bezier(.3,.7,.3,1) both; } }
+.mac-pick { transition: transform .3s cubic-bezier(.34,1.56,.64,1); } .mac-pick:hover { transform: translateY(-3px) scale(1.06); } .mac-pick[aria-pressed='true'] { transform: translateY(-4px) scale(1.22); z-index: 1; } .mac-pick:active { transform: scale(.92); }
+/* What's far below the screen isn't drawn, or fetched, until it's near (its edges are cut then, so it brings its own) */
+.mac-far { content-visibility: auto; padding: .75rem; margin: -.75rem; }
+/* The strip a color is mixed on */
+.hue { -webkit-appearance: none; appearance: none; width: 100%; height: 3rem; border-radius: 9999px; background: var(--wheel); cursor: pointer; touch-action: pan-y; }
+.hue::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3rem; height: 3rem; border-radius: 9999px; border: 5px solid #fff; background: var(--thumb); box-shadow: 0 3px 10px rgba(15,23,42,.22); }
+.hue::-moz-range-thumb { box-sizing: border-box; width: 3rem; height: 3rem; border-radius: 9999px; border: 5px solid #fff; background: var(--thumb); box-shadow: 0 3px 10px rgba(15,23,42,.22); }
+.hue:focus-visible { outline: 3px solid #0f172a; outline-offset: 3px; }
+/* A color that spreads from under the finger (src/lib/wear.ts) */
+html[data-splash]::view-transition-old(root), html[data-splash]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.color-name { font: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: .14em; text-underline-offset: .12em; text-decoration-skip-ink: none; transition: text-decoration-color .3s; } .color-name.is-on, .color-name:hover { text-decoration-color: var(--under); }
+.mac-hold:active .mac { transform: scale(.97); } .mac-hold .mac { transition: transform .25s cubic-bezier(.34,1.56,.64,1); }

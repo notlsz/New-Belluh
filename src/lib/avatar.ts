@@ -1,6 +1,7 @@
 // Somebody's picture, when they chose one: a photo, or the drawn face they shuffled to. Everybody else is the first letter of their name on
 // a solid color, the way the front page draws them: nobody is handed a stranger's face as their own. And nothing about anyone goes to the
 // service that draws. Until December 25, 2026 the address of the picture was made from their email, and sent there by whoever looked at it.
+import { colorOf } from './colors.ts';
 import { letterFace } from './two.ts';
 
 // Drawn faces stay friendly: the generator otherwise picks any mouth and eyes, including a green tongue, x-ed out eyes or tears, which
@@ -18,5 +19,7 @@ export function chosenFace(url: string | null | undefined): string | null {
   return /[?&]seed=\d{10,16}(?:&|$)/.test(url) ? calm(url) : null;
 }
 
-/** `mine`: your own side of the two (blue), or the other one's (pink) */
-export const faceOf = (url: string | null | undefined, name: string | null | undefined, mine: boolean): string => chosenFace(url) ?? letterFace((name ?? '').trim(), mine ? 0 : 1);
+/** `mine`: your own side of the two (blue), or the other one's (pink), until they wear a color of their own (src/lib/colors.ts) */
+export const faceOf = (url: string | null | undefined, name: string | null | undefined, mine: boolean, color?: string | null): string => chosenFace(url) ?? letterFace((name ?? '').trim(), mine ? 0 : 1, colorOf(color)?.shell);
+/** The same face in another color. A picture stays the picture it is. */
+export const facedIn = (face: string, mine: boolean, color: string | null | undefined): string => (face.startsWith('data:image/svg+xml') ? face.replace(/fill%3D%22%23[0-9a-f]{6}%22/, `fill%3D%22%23${(colorOf(color)?.shell ?? (mine ? '#9bbecb' : '#f0addd')).slice(1)}%22`) : face);

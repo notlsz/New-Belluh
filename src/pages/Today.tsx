@@ -12,7 +12,11 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import oneTap from '../i18n/ui/oneTap';
 import { DAILY_PROMPTS } from '../constants';
 import { questionForDay, isSameDay } from '../lib/daily';
-import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, unsee, TONES, type CardKind, type Tone } from '../lib/deck';
+import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, unsee, ground, type CardKind, type Tone } from '../lib/deck';
+import { colorOf, monthColor } from '../lib/colors';
+import { middleOf, type At } from '../lib/wear';
+import colorsUi from '../i18n/ui/colors';
+import { useColorName } from '../components/ColorBox';
 import { stickerFor } from '../lib/sticker';
 import { isNative } from '../lib/native/platform';
 import { Big, Emoji } from '../lib/emoji3d';
@@ -36,7 +40,7 @@ import KeepFace from '../components/deck/KeepFace';
 import { useHalf } from '../components/half/useHalf';
 import { heldOwes, holdOwes, waiting as halvesOut } from '../lib/half/keep';
 import SeasonFace from '../components/deck/SeasonFace';
-import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
+import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
 interface Props {
   /** Only this browser can open it so far (src/components/KeepIt.tsx) */
@@ -58,6 +62,9 @@ interface Props {
   onHowWeMet: () => void;
   /** The camera of Other Half; with a link when the other half has come in since */
   onHalf: (link?: { id: string; key: string }) => void;
+  /** What each of you wears, and whether the other one chose theirs */
+  colors: { mine: string | null; theirs: string | null; picked: boolean };
+  onColor: (key: string, at: At | null) => void;
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
   reply?: string | null;
@@ -67,8 +74,8 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
-  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap);
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+  const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), colorName = useColorName();
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
 
@@ -137,6 +144,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const toPick = plans.filter(p => p.status === 'proposed'), sayings = waiting.filter(m => !(m.meta?.kind === 'plan_nudge' && toPick.some(p => p.id === m.meta?.plan_id)));
   /** The season ticket can be bought here: payments are on where they are, neither has it, and this isn't a store's app */
   const sellable = !!view?.setup && !view.setup.paused && view.pay.on && !view.pay.duo && !view.pay.stopped && !!view.pay.each && !isNative();
+  // One color at a time: what they've just put on, else yours to pick, else the one that's only here this month
+  const month = monthColor(now), colorId = them && colors.picked && !seen.has(`color:they:${colors.theirs}`) ? `color:they:${colors.theirs}` : !colorOf(colors.mine) ? `color:pick:${period(14, now)}` : colors.mine !== month.key ? `color:${dateKey(now).slice(0, 7)}` : null;
   const few = entries.filter(e => e.userId === me.id).length < 3;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
     reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
@@ -160,6 +169,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     // The two of them as one face: once a month at most, and not while one is out
     !half && !halvesOut().length && { kind: 'half', id: `half:${period(30, now)}` },
     !dayOne && { kind: 'dayone', id: `dayone:${period(4, now)}` },
+    colorId && { kind: 'color', id: colorId },
     ...sayings.map(m => ({ kind: 'bella' as const, id: `bella:${m.id}` })),
     week && week.mine !== 'done' && week.mine !== 'skipped' && { kind: 'week', id: `week:${week.id}` },
     few && { kind: 'story', id: `story:met:${period(7, now)}` },
@@ -217,6 +227,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
     }
     if (kind === 'safe') return { id, tone, label: G.title, face: <PlainFace art={['🗝️', '📖']} tone={tone} title={G.title} body={G.body} />, left: later, right: { label: G.cta, stay: true, run: () => window.dispatchEvent(new Event('belluh:keep')) } };
+    if (kind === 'color') {
+      const open = { label: CO.open, stay: true, run: () => { gone(id); window.dispatchEvent(new Event('belluh:colors')); } }, mineNow = colorOf(colors.mine), theirsNow = colorOf(colors.theirs);
+      if (id.startsWith('color:they:')) return { id, tone, label: f(CO.they, { name, color: colorName(colors.theirs) }), face: <ColorFace top={mineNow} bottom={theirsNow} tone={tone} title={f(CO.they, { name, color: colorName(colors.theirs) })} />, left: { label: T.gotIt, run: () => gone(id) }, right: open };
+      if (id.startsWith('color:pick:')) return { id, tone, label: CO.card, open: open.run, face: <ColorFace top={null} bottom={theirsNow} tone={tone} title={CO.card} body={CO.cardBody} />, left: later, right: open };
+      return { id, tone, label: colorName(month.key), face: <ColorFace top={month} bottom={theirsNow ?? month} tone={tone} label={f(CO.month, { month: date(now, { month: 'long' }) })} title={colorName(month.key)} body={CO.monthBody} />, left: later, right: { label: f(CO.wear, { color: colorName(month.key) }), run: () => { const b = document.querySelector('[data-testid="today"] .deck-btn:last-of-type'); gone(id); onColor(month.key, b ? middleOf(b) : null); } } };
+    }
     if (kind === 'half') return { id, tone, label: T.halfTitle.join(' '), face: <HalfFace title={T.halfTitle} />, left: later, right: { label: T.halfYes, stay: true, run: () => { trackEvent('half_start', { app: true }); onHalf(); } } };
     if (kind === 'offer' && view) return { id, tone, label: D.offerTitle, face: <PlainFace art={['🍜', '📚']} tone={tone} label={owes ? f(T.owes, { name: owes }) : view.pay.left !== null ? D.onUs : undefined} title={solo ? (named ? f(D.soloTitle, { name }) : D.soloTitleNoName) : D.offerTitle} body={solo ? D.soloBody : D.offerBody} />, left: later, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo }); setSheet('setup'); } } };
     if (kind === 'dayone') return { id, tone, label: T.oneTitle, face: <DayOneFace value={one} onChange={setOne} max={dateKey(now)} />, left: later, right: { label: T.oneYes, stay: true, run: () => { if (one) void saveOne(one); else { const i = document.getElementById('day-one') as HTMLInputElement | null; i?.focus(); try { i?.showPicker?.(); } catch { /* the field is enough */ } } } } };
@@ -247,7 +263,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     return null;
   };
   const items = ready ? cards.map(c => itemFor(c.id, c.kind, c.tone)).filter((x): x is Item => !!x) : [];
-  const first = items[0], done = ready && !items.length, tone = TONES[!ready ? 'paper' : first ? first.tone : 'paper'];
+  const first = items[0], done = ready && !items.length, floor = ground(!ready ? 'paper' : first ? first.tone : 'paper');
   useEffect(() => { if (cards[0]?.kind !== 'evening') setRather(false); }, [cards[0]?.id]);
   useEffect(() => { if (done) trackEvent('deck_done'); }, [done]);
 
@@ -267,14 +283,14 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const ending = done ? (soon ? (soon.days === 1 ? f(T.soonOne, { n: num(soon.day) }) : f(T.soon, { n: num(soon.day), d: num(soon.days) })) : null) : null;
 
   return (
-    <div className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10 xl:gap-20 lg:pl-14 xl:pl-20 lg:pr-24 xl:pr-28 transition-[background-color] duration-500" style={{ background: tone.bg }} data-testid="today">
+    <div className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10 xl:gap-20 lg:pl-14 xl:pl-20 lg:pr-24 xl:pr-28 transition-[background-color] duration-500" style={{ background: floor }} data-testid="today">
       <header className="relative w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0 lg:self-center">
         <div className="flex items-center justify-between h-[46px] pr-[58px] lg:pr-0">
           <button type="button" onClick={() => { setOne(dayOne ? dateKey(dayOne) : ''); setSheet('dayone'); }} aria-label={dayLine ?? T.oneTitle} className="flex items-center">
             {[me, ...(them ? [them] : [])].map((p, i) => <img key={i} src={p.avatar} alt="" className="w-[42px] h-[42px] lg:w-14 lg:h-14 rounded-full object-cover bg-white ring-[3px] ring-white" style={{ marginLeft: i ? -10 : 0, zIndex: 2 - i }} />)}
           </button>
           <button type="button" onClick={() => setSheet('tickets')} aria-label={T.tickets} title={T.tickets} className="relative w-11 h-11 flex items-center justify-center lg:hidden">
-            <Big e="🎟️" size={36} />{stubs.length > 0 && <span className="absolute top-0.5 right-0 w-2.5 h-2.5 rounded-full bg-slate-900 ring-2" style={{ ['--tw-ring-color' as any]: tone.bg }} />}
+            <Big e="🎟️" size={36} />{stubs.length > 0 && <span className="absolute top-0.5 right-0 w-2.5 h-2.5 rounded-full bg-slate-900 ring-2" style={{ ['--tw-ring-color' as any]: floor }} />}
           </button>
         </div>
         <h1 className="mt-2 lg:mt-7 font-display text-slate-900 text-[clamp(2.4rem,13.2vw,3.25rem)] lg:text-[clamp(4rem,8.2vw,7.6rem)] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]">

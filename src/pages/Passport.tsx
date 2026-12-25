@@ -16,7 +16,7 @@ import {
 } from '../lib/memory/passport';
 import { qrMatrix, qrPath } from '../lib/qr';
 import { Emoji } from '../lib/emoji3d';
-import { TONES } from '../lib/deck';
+import { ground, TONES } from '../lib/deck';
 import { Switch } from '../components/PrivacyCenter';
 import MemoryConsent from '../components/memory/MemoryConsent';
 import TurnOnMemory, { IndexStatus } from '../components/memory/TurnOnMemory';
@@ -315,7 +315,7 @@ const Passport: React.FC<Props> = ({ userName, partnerName, hasPartner, store: s
   );
 
   return (
-    <div className="min-h-screen" style={{ background: TONES.peach.bg }}>
+    <div className="min-h-screen" style={{ background: ground('peach') }}>
     <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-6 pb-36 lg:pt-10">
       <header className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[2.9rem] sm:text-[3.6rem] leading-[1.02] text-slate-900 [text-wrap:balance]">{T.title}</h1>

@@ -13,7 +13,7 @@ import oneTap from '../i18n/ui/oneTap';
 import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
 import { Emoji } from '../lib/emoji3d';
-import { dayNumber, dayOneOf, TONES } from '../lib/deck';
+import { dayNumber, dayOneOf, ground } from '../lib/deck';
 import { heldOwes } from '../lib/half/keep';
 import { trackEvent } from '../services/analytics';
 import { whenText } from '../../supabase/functions/_shared/datewords';
@@ -87,7 +87,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
 
   const link2 = 'min-h-[2.75rem] py-1.5 inline-flex items-center gap-2.5 text-left text-[16px] font-semibold leading-snug text-slate-900 hover:opacity-70';
   return (
-    <main className="min-h-[100dvh] transition-[background-color] duration-500" style={{ background: TONES[night ? 'sky' : 'rose'].bg }} data-testid="invite-first">
+    <main className="min-h-[100dvh] transition-[background-color] duration-500" style={{ background: ground(night ? 'sky' : 'rose') }} data-testid="invite-first">
       <div className="max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] pb-14 lg:max-w-[72rem] lg:px-16 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-20 lg:items-center lg:min-h-[100dvh]">
         <div>
           <div className="flex items-center h-[46px] lg:h-14">

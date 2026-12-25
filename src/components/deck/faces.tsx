@@ -10,12 +10,14 @@ import { stickerFor } from '../../lib/sticker';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/deck';
 import card from '../../i18n/ui/dateCard';
-import { TONES, lineOf, type Tone } from '../../lib/deck';
+import { groundInk, TONES, lineOf, type Tone } from '../../lib/deck';
 import { whenText } from '../../../supabase/functions/_shared/datewords';
 import type { Hint, NightView } from '../../../supabase/functions/_shared/dates';
 import type { Face } from '../dates/DateCard';
+import type { Pastel } from '../../lib/colors';
+import { Macaron } from '../Macaron';
 
-const Label: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => <p className="text-[15px] font-semibold leading-snug" style={{ color: TONES[tone].ink }}>{children}</p>;
+const Label: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => <p className="text-[15px] font-semibold leading-snug" style={{ color: groundInk(tone) }}>{children}</p>;
 const Who: React.FC<{ who: Face | null; title: React.ReactNode; sub?: React.ReactNode; light?: boolean }> = ({ who, title, sub, light }) => (
   <div className="flex items-center gap-3 min-w-0">
     {who && <img src={who.avatar} alt="" draggable={false} className="w-[46px] h-[46px] rounded-full object-cover bg-slate-100 shrink-0" />}
@@ -45,7 +47,7 @@ export const EveningFace: React.FC<{ night: NightView; them: Face | null; name: 
       {n.their_tz && <p className="mt-0.5 text-[14px] leading-snug text-slate-500">{f(C.theirTime, { when: whenText(n.starts_at, n.their_tz, tag), name })}</p>}
       <div className="mt-1.5"><Title>{n.title}</Title></div>
       {(tonight && n.ask ? n.ask : n.how) && <p className="deck-more mt-3 line-clamp-3">{tonight && n.ask ? n.ask : n.how}</p>}
-      {!tonight && (them ? <div className="mt-5"><Who who={them} title={status ?? (n.partner ? f(C.theyreIn, { name }) : C.bothAsked)} /></div> : status && <p className="mt-4 text-[14.5px] font-semibold leading-snug [text-wrap:balance]" style={{ color: TONES[tone].ink }}>{status}</p>)}
+      {!tonight && (them ? <div className="mt-5"><Who who={them} title={status ?? (n.partner ? f(C.theyreIn, { name }) : C.bothAsked)} /></div> : status && <p className="mt-4 text-[14.5px] font-semibold leading-snug [text-wrap:balance]" style={{ color: groundInk(tone) }}>{status}</p>)}
     </div>
   );
 };
@@ -90,7 +92,7 @@ export const LineFace: React.FC<{ who: Face | null; when: string; text: string; 
     <div className="deck-face">
       <Who who={who} title={title ?? who?.name} sub={when} />
       <div className="flex-1 min-h-0 my-6 flex flex-col justify-center overflow-hidden"><Fit text={lineOf(text, 240)} max={44} min={20} /></div>
-      <p className="text-[15px] font-semibold leading-snug" style={{ color: TONES[tone].ink }}>{foot}</p>
+      <p className="text-[15px] font-semibold leading-snug" style={{ color: groundInk(tone) }}>{foot}</p>
     </div>
   );
 };
@@ -182,6 +184,15 @@ export const Pair: React.FC<{ faces: Face[]; size?: number; moving?: boolean }> 
 );
 
 /** Words with a picture over them: an offer, a nudge, how it was */
+/** A color: theirs, yours to pick, or the one that's only here this month */
+export const ColorFace: React.FC<{ top: Pastel | null; bottom: Pastel | null; tone: Tone; label?: string; title: string; body?: string }> = ({ top, bottom, tone, label, title, body }) => (
+  <div className="deck-face">
+    <div className="flex-1 min-h-0 flex items-center justify-center pb-3"><Macaron top={top} bottom={bottom} className="!w-[min(92%,calc(38cqh*1.51))]" /></div>
+    {label && <Label tone={tone}>{label}</Label>}
+    <div className={label ? 'mt-1.5' : ''}><Title>{title}</Title></div>
+    {body && <p className="deck-more mt-3">{body}</p>}
+  </div>
+);
 export const PlainFace: React.FC<{ art: string[]; tone: Tone; label?: React.ReactNode; title: string; body?: React.ReactNode; children?: React.ReactNode }> = ({ art, tone, label, title, body, children }) => (
   <div className="deck-face">
     <Art list={art} />

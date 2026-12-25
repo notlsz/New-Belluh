@@ -1,4 +1,6 @@
-import { chosenFace, faceOf } from './lib/avatar';
+import { chosenFace, facedIn, faceOf } from './lib/avatar';
+import { colorOf, isColorKey, keepColor, keptColor, keptTheirs } from './lib/colors';
+import { splash, wear, type At } from './lib/wear';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import BelluhOrb from './components/BelluhOrb';
 import DragonflyMark from './components/DragonflyMark';
@@ -53,7 +55,8 @@ import Timeline from './pages/Timeline';
 import Today from './pages/Today';
 import Onboarding, { type Began } from './pages/Onboarding';
 import KeepIt from './components/KeepIt';
-import { TONES, dateKey, localDate, withDayOne } from './lib/deck';
+import ColorSheet from './components/ColorSheet';
+import { dateKey, ground, localDate, withDayOne } from './lib/deck';
 const screens = {
   journal: () => import('./pages/Journal'), coach: () => import('./pages/AICoach'), profile: () => import('./pages/Profile'),
 };
@@ -67,7 +70,7 @@ const Careers = later(() => import('./pages/Careers'), true);
 const AdminMetrics = later(() => import('./pages/AdminMetrics'), true);
 const LegalModal = later(() => import('./components/LegalModal'));
 const ArtifactModal = later(() => import('./components/ArtifactModal'));
-import { CURRENT_USER, MOCK_INSIGHTS, THEMES, DAILY_PROMPTS } from './constants';
+import { CURRENT_USER, MOCK_INSIGHTS, DAILY_PROMPTS } from './constants';
 import { JournalEntry, EntryType, Mood, User, CircleType, CircleStatus, ColorTheme } from './types';
 import { Sparkles, X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { supabase, readAs, signedIn } from './lib/supabaseClient';
@@ -317,7 +320,8 @@ const App: React.FC = () => {
       activeCircleId: 'c1',
       settings: { ...CURRENT_USER.settings, ...loadSavedSettings() } as any,
       hasCompletedOnboarding: false,
-      detectedPersona: CURRENT_USER.detectedPersona
+      detectedPersona: CURRENT_USER.detectedPersona,
+      color: keptColor()
   });
   
 
@@ -330,24 +334,21 @@ const App: React.FC = () => {
   // STEALTH ADMIN ACCESS HOOK
   const { showAdmin, setShowAdmin, isUserAdmin } = useAdminAccess(user.id);
 
-  // Apply Theme
-  useEffect(() => {
-    const root = document.documentElement;
-    const theme = THEMES[user.settings.colorTheme] || THEMES.pink;
-    
-    // Set colors
-    Object.entries(theme).forEach(([key, value]) => {
-      root.style.setProperty(`--color-belluh-${key}`, value as string);
+  // The color they wear, on every screen (docs/colors.md). Picked before there was an account, it's worn from the first card on.
+  React.useLayoutEffect(() => wear(user.color), [user.color]);
+  const [colorsOpen, setColorsOpen] = useState(false), savingColor = useRef(0);
+  useEffect(() => { const open = () => setColorsOpen(true); window.addEventListener('belluh:colors', open); return () => window.removeEventListener('belluh:colors', open); }, []);
+  const handleColor = (key: string, at: At | null) => {
+    const id = user.id, mine = (face: string) => facedIn(face, true, key);
+    splash(at, () => {
+      setUser(prev => ({ ...prev, color: key, avatar: mine(prev.avatar), circles: prev.circles.map(c => ({ ...c, memberProfiles: c.memberProfiles?.map(m => (m.id === id ? { ...m, avatar: mine(m.avatar) } : m)) })) }));
+      setEntries(prev => prev.map(e => (e.userId === id ? { ...e, authorAvatar: mine(e.authorAvatar) } : e)));
     });
-
-    // Helper for RGB shadow glow
-    const hex = theme[300] as string; // e.g., #f0addd
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    root.style.setProperty('--color-belluh-300-rgb', `${r}, ${g}, ${b}`);
-
-  }, [user.settings.colorTheme]);
+    keepColor(key); window.clearTimeout(savingColor.current);
+    // Once they've stopped sliding
+    savingColor.current = window.setTimeout(() => { void saveColor(id, key); trackEvent('color_picked', { front: false }); }, 700);
+  };
+  const saveColor = async (id: string, color: string) => { const { error } = await supabase.from('profiles').upsert({ id, color }, { onConflict: 'id' }); if (error) trackEvent('color_failed', { message: error.message.slice(0, 200) }); };
 
   // Sync authView with URL
   useEffect(() => {
@@ -421,7 +422,8 @@ const App: React.FC = () => {
           activeCircleId: 'c1',
           settings: { ...CURRENT_USER.settings, ...loadSavedSettings() } as any,
           hasCompletedOnboarding: false,
-          detectedPersona: CURRENT_USER.detectedPersona
+          detectedPersona: CURRENT_USER.detectedPersona,
+          color: null
       });
       setIsLoading(false);
   };
@@ -563,6 +565,11 @@ const App: React.FC = () => {
         const newCircles: any[] = [];
         const myName = myProfile?.full_name?.trim() || sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0], myFirstName = myName?.split(' ')[0] || T.me;
         
+        // Their color is on the account. One picked on the front page, or in Settings before the account kept it, goes there now.
+        const before = colorOf(loadSavedSettings().colorTheme as string)?.key, here = keptColor() ?? before ?? null, myColor = isColorKey(myProfile?.color) ? myProfile.color as string : here;
+        keepColor(myColor); if (myColor && myColor !== myProfile?.color) void saveColor(sessionUser.id, myColor);
+        // Until the other one has picked, it's the one they were given on the front page
+        const colorFor = (p: any): string | null => (p?.id === sessionUser.id ? myColor : isColorKey(p?.color) ? p.color : String(p?.id).toLowerCase() === connectedUserIds[0] ? keptTheirs() : null);
         const getCircleMetadata = (circleId: string) => {
             const isMeta = (e: any) => e.tags && e.tags.includes('system_circle_metadata') && e.tags.includes(`circle:${circleId}`);
             // Your own setting for this circle wins; otherwise use your partner's
@@ -614,7 +621,7 @@ const App: React.FC = () => {
                     return {
                         id: mid,
                         name: prof?.full_name || T.unknown,
-                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
+                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id, colorFor(prof))
                     };
                 });
 
@@ -626,7 +633,7 @@ const App: React.FC = () => {
                     members: allMembers,
                     memberProfiles: profiles,
                     themeColor: '#f0addd',
-                    avatar: faceOf(pProfile.avatar_url, pProfile.full_name, false),
+                    avatar: faceOf(pProfile.avatar_url, pProfile.full_name, false, colorFor(pProfile)),
                     startDate: new Date()
                 });
             });
@@ -640,7 +647,7 @@ const App: React.FC = () => {
                 return {
                     id: mid,
                     name: prof?.full_name || T.unknown,
-                    avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
+                    avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id, colorFor(prof))
                 };
             });
 
@@ -666,7 +673,7 @@ const App: React.FC = () => {
                     return {
                         id: mid,
                         name: prof?.full_name || T.unknown,
-                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
+                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id, colorFor(prof))
                     };
                 });
                 const isArchived = e.tags && e.tags.includes('status:archived');
@@ -734,10 +741,10 @@ const App: React.FC = () => {
             const authorProfile = allProfiles?.find((p: any) => p.id === e.user_id);
             if (authorProfile) {
                 authorName = isMine ? (myProfile?.full_name || T.me) : authorProfile.full_name;
-                authorAvatar = faceOf(authorProfile.avatar_url, isMine ? myName : goesBy(authorProfile), isMine);
+                authorAvatar = faceOf(authorProfile.avatar_url, isMine ? myName : goesBy(authorProfile), isMine, colorFor(authorProfile));
             } else {
                 authorName = isMine ? T.me : T.friend;
-                authorAvatar = faceOf(null, isMine ? myName : null, isMine);
+                authorAvatar = faceOf(null, isMine ? myName : null, isMine, isMine ? myColor : null);
             }
 
             // Which chapter it belongs to. A partner's entry belongs to your chapter with them, whatever they tagged
@@ -820,9 +827,12 @@ const App: React.FC = () => {
             ...prev, 
             id: sessionUser.id, 
             name: myName || T.user,
-            avatar: faceOf(myProfile?.avatar_url, myName, true),
+            avatar: faceOf(myProfile?.avatar_url, myName, true, myColor),
+            color: myColor,
+            partnerColor: primaryPartner ? colorFor(primaryPartner) : keptTheirs(),
+            partnerPicked: isColorKey(primaryPartner?.color),
             partnerName: displayPartnerName,
-            partnerAvatar: primaryPartner ? faceOf(primaryPartner.avatar_url, displayPartnerName, false) : undefined,
+            partnerAvatar: primaryPartner ? faceOf(primaryPartner.avatar_url, displayPartnerName, false, colorFor(primaryPartner)) : undefined,
             circles: newCircles as any,
             // Stay in the circle you were in, if it still exists
             activeCircleId: newCircles.some((c: any) => c.id === prev.activeCircleId) ? prev.activeCircleId : 'c1',
@@ -953,7 +963,7 @@ const App: React.FC = () => {
       if (guest && keep !== 'leaving') { setKeep('leaving'); return; }
       setKeep(null);
       try {
-        dropBegun(user.id);
+        dropBegun(user.id); keepColor(null);
         await supabase.auth.signOut();
       } finally {
         resetUserState();
@@ -976,7 +986,7 @@ const App: React.FC = () => {
     }
     setIsOnboarding(false);
   };
-  const firstLine = (b: Begun, id: string, name: string): JournalEntry => ({ id: FIRST_LINE, userId: id, authorName: name, authorAvatar: faceOf(null, name, true), content: b.line, timestamp: new Date(b.at), type: EntryType.Freeform, isPrivate: true, circleId: 'c1', likes: 0, isLiked: false });
+  const firstLine = (b: Begun, id: string, name: string): JournalEntry => ({ id: FIRST_LINE, userId: id, authorName: name, authorAvatar: faceOf(null, name, true, keptColor()), content: b.line, timestamp: new Date(b.at), type: EntryType.Freeform, isPrivate: true, circleId: 'c1', likes: 0, isLiked: false });
   // One part after another, and each part let go of once the server has it
   const saving = useRef(false);
   const saveBegun = async (id: string, b: Begun) => {
@@ -1056,7 +1066,7 @@ const App: React.FC = () => {
       // The letter follows the name, so it's never saved as a picture
       const name = updates.name !== undefined ? updates.name : user.name, avatar_url = chosenFace(updates.avatar !== undefined ? updates.avatar : user.avatar);
       await supabase.from('profiles').upsert({ id: currentUser.id, email: currentUser.email, full_name: name, avatar_url });
-      setUser(prev => ({ ...prev, name, avatar: faceOf(avatar_url, name, true) }));
+      setUser(prev => ({ ...prev, name, avatar: faceOf(avatar_url, name, true, prev.color) }));
       showNotification(T.profileUpdated, 'success');
   };
 
@@ -1394,7 +1404,7 @@ const App: React.FC = () => {
     </>
   );
   if (lettingIn) return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-7 px-6 text-center" style={{ background: TONES.rose.bg }} role="status" data-testid="joining">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-7 px-6 text-center" style={{ background: ground('rose') }} role="status" data-testid="joining">
       <BelluhOrb size={112} thinking /><p className="font-display text-[clamp(2.6rem,12vw,4.4rem)] leading-[1] text-slate-900 [text-wrap:balance]">{openedInvite?.from ? f(O.two, { name: openedInvite.from }) : O.twoNoName}</p>
     </div>
   );
@@ -1564,7 +1574,7 @@ const App: React.FC = () => {
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
       {!inviteFirst && currentTab === 'today' && <Today key={user.id} guest={guest} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: user.partnerAvatar || faceOf(null, user.partnerName, false) } : null} partnerName={user.partnerName}
-        facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
+        colors={{ mine: user.color ?? null, theirs: user.partnerColor ?? null, picked: !!user.partnerPicked }} onColor={handleColor} facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
         reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
       {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, user.partnerAvatar || faceOf(null, user.partnerName, false)] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} />}
@@ -1581,6 +1591,7 @@ const App: React.FC = () => {
       {notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
       {inviteModal}
       {recoveryModal}
+      {colorsOpen && <ColorSheet mine={user.color ?? null} theirs={user.partnerColor ?? null} name={user.partnerName || null} onPick={handleColor} onClose={() => setColorsOpen(false)} />}
       {keep && <KeepIt onClose={() => setKeep(null)} onKept={() => { setKeep(null); setGuest(false); showNotification(O.kept, 'success'); }} onLeave={keep === 'leaving' ? handleLogout : undefined} />}
       {belluhReply && currentTab !== 'ai-coach' && currentTab !== 'today' && !isComposeOpen && (
         <div className="fixed bottom-28 left-0 right-0 px-6 z-[55] flex justify-center animate-slide-up lg:bottom-8 lg:left-[var(--sidebar-w,16rem)]">

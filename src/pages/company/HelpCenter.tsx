@@ -12,6 +12,7 @@ import studioUi from '../../i18n/ui/studio';
 import guidesUi from '../../i18n/ui/guides';
 import deviceUi from '../../i18n/ui/deviceSettings';
 import mapUi from '../../i18n/ui/map';
+import colorsUi from '../../i18n/ui/colors';
 import { Emoji } from '../../lib/emoji3d';
 import { firstDraw } from '../../lib/firstDraw';
 import { Shell, Wrap, Reveal, Pill, go, BLUE, type PageProps } from './kit';
@@ -55,7 +56,7 @@ const Row: React.FC<{ title: string; onClick: () => void }> = ({ title, onClick 
 
 const HelpCenter: React.FC<PageProps> = (p) => {
   const H = useUi(table);
-  const P = useUi(profileUi), S = useUi(studioUi), G = useUi(guidesUi), D = useUi(deviceUi), M = useUi(mapUi);
+  const P = useUi(profileUi), S = useUi(studioUi), G = useUi(guidesUi), D = useUi(deviceUi), M = useUi(mapUi), CO = useUi(colorsUi);
   const { d, f, textApps } = useI18n();
   const price = usePrices();
   const [view, setView] = useState<View>(() => (firstDraw.on ? { kind: 'home' } : readHash()));
@@ -78,7 +79,7 @@ const HelpCenter: React.FC<PageProps> = (p) => {
   // The app's own names for its tabs and buttons, so an article says exactly what the reader will tap
   const names = useMemo(() => ({
     story: d.app.tabs.story, capture: d.app.tabs.capture, us: d.app.tabs.us, me: d.app.tabs.me, map: M.tab,
-    invite: P.invitePartner, manage: P.manageCircle, appearance: P.appearance, account: P.account, logout: P.logOut,
+    invite: P.invitePartner, manage: P.manageCircle, appearance: CO.open, settings: P.settings, account: P.account, logout: P.logOut,
     customize: S.customize, guides: G.guidesTab, newGuide: G.newGuide, community: G.community,
     visUs: G.vis.us, visLink: G.vis.link, visPublic: G.vis.public, calendarAdd: D.calendar.add,
     addDates: d.app.me.inviteButton, edit: d.common.edit, quiet: d.app.act.quiet, normal: d.app.act.normal, more: d.app.act.more,
