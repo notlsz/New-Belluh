@@ -48,6 +48,12 @@ test('the turn goes on with whoever answered, and another one is never shown its
   assert.equal(bodies[1].contents[1].parts[0].thoughtSignature, 'mine'); assert.equal(bodies[2].contents[1].parts[0].thoughtSignature, 'skip_thought_signature_validator');
 });
 
+test('what was just done isn’t done twice, however often a model asks', async () => {
+  const call = (text: string) => ({ functionCall: { name: 'write_entry', args: { text } } }); let ran = 0;
+  clear({ [FAST]: b => (b.toolConfig?.functionCallingConfig?.mode === 'NONE' ? { parts: [{ text: 'It’s in your journal, just for you.' }] } : { parts: [call(b.contents.length === 1 ? 'We made dumplings.' : 'we made dumplings')] }) });
+  assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'journal this' }] }], tools: [], runTool: async () => { ran++; return { ok: true }; } }), 'It’s in your journal, just for you.'); assert.equal(ran, 1);
+});
+
 test('one that said no is left alone for a while, and when nobody can, it is said who said what', async () => {
   clear({ [FAST]: () => ({ status: 429 }), [SPARE]: () => ({ status: 503 }), [BEST]: () => ({ parts: [{ text: '{"yes":true}' }] }) });
   assert.deepEqual(await jsonAnswer('s', 'p', { type: 'OBJECT' }), { yes: true }); assert.deepEqual(asked, [FAST, SPARE, BEST]);

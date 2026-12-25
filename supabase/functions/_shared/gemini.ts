@@ -146,6 +146,8 @@ export async function chatWithTools(opts: {
     if (got) model = got.model;
     return got?.content ?? null;
   };
+  // A small model sometimes asks for the very thing it has just done. It isn't done twice: one line in a journal, one reminder, one note.
+  const did = new Set<string>(), same = (p: GeminiPart) => `${p.functionCall!.name}:${JSON.stringify(p.functionCall!.args ?? {}).toLowerCase().replace(/[\s\p{P}]+/gu, '')}`;
   // Only visible words count as the answer (never hidden thoughts)
   const words = (c: GeminiContent) => (c.parts ?? []).filter(p => !(p as any).thought && !p.functionCall).map(p => p.text ?? '').join('').trim();
   // After acting, a reply that parrots tool output or says nothing gets one more try, in words only
@@ -164,13 +166,14 @@ export async function chatWithTools(opts: {
     if (!reply) return usedTools ? finish(null) : null;
     const calls = (reply.parts ?? []).filter(p => p.functionCall);
     if (!calls.length) return finish(reply);
+    if (calls.every(p => did.has(same(p)))) return finish(null);
     if (opts.pauseOn && opts.paused && !usedTools && calls.some(p => p.functionCall!.name === opts.pauseOn)) { opts.paused.parts = reply.parts; return null; }
     // The model's parts go back verbatim (Gemini 3 needs its thought signatures)
     contents.push({ role: 'model', parts: reply.parts });
     const responses: GeminiPart[] = [];
     for (const p of calls) {
-      const result = await opts.runTool(p.functionCall!.name, p.functionCall!.args);
-      if (result?.ok !== false && !result?.error) opts.ran?.push(p.functionCall!.name);
+      const again = did.has(same(p)), result = again ? { ok: true, note: 'You have just done this. Now talk to them.' } : await opts.runTool(p.functionCall!.name, p.functionCall!.args);
+      if (!again && result?.ok !== false && !result?.error) { did.add(same(p)); opts.ran?.push(p.functionCall!.name); }
       responses.push({ functionResponse: { name: p.functionCall!.name, response: forModel(result) } });
     }
     usedTools = true;
