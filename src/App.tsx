@@ -1,4 +1,4 @@
-import { calmAvatar, avatarFor } from './lib/avatar';
+import { chosenFace, faceOf } from './lib/avatar';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import BelluhOrb from './components/BelluhOrb';
 import DragonflyMark from './components/DragonflyMark';
@@ -260,7 +260,7 @@ const App: React.FC = () => {
   const [hasPartner, setHasPartner] = useState(false);
   // Belluh is for two: until a partner joins, home is the invite (InviteFirst). Known by the time the
   // journal has loaded, so nobody sees one flash before the other; "Look around first" lets someone in for this visit.
-  const [partnerKnown, setPartnerKnown] = useState(false);
+  const [partnerKnown, setPartnerKnown] = useState(false), [isNew, setIsNew] = useState(false);
   const [lookAround, setLookAround] = useState(() => { try { return sessionStorage.getItem('belluh_look_around') === '1'; } catch { return false; } });
   // The tab opens where the news is: your own thread when a note or something from Belluh is waiting, otherwise Us
   const [tabSpace, setTabSpace] = useState<'me' | 'us'>('us');
@@ -309,7 +309,7 @@ const App: React.FC = () => {
   const [user, setUser] = useState<User>({
       id: '',
       name: '',
-      avatar: avatarFor('guest'),
+      avatar: faceOf(null, '', true),
       partnerName: undefined,
       circles: [],
       isPremium: false,
@@ -413,7 +413,7 @@ const App: React.FC = () => {
       setUser({
           id: '',
           name: '',
-          avatar: avatarFor('guest'),
+          avatar: faceOf(null, '', true),
           partnerName: undefined,
           circles: [],
           isPremium: false,
@@ -507,6 +507,7 @@ const App: React.FC = () => {
         //    none of it and has written nothing, so Home doesn't wait to be told so.
         stage = 'connections';
         const none = { data: [], error: null }, fresh = justMade(sessionUser.id) && !joined;
+        setIsNew(fresh);
         const [{ data: connections, error: connectionsError }, { data: pendingRows }, { data: look }]: any[] = fresh ? [none, none, { data: null }] : await Promise.all([
             db.from('partner_connections').select('*').eq('status', 'connected').or(`user_id.eq.${sessionUser.id},partner_id.eq.${sessionUser.id}`),
             db.from('partner_connections').select('*').eq('partner_id', sessionUser.id).eq('status', 'pending'),
@@ -613,7 +614,7 @@ const App: React.FC = () => {
                     return {
                         id: mid,
                         name: prof?.full_name || T.unknown,
-                        avatar: calmAvatar(prof?.avatar_url) || avatarFor(mid)
+                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
                     };
                 });
 
@@ -625,7 +626,7 @@ const App: React.FC = () => {
                     members: allMembers,
                     memberProfiles: profiles,
                     themeColor: '#f0addd',
-                    avatar: calmAvatar(pProfile.avatar_url) || avatarFor(String(pProfile.id)),
+                    avatar: faceOf(pProfile.avatar_url, pProfile.full_name, false),
                     startDate: new Date()
                 });
             });
@@ -639,7 +640,7 @@ const App: React.FC = () => {
                 return {
                     id: mid,
                     name: prof?.full_name || T.unknown,
-                    avatar: calmAvatar(prof?.avatar_url) || avatarFor(mid)
+                    avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
                 };
             });
 
@@ -665,7 +666,7 @@ const App: React.FC = () => {
                     return {
                         id: mid,
                         name: prof?.full_name || T.unknown,
-                        avatar: calmAvatar(prof?.avatar_url) || avatarFor(mid)
+                        avatar: faceOf(prof?.avatar_url, prof?.full_name, mid === sessionUser.id)
                     };
                 });
                 const isArchived = e.tags && e.tags.includes('status:archived');
@@ -693,7 +694,7 @@ const App: React.FC = () => {
                     inviter: {
                         id: inviter?.id || r.user_id,
                         name: inviter?.full_name || T.unknownUser,
-                        avatar: calmAvatar(inviter?.avatar_url) || avatarFor(r.user_id)
+                        avatar: faceOf(inviter?.avatar_url, inviter?.full_name, false)
                     }
                 };
             });
@@ -723,6 +724,8 @@ const App: React.FC = () => {
             ))
         ) : [];
         
+        // The same letter beside what they write as at the top of Home: the name they go by here
+        const goesBy = (p: any) => (p?.id === connectedProfiles[0]?.id && myProfile?.partner_name) || p?.full_name;
         const mappedEntries: JournalEntry[] = contentEntries.map((e: any) => {
             const isMine = e.user_id === sessionUser.id;
             let authorName = T.unknown;
@@ -731,10 +734,10 @@ const App: React.FC = () => {
             const authorProfile = allProfiles?.find((p: any) => p.id === e.user_id);
             if (authorProfile) {
                 authorName = isMine ? (myProfile?.full_name || T.me) : authorProfile.full_name;
-                authorAvatar = calmAvatar(authorProfile.avatar_url) || avatarFor(e.user_id);
+                authorAvatar = faceOf(authorProfile.avatar_url, isMine ? myName : goesBy(authorProfile), isMine);
             } else {
                 authorName = isMine ? T.me : T.friend;
-                authorAvatar = avatarFor(e.user_id);
+                authorAvatar = faceOf(null, isMine ? myName : null, isMine);
             }
 
             // Which chapter it belongs to. A partner's entry belongs to your chapter with them, whatever they tagged
@@ -817,10 +820,9 @@ const App: React.FC = () => {
             ...prev, 
             id: sessionUser.id, 
             name: myName || T.user,
-            avatar: calmAvatar(myProfile?.avatar_url) || avatarFor(sessionUser.id),
+            avatar: faceOf(myProfile?.avatar_url, myName, true),
             partnerName: displayPartnerName,
-            // No picture yet: the same drawn face here as beside what they write
-            partnerAvatar: calmAvatar(primaryPartner?.avatar_url) || (primaryPartner ? avatarFor(String(primaryPartner.id)) : undefined),
+            partnerAvatar: primaryPartner ? faceOf(primaryPartner.avatar_url, displayPartnerName, false) : undefined,
             circles: newCircles as any,
             // Stay in the circle you were in, if it still exists
             activeCircleId: newCircles.some((c: any) => c.id === prev.activeCircleId) ? prev.activeCircleId : 'c1',
@@ -974,7 +976,7 @@ const App: React.FC = () => {
     }
     setIsOnboarding(false);
   };
-  const firstLine = (b: Begun, id: string, name: string): JournalEntry => ({ id: FIRST_LINE, userId: id, authorName: name, authorAvatar: avatarFor(id), content: b.line, timestamp: new Date(b.at), type: EntryType.Freeform, isPrivate: true, circleId: 'c1', likes: 0, isLiked: false });
+  const firstLine = (b: Begun, id: string, name: string): JournalEntry => ({ id: FIRST_LINE, userId: id, authorName: name, authorAvatar: faceOf(null, name, true), content: b.line, timestamp: new Date(b.at), type: EntryType.Freeform, isPrivate: true, circleId: 'c1', likes: 0, isLiked: false });
   // One part after another, and each part let go of once the server has it
   const saving = useRef(false);
   const saveBegun = async (id: string, b: Begun) => {
@@ -1051,15 +1053,10 @@ const App: React.FC = () => {
       const currentUser = await signedIn();
       if (!currentUser) return;
 
-      const updatePayload: any = {
-          id: currentUser.id,
-          email: currentUser.email,
-          full_name: updates.name !== undefined ? updates.name : user.name,
-          avatar_url: updates.avatar !== undefined ? updates.avatar : user.avatar
-      };
-
-      await supabase.from('profiles').upsert(updatePayload);
-      setUser(prev => ({ ...prev, name: updatePayload.full_name, avatar: updatePayload.avatar_url }));
+      // The letter follows the name, so it's never saved as a picture
+      const name = updates.name !== undefined ? updates.name : user.name, avatar_url = chosenFace(updates.avatar !== undefined ? updates.avatar : user.avatar);
+      await supabase.from('profiles').upsert({ id: currentUser.id, email: currentUser.email, full_name: name, avatar_url });
+      setUser(prev => ({ ...prev, name, avatar: faceOf(avatar_url, name, true) }));
       showNotification(T.profileUpdated, 'success');
   };
 
@@ -1563,14 +1560,14 @@ const App: React.FC = () => {
 
   return (
     <div data-app className={`bg-paper min-h-screen text-slate-800 font-sans selection:bg-belluh-100 selection:text-belluh-900 overflow-x-hidden animate-fade-in ${inviteFirst ? '' : 'lg:pl-[var(--sidebar-w,16rem)] lg:transition-[padding] lg:duration-300'}`}>
-      {inviteFirst && <InviteFirst guest={guest} me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} onHalf={() => setHalfOpen({ link: null })} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
+      {inviteFirst && <InviteFirst guest={guest} fresh={isNew} me={{ id: user.id, name: user.name, avatar: user.avatar }} onWrite={p => handleCompose(p)} partnerName={user.partnerName || null} facts={user.relationshipFacts} onHowWeMet={() => setHowWeMetOpen(true)} onPhotos={() => setPhotosOpen(true)} onHalf={() => setHalfOpen({ link: null })} pendingInvites={pendingInvites} onAcceptInvite={handleAcceptInvite} onDeclineInvite={handleDeclineInvite}
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
-      {!inviteFirst && currentTab === 'today' && <Today key={user.id} guest={guest} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') } : null} partnerName={user.partnerName}
+      {!inviteFirst && currentTab === 'today' && <Today key={user.id} guest={guest} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: user.partnerAvatar || faceOf(null, user.partnerName, false) } : null} partnerName={user.partnerName}
         facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
         reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
-      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner')] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} />}
+      {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, user.partnerAvatar || faceOf(null, user.partnerName, false)] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} />}
       {!inviteFirst && currentTab === 'map' && <React.Suspense fallback={<div className="fixed inset-0 bg-[#fbe3f1]" />}><LoveMap entries={readableEntries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} myName={user.name} onPhotos={() => setPhotosOpen(true)} /></React.Suspense>}
       {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
       {belluhSheet && (

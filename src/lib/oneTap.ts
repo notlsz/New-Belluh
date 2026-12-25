@@ -2,7 +2,6 @@
 // invitation, makes an account that this browser holds and nothing else opens. It's theirs like any other, and an email or a Google
 // account can be added to it any time (src/components/KeepIt.tsx). When the server can't do it, the form is still there.
 import { supabase } from './supabaseClient';
-import { avatarFor } from './avatar';
 
 let going: Promise<boolean> | null = null, made: string | null = null;
 /** Did this page make that account a moment ago? Then there's nothing of theirs to fetch yet. True once: whoever asks reads it all the next time. */
@@ -17,7 +16,7 @@ export function comeIn(name?: string | null): Promise<boolean> {
     if (error || !data.session || !data.user) { made = null; console.warn('one tap', error?.message); return false; }
     // Their name is on the account itself already, so nothing waits for this row. One who was invited has none yet: joining gives them
     // the one their partner uses.
-    if (name) void supabase.from('profiles').upsert({ id: data.user.id, full_name: name, avatar_url: avatarFor(data.user.id) }, { onConflict: 'id' }).then(({ error: e }) => { if (e) console.warn('one tap', e.message); });
+    if (name) void supabase.from('profiles').upsert({ id: data.user.id, full_name: name }, { onConflict: 'id' }).then(({ error: e }) => { if (e) console.warn('one tap', e.message); });
     return true;
   })().catch(() => false).finally(() => { going = null; }));
 }

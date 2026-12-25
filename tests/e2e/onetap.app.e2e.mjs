@@ -16,7 +16,10 @@ await anna.waitForTimeout(400); await pic(anna, '2-first'); check('Nobody has an
 check('What starting means is said there, with both of them to read', await says(start(anna), /By starting, you agree to our/) && await start(anna).getByRole('button', { name: 'Terms' }).count() === 1);
 await anna.getByRole('radio').first().click(); await anna.waitForTimeout(1100); await start(anna).getByRole('button', { name: 'Skip' }).last().click(); await anna.waitForTimeout(700);
 check('Their names were on the front page, so nobody asks again', await anna.locator('#start-line').isVisible() && await anna.locator('#start-name').count() === 0); await pic(anna, '3-line');
+// The server takes its time over what's planned; the first card doesn't wait for it, and a tap on it isn't lost
+const slow = u => /functions\/v1\/belluh-agent/.test(u.pathname); await anna.route(slow, async r => { await new Promise(ok => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
 await anna.locator('#start-line').fill('He saved me the last dumpling.'); t = Date.now(); await next(anna);
+check('Her first card is there before the server has said a word', await says(anna.getByTestId('invite-first'), 'Bella plans the evening.', 900) && Date.now() - t < 2400, `${Date.now() - t} ms`); await pic(anna, '3b-first'); await anna.unroute(slow);
 check('Then she’s in, and the one thing left is asking him out', await seen(anna.getByTestId('invite-first')) && await says(anna, 'Ask Tom out.')); const inside = Date.now() - t; await anna.waitForTimeout(900); await pic(anna, '4-in');
 const a = await who(anna); check('It’s an account like any other, that only this browser holds', a?.is_anonymous === true && sql(`select is_anonymous from auth.users where id='${a.id}'`) === 't');
 const [pa] = await must(service.from('profiles').select('full_name, partner_name, email').eq('id', a.id)); check('With her name, and his', pa.full_name === 'Anna' && pa.partner_name === 'Tom' && !pa.email, JSON.stringify(pa));

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { useI18n, useUi } from '../i18n';
 import profile from '../i18n/ui/profile';
-import { calmAvatar, avatarFor } from '../lib/avatar';
+import { drawnFace, faceOf } from '../lib/avatar';
 import { Emoji, Big } from '../lib/emoji3d';
 import bentoUi from '../i18n/ui/bento';
 // The couple's own tiles: favorites, dislikes, their song, anything
@@ -316,7 +316,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
       if (!activeCircle || !activeCircle.memberProfiles || activeCircle.memberProfiles.length === 0) {
           return [
               { id: user.id, name: user.name, avatar: user.avatar },
-              { id: 'p1', name: user.partnerName || T.partner, avatar: calmAvatar(user.partnerAvatar) || avatarFor(user.partnerName || 'partner') }
+              { id: 'p1', name: user.partnerName || T.partner, avatar: user.partnerAvatar || faceOf(null, user.partnerName, false) }
           ];
       }
       return activeCircle.memberProfiles;
@@ -808,12 +808,12 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
               <div className="flex flex-col items-center">
                   <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                   <button type="button" aria-label={T.uploadPhoto} className="relative" onClick={() => fileInputRef.current?.click()}>
-                      <img src={editAvatar} className={`w-32 h-32 rounded-full object-cover transition-opacity ${isUploading ? 'opacity-50' : ''}`} alt={T.profileAlt} />
+                      <img src={faceOf(editAvatar, editName, true)} className={`w-32 h-32 rounded-full object-cover transition-opacity ${isUploading ? 'opacity-50' : ''}`} alt={T.profileAlt} />
                       {isUploading && <span className="absolute inset-0 flex items-center justify-center"><Loader2 size={24} className="text-slate-900" /></span>}
                   </button>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <button onClick={() => fileInputRef.current?.click()} className={GREY}>{T.uploadPhoto}</button>
-                      <button onClick={() => setEditAvatar(avatarFor(String(Date.now())))} className={GREY}>{T.shuffleArt}</button>
+                      <button onClick={() => setEditAvatar(drawnFace())} className={GREY}>{T.shuffleArt}</button>
                   </div>
               </div>
               <label htmlFor="profile-name" className="mt-6 block text-[15px] font-semibold text-slate-900 mb-2">{T.name}</label>
