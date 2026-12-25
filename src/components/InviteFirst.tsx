@@ -29,6 +29,8 @@ interface Pending { id: string; inviter: { id: string; name: string; avatar: str
 interface Props {
   /** Only this browser can open it so far (KeepIt.tsx) */
   guest?: boolean;
+  /** Made on this page a moment ago: nothing is planned yet, so the first card is there before the server has said so */
+  fresh?: boolean;
   me: { id: string; name: string; avatar: string };
   onWrite: (prompt?: string) => void;
   partnerName?: string | null;
@@ -45,7 +47,7 @@ interface Props {
 }
 const CARD_EMOJI = ['📖', '💬', '✨'];
 
-const InviteFirst: React.FC<Props> = ({ guest, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
+const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf }) => {
   const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
@@ -81,7 +83,7 @@ const InviteFirst: React.FC<Props> = ({ guest, me, onWrite, partnerName, facts, 
     if (d.looking) item = { id: 'looking', label: D.looking[0], bare: true, face: <LookingFace lines={D.looking.map(x => f(x, { place: (view?.setup?.place ?? '').split(',')[0].trim() }))} /> };
     else if (rather) item = { id: 'rather', label: C.rather, bare: true, face: <RatherFace onPick={h => { setRather(false); void d.answer('other', h); }} />, third: { label: K.notNow, run: () => setRather(false) } };
     else item = { id: `${night.id}:${night.title}`, label: night.title, open: () => setSheet('evening'), left: other, face: <EveningFace night={night} them={null} name={name} status={D.soloSees} />, right: { label: d.asked === 'making' ? D.making : name ? f(D.send, { name }) : D.sendNoName, stay: true, run: () => void d.askOut() } };
-  } else if (view && !view.setup) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
+  } else if (view ? !view.setup : fresh && !d.known) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view && view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
 
   const link2 = 'min-h-[2.75rem] py-1.5 inline-flex items-center gap-2.5 text-left text-[16px] font-semibold leading-snug text-slate-900 hover:opacity-70';
   return (

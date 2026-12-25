@@ -1,6 +1,8 @@
 // Two people on the local stand-in (README.md), and the app open as either of them. Used by the browser tests that make
 // their own couples. Needs psql (PGHOST, PGPORT, PGUSER), and the app served on 4175 against http://127.0.0.1:3000.
 //   PLAYWRIGHT=/path/to/playwright/index.mjs, APP=http://127.0.0.1:4175
+// Today is what it is on the phones below (Los Angeles), whatever the clock says where this runs: after midnight in New York it isn't the same day
+process.env.TZ = 'America/Los_Angeles';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
@@ -46,6 +48,8 @@ export async function open(who, { path = '/', locale = 'en-US', tz = 'America/Lo
   const consent = JSON.stringify({ preferences: false, analytics: false, marketing: false, at: Date.now(), v: 1 });
   await ctx.addInitScript(([s, id, more]) => { if (sessionStorage.getItem('set')) return; sessionStorage.setItem('set', '1'); if (s) { localStorage.setItem('sb-127-auth-token', s); if (id) localStorage.setItem(`belluh_onboarded:${id}`, '1'); } for (const [k, v] of Object.entries(more)) localStorage.setItem(k, v); }, [session, fresh ? null : who?.id, { belluh_consent: consent, ...storage }]);
   if (paid) await ctx.route('**/functions/v1/belluh-agent', r => r.continue({ url: r.request().url().replace('belluh-agent', 'paid-agent') }));
+  // These walks make accounts and leave them. On the live server they'd be real, so a site that was built for it stops here.
+  await ctx.route(/\.supabase\.co\//, r => { console.error(`\nStopped: the site at ${APP} talks to ${new URL(r.request().url()).host}. Build it for the local server (README.md).`); process.exit(1); });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
   await p.goto(APP + path, { waitUntil: 'load' });

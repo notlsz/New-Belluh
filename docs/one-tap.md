@@ -16,7 +16,8 @@ things a new account can't have. What keeps it fast:
 - The account is made while the last card is still flying off (`onLast`), and nothing is asked about an account this page made a moment ago
   (`justMade` in `src/lib/oneTap.ts`).
 - Home opens on what they said, and saving it follows (`src/lib/begun.ts`). This device holds each part until the server has it, so closing
-  the page early or losing the connection loses nothing: it's saved the next time they come, once.
+  the page early or losing the connection loses nothing: it's saved the next time they come, once. Its first card is there at once too:
+  nothing can be planned yet (`fresh` in `src/components/InviteFirst.tsx`).
 - What does have to be asked is asked at the same time: two rounds of questions to open Belluh for anyone, not six (`loadUserData`).
 - Nothing asks the server who's signed in before doing something (`signedIn` in `src/lib/supabaseClient.ts`): the write itself checks that.
 - An invitation fetches the app as soon as it's drawn (`src/boot/site.tsx`).
@@ -39,6 +40,10 @@ things a new account can't have. What keeps it fast:
 
 When the server can't let anyone in this way, the form (`src/pages/Auth.tsx`) comes up with the names and day 1 still in hand. A gift goes
 through the form too: it's worth money and shouldn't hang on one browser.
+
+Nobody is handed a stranger's face. Somebody without a picture of their own is the first letter of their name on their side's color, as on
+the front page (`src/lib/avatar.ts`). Until 2026-12-25 it was a drawn face made from their email or account number, asked of an outside
+service by everybody who looked at it; those are treated as not chosen, and never asked for again.
 
 ## What's different for a guest
 
@@ -67,6 +72,6 @@ Safari forgets what a site keeps after seven days without a visit, and a guest w
 
 ## Checking it
 
-`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (37 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (9 scenarios). After a release,
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (38 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (9 scenarios). After a release,
 `tests/e2e/live/two-people.mjs <address>` does it once on the live site and deletes both accounts. The first time it did, joining failed: the live
 database had no `partner_name`, which every test here took for granted (tests/e2e/README.md, "Database").
