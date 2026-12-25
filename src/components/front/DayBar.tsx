@@ -36,7 +36,7 @@ const DayBar: React.FC = () => {
   useEffect(() => { if (day.current && said.current) day.current.textContent = say(said.current); }, [K, two]);
   useEffect(() => { if (!copied) return; const id = window.setTimeout(() => setCopied(false), 3200); return () => window.clearTimeout(id); }, [copied]);
 
-  const btn = 'h-9 px-4 rounded-full bg-white text-slate-900 text-[14.5px] font-semibold whitespace-nowrap max-w-[13.5rem] overflow-hidden text-ellipsis hover:bg-slate-100';
+  const btn = 'h-9 px-4 rounded-full bg-slate-900 text-white text-[14.5px] font-semibold whitespace-nowrap max-w-[13.5rem] overflow-hidden text-ellipsis hover:bg-slate-700';
   return (
     <div ref={box} className={`day-bar ${show ? 'day-bar-in' : ''}`} {...(show ? {} : { inert: '' })} data-testid="day-bar">
       {show === 'hello' && two
