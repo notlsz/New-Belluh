@@ -1038,7 +1038,7 @@ const App: React.FC = () => {
   // Someone who starts, with nothing in hand but themselves, is dealt the first cards; a yes to an invitation is let in. A gift
   // still goes through the form: it's worth money, and shouldn't hang on one browser.
   const starts = !isAuthenticated && !hasSession() && authView === 'auth' && authMode === 'signup' && !form && !guideSlug, waitingInvite = openedInvite?.token ?? heldInvite();
-  const dealt = cards || (starts && !waitingInvite && !giftIn(window.location.search) && !heldGift()), lettingIn = joining || (starts && isYesTo(waitingInvite));
+  const lettingIn = joining || (starts && isYesTo(waitingInvite)), dealt = cards || (starts && !lettingIn && !openedInvite && !giftIn(window.location.search) && !heldGift());
   useEffect(() => {
     if (!lettingIn || joining) return;
     setJoining(true);

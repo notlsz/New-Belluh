@@ -1,0 +1,54 @@
+# In with one tap
+
+Nobody fills in a form to find out what Belluh is. Since 2026-12-25 "Start free" deals the first cards, the last of them opens Home,
+and whoever gets the link is at home with the other one after a single tap. An email or a Google account can be added any time; until
+then the account is one this browser holds and nothing else opens. In the code that's a **guest** (Supabase calls it an anonymous sign-in).
+
+| On this machine, local server | |
+|---|---|
+| From "Open our Belluh" to the first card | 0.15 to 0.2 s |
+| From the last card to Home | 0.8 s |
+| From "Join Anna" to being at home with Anna | 0.7 s |
+
+## How it goes
+
+1. **She starts.** Two names on the front page, "Open our Belluh" (`src/components/front/Names.tsx`), or any "Start free". The first cards
+   (`src/pages/Onboarding.tsx`) need no account: how you met, day 1, your names (not asked when the front page has them), one line.
+   What starting means (terms, privacy) is said on the first one, with "Log in" for whoever has an account.
+2. **The last card lets her in** (`finishStart` in `src/App.tsx`, `comeIn` in `src/lib/oneTap.ts`). Only now is there something to keep, so
+   only now is an account made: nobody who looks at the first card and leaves is ever in the database.
+3. **He says yes.** The invitation is the question, so his tap on it is the answer: `sayYesTo` holds it for this page only, he comes in, and
+   `accept_partner_invite` connects them without asking again. He's called what she calls him (`partner_name`) until he says otherwise.
+   A link still works once. Someone who opens a used one is told, and starts one of their own.
+4. **They keep it** (`src/components/KeepIt.tsx`): Google, or a link to their email, on the same account, so nothing moves and nothing is lost.
+   It's offered once right after the link has been sent, as a card in the deck every other day (`safe`), on their own page, on the
+   invitation screen, and before logging out, because for a guest that's the end of it. An email asks for a password afterwards, for
+   other phones.
+
+When the server can't let anyone in this way, the form (`src/pages/Auth.tsx`) comes up with the names and day 1 still in hand. A gift goes
+through the form too: it's worth money and shouldn't hang on one browser.
+
+## What's different for a guest
+
+`supabase/migrations/20261225010000_one_tap.sql`. The rules on what they may read and write are everybody's.
+
+- Bella answers 30 times an hour instead of 40, and all guests together never use more than half of what there is in an hour.
+- They can't look up whether an email has a Belluh (`find_user_by_email`).
+- No restaurant is phoned for them, and nobody pays for Duo, until there's an email or Google behind the account.
+- Someone who came in, left nothing and hasn't been back for 30 days is deleted (`sweep_guests`, from `belluh-nudges`). One line, one saved
+  date, one word to Bella or a partner is enough to be kept.
+
+## The switches
+
+Three sign-in settings, set by the release (`scripts/sign-in-addresses.jq` in `.github/workflows/supabase-deploy.yml`): anonymous sign-ins on,
+manual linking on (what lets a guest add Google), and 150 new guests an hour from one address instead of 30, because a campus is one
+address. By hand: Supabase, Authentication, Sign In / Providers, and Rate Limits.
+
+Supabase's own mail server sends only a few emails an hour. Before many people keep it by email, connect one of our own (Authentication,
+Emails, SMTP); Google has no such limit. The sheet says "Too many emails right now" when it's reached.
+
+Safari forgets what a site keeps after seven days without a visit, and a guest with it. That's why it's offered early.
+
+## Checking it
+
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (30 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (4 scenarios).

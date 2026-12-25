@@ -74,18 +74,15 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
   await q.getByText('Sam asked').first().waitFor({ timeout: 8000 }).catch(() => {});
   const seen = (await q.locator('main').innerText()).replace(/\n/g, ' '); await pic(q, '11-invited');
   check('They see who asked, the day and the title, and not where', /Sam asked\s+you out\./.test(seen) && /around/.test(seen) && /Ramen, then/.test(seen) && !/Taishoken|Dolores/.test(await q.content()), seen);
-  await swipe(q); await q.locator('#auth-email').waitFor({ timeout: 8000 }).catch(() => {});
-  check('A swipe right says yes and opens signing up', await q.locator('#auth-email').count() === 1); await pic(q, '12-join');
-  const kept = await q.evaluate(() => ({ ...localStorage })); await q.context().close();
-  const [maya] = await people(['Maya']);
-  const m = await open(maya, { path: `/?invite=${url.searchParams.get('invite')}&from=Sam`, storage: { belluh_im_in: kept.belluh_im_in ?? '', pending_invite_id: kept.pending_invite_id ?? '' } });
-  await m.getByRole('button', { name: 'Connect', exact: true }).click({ timeout: 12000 });
-  check('Signed up and connected, their yes already counted', await says(its(m), 'It’s on.')); await pic(m, '13-joined');
-  await m.waitForTimeout(1500);
-  check('They aren’t asked to connect a second time', await m.getByRole('button', { name: 'Connect', exact: true }).count() === 0);
+  await swipe(q); check('A swipe right is the yes: they’re in, with nothing to fill in, and it’s on', await says(its(q), 'It’s on.') && await q.locator('#auth-email').count() === 0); await pic(q, '12-its-on');
+  await q.waitForTimeout(1500);
+  check('They aren’t asked to connect a second time', await q.getByRole('button', { name: 'Connect', exact: true }).count() === 0);
   await p.reload(); check('And he sees it’s on', await says(its(p), 'It’s on.'));
-  check('Nothing broke here either', !p.errs.length && !m.errs.length, [...p.errs, ...m.errs].join(' | '));
-  await p.context().close(); await m.context().close();
+  // Someone who has an account already, and is signed in, is asked before anything is connected
+  const [ben, maya] = [(await people(['Ben']))[0], (await people(['Maya']))[0]], token = await must(ben.db.rpc('create_partner_invite')), m = await open(maya, { path: `/?invite=${token}&from=Ben` });
+  await m.getByRole('button', { name: 'Connect', exact: true }).click({ timeout: 12000 }); check('With an account, one tap connects them', await says(m, 'You\'re connected with Ben.') || await says(m, 'Maya & Ben')); await pic(m, '13-joined');
+  check('Nothing broke here either', !p.errs.length && !q.errs.length && !m.errs.length, [...p.errs, ...q.errs, ...m.errs].join(' | '));
+  await p.context().close(); await q.context().close(); await m.context().close();
 }
 
 // ---------- Two cities ----------
