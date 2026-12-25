@@ -4,18 +4,18 @@ import type { UiTable } from '../ui';
 const en = {
   close: "Close",
   memoryAlt: "Memory",
-  highlight: "Memory highlight",
+  highlight: "A moment of yours",
   quoted: "“{text}”",
-  noHighlights: "No highlights available yet.",
-  stepConnect: "Connecting to timeline...",
-  stepPredict: "Predicting trajectory...",
-  stepPatterns: "Synthesizing emotional patterns...",
-  stepDraft: "Drafting letter...",
-  unlocks: "Unlocks: {date}",
-  letterFrom: "A Letter from",
+  noHighlights: "No highlights yet. Write something, or add a photo, and it plays here.",
+  stepConnect: "Reading your story…",
+  stepPredict: "Looking ahead…",
+  stepPatterns: "Finding what you two keep coming back to…",
+  stepDraft: "Writing your letter…",
+  unlocks: "Opens {date}",
+  letterFrom: "A letter from",
   names: "{me} & {partner}",
   prediction: "Bella’s prediction",
-  seal: "Seal in Vault",
+  seal: "Seal it",
 };
 
 const artifact: UiTable<typeof en> = {
@@ -101,7 +101,7 @@ const artifact: UiTable<typeof en> = {
     seal: "封存起来",
   },
   de: {
-    close: "Schliessen",
+    close: "Schließen",
     memoryAlt: "Erinnerung",
     highlight: "Besondere Erinnerung",
     quoted: "„{text}“",

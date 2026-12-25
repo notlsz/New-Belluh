@@ -11,7 +11,7 @@ import { guardPhotos } from '../lib/guardPhotos';
 import { go } from '../lib/go';
 import { metaFor } from './meta';
 import { routeFor, type View } from './pages';
-import { hasSession, tidy, wantsApp } from './routes';
+import { hasSession, PERSONAL, tidy, wantsApp } from './routes';
 
 export type Shown = { page: string; View: View };
 
@@ -46,11 +46,19 @@ const Site: React.FC<{ first: Shown; locale: Locale; onApp: () => void }> = ({ f
   useEffect(() => {
     if (now === first) return;
     document.title = metaFor(now.page, { d: dictOf(lang, country), ui: t => uiOf(t, lang, country) }).title;
+    const part = window.location.hash.slice(1);
+    // "/inside#stories" opens at that part, as soon as it's drawn, with everything above it at its real height
+    if (!part) return;
+    document.documentElement.dataset.drawn = '';
+    let left = 40, t = 0;
+    const land = () => { const el = document.getElementById(part); if (el) el.scrollIntoView(); else if (left--) t = window.setTimeout(land, 50); };
+    t = window.setTimeout(land, 0);
+    return () => clearTimeout(t);
   }, [now, first, lang, country]);
 
   const start = useCallback((page: '/signup' | '/login') => {
-    // An invite in the address stays with them through signing up
-    window.history.pushState({ from: 'site' }, '', page + (now.page === '/invite' ? window.location.search : ''));
+    // An invite or a gift in the address stays with them through signing up
+    window.history.pushState({ from: 'site' }, '', page + (PERSONAL.includes(now.page) ? window.location.search : ''));
     onApp();
   }, [now.page, onApp]);
   const props = {

@@ -12,7 +12,7 @@
 import { crisisSignal, dvSignal } from '../../supabase/functions/_shared/safety.ts';
 import type { Lang } from '../i18n/locale.ts';
 
-export type Tab = 'timeline' | 'map' | 'afterglow' | 'ai-coach' | 'profile';
+export type Tab = 'today' | 'timeline' | 'map' | 'afterglow' | 'ai-coach' | 'profile';
 export type Intent =
   | { kind: 'stop' }
   | { kind: 'undo' }
@@ -40,7 +40,7 @@ type Words = {
   go: RegExp; tabs: [RegExp, Tab][];
 };
 
-const TABS_EN: [RegExp, Tab][] = [[/\bmap\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(timeline|home|journal|memories)\b/i, 'timeline'], [/\b(profile|settings)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']];
+const TABS_EN: [RegExp, Tab][] = [[/\bmap\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(home|today|tickets?)\b/i, 'today'], [/\b(timeline|story|journal|memories)\b/i, 'timeline'], [/\b(profile|settings)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']];
 
 const W: Record<Lang, Words> = {
   en: {
@@ -63,7 +63,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:帮我)?(?:告诉|跟|和)(?:他|她|ta|我(?:女朋友|男朋友|老婆|老公|对象))说?[，,：:]?\s*(.+)$/i,
     write: /^(?:记下来|帮我记一下|写下来|写日记|记住这一刻)[，,：:。]?\s*(.*)$/,
     fight: /我们(又|刚)?吵架了|我们(在|刚才)吵架|我们吵了一架/,
-    go: /给我看|打开|去|带我去|在哪/, tabs: [[/地图/, 'map'], [/余晖|afterglow/i, 'afterglow'], [/时间线|首页|日记|回忆/, 'timeline'], [/个人|设置|我的/, 'profile'], [/bella|贝拉/i, 'ai-coach']],
+    go: /给我看|打开|去|带我去|在哪/, tabs: [[/地图/, 'map'], [/余晖|afterglow/i, 'afterglow'], [/首页|今天/, 'today'], [/时间线|故事|日记|回忆/, 'timeline'], [/个人|设置|我的/, 'profile'], [/bella|贝拉/i, 'ai-coach']],
   },
   ja: {
     stop: /^(ストップ|止めて|やめて|キャンセル|待って)[。！]?$|(やっぱりいい|キャンセル)[。！]?$/,
@@ -74,7 +74,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:彼|彼女|妻|夫|パートナー)に[、,]?\s*(.+?)(?:と|って)(?:伝えて|言って|送って)[。]?$/,
     write: /^(?:これを?書き留めて|メモして|日記に書いて|日記)[、,：:。]?\s*(.*)$/,
     fight: /(私たち|僕たち|俺たち)?、?(また)?(けんか|喧嘩|ケンカ)(した|してる|しちゃった|になった)/,
-    go: /見せて|開いて|行って|どこ/, tabs: [[/マップ|地図/, 'map'], [/アフターグロー|afterglow/i, 'afterglow'], [/タイムライン|ホーム|日記|思い出/, 'timeline'], [/プロフィール|設定/, 'profile'], [/ベラ|bella/i, 'ai-coach']],
+    go: /見せて|開いて|行って|どこ/, tabs: [[/マップ|地図/, 'map'], [/アフターグロー|afterglow/i, 'afterglow'], [/ホーム|今日/, 'today'], [/タイムライン|物語|日記|思い出/, 'timeline'], [/プロフィール|設定/, 'profile'], [/ベラ|bella/i, 'ai-coach']],
   },
   ko: {
     stop: /^(그만|멈춰|취소|잠깐|잠깐만)[.!]?$|(됐어|취소해)[.!]?$/,
@@ -85,7 +85,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:그|그녀|여자친구|남자친구|아내|남편|자기)(?:한테|에게)[,]?\s*(.+?)(?:라고|고)?\s*(?:전해 ?줘|말해 ?줘|보내 ?줘)[.]?$/,
     write: /^(?:이거 ?적어 ?줘|적어 ?둬|일기 ?써 ?줘|기억해 ?줘|일기)[,:.]?\s*(.*)$/,
     fight: /우리 ?(또 )?(방금 )?(싸웠어|싸웠다|싸우고 있어|다퉜어)/,
-    go: /보여 ?줘|열어 ?줘|가 ?줘|어디/, tabs: [[/지도/, 'map'], [/애프터글로우|afterglow/i, 'afterglow'], [/타임라인|홈|일기|추억/, 'timeline'], [/프로필|설정/, 'profile'], [/벨라|bella/i, 'ai-coach']],
+    go: /보여 ?줘|열어 ?줘|가 ?줘|어디/, tabs: [[/지도/, 'map'], [/애프터글로우|afterglow/i, 'afterglow'], [/홈|오늘/, 'today'], [/타임라인|이야기|일기|추억/, 'timeline'], [/프로필|설정/, 'profile'], [/벨라|bella/i, 'ai-coach']],
   },
   es: {
     stop: /^(para|cancela|d[eé]jalo|espera|olv[ií]dalo)[.!]?$|\b(d[eé]jalo|olv[ií]dalo|cancela eso)[.!]?$/i,
@@ -96,7 +96,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:por favor,? )?(?:dile|escr[ií]bele|m[aá]ndale)(?: a mi (?:novi[ao]|espos[ao]|mujer|marido|pareja))?(?: que)?[,:]?\s+(.+)$/i,
     write: /^(?:apunta esto|an[oó]talo|anota esto|querido diario|recuerda esto|guarda este momento)[,:.]?\s*(.*)$/i,
     fight: /\b((hemos|nos hemos) (vuelto a )?(discutido|peleado)|(tuvimos|hemos tenido) una (discusi[oó]n|pelea)|(discutimos|nos peleamos)|estamos (discutiendo|peleando))\b/i,
-    go: /\b(mu[eé]strame|ens[eé][ñn]ame|abre|ll[eé]vame a|ve a|d[oó]nde est[aá])\b/i, tabs: [[/\bmapa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(cronolog[ií]a|inicio|diario|recuerdos)\b/i, 'timeline'], [/\b(perfil|ajustes)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
+    go: /\b(mu[eé]strame|ens[eé][ñn]ame|abre|ll[eé]vame a|ve a|d[oó]nde est[aá])\b/i, tabs: [[/\bmapa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(inicio|hoy)\b/i, 'today'], [/\b(cronolog[ií]a|historia|diario|recuerdos)\b/i, 'timeline'], [/\b(perfil|ajustes)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
   },
   pt: {
     stop: /^(para|pare|cancela|deixa|espera|esquece)[.!]?$|\b(deixa pra l[aá]|esquece|cancela isso)[.!]?$/i,
@@ -107,7 +107,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:por favor,? )?(?:diz|diga|fala|manda|escreve)(?:-lhe| para (?:ela|ele|(?:a minha|o meu|minha|meu) (?:namorad[ao]|espos[ao]|mulher|marido)))(?: que)?[,:]?\s+(.+)$/i,
     write: /^(?:anota isso|anota isto|escreve isso|escreve isto|querido di[aá]rio|lembra disso|guarda este momento)[,:.]?\s*(.*)$/i,
     fight: /\b((a gente|n[oó]s) (brigou|brigamos|discutiu|discutimos)|brigamos|discutimos|tivemos uma (briga|discuss[aã]o)|estamos (brigando|a discutir))\b/i,
-    go: /\b(mostra|mostre|abre|abra|me leva|leva-me|vai para|onde (fica|est[aá]))\b/i, tabs: [[/\bmapa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(linha do tempo|in[ií]cio|di[aá]rio|mem[oó]rias)\b/i, 'timeline'], [/\b(perfil|ajustes|defini[cç][oõ]es)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
+    go: /\b(mostra|mostre|abre|abra|me leva|leva-me|vai para|onde (fica|est[aá]))\b/i, tabs: [[/\bmapa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(in[ií]cio|hoje)\b/i, 'today'], [/\b(linha do tempo|hist[oó]ria|di[aá]rio|mem[oó]rias)\b/i, 'timeline'], [/\b(perfil|ajustes|defini[cç][oõ]es)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
   },
   fr: {
     stop: /^(stop|arr[eê]te|annule|laisse tomber|attends)[.!]?$|\b(laisse tomber|annule [cç]a)[.!]?$/i,
@@ -118,7 +118,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:s'il te pla[iî]t,? )?(?:dis(?:-lui)?|[eé]cris(?:-lui)?|envoie(?:-lui)?)(?: [aà] (?:ma (?:copine|femme)|mon (?:copain|mari)))?(?: que| qu')?[,:]?\s*(.+)$/i,
     write: /^(?:note [cç]a|[eé]cris [cç]a|cher journal|souviens-toi de [cç]a|garde ce moment)[,:.]?\s*(.*)$/i,
     fight: /\b(on s'est (encore )?disput[eé]s?|nous nous sommes disput[eé]s|on (vient de )?se disputer|on est en train de se disputer|on a eu une dispute)\b/i,
-    go: /\b(montre(-moi)?|ouvre|va [aà]|emm[eè]ne-moi|o[uù] est)\b/i, tabs: [[/\bcarte\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(fil|accueil|journal|souvenirs)\b/i, 'timeline'], [/\b(profil|r[eé]glages)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
+    go: /\b(montre(-moi)?|ouvre|va [aà]|emm[eè]ne-moi|o[uù] est)\b/i, tabs: [[/\bcarte\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\baccueil\b|aujourd/i, 'today'], [/\b(fil|histoire|journal|souvenirs)\b/i, 'timeline'], [/\b(profil|r[eé]glages)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
   },
   de: {
     stop: /^(stopp?|halt|abbrechen|vergiss es|warte)[.!]?$|\b(vergiss es|brich das ab)[.!]?$/i,
@@ -129,7 +129,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:bitte )?(?:sag|schreib|schick) (?:ihr|ihm|meiner (?:freundin|frau)|meinem (?:freund|mann))(?:,? dass)?[,:]?\s+(.+)$/i,
     write: /^(?:schreib das auf|notier das|liebes tagebuch|merk dir das|halt diesen moment fest)[,:.]?\s*(.*)$/i,
     fight: /\b(wir haben (uns )?(schon wieder |gerade )?(gestritten)|wir hatten (einen )?streit|wir streiten (uns )?(gerade)?)\b/i,
-    go: /\b(zeig mir|[oö]ffne|geh zu|bring mich zu|wo ist)\b/i, tabs: [[/\bkarte\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(zeitleiste|start|tagebuch|erinnerungen)\b/i, 'timeline'], [/\b(profil|einstellungen)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
+    go: /\b(zeig mir|[oö]ffne|geh zu|bring mich zu|wo ist)\b/i, tabs: [[/\bkarte\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(start|heute)\b/i, 'today'], [/\b(zeitleiste|geschichte|tagebuch|erinnerungen)\b/i, 'timeline'], [/\b(profil|einstellungen)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
   },
   it: {
     stop: /^(stop|ferma|fermati|annulla|lascia stare|aspetta)[.!]?$|\b(lascia stare|annulla)[.!]?$/i,
@@ -140,7 +140,7 @@ const W: Record<Lang, Words> = {
     tell: /^(?:per favore,? )?(?:di'|dì|dille|digli|scrivi|scrivile|scrivigli|manda)(?: (?:a lei|a lui|alla mia (?:ragazza|fidanzata|moglie)|al mio (?:ragazzo|fidanzato|marito)))?(?: che)?[,:]?\s+(.+)$/i,
     write: /^(?:scrivilo|annota questo|segnatelo|caro diario|ricorda questo|salva questo momento)[,:.]?\s*(.*)$/i,
     fight: /\b(abbiamo (di nuovo |appena )?litigato|stiamo litigando|abbiamo avuto (una lite|un litigio))\b/i,
-    go: /\b(mostrami|fammi vedere|apri|vai a|portami a|dov'[eè])\b/i, tabs: [[/\bmappa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(cronologia|home|diario|ricordi)\b/i, 'timeline'], [/\b(profilo|impostazioni)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
+    go: /\b(mostrami|fammi vedere|apri|vai a|portami a|dov'[eè])\b/i, tabs: [[/\bmappa\b/i, 'map'], [/\bafterglow\b/i, 'afterglow'], [/\b(home|oggi)\b/i, 'today'], [/\b(cronologia|storia|diario|ricordi)\b/i, 'timeline'], [/\b(profilo|impostazioni)\b/i, 'profile'], [/\bbella\b/i, 'ai-coach']],
   },
 };
 
@@ -180,7 +180,7 @@ export const instant = (i: Intent) => i.kind === 'stop' || i.kind === 'undo' || 
 export function speechLang(lang: Lang, country: string): string {
   const c = (country || '').toUpperCase();
   if (lang === 'en') return ['GB', 'AU', 'IN', 'CA', 'NZ', 'IE', 'ZA', 'SG'].includes(c) ? `en-${c}` : 'en-US';
-  if (lang === 'es') return c === 'ES' ? 'es-ES' : c === 'MX' ? 'es-MX' : c === 'AR' ? 'es-AR' : c === 'CO' ? 'es-CO' : c === 'US' ? 'es-US' : 'es-ES';
+  if (lang === 'es') return c === 'ES' ? 'es-ES' : c === 'MX' ? 'es-MX' : c === 'AR' ? 'es-AR' : c === 'CO' ? 'es-CO' : c === 'US' ? 'es-US' : ['GB', 'FR', 'IT', 'PT', 'CH', 'DE'].includes(c) ? 'es-ES' : 'es-MX';
   if (lang === 'pt') return c === 'PT' ? 'pt-PT' : 'pt-BR';
   if (lang === 'zh') return c === 'TW' ? 'zh-TW' : c === 'HK' ? 'zh-HK' : 'zh-CN';
   if (lang === 'fr') return c === 'CA' ? 'fr-CA' : 'fr-FR';

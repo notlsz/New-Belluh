@@ -51,7 +51,7 @@ const legal = {
   },
   de: {
     tos: 'Nutzungsbedingungen', privacy: 'Datenschutzerklärung', tabTos: 'Bedingungen', tabPrivacy: 'Datenschutz',
-    documentLabel: 'Dokument', contents: 'Inhalt', close: 'Schliessen', effective: 'Gültig ab {date}', minutes: '{n} Min. Lesezeit',
+    documentLabel: 'Dokument', contents: 'Inhalt', close: 'Schließen', effective: 'Gültig ab {date}', minutes: '{n} Min. Lesezeit',
     bindingNote: 'Dieses Dokument ist auf Englisch, und verbindlich ist die englische Fassung.',
     understand: 'Verstanden', backToTop: 'Nach oben',
   },

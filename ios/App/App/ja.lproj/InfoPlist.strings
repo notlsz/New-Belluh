@@ -1,2 +1,3 @@
-/* The photo library permission prompt, in each language Belluh speaks */
+/* The photo library and camera permission prompts, in each language Belluh speaks */
 "NSPhotoLibraryUsageDescription" = "BelluhはこのiPhone上で写真を読み、ふたりのデート、場所、思い出を見つけます。写真と、そこからBelluhが知ったことは、このiPhoneから外に出ません。";
+"NSCameraUsageDescription" = "ふたりの写真の半分を撮るときに、カメラを使います。顔の切り抜きはこのiPhone上で行われ、あなたが送ると決めたものだけが外に出ます。";

@@ -4,8 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { PUBLIC_PAGES, APP_PAGES, knownPath, wantsApp, isPublic, tidy } from '../src/site/routes.ts';
+import { PERSONAL, PUBLIC_PAGES, APP_PAGES, knownPath, wantsApp, isPublic, tidy } from '../src/site/routes.ts';
 import { LOCALES, detect, localeFor, pathIn, splitPath } from '../src/i18n/locale.ts';
+import { giftIn, giftToOpen, paidIn } from '../src/lib/gift.ts';
 import { backWithInvite, inviteIn, inviteLink, nameFrom, senderName } from '../src/lib/invite.ts';
 // @ts-ignore: a build script, plain JavaScript
 import { GROUPS, LANGUAGES, groupOf, packs } from '../scripts/words.mjs';
@@ -21,6 +22,12 @@ test('Every address the app answers is sent to the app, and nothing else is', ()
     assert.ok(knownPath(sample) && !isPublic(sample), `${s} is sent to the app, which doesn't know it`);
   }
   assert.ok(!sent.some(s => s === '/(.*)' || s === '/:path*'), 'a catch-all would turn every typo into a page');
+});
+
+test('The photo is asked for ahead in the very size the page will use, or a phone would fetch it twice', () => {
+  const ahead = read('scripts/prerender.mjs'), top = /FIRST_SIZES = '([^']+)'/.exec(read('src/components/front/HeroPhoto.tsx'))![1], card = /sizes = '([^']+)'/.exec(read('src/components/FirstPhoto.tsx'))![1];
+  assert.ok(ahead.includes(`'/': first('${top}')`), top); assert.ok(ahead.includes(`'/invite': first('${card}')`), card);
+  for (const f of ['first-date', 'first-date-1392', 'first-date-1856']) for (const type of ['avif', 'webp']) assert.ok(existsSync(join(root, `public/milestones/${f}.${type}`)), f);
 });
 
 test('An address nobody made is a 404', () => {
@@ -42,6 +49,17 @@ test('Only people and links that need the app load it', () => {
   assert.ok(at('/', { native: true }), 'the iPhone and Android apps are always the app');
 });
 
+test('A gift is for whoever holds its link: opened on the site, never in a search, and never by the app on its own', () => {
+  const at = (path: string, o: Partial<Parameters<typeof wantsApp>[0]> = {}) => wantsApp({ path, search: `?g=${'a'.repeat(20)}`, hash: '', signedIn: false, ...o });
+  assert.ok(!at('/gift')); assert.ok(!at('/gift', { signedIn: true }), 'a couple who are signed in unwrap it like anyone'); assert.ok(at('/signup'));
+  assert.deepEqual(PERSONAL, ['/invite', '/gift', '/vote']); for (const p of PERSONAL) assert.ok(isPublic(p)); assert.ok(isPublic('/give'));
+  const code = 'abcdefghjkmnpqrstuvw'; assert.equal(giftIn(`?g=${code}&s=cs_test_12345678`), code); assert.equal(paidIn(`?g=${code}&s=cs_test_12345678`), 'cs_test_12345678');
+  for (const no of ['', '?g=', '?g=abc', `?g=${code}x`, '?g=<script>', `?g=${'A'.repeat(20)}`]) assert.equal(giftIn(no), null, no); assert.equal(paidIn(`?g=${code}`), null); assert.equal(paidIn('?s=../x'), null);
+  assert.equal(giftToOpen(null, undefined, 7, 'nope', code, 'bcdefghjkmnpqrstuvwx'), code);
+  // The app must not pick a gift up just by being fetched ahead on its page: whoever gave it would open it for themselves
+  assert.ok(!/giftIn\(window\.location\.search\)/.test(read('src/App.tsx').split('const App: React.FC')[0]));
+});
+
 test('Every page has one address per language, and every address leads back to its page', () => {
   const all = LOCALES.flatMap(l => PUBLIC_PAGES.map(p => pathIn(p, l)));
   assert.equal(new Set(all).size, all.length);
@@ -58,7 +76,9 @@ test('A visitor lands on their own language, their country’s way of writing it
   const lands = (langs: string[], tz: string) => { const d = detect(langs, tz); return pathIn('/', localeFor(d.lang, d.country)); };
   assert.equal(lands(['en-US'], 'America/Los_Angeles'), '/'); assert.equal(lands(['en-GB'], 'Europe/London'), '/');
   assert.equal(lands(['ja-JP'], 'Asia/Tokyo'), '/ja/'); assert.equal(lands(['ko-KR'], 'Asia/Seoul'), '/ko/'); assert.equal(lands(['zh-CN'], 'Asia/Shanghai'), '/zh/');
-  assert.equal(lands(['es-MX'], 'America/Mexico_City'), '/es-mx/'); assert.equal(lands(['es-ES'], 'Europe/Madrid'), '/es/');
+  assert.equal(lands(['es-MX'], 'America/Mexico_City'), '/es-mx/'); assert.equal(lands(['es-ES'], 'Europe/Madrid'), '/es/'); assert.equal(lands(['es-ES'], 'Europe/London'), '/es/');
+  // Nobody in the Americas says "vosotros"
+  for (const [l, tz] of [['es-US', 'America/Los_Angeles'], ['es-MX', 'America/New_York'], ['es-AR', 'America/Argentina/Buenos_Aires'], ['es-419', 'America/Bogota'], ['es', 'America/Lima']]) assert.equal(lands([l], tz), '/es-mx/', `${l} in ${tz}`);
   assert.equal(lands(['pt-PT'], 'Europe/Lisbon'), '/pt-pt/'); assert.equal(lands(['pt-BR'], 'America/Sao_Paulo'), '/pt/');
   assert.equal(lands(['de-CH'], 'Europe/Zurich'), '/de/'); assert.equal(lands(['zh-TW', 'en-US'], 'Asia/Taipei'), '/', 'traditional Chinese readers are not given simplified');
 });

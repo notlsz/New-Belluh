@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: November 2, 2026
+Effective Date: December 24, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -24,6 +24,10 @@ Feedback and communications with support.
 Partner/Circle Data:
 When you invite partners to shared Circles, we collect their email addresses and any information they provide; and
 Shared journal entries and mutual relationship data.
+
+Gifts:
+If you give two people a year of Belluh, with or without an account: the names you write, your own name and email address, the occasion and your note. Whoever holds the gift's link sees the names and the note, never your email address; and
+If you ask for a card by mail, the address it goes to. It is kept with the payment at Stripe, for whoever mails the card, and not by Belluh.
 
 2.2 Information We Collect Automatically
 Usage Data:
@@ -67,6 +71,23 @@ What it keeps: only your answers to Clarity's questions and your conversation wi
 What it never does: nothing from Clarity is shown to your partner, put in your shared story or your Afterglow, given to Bella when she talks with your partner, added to Bella's memory or your usual chat with her, sent by SMS, WhatsApp, LINE, Telegram or iMessage, sent to analytics, or included in a data export or in any other app. Everything Clarity keeps is shown in full on the Clarity page;
 Safety: if your writing shows signs that a partner may hurt, threaten or control you, Clarity shows a domestic abuse helpline for your country first and does not offer guidance on confronting or leaving, because leaving can be the most dangerous time. If you mention wanting to harm yourself, it shows a crisis line; and
 Turning it off: turning Clarity off in Settings or on the page deletes your answers and your conversation with Bella there, right away. Deleting your account deletes them too.
+
+2.7 Your Dates
+Dates are optional. When one of you sets them up, Belluh keeps how often you want one, the evenings that suit each of you, the neighborhood you go out in (or one for each of you when you live apart), the hour and what you like to spend. You both see these and can change them;
+What either of you asks Bella to avoid is used to choose, and is sent to the AI provider with the rest for that. It is never shown to your partner and never given as a reason;
+To find real places, Belluh's server sends the neighborhood you typed to OpenStreetMap's search (Nominatim), and a point rounded to about 1 km to an OpenStreetMap server run by private.coffee. Neither receives your name, your account or anything about who asked. The places around that point are kept for up to 30 days, without any link to you;
+To choose between them, Bella sends Google's Gemini API (or a backup AI provider) the places, the evening, your first names, what you like to spend, the dates she planned before, and recent entries that you have both chosen to share with each other. Private entries are never used;
+How a date was is for Bella. Your partner sees it only when you both loved it;
+An invitation that asks someone out shows whoever opens the link the day and the title of the date, never the place, until they join you; and
+Pausing, or disconnecting from your partner, stops the planning. Your dates are deleted when you delete your account, or on request.
+
+2.8 Other Half (Half a Face Each)
+Other Half is optional and needs no account. You take half a face, the other person takes the other half, and you both see one picture;
+On your device: finding a face, cutting it out and laying the two halves side by side all happen in your browser. Belluh receives no picture from your camera, no measurements of your face and nothing that could recognize you by it, and your browser keeps none of that once the picture is drawn;
+Sending your half: when the two of you are on different phones, your half (the cut-out picture, your first name, the line you picked and the time on your clock) is sealed on your device with a key that exists only in the link you send. Belluh's server carries the sealed half to the other phone, cannot open it, and deletes it after a week;
+Letting friends decide: only if you press it, the picture of both halves, your first names and the two lines go on a page that anyone with its link can open. Before it goes up, Google's Gemini API looks at the picture and the words for nudity, insults and anyone who may be under 18. It is open for a day and is deleted after a week, or at once when anyone in it takes it down on that page (a copy may stay in the delivery network for up to a minute);
+Friends who tap: each browser makes up a number, tied to nothing else, so that it counts once. It is deleted with the vote. To stop abuse, the server keeps a one-way hash of the address a request came from for one day, and the hash is a different one every day; and
+Keeping it: if you keep the picture in your story, it becomes a photo in your journal like any other.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
@@ -119,8 +140,9 @@ Backup AI providers (Groq, Cerebras, OpenRouter) - used only when Gemini cannot 
 Google Analytics and Mixpanel - usage analytics, only if you allow "Improving Belluh";
 Messaging providers you choose to connect (Meta for WhatsApp, Twilio for SMS, LINE, Telegram, Linq for iMessage) - delivering messages between you and Bella;
 Vapi - placing a phone call you ask Bella to make;
-Ticketmaster and Instacart - only when you ask Bella about tickets or groceries; and
-Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze) - they receive only the place, book or title you search for.
+Ticketmaster and Instacart - only when you ask Bella about tickets or groceries;
+Stripe - payments for Duo and for gifts: your card is typed on Stripe's own page, and Belluh receives the payment's status, price and dates, never your card. For a gift, Stripe also receives your email address, for the receipt, the names on it and, if you ask for a card by mail, the address it goes to; and
+Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for.
 These providers may use your data only to provide their service to us.
 
 4.3 Third-Party AI Services
@@ -174,7 +196,13 @@ Nothing Memory sends to answer a question or fill your Afterglow is kept after t
 5.5 Clarity
 Clarity's patterns are never stored. Your answers and your conversation with Bella on the Clarity page are kept until you delete an answer, turn Clarity off (which deletes both at once) or delete your account.
 
-5.6 Legal Holds
+5.6 Gifts
+A gift that was never paid for is deleted after about a month. One that was paid for is kept so that its link works and a refund can be made; write to privacy@belluh.com to have yours deleted.
+
+5.7 Other Half
+Sealed halves and votes are deleted after a week, with or without an account.
+
+5.8 Legal Holds
 Data subject to legal holds, investigations, or disputes will be retained until the matter is resolved, regardless of account deletion.
 
 6. DATA SECURITY

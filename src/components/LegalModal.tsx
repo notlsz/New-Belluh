@@ -89,7 +89,7 @@ const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-slate-900/40 backdrop-blur-sm animate-fade-in sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[200] bg-slate-900/40 backdrop-blur-sm animate-fade-in sm:p-4" onClick={onClose} role="dialog" data-over aria-modal="true" aria-label={title}>
       <div className="relative h-full w-full max-w-6xl mx-auto bg-white sm:rounded-[2rem] shadow-2xl overflow-hidden flex" onClick={e => e.stopPropagation()}>
 
         {/* Contents */}

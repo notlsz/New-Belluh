@@ -1,0 +1,251 @@
+// Duo, paid through Stripe Checkout: one subscription, by one of them, covers both. Belluh never sees a card. Everything
+// here is off until STRIPE_SECRET_KEY is set, and while it's off nothing is limited and nobody is asked to pay. The
+// price comes from prices.ts, the file the website reads, so what's shown is what's charged.
+//
+// What Stripe says is always read back from Stripe: a webhook or a return from checkout only tells us which subscription
+// to look up, so an event out of order, sent twice or made up changes nothing. The pure parts are unit-tested in Node
+// (tests/pay.test.ts).
+
+import { duoIn, minor, money } from './prices.ts';
+import { countryOfZone } from './zones.ts';
+import type { PayView } from './dates.ts';
+
+const env = (k: string) => { try { return (globalThis as any).Deno?.env.get(k) || undefined; } catch { return undefined; } };
+const API = () => env('STRIPE_API_BASE') ?? 'https://api.stripe.com';
+const VERSION = '2026-12-16.endive';
+const PRODUCT = 'belluh_duo';
+/** A year of it as a gift (gifts.ts). One that's been opened is kept among the subscriptions as gift_<its id>: nothing at
+ *  Stripe renews it, so it's theirs until its last day and not a day longer. */
+export const GIFT = 'belluh_gift';
+export const isGift = (id: string): boolean => id.startsWith('gift_');
+
+export const paymentsOn = (): boolean => !!env('STRIPE_SECRET_KEY');
+
+/** Where Duo isn't sold yet: the European Economic Area, where a subscription bought online needs a way to cancel and to
+ *  withdraw without signing in, confirmed by email, and Belluh can't send email yet (docs/payments.md). Until STRIPE_EU=1
+ *  nobody there is asked to pay, and nothing stops for them. */
+const EEA = new Set('AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(' '));
+export const soldIn = (country: string): boolean => !EEA.has(country) || env('STRIPE_EU') === '1';
+/** The same, for someone we know by their phone's clock: most small countries aren't ones Belluh knows by name (region.ts
+ *  calls them the US), and Croatia is as much in the EEA as Germany */
+export const soldAt = (country: string, tz: string | null | undefined): boolean => soldIn(country) && soldIn(countryOfZone(tz) ?? country);
+
+export type Term = 'month' | 'year';
+export interface Sub { id: string; payer: string | null; customer: string; status: string; every: Term; currency: string; amount: number; paid_until: string | null; ending: boolean }
+
+/** Nested values as Stripe's form fields: { line_items: [{ quantity: 1 }] } → line_items[0][quantity]=1 */
+export function fields(o: Record<string, unknown>, prefix = ''): [string, string][] {
+  return Object.entries(o).flatMap(([k, v]): [string, string][] => {
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (v === undefined || v === null) return [];
+    if (typeof v === 'object') return fields(v as Record<string, unknown>, key);
+    return [[key, String(v)]];
+  });
+}
+
+/** A subscription as we keep it. The end of the paid period sits on its item since Stripe's 2025-03-31 version. */
+export function readSub(s: any): Sub | null {
+  if (typeof s?.id !== 'string' || !/^sub_\w+$/.test(s.id)) return null;
+  const item = s.items?.data?.[0], price = item?.price ?? s.plan, end = Number(item?.current_period_end ?? s.current_period_end);
+  const cancelAt = Number(s.cancel_at), over = s.status === 'canceled' ? Number(s.ended_at ?? s.canceled_at) : NaN;
+  const until = Number.isFinite(over) && over > 0 ? over : Number.isFinite(end) && end > 0 ? end : NaN;
+  const user = s.metadata?.user;
+  return {
+    id: s.id, payer: typeof user === 'string' && /^[0-9a-f-]{36}$/i.test(user) ? user : null,
+    customer: typeof s.customer === 'string' ? s.customer : String(s.customer?.id ?? ''),
+    status: String(s.status ?? 'unknown').slice(0, 40), every: price?.recurring?.interval === 'year' || price?.interval === 'year' ? 'year' : 'month',
+    currency: String(price?.currency ?? s.currency ?? 'usd').toUpperCase().slice(0, 3), amount: Math.max(0, Math.round(Number(price?.unit_amount ?? price?.amount ?? 0)) || 0),
+    paid_until: Number.isFinite(until) ? new Date(until * 1000).toISOString() : null,
+    ending: s.cancel_at_period_end === true || (cancelAt > 0 && s.status !== 'canceled'),
+  };
+}
+
+/** Theirs now? A renewal that fails gets a week to be put right before anything stops. Stripe has already moved the
+ *  period on by then, so the week counts from where that period began. */
+export function covers(s: Pick<Sub, 'status' | 'paid_until' | 'every'> & { id?: string }, now = new Date()): boolean {
+  if (s.id && isGift(s.id)) return s.status === 'active' && !!s.paid_until && now.getTime() < Date.parse(s.paid_until);
+  if (s.status === 'active' || s.status === 'trialing') return true;
+  if (s.status !== 'past_due' || !s.paid_until) return false;
+  return now.getTime() - (Date.parse(s.paid_until) - (s.every === 'year' ? 365 : 30) * 86_400_000) < 8 * 86_400_000;
+}
+
+/** A year is long enough to forget: two to four weeks before a yearly renewal, and once a year when it's monthly, whoever
+ *  pays is told what it costs and how to stop (California and others ask for it too). */
+export function remindNow(s: Pick<Sub, 'status' | 'ending' | 'every' | 'paid_until'> & { created_at: string; reminded_at?: string | null }, now = new Date()): boolean {
+  if (s.status !== 'active' || s.ending || !s.paid_until) return false;
+  const day = 86_400_000, left = (Date.parse(s.paid_until) - now.getTime()) / day, since = (now.getTime() - Date.parse(s.reminded_at ?? s.created_at)) / day;
+  return s.every === 'year' ? left >= 14 && left <= 30 && (!s.reminded_at || since > 60) : left >= 1 && since > 340;
+}
+
+/** Stripe's signature on a webhook: HMAC-SHA256 of "time.body", at most five minutes old */
+export async function signed(body: string, header: string | null, secret: string, now = Date.now()): Promise<boolean> {
+  const parts = (header ?? '').split(',').map(p => p.split('=')), t = parts.find(p => p[0] === 't')?.[1], sigs = parts.filter(p => p[0] === 'v1').map(p => p[1] ?? '');
+  if (!t || !/^\d+$/.test(t) || !sigs.length || Math.abs(now / 1000 - Number(t)) > 300) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${t}.${body}`)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return sigs.some(s => s.length === mac.length && [...s].reduce((d, c, i) => d | (c.charCodeAt(0) ^ mac.charCodeAt(i)), 0) === 0);
+}
+
+/** The subscription an event is about, whatever kind of event it is */
+export function subOf(event: any): string | null {
+  const o = event?.data?.object, type = String(event?.type ?? '');
+  const id = type.startsWith('customer.subscription.') ? o?.id
+    : type.startsWith('checkout.session.') ? o?.subscription
+    : type.startsWith('invoice.') ? o?.parent?.subscription_details?.subscription ?? o?.subscription : null;
+  const s = typeof id === 'string' ? id : id?.id;
+  return typeof s === 'string' && /^sub_\w+$/.test(s) ? s : null;
+}
+
+const LOCALES = ['de', 'en', 'en-GB', 'es', 'es-419', 'fr', 'fr-CA', 'it', 'ja', 'ko', 'pt', 'pt-BR', 'zh'];
+/** The checkout in the language they read Belluh in */
+export function checkoutLocale(tag: string | null | undefined): string {
+  const [lang, region] = (tag ?? '').split('-');
+  if (lang === 'es' && region && region !== 'ES') return 'es-419';
+  if (lang === 'pt') return region === 'PT' ? 'pt' : 'pt-BR';
+  return LOCALES.includes(`${lang}-${region}`) ? `${lang}-${region}` : LOCALES.includes(lang) ? lang : 'auto';
+}
+
+/** Where someone may be sent back to after paying: Belluh's own addresses only */
+export function homeOrigin(origin: string | null | undefined): string {
+  const o = (origin ?? '').replace(/\/$/, '');
+  return /^https:\/\/((www\.)?belluh\.com|belluh(-next)?\.placetta\.pages\.dev)$/.test(o) || (!!env('STRIPE_API_BASE') && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(o)) ? o : 'https://belluh.com';
+}
+
+/** Everything the checkout is told: one price for two people, in their money, and who it's for */
+export function checkoutFields(o: { user: string; email: string | null; customer: string | null; country: string; tag: string | null; every: Term; origin: string; tax?: boolean }): Record<string, unknown> {
+  const duo = duoIn(o.country);
+  return {
+    mode: 'subscription', client_reference_id: o.user,
+    ...(o.customer ? { customer: o.customer } : o.email ? { customer_email: o.email } : {}),
+    line_items: [{ quantity: 1, price_data: { currency: duo.currency.toLowerCase(), unit_amount: minor(o.every === 'year' ? duo.year : duo.month, duo.currency), recurring: { interval: o.every }, product: PRODUCT } }],
+    metadata: { user: o.user }, subscription_data: { metadata: { user: o.user } },
+    adaptive_pricing: { enabled: false },                    // the price is already in their money
+    ...(o.tax ? { automatic_tax: { enabled: true }, ...(o.customer ? { customer_update: { address: 'auto' } } : {}) } : {}),
+    allow_promotion_codes: true, locale: checkoutLocale(o.tag),
+    success_url: `${o.origin}/?duo={CHECKOUT_SESSION_ID}`, cancel_url: `${o.origin}/?duo=later`,
+  };
+}
+
+// ---------- Talking to Stripe ----------
+
+export async function stripe(method: 'GET' | 'POST' | 'DELETE', path: string, body?: Record<string, unknown>, once?: string): Promise<any> {
+  const res = await fetch(`${API()}/v1/${path}`, {
+    method, signal: AbortSignal.timeout(20_000),
+    headers: { Authorization: `Bearer ${env('STRIPE_SECRET_KEY')}`, 'Stripe-Version': VERSION, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(once ? { 'Idempotency-Key': once } : {}) },
+    ...(body ? { body: new URLSearchParams(fields(body)).toString() } : {}),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // The message can quote what was sent, so only the kind of error is logged
+    console.error('stripe', method, path.split('/')[0], res.status, json?.error?.type, json?.error?.code);
+    throw Object.assign(new Error(json?.error?.code ?? `stripe ${res.status}`), { status: res.status, code: json?.error?.code });
+  }
+  return json;
+}
+
+const PRODUCTS: Record<string, { name: string; description: string }> = {
+  [PRODUCT]: { name: 'Belluh Duo', description: 'For the two of you: dates planned for you both, and Bella whenever you want her.' },
+  [GIFT]: { name: 'A year of Belluh, as a gift', description: 'For two people: a year of dates planned for them both, and Bella whenever they want her. Paid once. It does not renew.' },
+};
+const made: Record<string, Promise<void> | null> = {};
+/** What's being sold, in the Stripe account under a name of its own, made the first time it's needed */
+export function ensureProduct(id = PRODUCT): Promise<void> {
+  return made[id] ??= (async () => {
+    try { await stripe('GET', `products/${id}`); return; } catch (e: any) { if (e.status !== 404) throw e; }
+    try { await stripe('POST', 'products', { id, ...PRODUCTS[id] }); }
+    catch (e: any) { if (e.code !== 'resource_already_exists') throw e; }
+  })().catch(e => { made[id] = null; throw e; });
+}
+
+let desk: Promise<string> | null = null;
+/** What someone can do on Stripe's own page: change the card, see receipts, cancel there too. Made once per Stripe
+ *  account and found again by its mark, so nothing has to be set up by hand first. */
+function ensurePortal(): Promise<string> {
+  desk ??= (async () => {
+    const all = await stripe('GET', 'billing_portal/configurations?active=true&limit=100');
+    const had = (Array.isArray(all?.data) ? all.data : []).find((c: any) => c?.metadata?.belluh === 'duo');
+    return String((had ?? await stripe('POST', 'billing_portal/configurations', {
+      metadata: { belluh: 'duo' }, default_return_url: 'https://belluh.com/?tab=me',
+      business_profile: { privacy_policy_url: 'https://belluh.com/privacy', terms_of_service_url: 'https://belluh.com/terms' },
+      features: {
+        payment_method_update: { enabled: true }, invoice_history: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' },
+        customer_update: { enabled: true, allowed_updates: ['email', 'address', 'tax_id'] },
+      },
+    })).id);
+  })().catch(e => { desk = null; throw e; });
+  return desk;
+}
+
+/** Subscriptions these people pay for, newest first */
+export async function subsOf(db: any, ids: string[]): Promise<(Sub & { created_at: string })[]> {
+  const { data } = await db.from('subscriptions').select('*').in('payer', ids).order('created_at', { ascending: false }).limit(10);
+  return data ?? [];
+}
+
+/** Reads a subscription from Stripe and keeps what it says. `payer` is only for the first time, before it's on record. */
+export async function syncSub(db: any, id: string, payer: string | null = null): Promise<Sub | null> {
+  const s = readSub(await stripe('GET', `subscriptions/${id}`));
+  if (!s) return null;
+  const { data: had } = await db.from('subscriptions').select('payer').eq('id', s.id).maybeSingle();
+  let who = had?.payer ?? s.payer ?? payer;
+  if (who && !had) { const { data: p } = await db.from('profiles').select('id').eq('id', who).maybeSingle(); if (!p) who = null; }
+  const { error } = await db.from('subscriptions').upsert({ ...s, payer: who, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+  if (error) { console.error('subscription', error.code, error.message); return null; }
+  return { ...s, payer: who };
+}
+
+/** Where the two of them stand. With payments off, everyone has everything. */
+export async function payView(db: any, me: string, partner: string | null, country: string, tag: string | null, sold = soldIn(country)): Promise<PayView> {
+  const p = duoIn(country), t = tag ?? 'en-US', on = paymentsOn() && sold;
+  const base: PayView = { on, duo: false, mine: false, month: money(p.month, p.currency, t), year: money(p.year, p.currency, t), every: null, paid: null, until: null, ending: false, failed: false };
+  if (!paymentsOn()) return base;
+  const s = (await subsOf(db, partner ? [me, partner] : [me])).find(x => covers(x));
+  if (!s) return base;
+  const whole = minor(1, s.currency) === 1;
+  const gift = isGift(s.id) ? (await db.from('gift_orders').select('giver_name').eq('id', s.id.slice(5)).maybeSingle()).data?.giver_name ?? '' : null;
+  return { ...base, on: true, duo: true, gift, mine: s.payer === me, every: s.every, paid: money(whole ? s.amount : s.amount / 100, s.currency, t), until: s.paid_until, ending: s.ending, failed: s.status === 'past_due' };
+}
+
+/** The checkout page for this person, or null when one of them already pays */
+export async function startCheckout(db: any, o: { user: string; partner: string | null; email: string | null; country: string; tag: string | null; every: Term; origin: string }): Promise<{ url: string } | { already: true }> {
+  const subs = await subsOf(db, o.partner ? [o.user, o.partner] : [o.user]);
+  if (subs.some(s => covers(s))) return { already: true };
+  await ensureProduct();
+  const customer = subs.find(s => s.payer === o.user && !isGift(s.id))?.customer ?? null;
+  const make = (c: string | null) => stripe('POST', 'checkout/sessions', checkoutFields({ ...o, customer: c, tax: env('STRIPE_TAX') === '1' }));
+  // A customer from an earlier subscription may be gone, or be in another currency: then it's a new one
+  const session = await make(customer).catch(e => { if (!customer) throw e; return make(null); });
+  if (typeof session?.url !== 'string' || !/^https?:\/\//.test(session.url)) throw new Error('no checkout url');
+  return { url: session.url };
+}
+
+/** Back from the checkout: their own, finished session, looked up at Stripe, so it's on at once and not when a webhook comes */
+export async function finishCheckout(db: any, user: string, sessionId: string): Promise<boolean> {
+  if (!/^cs_[A-Za-z0-9_]{8,200}$/.test(sessionId)) return false;
+  const s = await stripe('GET', `checkout/sessions/${sessionId}`);
+  if (s?.client_reference_id !== user || s?.status !== 'complete') return false;
+  const id = typeof s.subscription === 'string' ? s.subscription : s.subscription?.id;
+  return !!id && !!(await syncSub(db, id, user));
+}
+
+/** Stops at the end of what's paid, or takes that back. One tap, by whoever pays. */
+export async function setEnding(db: any, user: string, ending: boolean): Promise<Sub | null> {
+  const s = (await subsOf(db, [user])).find(x => covers(x) && !isGift(x.id));
+  if (!s) return null;
+  await stripe('POST', `subscriptions/${s.id}`, { cancel_at_period_end: ending });
+  return syncSub(db, s.id);
+}
+
+/** Cards and receipts, on Stripe's own page */
+export async function portal(db: any, user: string, origin: string, tag: string | null): Promise<string | null> {
+  const s = (await subsOf(db, [user])).find(x => !isGift(x.id));
+  if (!s) return null;
+  const p = await stripe('POST', 'billing_portal/sessions', { configuration: await ensurePortal(), customer: s.customer, return_url: `${origin}/?tab=me`, locale: checkoutLocale(tag) });
+  return typeof p?.url === 'string' ? p.url : null;
+}
+
+/** When someone deletes their account, what they pay for stops now. Nothing is ever charged to an account that's gone. */
+export async function stopAll(db: any, user: string): Promise<void> {
+  if (!paymentsOn()) return;
+  for (const s of await subsOf(db, [user])) if (!isGift(s.id) && s.status !== 'canceled' && s.status !== 'incomplete_expired') await stripe('DELETE', `subscriptions/${s.id}`);
+}

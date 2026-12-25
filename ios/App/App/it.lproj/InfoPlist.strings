@@ -1,2 +1,3 @@
-/* The photo library permission prompt, in each language Belluh speaks */
+/* The photo library and camera permission prompts, in each language Belluh speaks */
 "NSPhotoLibraryUsageDescription" = "Belluh legge le tue foto su questo iPhone per ritrovare i vostri appuntamenti, i luoghi e i momenti insieme. Le foto e ciò che Belluh ne impara non lasciano mai il tuo iPhone.";
+"NSCameraUsageDescription" = "Belluh usa la fotocamera quando scatti la tua metà di una foto per voi due. Il volto viene ritagliato su questo iPhone, ed esce solo ciò che scegli di inviare.";

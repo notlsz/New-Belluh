@@ -5,7 +5,8 @@ import React, { useState, useRef } from 'react';
 import { EntryType, Mood } from '../types';
 import { DAILY_PROMPTS, MOOD_EMOJIS } from '../constants';
 import { questionForDay } from '../lib/daily';
-import { Mic, Image as ImageIcon, X, Loader2, Lock, Users, ArrowRight, ArrowUp } from 'lucide-react';
+import { Mic, Image as ImageIcon, X, Loader2, Lock, Users } from 'lucide-react';
+import { TONES } from '../lib/deck';
 import BelluhOrb from '../components/BelluhOrb';
 import { transcribeAudio } from '../services/geminiService';
 import { uploadPrivate } from '../services/media';
@@ -16,7 +17,6 @@ import mapUi from '../i18n/ui/map';
 interface JournalProps {
   onAddEntry: (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => void;
   partnerName: string;
-  onTriggerPremium: () => void;
   initialPrompt?: string;
   /** Words already said (Saudade's "write this down ..."): the entry starts with them, for the person to finish and save. */
   initialText?: string;
@@ -24,8 +24,8 @@ interface JournalProps {
   partnerHasEntry?: boolean;
 }
 
-const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, onTriggerPremium, initialPrompt, initialText }) => {
-  const { d, f, date } = useI18n();
+const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, initialPrompt, initialText }) => {
+  const { d, f } = useI18n();
   const a = d.app, c = d.app.compose;
   const J = useUi(journalEntry), T = J.compose;
   const [content, setContent] = useState(initialText ?? '');
@@ -197,101 +197,81 @@ const Journal: React.FC<JournalProps> = ({ onAddEntry, partnerName, onTriggerPre
 
   const isBusy = isTranscribing || isUploading;
 
+  // Set the way it will be read in Our story
+  const brief = !content.includes('\n') && [...content].reduce((n, x) => n + (x > '\u2e80' ? 2 : 1), 0) <= 130;
+  // The ground says who will read it: rose for the two of you, grey for you alone
   return (
-    <div className="pb-32 pt-16 px-6 max-w-xl mx-auto h-full flex flex-col relative overflow-hidden">
+    <div className="h-full overflow-y-auto transition-[background-color] duration-500" style={{ background: isPrivate ? '#e9eef2' : TONES.rose.soft }}>
       <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileSelect} />
-      <div className="fixed top-[-20%] right-[-10%] w-[600px] h-[600px] bg-belluh-300/10 rounded-full blur-[100px] pointer-events-none"></div>
-      
       {step === 'success' ? (
-        <div className="flex-1 flex flex-col items-center justify-center animate-scale-in">
-           <div className="mb-8"><BelluhOrb size={96} /></div>
-           <h2 className="text-3xl font-serif text-slate-900 mb-3 text-center">{T.captured}</h2>
-           <p className="text-slate-500 text-[15px] text-center max-w-xs leading-relaxed">
-               {!isPrivate ? f(T.sharedWith, { partner: partnerName || c.yourPartner }) : T.savedForYou}
-           </p>
+        <div className="min-h-full px-6 flex flex-col items-center justify-center text-center animate-scale-in">
+           <BelluhOrb size={96} />
+           <h2 className="mt-8 font-display text-[3rem] leading-none text-slate-900">{T.captured}</h2>
+           <p className="mt-4 text-slate-700 text-[17px] max-w-xs leading-[1.45] [text-wrap:balance]">{!isPrivate ? f(T.sharedWith, { partner: partnerName || c.yourPartner }) : T.savedForYou}</p>
         </div>
       ) : (
-        <div className="relative flex-1 flex flex-col">
-            <div className={`transition-all duration-500 flex-1 flex flex-col ${step === 'write' ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-95 pointer-events-none absolute inset-0'}`}>
-                <div className="mb-6 mt-2">
-                    <p className="text-[13px] font-semibold text-[#9bbecb] mb-3">{date(new Date(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-                    {dailyPrompt ? (
-                        <>
-                            <p className="text-[13px] font-semibold text-[#e58fc9] mb-2">{dailyPrompt === todaysQuestion ? a.todaysQuestion : c.prompt}</p>
-                            <p className="text-[1.75rem] text-slate-900 font-serif leading-tight">{localQuestion(d, dailyPrompt)}</p>
-                            <button type="button" onClick={() => setDailyPrompt(null)} className="mt-3 text-sm font-semibold text-slate-400 hover:text-slate-800 transition-colors">{c.writeFreely}</button>
-                        </>
-                    ) : (
-                        <>
-                            <p className="text-[1.75rem] text-slate-900 font-serif leading-tight">{c.title}</p>
-                            <button type="button" onClick={() => setDailyPrompt(todaysQuestion)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[#3f7486] hover:text-slate-900 transition-colors">{c.answerQuestion} <ArrowRight size={14} /></button>
-                        </>
-                    )}
+        <div className="min-h-full max-w-xl mx-auto px-5 md:px-6 pt-[5.2rem] md:pt-24 pb-6 md:pb-12 flex flex-col">
+            {/* At the top, so the keyboard never covers it */}
+            {!isRecording && !isBusy && <button onClick={handleFinalSubmit} disabled={isSaving || !(content.trim() || hasImage || audioUrl)} aria-label={c.save} className="fixed z-50 top-4 right-4 md:right-8 md:top-6 h-12 min-w-[5.5rem] px-6 bg-slate-900 text-white rounded-full font-semibold text-[16px] inline-flex items-center justify-center hover:bg-black transition-opacity disabled:opacity-30">
+                {isSaving ? <Loader2 size={18} className="animate-spin" /> : <><span className="sm:hidden">{d.common.done}</span><span className="hidden sm:inline">{c.save}</span></>}
+            </button>}
+            {dailyPrompt ? (
+                <>
+                    <p className="text-[15px] font-semibold text-slate-600">{dailyPrompt === todaysQuestion ? a.todaysQuestion : c.prompt}</p>
+                    <h2 className="mt-1.5 font-display text-[2.15rem] md:text-[2.7rem] text-slate-900 leading-[1.05] [text-wrap:balance] [word-break:auto-phrase]">{localQuestion(d, dailyPrompt)}</h2>
+                    <button type="button" onClick={() => setDailyPrompt(null)} className="self-start mt-2 h-11 text-[15.5px] font-semibold text-slate-600 hover:text-slate-900">{c.writeFreely}</button>
+                </>
+            ) : (
+                <>
+                    <h2 className="font-display text-[2.6rem] md:text-[3.2rem] text-slate-900 leading-[1.02] [text-wrap:balance] [word-break:auto-phrase]">{c.title}</h2>
+                    <button type="button" onClick={() => setDailyPrompt(todaysQuestion)} className="self-start mt-1.5 h-11 text-[15.5px] font-semibold text-slate-600 hover:text-slate-900">{c.answerQuestion}</button>
+                </>
+            )}
+            {hasImage && imagePreview && (
+                <div className="relative mt-3 w-full rounded-[1.8rem] overflow-hidden animate-scale-in">
+                    <img src={imagePreview} alt={T.attachedAlt} className="w-full max-h-[19rem] object-cover" />
+                    <button onClick={handleImageClick} aria-label={T.removePhoto} className="absolute top-3 right-3 h-11 w-11 rounded-full bg-black/55 text-white flex items-center justify-center"><X size={18} /></button>
                 </div>
-                <div className="space-y-4 mb-4">
-                    {hasImage && imagePreview && (
-                        <div className="relative w-full h-48 rounded-2xl overflow-hidden shadow-sm animate-scale-in group">
-                            <img src={imagePreview} alt={T.attachedAlt} className="w-full h-full object-cover" />
-                            <button onClick={handleImageClick} aria-label={T.removePhoto} className="absolute top-2 right-2 bg-black/50 text-white p-1.5 rounded-full backdrop-blur-md">
-                                <X size={14} />
-                            </button>
-                        </div>
-                    )}
-                    {/* Audio Status Indicator */}
-                    {(audioUrl || isUploading || uploadFailed) && !isRecording && (
-                        <div className="flex items-center gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 animate-slide-up">
-                            <span className="text-slate-700">{isUploading ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}</span>
-                            <div className="flex-1 text-xs font-bold">
-                                {isUploading ? T.savingVoice : uploadFailed ? T.voiceFailed : T.voiceReady}
-                            </div>
-                            {!isUploading && (
-                                <button onClick={handleDeleteAudio} aria-label={T.removeVoice} className="p-2 text-slate-400 hover:text-red-400">
-                                    <X size={16} />
-                                </button>
-                            )}
-                        </div>
-                    )}
+            )}
+            {(audioUrl || isUploading || uploadFailed) && !isRecording && (
+                <div className="mt-3 flex items-center gap-3 bg-white min-h-[3.6rem] pl-5 pr-2 rounded-[1.6rem] animate-slide-up">
+                    {isUploading ? <Loader2 size={20} className="animate-spin" /> : <Mic size={22} />}
+                    <span className="flex-1 text-[15.5px] font-semibold text-slate-900">{isUploading ? T.savingVoice : uploadFailed ? T.voiceFailed : T.voiceReady}</span>
+                    {!isUploading && <button onClick={handleDeleteAudio} aria-label={T.removeVoice} className="h-11 w-11 flex items-center justify-center text-slate-500 hover:text-slate-900"><X size={18} /></button>}
                 </div>
-                <textarea
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder={isTranscribing ? c.transcribing : c.placeholder}
-                    className="w-full min-h-[10rem] bg-transparent text-slate-800 placeholder:text-slate-300 focus:outline-none resize-none font-serif text-xl leading-relaxed flex-1 transition-opacity duration-300"
-                    style={{ opacity: isTranscribing ? 0.5 : 1 }}
-                    autoFocus
-                    disabled={isTranscribing}
-                />
-                {/* One step: mood is optional, sharing is one tap, Save is right here */}
-                <div className="mt-auto pt-4">
-                    <p className="text-xs text-slate-400 mb-2">{c.howFelt} <span className="text-slate-300">{c.optional}</span></p>
-                    <div className="grid grid-cols-9 gap-0.5 pb-4" role="group" aria-label={`${c.howFelt} ${c.optional}`}>
-                        {Object.values(Mood).map((m) => (
-                            <button key={m} type="button" aria-label={J.moods[m.toLowerCase() as keyof typeof J.moods] ?? m} aria-pressed={selectedMood === m} title={J.moods[m.toLowerCase() as keyof typeof J.moods] ?? m}
-                                onClick={() => setSelectedMood(selectedMood === m ? undefined : m)}
-                                className={`justify-self-center w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-[1.3rem] transition-all ${selectedMood === m ? 'bg-white shadow-md ring-2 ring-[#f0addd] scale-110' : selectedMood ? 'opacity-40 hover:opacity-100' : 'hover:scale-110'}`}>
-                                <Emoji e={MOOD_EMOJIS[m]} size={26} />
-                            </button>
-                        ))}
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                        <div className="flex gap-0.5 items-center min-w-0">
-                            <button onClick={handleMicClick} disabled={isBusy} aria-label={isRecording ? T.stopRecording : T.recordVoice} className={`h-11 w-11 shrink-0 rounded-full flex items-center justify-center transition-all ${isRecording ? 'bg-[#fdf0f8] text-[#e58fc9]' : 'text-slate-500 hover:bg-slate-100'}`}>
-                                {isRecording ? <div className="w-2.5 h-2.5 bg-[#e58fc9] rounded-sm animate-pulse" /> : (isTranscribing ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />)}
-                            </button>
-                            {!isRecording && !isBusy && <button onClick={handleImageClick} aria-label={c.addPhoto} className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-all ${hasImage ? 'text-[#e58fc9]' : 'text-slate-500 hover:bg-slate-100'}`}><ImageIcon size={18} /></button>}
-                            {!isRecording && !isBusy && <button type="button" onClick={() => { const on = !pinOn; setPinOn(on); setPlacesOn(on); if (on) void herePlace(); }} aria-label={MU.pinHere} aria-pressed={pinOn} title={pinOn ? MU.pinned : MU.pinHere} className={`w-11 h-11 shrink-0 rounded-full flex items-center justify-center transition-all ${pinOn ? '' : 'grayscale opacity-40 hover:opacity-80'}`}><Emoji e="📍" size={22} /></button>}
-                            <div role="radiogroup" aria-label={c.whoSees} className="h-11 shrink-0 p-1 rounded-full bg-slate-100/80 flex items-center text-xs font-bold">
-                                <button type="button" role="radio" aria-checked={!isPrivate} onClick={() => setIsPrivate(false)} className={`h-9 px-3 rounded-full inline-flex items-center gap-1.5 transition-all ${!isPrivate ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}><Users size={13} /> {(partnerName || '').split(' ')[0] ? f(c.withPartner, { partner: (partnerName || '').split(' ')[0] }) : d.common.shared}</button>
-                                <button type="button" role="radio" aria-checked={isPrivate} onClick={() => setIsPrivate(true)} className={`h-9 px-3 rounded-full inline-flex items-center gap-1.5 transition-all ${isPrivate ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}><Lock size={13} /> {c.justMe}</button>
-                            </div>
-                        </div>
-                        {!isRecording && !isBusy && (
-                            <button onClick={handleFinalSubmit} disabled={isSaving || !(content.trim() || hasImage || audioUrl)} aria-label={c.save} className="h-11 w-11 sm:w-auto sm:px-5 bg-slate-900 text-white rounded-full font-bold text-sm inline-flex items-center justify-center gap-2 shrink-0 transition-opacity disabled:opacity-25">
-                                {isSaving ? <Loader2 size={16} className="animate-spin" /> : <><span className="hidden sm:inline">{c.save}</span><ArrowUp size={17} /></>}
-                            </button>
-                        )}
-                    </div>
-                    <p className="mt-3 text-xs text-slate-400">{isPrivate ? f(c.privateNote, { partner: partnerName || c.yourPartner }) : f(c.sharedNote, { partner: partnerName || c.yourPartner })}</p>
+            )}
+            {/* Written the way it will be read: a short line in the big voice, a long one set for reading (src/components/EntryCard.tsx) */}
+            <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={isTranscribing ? c.transcribing : c.placeholder}
+                className={`mt-4 w-full min-h-[9rem] bg-transparent text-slate-900 placeholder:text-slate-900/30 focus:outline-none resize-none flex-1 transition-opacity duration-300 ${brief ? 'font-display text-[1.9rem] md:text-[2.2rem] leading-[1.14]' : 'text-[1.15rem] leading-[1.6]'}`}
+                style={{ opacity: isTranscribing ? 0.5 : 1 }}
+                autoFocus
+                disabled={isTranscribing}
+            />
+            <div className="pt-4">
+                <div role="radiogroup" aria-label={c.whoSees} className="w-full h-[3.4rem] p-1 rounded-full bg-white/70 grid grid-cols-2 text-[15.5px] font-semibold">
+                    {([[false, <Users key="u" size={18} className="shrink-0" />, (partnerName || '').split(' ')[0] ? f(c.withPartner, { partner: (partnerName || '').split(' ')[0] }) : d.common.shared], [true, <Lock key="l" size={18} className="shrink-0" />, c.justMe]] as [boolean, React.ReactNode, string][]).map(([v, icon, label]) => (
+                        <button key={String(v)} type="button" role="radio" aria-checked={isPrivate === v} onClick={() => setIsPrivate(v)} className={`min-w-0 px-3 rounded-full inline-flex items-center justify-center gap-2 transition-colors ${isPrivate === v ? 'bg-white text-slate-900 shadow-[0_6px_16px_-10px_rgba(15,23,42,.5)]' : 'text-slate-600'}`}>{icon}<span className="truncate">{label}</span></button>
+                    ))}
+                </div>
+                <p className="mt-2.5 text-center text-[14px] leading-snug text-slate-600 [text-wrap:balance]">{isPrivate ? f(c.privateNote, { partner: partnerName || c.yourPartner }) : f(c.sharedNote, { partner: partnerName || c.yourPartner })}</p>
+                <div className="mt-4 grid grid-cols-9" role="group" aria-label={`${c.howFelt} ${c.optional}`}>
+                    {Object.values(Mood).map((m) => (
+                        <button key={m} type="button" aria-label={J.moods[m.toLowerCase() as keyof typeof J.moods] ?? m} aria-pressed={selectedMood === m} title={J.moods[m.toLowerCase() as keyof typeof J.moods] ?? m}
+                            onClick={() => setSelectedMood(selectedMood === m ? undefined : m)}
+                            className={`h-12 flex items-center justify-center transition-all ${selectedMood === m ? 'scale-125' : selectedMood ? 'opacity-35 hover:opacity-100' : 'hover:scale-110'}`}>
+                            <Emoji e={MOOD_EMOJIS[m]} size={30} />
+                        </button>
+                    ))}
+                </div>
+                <div className="mt-1 flex items-center justify-center gap-3">
+                    <button onClick={handleMicClick} disabled={isBusy} aria-label={isRecording ? T.stopRecording : T.recordVoice} className={`h-14 min-w-14 rounded-full flex items-center justify-center ${isRecording ? 'bg-slate-900 px-6' : ''}`}>
+                        {isRecording ? <span className="w-4 h-4 bg-[#fbd5ea] rounded-[4px] animate-pulse" /> : (isTranscribing ? <Loader2 size={22} className="animate-spin" /> : <Mic size={28} />)}
+                    </button>
+                    {!isRecording && !isBusy && <button onClick={handleImageClick} aria-label={c.addPhoto} className="w-14 h-14 rounded-full flex items-center justify-center"><ImageIcon size={28} /></button>}
+                    {!isRecording && !isBusy && <button type="button" onClick={() => { const on = !pinOn; setPinOn(on); setPlacesOn(on); if (on) void herePlace(); }} aria-label={MU.pinHere} aria-pressed={pinOn} title={pinOn ? MU.pinned : MU.pinHere} className={`w-14 h-14 rounded-full flex items-center justify-center transition-all ${pinOn ? '' : 'grayscale opacity-45 hover:opacity-80'}`}><Emoji e="📍" size={28} /></button>}
                 </div>
             </div>
         </div>

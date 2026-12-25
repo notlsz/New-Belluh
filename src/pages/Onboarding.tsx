@@ -1,380 +1,121 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Lock, ArrowRight, Heart, EyeOff, RefreshCw, Link2, Mail, Check, Copy } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
-import { makeInviteLink } from '../services/invites';
+// The first minute after signing up picks up where the dating app stopped: four cards, dealt one at a time. How you met,
+// day 1 (and what day that makes it), a name, one line worth keeping. The next screen asks that person out
+// (src/components/InviteFirst.tsx).
+import React, { useEffect, useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import BelluhOrb from '../components/BelluhOrb';
-import BelluhSpeech from '../components/BelluhSpeech';
+import Deck, { type DeckHandle, type DeckItem } from '../components/deck/Deck';
+import Fit from '../components/deck/Fit';
+import Lines from '../components/Lines';
+import { Big } from '../lib/emoji3d';
 import { belluh } from '../lib/belluhPresence';
+import { dateKey, dayNumber, localDate, TONES, type Tone } from '../lib/deck';
+import { takeDayOne } from '../lib/dayOne';
+import { keptTwo } from '../lib/two';
+import { trackEvent } from '../services/analytics';
 import { useI18n, useUi } from '../i18n';
-import onboardingStrings from '../i18n/ui/onboarding';
-import photoStoryUi from '../i18n/ui/photoStory';
-import howWeMetUi from '../i18n/ui/howWeMet';
-import { Emoji } from '../lib/emoji3d';
+import words from '../i18n/ui/onboarding';
+import start from '../i18n/ui/start';
+import deck from '../i18n/ui/deck';
 
-interface OnboardingProps {
-  /** fromPhotos: true opens Add from your photos next; 'dating' opens Bring your story from the app you met on */
-  onComplete: (partnerName: string, firstEntry: string, fromPhotos?: boolean | 'dating') => void | Promise<void>;
-}
+export type Met = 'app' | 'friends' | 'school' | 'out' | 'other';
+export interface Began { name: string; line: string; one: Date | null; met: Met | null }
+const WAYS: [Met, string][] = [['app', '💬'], ['friends', '👋'], ['school', '📚'], ['out', '☕'], ['other', '💞']];
+type Step = 'met' | 'one' | 'name' | 'line';
+const STEPS: { id: Step; tone: Tone }[] = [{ id: 'met', tone: 'peach' }, { id: 'one', tone: 'rose' }, { id: 'name', tone: 'sky' }, { id: 'line', tone: 'butter' }];
 
-const Onboarding: React.FC<OnboardingProps> = ({ onComplete }) => {
-  const P = useUi(photoStoryUi);
-  const H = useUi(howWeMetUi);
-  const T = useUi(onboardingStrings);
-  const { f, lang, country } = useI18n();
-  // Ideas for the first entry, what Bella says when tapped on the welcome screen, and the step names
-  const PLACEHOLDERS = T.placeholders, TAPS = T.taps, STEPS = T.steps;
-  const [step, setStep] = useState(0);
-  const [partnerName, setPartnerName] = useState('');
-  const [entry, setEntry] = useState('');
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
-  const [line, setLine] = useState({ id: 0, text: '' }); // id 0 is the hello, read from the table so it follows the language
-  const [moment, setMoment] = useState<'none' | 'named' | 'keeping'>('none');
-  const [taps, setTaps] = useState(0);
-  const [finishing, setFinishing] = useState(false);
-  const releaseRef = useRef<null | (() => void)>(null);
+const Onboarding: React.FC<{ onComplete: (b: Began) => void | Promise<void>; /** Already known, from whoever invited them */ partnerName?: string | null }> = ({ onComplete, partnerName }) => {
+  const T = useUi(words), S = useUi(start), D = useUi(deck);
+  const { f, num } = useI18n();
+  const [at, setAt] = useState(0);
+  const [met, setMet] = useState<Met | null>(null);
+  const [one, setOne] = useState(''), counted = useRef(false);
+  useEffect(() => { if (counted.current) return; counted.current = true; const v = takeDayOne(); if (v) setOne(v); }, []);
+  // Whoever invited them, or the name they put on the front page
+  const [name, setName] = useState(() => partnerName ?? keptTwo()?.them ?? '');
+  const [line, setLine] = useState('');
+  const [idea, setIdea] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const cards = useRef<DeckHandle>(null), kept = useRef<Began>({ name: '', line: '', one: null, met: null });
+  const who = name.trim(), day = dayNumber(localDate(one)), step = STEPS[Math.min(at, STEPS.length - 1)];
+  kept.current = { name: who, line: line.trim(), one: day ? localDate(one) : null, met };
 
-  // Invite
-  const [link, setLink] = useState<string | null>(null);
-  const [linkState, setLinkState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
-  const [showEmail, setShowEmail] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteStatus, setInviteStatus] = useState<'idle' | 'searching' | 'sent' | 'error' | 'not-found' | 'self'>('idle');
+  useEffect(() => { belluh.prefetch(); }, []);
+  // The keyboard starts in the field once its card is on top (on a phone, only after they touch it)
+  useEffect(() => { if (at && window.matchMedia('(hover: hover)').matches) setTimeout(() => document.getElementById(`start-${step.id}`)?.focus(), 60); }, [at]);
+  useEffect(() => { if (step.id !== 'line' || line) return; const t = setInterval(() => setIdea(i => (i + 1) % T.placeholders.length), 3200); return () => clearInterval(t); }, [step.id, line, T]);
 
-  const name = partnerName.trim();
-  /** The line that names your partner, or the one for before you've typed a name. */
-  const named = (withName: string, without: string) => name ? f(withName, { name }) : without;
-  const say = (text: string) => setLine(l => ({ id: l.id + 1, text }));
-
-  useEffect(() => { belluh.prefetch(); return () => { releaseRef.current?.(); }; }, []);
-
-  useEffect(() => {
-    if (step === 2 && !entry) {
-      const interval = setInterval(() => setPlaceholderIndex(i => (i + 1) % PLACEHOLDERS.length), 3000);
-      return () => clearInterval(interval);
-    }
-  }, [step, entry]);
-
-  const go = (next: number, text: string) => { setStep(next); say(text); };
-
-  const tapOrb = () => {
-    if (step !== 0) return;
-    say(TAPS[taps % TAPS.length]);
-    setTaps(t => t + 1);
+  const next = async (skipped: boolean) => {
+    trackEvent('start_card', { card: step.id, skipped });
+    if (at < STEPS.length - 1) { setAt(at + 1); return; }
+    setAt(STEPS.length); setBusy(true);
+    try { await onComplete({ ...kept.current, ...(skipped ? { line: '' } : {}) }); } finally { setBusy(false); }
   };
+  const ready: Record<Step, boolean> = { met: !!met, one: !!day, name: !!who, line: !!line.trim() };
+  const skip: Record<Step, string | null> = { met: S.skip, one: S.skip, name: null, line: S.skip };
+  const yes: Record<Step, string> = { met: T.continue, one: D.oneYes, name: T.continue, line: T.entry.keep };
 
-  const handleName = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name || moment !== 'none') return;
-    // A little moment: the water becomes a heart, then on to the first entry
-    belluh.become({ emoji: '❤️' }, 'heart', false);
-    setMoment('named');
-    say(f(T.say.named, { name }));
-    setTimeout(() => {
-      setMoment('none');
-      belluh.become('water', 'water', false);
-      go(2, f(T.say.askLove, { name }));
-    }, 2600);
+  const face: Record<Step, React.ReactNode> = {
+    met: (
+      <div className="deck-face">
+        <h2 className="font-display deck-title text-slate-900">{S.met}</h2>
+        <div role="radiogroup" aria-label={S.met} className="mt-auto grid gap-2">
+          {WAYS.map(([id, e]) => (
+            <button key={id} type="button" role="radio" aria-checked={met === id} onClick={() => { setMet(id); setTimeout(() => cards.current?.go('right'), 260); }}
+              className="min-h-[3.35rem] rounded-full pl-3.5 pr-5 flex items-center gap-3 text-left text-[16.5px] font-semibold text-slate-900 transition-colors" style={{ background: met === id ? TONES.peach.bg : TONES.peach.soft }}>
+              <Big e={e} size={34} className="shrink-0" /><span className="min-w-0">{S.ways[id]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    ),
+    one: (
+      <div className="deck-face">
+        <h2 className="font-display deck-title text-slate-900"><label htmlFor="start-one">{D.oneTitle}</label></h2>
+        <p className="deck-more mt-3">{S.one}</p>
+        <div className="flex-1 min-h-0 flex items-center justify-center text-center overflow-hidden py-2">
+          {day ? <div className="w-full h-full flex flex-col justify-center overflow-hidden"><Fit text={f(D.day, { n: num(day) })} max={82} min={34} one className="!leading-[1]" /></div> : <span className="deck-art !m-0 h-full"><Big e="🗓️" /></span>}
+        </div>
+        <input id="start-one" type="date" value={one} min="1950-01-01" max={dateKey(new Date())} onChange={e => setOne(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && day) cards.current?.go('right'); }}
+          className="w-full h-[3.6rem] rounded-2xl px-4 text-[18px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" style={{ background: TONES.rose.soft }} />
+      </div>
+    ),
+    name: (
+      <div className="deck-face">
+        <h2 className="font-display deck-title text-slate-900"><label htmlFor="start-name">{T.partner.question}</label></h2>
+        <div className="flex-1 min-h-0 flex items-center">
+          <input id="start-name" type="text" value={name} maxLength={40} autoComplete="off" placeholder={T.partner.placeholder} onChange={e => { setName(e.target.value); belluh.key(); }} onKeyDown={e => { if (e.key === 'Enter' && who) cards.current?.go('right'); }}
+            className="w-full bg-transparent font-display text-[clamp(2.4rem,11cqh,3.4rem)] leading-[1.15] text-slate-900 placeholder:text-slate-300 focus:outline-none" />
+        </div>
+      </div>
+    ),
+    line: (
+      <div className="deck-face">
+        <h2 className="font-display deck-title text-slate-900"><label htmlFor="start-line">{who ? f(S.line, { name: who }) : S.lineNoName}</label></h2>
+        <textarea id="start-line" value={line} maxLength={600} placeholder={T.placeholders[idea]} onChange={e => { setLine(e.target.value); belluh.key(); }}
+          className="flex-1 min-h-0 mt-5 w-full resize-none rounded-[1.6rem] p-5 text-[19px] leading-[1.45] text-slate-900 placeholder:text-slate-400 focus:outline-none" style={{ background: TONES.butter.soft }} />
+        <p className="mt-4 flex items-start gap-2 text-[14px] leading-snug text-slate-500"><Lock size={15} className="shrink-0 mt-0.5" /><span>{T.entry.onlyYou}</span></p>
+      </div>
+    ),
   };
-
-  const handleEntry = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!entry.trim() || moment !== 'none') return;
-    setMoment('keeping');
-    releaseRef.current = belluh.holdThinking();
-    setTimeout(() => {
-      releaseRef.current?.(); releaseRef.current = null;
-      setMoment('none');
-      go(3, T.say.saved);
-    }, 1800);
-  };
-
-  // A one-time invite link (works even if they aren't on Belluh yet)
-  const makeLink = async (): Promise<string | null> => {
-    if (link) return link;
-    const url = await makeInviteLink(lang, country);
-    if (!url) return null;
-    setLink(url);
-    return url;
-  };
-
-  const shareLink = async () => {
-    setLinkState('making');
-    const url = await makeLink().catch(() => null);
-    if (!url) { setLinkState('error'); return; }
-    const text = f(T.shareText, { url });
-    try {
-      if (navigator.share) { await navigator.share({ text }); setLinkState('shared'); say(named(T.say.shared, T.say.sharedNoName)); return; }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') { setLinkState('idle'); return; }
-    }
-    try { await navigator.clipboard.writeText(url); setLinkState('copied'); say(named(T.say.copied, T.say.copiedNoName)); }
-    catch { setLinkState('idle'); } // the link is on screen to copy by hand
-  };
-
-  const copyLink = async () => {
-    if (!link) return;
-    try { await navigator.clipboard.writeText(link); setLinkState('copied'); } catch { /* selectable below */ }
-  };
-
-  const handleInviteSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteEmail.trim()) return;
-    setInviteStatus('searching');
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user');
-      const { data: partnerId } = await supabase.rpc('find_user_by_email', { p_email: inviteEmail.trim() });
-      if (!partnerId) { setInviteStatus('not-found'); return; }
-      if (partnerId === user.id) { setInviteStatus('self'); return; }
-      const { error } = await supabase.from('partner_connections').insert({ user_id: user.id, partner_id: partnerId, status: 'pending' });
-      if (error && error.code !== '23505') throw error;
-      setInviteStatus('sent');
-      say(named(T.say.invited, T.say.invitedNoName));
-    } catch (err) {
-      console.error(err);
-      setInviteStatus('error');
-    }
-  };
-
-  const finish = async (fromPhotos: boolean | 'dating' = false) => {
-    if (finishing) return;
-    setFinishing(true);
-    belluh.become('water', 'water', false);
-    try { await onComplete(name, entry.trim(), fromPhotos); }
-    finally { setFinishing(false); }
-  };
-
-  const invited = inviteStatus === 'sent' || !!link;
-  const short = typeof window !== 'undefined' && window.innerHeight < 860;
-  const orbSize = step === 0 ? (short ? 100 : 132) : step === 3 ? (short ? 104 : 120) : 92;
+  const items: DeckItem[] = STEPS.slice(at).map(s => ({ id: s.id, label: s.id === 'met' ? S.met : s.id === 'one' ? D.oneTitle : s.id === 'name' ? T.partner.question : S.lineNoName, face: face[s.id], ...(ready[s.id] ? { right: { label: yes[s.id], run: () => void next(false) } } : {}), ...(skip[s.id] ? { left: { label: skip[s.id]!, run: () => void next(true) } } : {}) }));
 
   return (
-    <div className="min-h-[100svh] bg-paper flex flex-col items-center px-6 pt-6 pb-10 md:pb-14 relative overflow-hidden">
-      <style>{`
-        @keyframes ob-rise { from { opacity: 0; transform: translateY(28px) scale(.7); } to { opacity: 1; transform: none; } }
-        @keyframes ob-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-        @keyframes ob-drop { 0% { opacity: 0; transform: translate(0,0) scale(.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
-        @keyframes ob-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(3%, -4%); } }
-        .ob-rise { animation: ob-rise .9s cubic-bezier(.2,.9,.25,1.15) both; }
-        .ob-in { animation: ob-in .6s ease-out both; }
-        .ob-drop { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 9999px; animation: ob-drop 1.4s cubic-bezier(.15,.7,.3,1) both; }
-        .ob-drift { animation: ob-drift 14s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .ob-rise, .ob-in, .ob-drop, .ob-drift { animation: none !important; } .ob-drop { display: none; } }
-      `}</style>
-
-      {/* Soft brand light, the same as the landing page, drifting slowly */}
-      <div className="ob-drift absolute -top-32 -left-32 w-[520px] h-[520px] rounded-full bg-[#CDE9F2]/60 blur-[110px] pointer-events-none"></div>
-      <div className="ob-drift absolute -bottom-40 -right-32 w-[560px] h-[560px] rounded-full bg-[#f0addd]/30 blur-[120px] pointer-events-none" style={{ animationDelay: '-7s' }}></div>
-
-      {/* Progress: four steps, filled as you go */}
-      <div className="relative z-10 w-full max-w-md flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={f(T.progress, { n: step + 1, total: STEPS.length, step: STEPS[step] })}>
-        {STEPS.map((s, i) => (
-          <div key={s} className="h-1 flex-1 rounded-full bg-slate-200/70 overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-[#9bbecb] to-[#f0addd] transition-all duration-700 ease-out" style={{ width: i <= step ? '100%' : '0%' }} />
+    <div data-app data-testid="onboarding" className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-16 lg:px-20 xl:px-32 transition-[background-color] duration-500 overflow-hidden" style={{ background: TONES[step.tone].bg }}>
+      <header className="w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0">
+        <div className="flex items-center justify-between h-[46px]"><span className="font-display text-[1.75rem] leading-none text-slate-900">Belluh</span><span className="lg:hidden"><BelluhOrb size={46} thinking={busy} /></span></div>
+        <h1 className="hidden lg:block mt-10 font-display text-slate-900 text-[clamp(3.4rem,5.6vw,5.6rem)] leading-[.98] !tracking-[-0.03em] [text-wrap:balance]"><Lines text={S.headline} /></h1>
+      </header>
+      <main className="w-full max-w-[33rem] mx-auto lg:max-w-none flex-1 lg:flex-none flex flex-col px-6 lg:px-0 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] lg:h-[100dvh] lg:max-h-[54rem] lg:justify-center lg:py-10">
+        {at < STEPS.length ? <>
+          <div className="relative flex-1 min-h-[22rem] max-h-[36rem]"><Deck ref={cards} items={items} className="absolute inset-0" /></div>
+          <div className="pt-[2.35rem]">
+            <button type="button" disabled={!ready[step.id]} onClick={() => cards.current?.go('right')} className="deck-btn w-full bg-slate-900 text-white hover:bg-black disabled:!bg-white/55 disabled:!text-slate-500 disabled:!opacity-100">{yes[step.id]}</button>
+            <div className="h-12 flex items-center justify-center">{skip[step.id] && <button type="button" onClick={() => cards.current?.go('left')} className="h-12 px-5 text-[15.5px] font-semibold text-slate-700 hover:text-slate-900">{skip[step.id]}</button>}</div>
+            <p className="sr-only" role="status">{f(S.step, { n: at + 1, total: STEPS.length })}</p>
           </div>
-        ))}
-      </div>
-
-      <div className="relative z-10 w-full flex-1 flex flex-col items-center justify-center">
-        {/* Belluh, present through every step */}
-        <div className="relative ob-rise mt-6 mb-4">
-          <div className={`absolute inset-[-30%] rounded-full bg-[radial-gradient(circle,rgba(205,233,242,0.95)_0%,rgba(205,233,242,0)_65%)] blur-2xl pointer-events-none transition-transform duration-700 ${moment !== 'none' || step === 3 ? 'scale-125' : 'scale-100'}`}></div>
-          {(moment === 'named' || step === 3) && (
-            <div key={`${step}-${moment}`} aria-hidden="true">
-              {Array.from({ length: 14 }, (_, i) => {
-                const a = (i / 14) * Math.PI * 2, r = 90 + (i % 3) * 26;
-                return <span key={i} className="ob-drop" style={{ ['--dx' as any]: `${Math.cos(a) * r}px`, ['--dy' as any]: `${Math.sin(a) * r}px`, background: i % 2 ? '#f0addd' : '#9bbecb', animationDelay: `${(i % 4) * 60}ms`, width: 6 + (i % 3) * 3, height: 6 + (i % 3) * 3 } as React.CSSProperties} />;
-              })}
-            </div>
-          )}
-          <BelluhOrb size={orbSize} onTap={tapOrb} label="Bella" />
-        </div>
-        <p className="min-h-[2rem] mb-6 text-center font-serif text-lg md:text-xl text-slate-600 max-w-sm" aria-live="polite">
-          <BelluhSpeech key={line.id} text={line.id === 0 ? T.say.hi : line.text} delay={line.id === 0 ? 600 : 0} />
-        </p>
-
-        {/* Step 0: welcome and trust */}
-        {step === 0 && (
-          <div className="w-full max-w-md md:max-w-lg mx-auto text-center">
-            <h1 className="ob-in text-[2.5rem] md:text-6xl font-serif leading-[1.08] tracking-tight mb-4" style={{ animationDelay: '.5s' }}>
-              <span className="text-[#9bbecb]">{T.welcome.line1}</span><br />
-              <span className="text-[#f0addd] italic">{T.welcome.line2}</span>
-            </h1>
-            <p className="ob-in text-lg text-slate-500 font-light leading-relaxed mb-7 max-w-sm mx-auto" style={{ animationDelay: '.7s' }}>
-              {T.welcome.sub}
-            </p>
-            <div className="bg-white/80 backdrop-blur-xl rounded-[2rem] border border-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.08)] px-2 py-1.5 text-left mb-7">
-              {[
-                { icon: <Lock size={18} strokeWidth={1.75} />, title: T.welcome.privateTitle, text: T.welcome.privateText },
-                { icon: <Heart size={18} strokeWidth={1.75} />, title: T.welcome.sharedTitle, text: T.welcome.sharedText },
-                { icon: <EyeOff size={18} strokeWidth={1.75} />, title: T.welcome.secretsTitle, text: T.welcome.secretsText },
-              ].map((r, i) => (
-                <div key={r.title} className="ob-in flex items-start gap-4 px-5 py-3.5 [@media(max-height:860px)]:py-2.5" style={{ animationDelay: `${0.9 + i * 0.15}s` }}>
-                  <div className="w-5 pt-0.5 text-[#9bbecb] shrink-0">{r.icon}</div>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-bold text-slate-900">{r.title}</p>
-                    <p className="text-sm text-slate-500 leading-relaxed mt-0.5">{r.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <button
-              onClick={() => go(1, T.say.firstThings)}
-              className="ob-in w-full bg-slate-900 text-white h-14 rounded-full font-bold text-[15px] hover:bg-black shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-[0.98]"
-              style={{ animationDelay: '1.4s' }}
-            >
-              <span>{T.welcome.begin}</span>
-              <ArrowRight size={16} />
-            </button>
-            <p className="ob-in mt-4 text-xs text-slate-400" style={{ animationDelay: '1.6s' }}>{T.welcome.tip}</p>
-          </div>
-        )}
-
-        {/* Step 1: partner's name */}
-        {step === 1 && (
-          <form onSubmit={handleName} className="w-full max-w-md ob-in">
-            <h2 className="text-3xl md:text-4xl font-serif text-slate-900 mb-8 text-center">{T.partner.question}</h2>
-            <input
-              autoFocus
-              type="text"
-              value={partnerName}
-              onChange={(e) => { setPartnerName(e.target.value); belluh.key(); }}
-              placeholder={T.partner.placeholder}
-              maxLength={40}
-              disabled={moment !== 'none'}
-              className="w-full bg-transparent border-b-2 border-slate-200 py-4 text-center text-4xl font-serif italic text-[#f0addd] placeholder:not-italic placeholder:text-slate-300 focus:outline-none focus:border-[#9bbecb] transition-colors"
-            />
-            <button
-              type="submit"
-              disabled={!name || moment !== 'none'}
-              className="mt-12 w-full bg-slate-900 text-white h-14 rounded-full font-bold text-[15px] hover:bg-black shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] flex items-center justify-center gap-2 transition-all disabled:opacity-25 disabled:shadow-none disabled:cursor-not-allowed hover:-translate-y-0.5"
-            >
-              <span>{T.continue}</span>
-              <ArrowRight size={16} />
-            </button>
-          </form>
-        )}
-
-        {/* Step 2: first words */}
-        {step === 2 && (
-          <form onSubmit={handleEntry} className="w-full max-w-md ob-in">
-            <div className="relative mb-6">
-              <textarea
-                autoFocus
-                value={entry}
-                onChange={(e) => { setEntry(e.target.value); belluh.key(); }}
-                placeholder={PLACEHOLDERS[placeholderIndex]}
-                rows={4}
-                disabled={moment !== 'none'}
-                className="w-full bg-white/80 backdrop-blur-xl border border-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.08)] p-6 pr-14 rounded-3xl text-xl font-serif text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-[#CDE9F2] resize-none"
-              />
-              <button
-                type="button"
-                onClick={() => setPlaceholderIndex(i => (i + 1) % PLACEHOLDERS.length)}
-                className="absolute right-4 bottom-4 p-2 text-slate-400 hover:text-[#9bbecb] transition-colors active:scale-95"
-                title={T.entry.anotherIdea}
-                aria-label={T.entry.showAnotherIdea}
-              >
-                <RefreshCw size={18} />
-              </button>
-            </div>
-            <button
-              type="submit"
-              disabled={!entry.trim() || moment !== 'none'}
-              className="w-full bg-slate-900 text-white h-14 rounded-full font-bold text-[15px] hover:bg-black shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] flex items-center justify-center gap-2 transition-all disabled:opacity-25 disabled:shadow-none"
-            >
-              {moment === 'keeping' ? <span>{T.entry.keeping}</span> : <><span>{T.entry.keep}</span><ArrowRight size={16} /></>}
-            </button>
-            <p className="mt-4 text-center text-xs text-slate-400">{T.entry.onlyYou}</p>
-          </form>
-        )}
-
-        {/* Step 3: the first page */}
-        {step === 3 && (
-          <div className="w-full max-w-md ob-in text-center">
-            <div className="bg-white/85 backdrop-blur-xl p-7 md:p-8 rounded-[2.5rem] shadow-[0_30px_80px_-30px_rgba(63,116,134,0.4)] border border-white relative overflow-hidden">
-              <p className="text-[13px] font-semibold text-[#9bbecb] mb-4">{T.page.label}</p>
-              <p className="font-serif text-xl md:text-2xl leading-relaxed text-slate-800">"{entry.trim()}"</p>
-              <p className="mt-6 text-sm text-slate-500 leading-relaxed">
-                {T.page.sunday}
-              </p>
-            </div>
-            <button
-              onClick={() => go(4, named(T.say.betterWith, T.say.betterWithNoName))}
-              className="mt-7 w-full bg-slate-900 text-white h-14 rounded-full font-bold text-[15px] hover:bg-black shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] transition-all active:scale-95 flex items-center justify-center gap-2"
-            >
-              <span>{T.continue}</span>
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* Step 4: invite */}
-        {step === 4 && (
-          <div className="w-full max-w-md ob-in text-center">
-            <h2 className="text-3xl md:text-4xl font-serif text-slate-900 mb-3">{named(T.invite.title, T.invite.titleNoName)}</h2>
-            <p className="text-slate-500 mb-7 leading-relaxed">{T.invite.sub}</p>
-
-            <button
-              onClick={shareLink}
-              disabled={linkState === 'making'}
-              className="w-full bg-slate-900 text-white h-14 rounded-full font-bold text-[15px] hover:bg-black shadow-[0_18px_40px_-18px_rgba(15,23,42,0.6)] flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-70"
-            >
-              {linkState === 'copied' || linkState === 'shared' ? <><Check size={18} /><span>{linkState === 'copied' ? T.invite.linkCopied : T.invite.linkSent}</span></> : <><Link2 size={18} /><span>{linkState === 'making' ? T.invite.making : named(T.invite.send, T.invite.sendNoName)}</span></>}
-            </button>
-            {linkState === 'error' && <p className="mt-3 text-sm text-rose-500">{T.invite.linkError}</p>}
-            {link && (
-              <div className="mt-3 flex items-center gap-2 bg-white/80 border border-white rounded-2xl pl-4 pr-1.5 py-1.5 shadow-sm">
-                <span className="flex-1 min-w-0 truncate text-left text-sm text-slate-500 select-all">{link}</span>
-                <button onClick={copyLink} aria-label={T.invite.copyLink} className="shrink-0 p-2 text-slate-400 hover:text-[#9bbecb]"><Copy size={16} /></button>
-              </div>
-            )}
-
-            {!showEmail ? (
-              <button onClick={() => setShowEmail(true)} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-slate-800 transition-colors">
-                <Mail size={15} /> {T.invite.byEmail}
-              </button>
-            ) : inviteStatus === 'sent' ? (
-              <p className="mt-5 text-sm font-bold text-[#3f7486] flex items-center justify-center gap-2"><Check size={16} /> {T.invite.sentDone}</p>
-            ) : (
-              <form onSubmit={handleInviteSubmit} className="mt-5 flex gap-2">
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  value={inviteEmail}
-                  onChange={(e) => { setInviteEmail(e.target.value); setInviteStatus('idle'); }}
-                  placeholder={`${(name || T.invite.emailFallback).toLowerCase().replace(/\s+/g, '')}@email.com`}
-                  aria-label={T.invite.theirEmail}
-                  className="flex-1 min-w-0 bg-white/80 border border-white rounded-full px-5 py-3 text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#CDE9F2]"
-                />
-                <button type="submit" disabled={inviteStatus === 'searching'} className="shrink-0 px-5 rounded-full bg-slate-900 text-white text-sm font-bold disabled:opacity-60">
-                  {inviteStatus === 'searching' ? T.invite.sending : T.invite.invite}
-                </button>
-              </form>
-            )}
-            {inviteStatus === 'not-found' && <p className="mt-3 text-sm text-slate-500">{T.invite.notFound}</p>}
-            {inviteStatus === 'self' && <p className="mt-3 text-sm text-slate-500">{T.invite.self}</p>}
-            {inviteStatus === 'error' && <p className="mt-3 text-sm text-rose-500">{T.invite.error}</p>}
-
-            <button
-              onClick={() => finish()}
-              disabled={finishing}
-              className={`mt-8 w-full py-4 rounded-full font-bold transition-all active:scale-[0.98] disabled:opacity-60 ${invited ? 'bg-slate-900 text-white hover:bg-black shadow-lg' : 'text-slate-500 hover:text-slate-900'}`}
-            >
-              {finishing ? T.opening : invited ? T.startWriting : T.skip}
-            </button>
-            {/* Skip the blank page: straight into adding their places, trips and firsts from photos */}
-            <button type="button" onClick={() => finish(true)} disabled={finishing} className="mt-2 h-11 px-4 inline-flex items-center justify-center gap-2 text-sm font-bold text-[#5e9db3] hover:text-slate-900 disabled:opacity-60">
-              <Emoji e="📸" size={18} />{P.onboarding}
-            </button>
-            {/* Many couples met on an app: bring the day they matched and their first lines */}
-            <button type="button" onClick={() => finish('dating')} disabled={finishing} data-testid="onboarding-dating" className="h-11 px-4 inline-flex items-center justify-center gap-2 text-sm font-bold text-[#5e9db3] hover:text-slate-900 disabled:opacity-60">
-              <Emoji e="💞" size={18} />{H.onboarding}
-            </button>
-          </div>
-        )}
-      </div>
+        </> : <div className="flex-1 flex flex-col items-center justify-center text-center" role="status"><BelluhOrb size={104} thinking /><p className="mt-7 font-display text-[2rem] leading-[1.1] text-slate-900">{T.entry.keeping}</p></div>}
+      </main>
     </div>
   );
 };

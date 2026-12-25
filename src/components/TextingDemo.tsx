@@ -1,12 +1,14 @@
 // Bella in your messages: a phone showing a sample couple's thread with Bella in iMessage, drawn in HTML so it is
 // sharp at every size and speaks every language. The bubbles arrive one by one when the phone scrolls into view.
 import React, { useEffect, useRef, useState } from 'react';
-import { useUi } from '../i18n';
+import { useI18n, useUi } from '../i18n';
 import demo from '../i18n/ui/textingDemo';
 import DragonflyMark from './DragonflyMark';
+import Title from './front/Title';
+import { TONES } from '../lib/deck';
 
 const TextingDemo: React.FC = () => {
-  const T = useUi(demo);
+  const T = useUi(demo), { d, f } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
   useEffect(() => {
@@ -22,12 +24,11 @@ const TextingDemo: React.FC = () => {
   }, []);
   const thread = T.thread;
   return (
-    <section id="texting" className="relative z-10 px-6 py-20 md:py-28 scroll-mt-24">
-      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-20">
-        <div className="text-center lg:text-left">
-          <p className="text-[15px] font-semibold text-[#3f7486]">{T.eyebrow}</p>
-          <h2 className="mt-3 font-serif text-[2.2rem] md:text-[3.2rem] leading-[1.08] tracking-tight text-slate-900 [text-wrap:balance]">{T.title}</h2>
-          <p className="mt-5 text-[17px] md:text-lg text-slate-500 leading-relaxed max-w-xl mx-auto lg:mx-0 [text-wrap:pretty]">{T.sub}</p>
+    <section id="texting" className="page-x relative z-10 py-20 md:py-28 scroll-mt-16" style={{ background: TONES.mint.bg }}>
+      <div className="grid grid-cols-1 lg:grid-cols-2 items-center gap-12 lg:gap-20">
+        <div>
+          <Title>{T.title}</Title>
+          <p className="mt-6 text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-700 max-w-xl [text-wrap:pretty]">{T.sub}</p>
         </div>
 
         <div ref={ref} className="relative mx-auto w-full max-w-[360px]">
@@ -46,7 +47,7 @@ const TextingDemo: React.FC = () => {
                 <p className="text-center text-[10px] font-semibold text-slate-400 mb-1">{T.today}</p>
                 {thread.map((m, i) => (
                   <React.Fragment key={i}>
-                    <div className={`shrink-0 max-w-[78%] px-3.5 py-[7px] text-[13.5px] leading-snug transition-all duration-500 ${m.me ? 'self-end bg-[#0a84ff] text-white rounded-[18px] rounded-br-[6px]' : 'self-start bg-[#e9e9eb] text-slate-900 rounded-[18px] rounded-bl-[6px]'} ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>{m.text}</div>
+                    <div className={`shrink-0 max-w-[78%] px-3.5 py-[7px] text-[13.5px] leading-snug transition-all duration-500 ${m.me ? 'self-end bg-[#0a84ff] text-white rounded-[18px] rounded-br-[6px]' : 'self-start bg-[#e9e9eb] text-slate-900 rounded-[18px] rounded-bl-[6px]'} ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>{f(m.text, { name: d.common.partner })}</div>
                     {i === 3 && (
                       <div className={`shrink-0 self-start w-[78%] rounded-[18px] overflow-hidden border border-slate-200 bg-white transition-all duration-500 ${shown > i ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'}`}>
                         <img src="/milestones/s/first-date.webp" alt="" loading="lazy" className="w-full h-16 object-cover" />

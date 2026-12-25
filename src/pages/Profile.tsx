@@ -1,24 +1,29 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import { useI18n, useUi } from '../i18n';
 import profile from '../i18n/ui/profile';
 import { calmAvatar, avatarFor } from '../lib/avatar';
-import { Emoji } from '../lib/emoji3d';
+import { Emoji, Big } from '../lib/emoji3d';
 import bentoUi from '../i18n/ui/bento';
 // The couple's own tiles: favorites, dislikes, their song, anything
 type CustomTile = { id: string; title: string; value: string; emoji: string; size: TileSize; w?: number; h?: number };
 type TileSize = 'S' | 'M' | 'L';
 const CUSTOM_EMOJI = ['🌷', '🍣', '🎵', '🙅', '☕', '🐶', '🎬', '✨', '🍕', '💐', '🎁', '📚'];
-const TILE_COLORS = [{ bg: 'bg-[#fde7f3]', ink: 'text-[#8f2a66]' }, { bg: 'bg-[#e1f1f7]', ink: 'text-[#2f6b80]' }, { bg: 'bg-[#fff1d6]', ink: 'text-[#8a5300]' }, { bg: 'bg-[#ede7fb]', ink: 'text-[#5b3fa0]' }, { bg: 'bg-[#e3f5dc]', ink: 'text-[#3d6b2c]' }, { bg: 'bg-[#ffe4d6]', ink: 'text-[#8f3f1c]' }];
+const TILE_COLORS = [TONES.rose, TONES.sky, TONES.butter, TONES.lilac, TONES.mint, TONES.peach];
+const H = 'font-display text-[2rem] md:text-[2.4rem] leading-[1.04] text-slate-900 [text-wrap:balance]';
+const ICON_BTN = 'shrink-0 w-12 h-12 flex items-center justify-center text-slate-900 hover:opacity-60';
+const FIELD = 'h-[3.25rem] w-full rounded-full px-5 text-[16px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900';
+const GREY = 'min-h-[3.25rem] px-5 py-2 rounded-full bg-slate-100 text-slate-900 text-[16.5px] leading-tight font-semibold hover:bg-slate-200 disabled:opacity-60 inline-flex items-center justify-center gap-2 text-center';
 import DragBento, { type BentoItem } from '../components/DragBento';
 import ProfileStudio from '../components/ProfileStudio';
 const OurWorld = React.lazy(() => import('../components/OurWorld'));
-import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt, ColorTheme } from '../types';
-import { Settings, Heart, Plus, X, Trash2, Shield, ChevronRight, Users, Check, Send, Trophy, Activity, Lock, Flame, Download, CheckCircle2, Mail, Archive, Star, FileText, Film, Edit3, Camera, UserPlus, LogOut, Infinity, ArrowRight, Play, Receipt, Share2, Instagram, Facebook, Copy, MessageCircle, Twitter, Camera as CameraIcon, Link as LinkIcon, Upload, Calendar, Clock, Gift, MoreHorizontal, PenLine, Sparkles, Maximize2, Eye, EyeOff, MoveDiagonal, RefreshCw, Palette } from 'lucide-react';
+import { Settings, Heart, Plus, ChevronRight, Users, Check, Mail, Archive, Star, Edit3, LogOut, Infinity, Receipt, Share2, MessageCircle, Twitter, Camera as CameraIcon, Calendar, Gift, MoreHorizontal, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { makeInviteLink } from '../services/invites';
 import { generateRelationshipReceipt } from '../services/geminiService';
 import { THEMES } from '../constants';
+import Duo from '../components/dates/Duo';
 import WhatsAppDates from '../components/WhatsAppDates';
 import CalendarSync from '../components/CalendarSync';
 import YourData from '../components/YourData';
@@ -28,6 +33,12 @@ import { clarityApi } from '../services/clarity';
 const ClarityPage = React.lazy(() => import('../components/ClarityPage'));
 import NotificationsToggle from '../components/NotificationsToggle';
 import { parseFactDate, ymdString } from '../../supabase/functions/_shared/facts';
+import { dayNumber, dayOneOf, nextBigDay } from '../lib/deck';
+import deckUi from '../i18n/ui/deck';
+import inviteFirstUi from '../i18n/ui/inviteFirst';
+import { TONES } from '../lib/deck';
+import Page from '../components/deck/Sheet';
+import SettingCard, { PRESS, PRESS_QUIET } from '../components/SettingCard';
 
 interface ProfileProps {
   user: User;
@@ -38,7 +49,6 @@ interface ProfileProps {
   onCreateCircle?: (name: string) => void; 
   onArchiveCircle?: (circleId: string) => void;
   onRenameCircle?: (circleId: string, newName: string) => void;
-  onTriggerPremium?: () => void;
   onUpdateUser: (updates: Partial<User>) => void;
   onShowLegal: (type: 'tos' | 'privacy') => void;
   onViewArtifact: (type: 'reel' | 'letter') => void;
@@ -58,41 +68,8 @@ const RECEIPT_COLORS = [
     { name: 'Cream', hex: '#fef3c7', text: 'text-amber-950', border: 'border-amber-200' }, 
 ];
 
-interface CircleCardProps {
-  circle: Circle;
-  isActive: boolean;
-  onClick: () => void;
-  user: User;
-  onEdit: (circle: Circle) => void;
-}
-
-const CircleCard: React.FC<CircleCardProps> = ({ circle, isActive, onClick, onEdit }) => {
-    const dotColor = circle.status === CircleStatus.Archived ? 'bg-yellow-400' : 'bg-[#f0addd]'; 
-    return (
-        <div onClick={onClick} className={`w-[240px] h-[140px] rounded-[1.8rem] p-6 flex flex-col justify-between cursor-pointer transition-all duration-500 relative overflow-hidden group shrink-0 snap-start ${isActive ? 'bg-white shadow-apple scale-[1.05] z-10 translate-y-[-4px]' : 'bg-white border border-slate-100 opacity-80'}`}>
-            <div className="flex justify-between items-start relative z-10">
-                <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-sm font-bold transition-all ${isActive ? 'bg-slate-900 text-white shadow-md' : 'bg-slate-50 text-slate-500'}`}>{circle.name[0]}</div>
-                {isActive && <div className={`w-3 h-3 ${dotColor} rounded-full animate-pulse border border-white`}></div>}
-            </div>
-            <div className="relative z-10">
-                <h4 className={`font-bold text-lg leading-tight mb-1 truncate ${isActive ? 'text-slate-900' : 'text-slate-700'}`}>{circle.name}</h4>
-                <div className="flex items-center gap-2">
-                    <span className="text-[12px] font-semibold text-slate-400">{(circle.type as any)}</span>
-                    {(circle.members.length > 2) && <span className="text-[10px] font-bold bg-slate-100 px-1.5 rounded text-slate-500">+{circle.members.length-1}</span>}
-                </div>
-            </div>
-            {isActive && (
-                <button 
-                    onClick={(e) => { e.stopPropagation(); onEdit(circle); }} 
-                    className="absolute top-4 right-4 bg-slate-50 text-slate-400 p-2 rounded-full hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                >
-                    <MoreHorizontal size={14} />
-                </button>
-            )}
-        </div>
-    );
-};
-
+/** The color they chose, as the two of them stand on it */
+const pageColor = (t: ColorTheme) => (t === 'pink' ? TONES.rose.bg : THEMES[t]?.[200] ?? TONES.rose.bg);
 const NO_DATE = () => new Date(NaN);
 const FROM_PROFILE = 'From your About us dates';
 const isSet = (d?: Date) => d instanceof Date && !isNaN(d.getTime());
@@ -101,112 +78,12 @@ const fromInput = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v)
 const fromStored = (v: unknown) => { const x = parseFactDate(v); return x ? new Date(x.y, x.m - 1, x.d) : NO_DATE(); };
 /** Next time a yearly date comes round (for birthdays and anniversaries). */
 const nextYearly = (d: Date) => { const now = new Date(); now.setHours(0,0,0,0); const n = new Date(now.getFullYear(), d.getMonth(), d.getDate()); if (n < now) n.setFullYear(now.getFullYear() + 1); return n; };
-const getRelativeDisplay = (date: Date, type: 'past' | 'future' | 'auto') => {
-    if (!isSet(date)) return '--';
-    if (type === 'future') date = nextYearly(date);
-    const now = new Date();
-    const d1 = new Date(date); d1.setHours(0,0,0,0);
-    const d2 = new Date(now); d2.setHours(0,0,0,0);
-    const diffTime = d1.getTime() - d2.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Tomorrow';
-    if (diffDays === -1) return 'Yesterday';
-    if (diffDays < 0 && type !== 'future') {
-        const ago = -diffDays;
-        if (ago >= 365) { const y = Math.floor(ago / 365.25); return `${y} ${y === 1 ? 'year' : 'years'} ago`; }
-        if (ago >= 60) return `${Math.floor(ago / 30.44)} months ago`;
-    }
-    if (type === 'future' || (type === 'auto' && diffDays > 0)) return `${Math.abs(diffDays)} Days Away`;
-    return `${Math.abs(diffDays)} Days Ago`;
-};
-
-// --- FactCard & StatCard Components (Unchanged) ---
-const FactCard = ({ id, label, date, setDate, isEditing, icon: Icon, theme, config, onToggleHidden, onCycleSize, mode = 'past', onAdd }: any) => {
-    // ... (same as previous)
-    const themes: any = {
-        blue: "bg-[#eef7fa] border-[#CDE9F2] text-[#2f6578] hover:shadow-[#CDE9F2]/60",
-        rose: "bg-[#fdf0f8] border-[#f7d8ee] text-[#9d3f78] hover:shadow-[#f7d8ee]/60",
-        purple: "bg-white border-[#CDE9F2] text-[#2f6578] hover:shadow-[#CDE9F2]/60",
-        amber: "bg-[#fdf0f8] border-[#f7d8ee] text-[#9d3f78] hover:shadow-[#f7d8ee]/60",
-        orange: "bg-[#eef7fa] border-[#CDE9F2] text-[#2f6578] hover:shadow-[#CDE9F2]/60",
-        slate: "bg-gradient-to-br from-[#3f7486] to-[#9bbecb] border-transparent text-white hover:shadow-[#9bbecb]/50"
-    };
-    const currentTheme = themes[theme] || themes.blue;
-    let sizeClasses = "col-span-1 h-48"; 
-    if (config.size === 'wide') sizeClasses = "col-span-2 h-48";
-    if (config.size === 'tall') sizeClasses = "col-span-1 h-[25rem] row-span-2";
-    if (config.size === 'big') sizeClasses = "col-span-2 h-[25rem] row-span-2";
-    if (config.hidden && !isEditing) return null;
-    return (
-        <div className={`relative overflow-hidden rounded-[2rem] p-6 flex flex-col justify-between transition-all duration-500 hover:scale-[1.02] hover:shadow-xl border ${currentTheme} ${sizeClasses} group ${config.hidden ? 'opacity-50 grayscale border-dashed' : ''}`}>
-            <div className="absolute -right-6 -top-6 w-32 h-32 bg-white/20 rounded-full blur-2xl transition-all group-hover:scale-150"></div>
-            <Icon className="absolute -bottom-6 -right-6 w-32 h-32 opacity-[0.08] group-hover:opacity-[0.15] transition-all duration-500 rotate-12" />
-            <div className="relative z-10 flex justify-between items-start">
-                <span className="text-[12px] font-semibold opacity-70 flex items-center gap-2">{label} {isEditing && <div className="w-1.5 h-1.5 bg-current rounded-full animate-pulse"></div>}</span>
-                {isEditing && (
-                    <div className="flex gap-1">
-                        <button onClick={() => onCycleSize(id)} className="p-1.5 bg-black/10 hover:bg-black/20 rounded-full text-current transition-colors"><MoveDiagonal size={12} /></button>
-                        <button onClick={() => onToggleHidden(id)} className="p-1.5 bg-black/10 hover:bg-black/20 rounded-full text-current transition-colors">{config.hidden ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-                    </div>
-                )}
-            </div>
-            <div className="relative z-10">
-                {isEditing ? (
-                    <div className="bg-white/30 backdrop-blur-md p-2 rounded-xl border border-white/20 shadow-sm mt-2">
-                        <input type="date" aria-label={label} value={toInput(date)} onChange={(e) => setDate(fromInput(e.target.value))} className="w-full bg-transparent border-none text-lg font-bold outline-none text-inherit p-0 focus:ring-0 cursor-pointer font-serif"/>
-                    </div>
-                ) : (
-                    !isSet(date) ? (
-                        <button type="button" onClick={onAdd} className="text-lg font-serif font-medium opacity-60 hover:opacity-100 underline-offset-4 hover:underline">Add date</button>
-                    ) : (
-                    <>
-                        {/* Past dates lead with the day itself; upcoming ones lead with the countdown */}
-                        <div className={`${config.size === 'big' || config.size === 'wide' ? 'text-4xl md:text-5xl' : 'text-3xl md:text-4xl'} font-serif font-medium tracking-tight leading-tight mb-1`}>{mode === 'past' ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : getRelativeDisplay(date, mode)}</div>
-                        <div className="text-sm font-medium opacity-70">{mode === 'past' ? `${date.getFullYear()} (${getRelativeDisplay(date, mode).replace(' years ago', ' yrs ago').replace(' year ago', ' yr ago').replace(' months ago', ' mo ago')})` : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</div>
-                    </>
-                    )
-                )}
-            </div>
-        </div>
-    );
-};
-
-const StatCard = ({ id, label, value, subtext, icon: Icon, theme, config, onToggleHidden, onCycleSize, isEditing }: any) => {
-    // ... (same as previous)
-    const themes: any = { slate: "bg-gradient-to-br from-[#3f7486] to-[#9bbecb] text-white shadow-xl shadow-[#9bbecb]/30", white: "bg-white text-slate-900 border border-[#f7d8ee] shadow-sm" };
-    const currentTheme = themes[theme] || themes.white;
-    let sizeClasses = "col-span-1 h-48"; 
-    if (config.size === 'wide') sizeClasses = "col-span-2 h-48";
-    if (config.size === 'tall') sizeClasses = "col-span-1 h-[25rem] row-span-2";
-    if (config.size === 'big') sizeClasses = "col-span-2 h-[25rem] row-span-2";
-    if (config.hidden && !isEditing) return null;
-    return (
-        <div className={`relative overflow-hidden rounded-[2rem] p-6 flex flex-col justify-between transition-all duration-500 hover:scale-[1.02] hover:shadow-xl ${currentTheme} ${sizeClasses} group ${config.hidden ? 'opacity-50 grayscale border-dashed border-2 border-slate-300' : ''}`}>
-             <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-white/10 to-transparent rounded-bl-full pointer-events-none"></div>
-             <Icon className={`absolute -bottom-4 -right-4 w-24 h-24 transition-all duration-500 rotate-12 ${theme === 'slate' ? 'opacity-[0.05] text-white' : 'opacity-[0.05] text-slate-900'}`} />
-             <div className="relative z-10 flex justify-between items-start">
-                <span className={`text-[10px] font-bold uppercase tracking-widest ${theme === 'slate' ? 'text-white/80' : 'text-slate-400'}`}>{label}</span>
-                {isEditing && (
-                    <div className="flex gap-1">
-                        <button onClick={() => onCycleSize(id)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-full text-current transition-colors"><MoveDiagonal size={12} /></button>
-                        <button onClick={() => onToggleHidden(id)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-full text-current transition-colors">{config.hidden ? <EyeOff size={12} /> : <Eye size={12} />}</button>
-                    </div>
-                )}
-             </div>
-             <div className="relative z-10">
-                 <div className={`${config.size === 'big' || config.size === 'wide' ? 'text-5xl md:text-6xl' : 'text-4xl md:text-5xl'} font-serif font-medium tracking-tighter leading-none mb-2`}>{value}</div>
-                 <div className={`text-xs font-bold uppercase tracking-wider ${theme === 'slate' ? 'text-white/80' : 'text-slate-400'}`}>{subtext}</div>
-             </div>
-        </div>
-    );
-};
-
-const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite, onTriggerPremium }) => {
+const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite }) => {
   const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
+  const K = useUi(deckUi);
   const M = L.app.me;
   const T = useUi(profile);
-  const CL = useUi(clarityUi);
+  const CL = useUi(clarityUi), I = useUi(inviteFirstUi);
   /** "4 years ago", "in 12 days", "2年前", "dans 12 jours": past dates count back, birthdays count to the next one. */
   const relative = (when: Date, mode: 'past' | 'future') => {
     const target = mode === 'future' ? nextYearly(when) : when;
@@ -269,6 +146,7 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
   const archivedCircles = user.circles.filter(c => c.status === CircleStatus.Archived);
 
 
+  const ourDay = useMemo(() => dayNumber(dayOneOf(user.relationshipFacts)), [user.relationshipFacts]);
   const totalMemoriesUs = entries.length;
   const totalMemoriesMe = entries.filter(e => e.userId === user.id).length;
   const sharedThisMonth = useMemo(() => {
@@ -394,7 +272,9 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
     setIsEditingFacts(false);
     const keep = (d: Date) => (isSet(d) ? toInput(d) : null);
     const payload = { firstMet: keep(facts.firstMet), firstKiss: keep(facts.firstKiss), firstDate: keep(facts.firstDate), partnerBday: keep(facts.partnerBday), anniversary: keep(facts.anniversary), configs: factConfigs };
-    const factsText = JSON.stringify({ ...payload, order: tileOrder, custom: customs.filter(c => c.title.trim() || c.value.trim()).map(c => ({ ...c, title: c.title.slice(0, 40), value: c.value.slice(0, 160) })) });
+    // How they met is said while signing up (src/pages/Onboarding.tsx), not here: it stays as it is
+    let met: string | undefined; try { met = JSON.parse(user.relationshipFacts || '{}').met; } catch { /* nothing saved yet */ }
+    const factsText = JSON.stringify({ ...payload, ...(met ? { met } : {}), order: tileOrder, custom: customs.filter(c => c.title.trim() || c.value.trim()).map(c => ({ ...c, title: c.title.slice(0, 40), value: c.value.slice(0, 160) })) });
     try {
         const { data: { user: currentUser } } = await supabase.auth.getUser();
         if (!currentUser) return;
@@ -426,8 +306,6 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
     } catch (e) { console.error('Could not sync dates', e); }
   };
 
-  const cycleSize = (id: string) => { setFactConfigs(prev => { const sizes: string[] = ['standard', 'wide', 'tall', 'big']; const current = prev[id]?.size || 'standard'; const next = sizes[(sizes.indexOf(current) + 1) % sizes.length]; return { ...prev, [id]: { ...prev[id], size: next } }; }); };
-  const toggleHidden = (id: string) => { setFactConfigs(prev => ({ ...prev, [id]: { ...prev[id], hidden: !prev[id].hidden } })); };
   const currentColor = RECEIPT_COLORS[receiptColorIdx];
 
   // Dynamic Members for "Us" Display
@@ -441,35 +319,80 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
       return activeCircle.memberProfiles;
   }, [activeCircle, user]);
 
+  const own = user.settings.colorTheme || 'pink', ground = pageColor(own);
+
   return (
-    <div className="pb-32 pt-10 px-0 max-w-4xl mx-auto min-h-screen bg-paper">
-      <div className="px-6 mb-10 flex items-center justify-between">
-          <div role="tablist" aria-label={T.whosePage} className="p-1 rounded-full bg-slate-100/80 flex text-sm font-semibold">
-              <button role="tab" aria-selected={activeTab === 'us'} onClick={() => setActiveTab('us')} className={`h-9 px-5 rounded-full transition-all ${activeTab === 'us' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{M.us}</button>
-              <button role="tab" aria-selected={activeTab === 'me'} onClick={() => setActiveTab('me')} className={`h-9 px-5 rounded-full transition-all ${activeTab === 'me' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>{M.me}</button>
+    <div className="pb-32 min-h-screen bg-paper">
+      <div className={`transition-[background-color] duration-300 ${activeTab === 'us' ? 'rounded-b-[2.6rem] md:rounded-b-[3.4rem] pb-5 md:pb-11' : ''}`} style={activeTab === 'us' ? { background: ground } : undefined}>
+          <div className="max-w-4xl mx-auto px-5 md:px-6 pt-4 md:pt-5 flex items-center justify-between">
+              <div role="tablist" aria-label={T.whosePage} className={`rounded-full p-1 flex text-[15px] font-semibold ${activeTab === 'us' ? 'bg-white/55' : 'bg-slate-100'}`}>
+                  <button role="tab" aria-selected={activeTab === 'us'} onClick={() => setActiveTab('us')} className={`h-10 px-5 rounded-full transition-colors ${activeTab === 'us' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{M.us}</button>
+                  <button role="tab" aria-selected={activeTab === 'me'} onClick={() => setActiveTab('me')} className={`h-10 px-5 rounded-full transition-colors ${activeTab === 'me' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{M.me}</button>
+              </div>
+              <button onClick={() => setShowSettingsModal(true)} aria-label={T.settings} className={`-mr-2 ${ICON_BTN}`}><Settings size={27} /></button>
           </div>
-          <button onClick={() => setShowSettingsModal(true)} aria-label={T.settings} className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"><Settings size={21} /></button>
+          {activeTab === 'us' && (
+              <div className="max-w-4xl mx-auto px-5 md:px-6">
+                  {activeCircle?.status === CircleStatus.Archived ? (
+                      <div className="mt-6 rounded-[1.9rem] bg-white p-5 flex items-center gap-4">
+                          <Archive size={36} className="shrink-0" />
+                          <p className="text-[16px] leading-[1.45] text-slate-700">{T.archivedNotice}</p>
+                      </div>
+                  ) : activeCircleId === 'constellation' ? (
+                      <div className="mt-6 rounded-[1.9rem] bg-white p-5 flex items-center gap-4">
+                          <Star size={36} className="shrink-0" />
+                          <div>
+                              <h3 className="font-display text-[1.6rem] leading-[1.08] text-slate-900">{T.constellation}</h3>
+                              <p className="mt-1 text-[16px] leading-[1.45] text-slate-700">{T.constellationBody}</p>
+                          </div>
+                      </div>
+                  ) : (
+                      <div className="flex flex-col items-center pt-3 md:pt-7">
+                          <div className="relative flex items-center justify-center">
+                              {activeMembers.map((member, index) => (
+                                  <div key={member.id} className={`relative ${activeMembers.length <= 2 ? 'w-[6.25rem] h-[6.25rem] md:w-32 md:h-32' : activeMembers.length <= 4 ? 'w-20 h-20 md:w-24 md:h-24' : 'w-16 h-16 md:w-20 md:h-20'} rounded-full ring-[5px] ring-white overflow-hidden bg-white belluh-float belluh-wiggle ${index > 0 ? (activeMembers.length <= 4 ? '-ml-5' : '-ml-4') : ''}`} style={{ animationDelay: `${index * -2.3}s` }}>
+                                      <img src={member.avatar} className="w-full h-full object-cover" alt={member.name} />
+                                  </div>
+                              ))}
+                          </div>
+                          <h2 className="text-[3.1rem] md:text-[4.4rem] leading-[1] font-display text-slate-900 mt-4 md:mt-6 text-center [text-wrap:balance]">
+                              {activeMembers.map(m => m.name.split(' ')[0]).join(' & ')}
+                          </h2>
+                          {ourDay && <p className="mt-1.5 font-display text-[1.9rem] md:text-[2.2rem] leading-none text-slate-700">{fill(K.day, { n: num(ourDay) })}</p>}
+                          <div className={`mt-5 md:mt-6 grid ${streak > 0 ? 'grid-cols-3 max-w-md' : 'grid-cols-2 max-w-xs'} gap-2.5 w-full text-center`}>
+                              {[
+                                  { n: streak, label: streak === 1 ? M.dayInRow : M.daysInRow, e: '🔥', r: '-3deg' },
+                                  { n: sharedThisMonth, label: M.sharedMonth, e: '💌', r: '2deg' },
+                                  { n: totalMemoriesUs, label: totalMemoriesUs === 1 ? M.memory : M.memories, e: '📸', r: '-2deg' },
+                              ].slice(streak > 0 ? 0 : 1).map((x, i) => (
+                                  <div key={x.label} className="belluh-pop rounded-[1.7rem] bg-white px-2 py-3 md:py-4 flex flex-col items-center" style={{ animationDelay: `${120 + i * 80}ms` }}>
+                                      <p className="flex items-center gap-1.5 font-display text-[2.2rem] leading-none text-slate-900"><Emoji e={x.e} size={27} style={{ transform: `rotate(${x.r})` }} />{num(x.n)}</p>
+                                      <p className="mt-1.5 text-[13px] font-medium leading-tight text-slate-600 [text-wrap:balance]">{x.label}</p>
+                                  </div>
+                              ))}
+                          </div>
+                      </div>
+                  )}
+              </div>
+          )}
       </div>
 
       {pendingInvites && pendingInvites.length > 0 && (
-          <div className="px-6 mb-8 animate-slide-up">
-              <div className="bg-belluh-50 border border-belluh-200 rounded-2xl p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                      <Mail size={16} className="text-belluh-600" />
-                      <h3 className="text-[13px] font-semibold text-belluh-800">{T.pendingInvite}</h3>
-                  </div>
+          <div className="max-w-4xl mx-auto px-5 md:px-6 mt-5 animate-slide-up">
+              <div className="rounded-[1.9rem] p-5 md:p-6" style={{ background: TONES.mint.bg }}>
+                  <h3 className="flex items-center gap-3 font-display text-[1.6rem] leading-[1.08] text-slate-900"><Mail size={36} className="shrink-0" />{T.pendingInvite}</h3>
                   {pendingInvites.map(invite => (
-                      <div key={invite.id} className="bg-white rounded-xl p-4 shadow-sm flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                              <img src={invite.inviter.avatar} alt={T.inviterAlt} className="w-10 h-10 rounded-full bg-slate-100 object-cover" />
-                              <div>
-                                  <p className="text-sm font-bold text-slate-900">{fill(T.connectWith, { name: invite.inviter.name })}</p>
-                                  <p className="text-xs text-slate-500">{fill(T.wantsToLink, { name: invite.inviter.name })}</p>
+                      <div key={invite.id} className="mt-4 rounded-[1.5rem] bg-white p-4">
+                          <div className="flex items-center gap-3.5">
+                              <img src={invite.inviter.avatar} alt={T.inviterAlt} className="w-14 h-14 rounded-full bg-slate-100 object-cover" />
+                              <div className="min-w-0">
+                                  <p className="text-[17px] font-semibold leading-snug text-slate-900">{fill(T.connectWith, { name: invite.inviter.name })}</p>
+                                  <p className="text-[15px] leading-snug text-slate-600">{fill(T.wantsToLink, { name: invite.inviter.name })}</p>
                               </div>
                           </div>
-                          <div className="flex gap-2">
-                              <button onClick={() => onDeclineInvite && onDeclineInvite(invite.id)} className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-full transition-colors"><X size={18} /></button>
-                              <button onClick={() => onAcceptInvite && onAcceptInvite(invite.id)} className="p-2 bg-slate-900 text-white hover:bg-green-600 rounded-full transition-colors shadow-md"><Check size={18} /></button>
+                          <div className="mt-3.5 grid grid-cols-2 gap-2">
+                              <button onClick={() => onDeclineInvite && onDeclineInvite(invite.id)} className={GREY}>{I.decline}</button>
+                              <button onClick={() => onAcceptInvite && onAcceptInvite(invite.id)} className={PRESS}>{I.accept}</button>
                           </div>
                       </div>
                   ))}
@@ -477,66 +400,22 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
           </div>
       )}
 
+      <div className="max-w-4xl mx-auto px-5 md:px-6 pt-4 md:pt-8">
       {activeTab === 'us' ? (
-          <div className="animate-fade-in space-y-12">
+          <div className="animate-fade-in">
               
-              {activeCircle?.status === CircleStatus.Archived ? (
-                  <div className="px-6">
-                      <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 flex items-center gap-3">
-                          <Archive size={20} className="text-amber-500" />
-                          <p className="text-sm text-amber-900">{T.archivedNotice}</p>
-                      </div>
-                  </div>
-              ) : activeCircleId === 'constellation' ? (
-                  <div className="px-6">
-                      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-3 shadow-xl">
-                          <Star size={20} className="text-belluh-300 fill-belluh-300" />
-                          <div>
-                            <h3 className="text-sm font-bold text-white">{T.constellation}</h3>
-                            <p className="text-xs text-slate-400">{T.constellationBody}</p>
-                          </div>
-                      </div>
-                  </div>
-              ) : (
-                  <div className="px-6">
-                      {/* DYNAMIC AVATAR STACK FOR MULTI-PARTNER SUPPORT */}
-                      <div className="flex flex-col items-center justify-center pt-4">
-                          <div className="relative flex items-center justify-center">
-                              {activeMembers.map((member, index) => (
-                                  <React.Fragment key={member.id}>
-                                      <div className={`relative ${activeMembers.length <= 2 ? 'w-24 h-24 md:w-28 md:h-28' : activeMembers.length <= 4 ? 'w-20 h-20 md:w-24 md:h-24' : 'w-16 h-16 md:w-20 md:h-20'} rounded-full ring-[5px] ring-white shadow-[0_18px_40px_-18px_rgba(15,23,42,0.35)] overflow-hidden bg-[#eef7fa] belluh-float belluh-wiggle ${index > 0 ? (activeMembers.length <= 4 ? '-ml-5' : '-ml-4') : ''}`} style={{ zIndex: 20 - index, ['--r' as any]: index % 2 ? '5deg' : '-5deg', animationDelay: `${index * -1.3}s` }}>
-                                          <img src={member.avatar} className="w-full h-full object-cover" alt={member.name} />
-                                      </div>
-                                  </React.Fragment>
-                              ))}
-                          </div>
-                          <h2 className="text-4xl md:text-5xl font-serif text-slate-900 mt-7 tracking-tight text-center px-4">
-                              {activeMembers.map(m => m.name.split(' ')[0]).join(' & ')}
-                          </h2>
-                          <div className="mt-7 grid grid-cols-3 gap-2.5 md:gap-3 w-full max-w-md text-center">
-                                {[
-                                    { n: streak, label: streak === 1 ? M.dayInRow : M.daysInRow, e: '🔥', c: 'bg-[#fff1d6] text-[#8a5300]', r: '-3deg' },
-                                    { n: sharedThisMonth, label: M.sharedMonth, e: '💌', c: 'bg-[#fde7f3] text-[#9d2d6f]', r: '2deg' },
-                                    { n: totalMemoriesUs, label: totalMemoriesUs === 1 ? M.memory : M.memories, e: '📸', c: 'bg-[#e1f1f7] text-[#2f6b80]', r: '-2deg' },
-                                ].map((x, i) => (
-                                    <div key={x.label} className={`belluh-pop rounded-[1.6rem] px-2 pt-3.5 pb-3.5 flex flex-col items-center ${x.c}`} style={{ animationDelay: `${120 + i * 80}ms` }}>
-                                        <Emoji e={x.e} size={32} style={{ transform: `rotate(${x.r})` }} />
-                                        <p className="mt-2 font-serif text-[1.9rem] leading-none tabular-nums">{x.n}</p>
-                                        <p className="mt-1.5 text-[11.5px] font-semibold leading-tight opacity-80 [text-wrap:balance]">{x.label}</p>
-                                    </div>
-                                ))}
-                          </div>
-                      </div>
-                      
-                      <div className="mt-10 mb-12"><React.Suspense fallback={null}><OurWorld entries={entries} /></React.Suspense></div>
+              {activeCircle?.status !== CircleStatus.Archived && activeCircleId !== 'constellation' && (
+                  <div>
+                      <Duo partnerName={(user.partnerName || '').split(' ')[0] || null} />
+                      <div className="mb-12"><React.Suspense fallback={null}><OurWorld entries={entries} /></React.Suspense></div>
 
                       {/* Relationship Facts Grid */}
                       {activeCircle && (
-                          <div className="mb-12 relative group/facts">
-                              <div className="flex items-center justify-between mb-6">
-                                  <h3 className="font-serif text-xl text-slate-900 pl-1">{M.yourDates}</h3>
-                                  <button onClick={() => isEditingFacts ? saveFacts() : setIsEditingFacts(true)} className={`h-9 px-4 rounded-full text-sm font-semibold transition-colors inline-flex items-center gap-1.5 ${isEditingFacts ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'}`}>
-                                      {isEditingFacts ? <><Check size={15} /> {L.common.done}</> : <><Edit3 size={15} /> {L.common.edit}</>}
+                          <div className="mb-12 relative">
+                              <div className="flex items-center justify-between gap-3 mb-4">
+                                  <h3 className={H}>{M.yourDates}</h3>
+                                  <button onClick={() => isEditingFacts ? saveFacts() : setIsEditingFacts(true)} className={`shrink-0 h-12 rounded-full text-[16px] font-semibold transition-colors inline-flex items-center gap-2 ${isEditingFacts ? 'px-6 bg-slate-900 text-white' : 'px-2 text-slate-900 hover:opacity-65'}`}>
+                                      {isEditingFacts ? L.common.done : <><Edit3 size={20} /> {L.common.edit}</>}
                                   </button>
                               </div>
                               {(() => {
@@ -549,16 +428,20 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                       { key: 'partnerBday', label: partnerFirst ? fill(M.birthday, { partner: partnerFirst }) : M.partnerBirthday, icon: Gift, mode: 'future' as const },
                                   ];
                                   const f = facts as Record<string, Date>;
-                                  const from = isSet(facts.anniversary) ? facts.anniversary : facts.firstMet;
-                                  const days = isSet(from) ? Math.floor((Date.now() - from.getTime()) / 86400000) + 1 : null;
-                                  const nextAnniv = isSet(facts.anniversary) ? getRelativeDisplay(facts.anniversary, 'future') : null;
+                                  // The next day worth marking: a big day of theirs or the anniversary, whichever comes first
+                                  const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+                                  const annivIn = isSet(facts.anniversary) ? Math.round((nextYearly(facts.anniversary).getTime() - midnight.getTime()) / 86400000) : NaN;
+                                  const mark = ourDay ? nextBigDay(ourDay) : null;
+                                  const ahead = !isNaN(annivIn) && (!mark || annivIn <= mark.days)
+                                      ? (annivIn === 0 ? M.anniversaryToday : fill(M.anniversaryIn, { d: num(annivIn), days: annivIn === 1 ? M.day : M.days }))
+                                      : mark ? fill(M.dayIn, { n: num(mark.day), d: num(mark.days), days: mark.days === 1 ? M.day : M.days }) : null;
                                   const anySet = rows.some(r => isSet(f[r.key]));
                                   if (!anySet && !isEditingFacts) return (
-                                      <div className="rounded-[2rem] bg-white border border-slate-100 p-7 text-center">
-                                          <Heart size={22} className="mx-auto text-[#f0addd]" />
-                                          <p className="mt-4 font-serif text-2xl text-slate-900">{M.inviteTitle}</p>
-                                          <p className="mt-2 text-[15px] text-slate-500 leading-relaxed max-w-sm mx-auto">{M.inviteBody}</p>
-                                          <button onClick={() => setIsEditingFacts(true)} className="mt-6 h-11 px-6 rounded-full bg-[#5e9db3] text-white text-sm font-semibold hover:bg-[#4f8ea4]">{M.inviteButton}</button>
+                                      <div className="rounded-[1.9rem] px-6 py-8 text-center" style={{ background: TONES.butter.bg }}>
+                                          <Big e="💞" size={84} className="mx-auto" now={false} />
+                                          <p className="mt-4 font-display text-[2.1rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{M.inviteTitle}</p>
+                                          <p className="mt-2.5 text-[16.5px] leading-[1.45] text-slate-700 max-w-sm mx-auto [text-wrap:pretty]">{M.inviteBody}</p>
+                                          <button onClick={() => setIsEditingFacts(true)} className="deck-btn mt-6 px-8 bg-slate-900 text-white hover:bg-black">{M.inviteButton}</button>
                                       </div>
                                   );
                                   // A bento of your dates, after Pampam and Zenly: a big "days together" tile, then a tile per date,
@@ -578,19 +461,19 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                       ...rows.map(r => {
                                           const d = f[r.key], t = TILE[r.key];
                                           return { id: r.key, ...dims(r.key, t.w), node: (
-                                              <div className={`h-full ${t.bg} rounded-[1.75rem] p-5 flex flex-col justify-between gap-4`}>
+                                              <div className="h-full rounded-[1.7rem] p-5 flex flex-col justify-between gap-4" style={{ background: t.bg }}>
                                                   <Emoji e={t.e} size={40} />
                                                   <div className="min-w-0">
-                                                      <p className={`text-[13px] font-bold ${t.ink}`}>{r.label}</p>
+                                                      <p className="text-[14.5px] font-semibold leading-tight text-slate-700">{r.label}</p>
                                                       {isEditingFacts ? (
-                                                          <input type="date" aria-label={r.label} value={toInput(d)} onChange={e => setFacts({ ...facts, [r.key]: fromInput(e.target.value) })} className="mt-2 h-10 w-full rounded-xl border border-white bg-white/80 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#9bbecb]" />
+                                                          <input type="date" aria-label={r.label} value={toInput(d)} onChange={e => setFacts({ ...facts, [r.key]: fromInput(e.target.value) })} className="mt-2 h-12 w-full min-w-0 rounded-full bg-white pl-3 pr-2 text-[14px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
                                                       ) : isSet(d) ? (
                                                           <>
-                                                              <p className="mt-1 font-serif text-[1.12rem] sm:text-[1.35rem] leading-tight text-slate-900 whitespace-nowrap">{fmtDate(d, { month: 'short', day: 'numeric', year: r.mode === 'past' ? 'numeric' : undefined })}</p>
-                                                              <p className={`mt-0.5 text-xs font-semibold opacity-75 ${t.ink}`}>{relative(d, r.mode)}</p>
+                                                              <p className="tile-day mt-1 font-display leading-tight text-slate-900 whitespace-nowrap">{fmtDate(d, { month: 'short', day: 'numeric', year: r.mode === 'past' ? 'numeric' : undefined })}</p>
+                                                              <p className="mt-0.5 text-[14px] leading-tight text-slate-700">{relative(d, r.mode)}</p>
                                                           </>
                                                       ) : (
-                                                          <button onClick={() => setIsEditingFacts(true)} className={`mt-1 text-[15px] font-bold ${t.ink} hover:opacity-70`}>+&#xFE0E; {L.common.add}</button>
+                                                          <button onClick={() => setIsEditingFacts(true)} className="mt-0.5 h-10 text-[16px] font-semibold text-slate-900 hover:opacity-65">+&#xFE0E; {L.common.add}</button>
                                                       )}
                                                   </div>
                                               </div>
@@ -599,20 +482,20 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                       ...customs.filter(c => isEditingFacts || c.title.trim() || c.value.trim()).map((c, i) => {
                                           const col = TILE_COLORS[(i + 5) % TILE_COLORS.length];
                                           return { id: c.id, w: c.w ?? LEGACY[c.size] ?? 2, h: c.h ?? 1, node: (
-                                              <div className={`relative h-full ${col.bg} rounded-[1.75rem] p-5 flex flex-col justify-between gap-4`}>
+                                              <div className="relative h-full rounded-[1.7rem] p-5 flex flex-col justify-between gap-4" style={{ background: col.bg }}>
                                                   {isEditingFacts
                                                       ? <button type="button" onClick={() => updateCustom(c.id, { emoji: CUSTOM_EMOJI[(CUSTOM_EMOJI.indexOf(c.emoji) + 1) % CUSTOM_EMOJI.length] })} aria-label={B.emoji} className="self-start"><Emoji e={c.emoji} size={40} /></button>
                                                       : <Emoji e={c.emoji} size={40} />}
-                                                  {isEditingFacts && <button type="button" onClick={() => setCustoms(cs => cs.filter(x => x.id !== c.id))} aria-label={B.remove} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/80 text-slate-500 hover:text-slate-900 font-bold">✕&#xFE0E;</button>}
+                                                  {isEditingFacts && <button type="button" onClick={() => setCustoms(cs => cs.filter(x => x.id !== c.id))} aria-label={B.remove} className="absolute top-3 right-3 w-10 h-10 rounded-full bg-white text-slate-900 font-bold">✕&#xFE0E;</button>}
                                                   {isEditingFacts ? (
                                                       <div className="space-y-2">
-                                                          <input value={c.title} onChange={e => updateCustom(c.id, { title: e.target.value.slice(0, 40) })} placeholder={B.titlePh} aria-label={B.titlePh} className={`w-full h-9 rounded-xl bg-white/80 px-3 text-[13px] font-bold ${col.ink} placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#9bbecb]`} />
-                                                          <input value={c.value} onChange={e => updateCustom(c.id, { value: e.target.value.slice(0, 160) })} placeholder={B.valuePh} aria-label={B.valuePh} className="w-full h-10 rounded-xl bg-white/80 px-3 font-serif text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#9bbecb]" />
+                                                          <input value={c.title} onChange={e => updateCustom(c.id, { title: e.target.value.slice(0, 40) })} placeholder={B.titlePh} aria-label={B.titlePh} className="w-full h-11 rounded-full bg-white px-4 text-[15px] font-semibold text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                                                          <input value={c.value} onChange={e => updateCustom(c.id, { value: e.target.value.slice(0, 160) })} placeholder={B.valuePh} aria-label={B.valuePh} className="w-full h-11 rounded-full bg-white px-4 text-[15px] text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900" />
                                                       </div>
                                                   ) : (
                                                       <div className="min-w-0">
-                                                          <p className={`text-[13px] font-bold ${col.ink}`}>{c.title}</p>
-                                                          <p className="mt-1 font-serif text-[1.12rem] sm:text-[1.35rem] leading-snug text-slate-900 [text-wrap:pretty]">{c.value}</p>
+                                                          <p className="text-[14.5px] font-semibold leading-tight text-slate-700">{c.title}</p>
+                                                          <p className="tile-day mt-1 font-display leading-[1.12] text-slate-900 [text-wrap:pretty]">{c.value}</p>
                                                       </div>
                                                   )}
                                               </div>
@@ -633,33 +516,20 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                   };
                                   return (
                                       <DragBento items={items} editing={isEditingFacts} onMove={move} onSize={resize} resizeLabel={B.size}
-                                          head={days !== null && !isEditingFacts ? (
-                                              <div className="belluh-pop rounded-[2rem] bg-white border border-slate-100 shadow-[0_8px_30px_-18px_rgba(15,23,42,0.25)] p-6 flex items-center gap-5" style={{ gridColumn: '1 / -1' }}>
-                                                  <Emoji e="🥰" size={60} />
-                                                  <div className="min-w-0">
-                                                      <p className="font-serif text-5xl text-slate-900 tracking-tight leading-none tabular-nums">{num(days)}</p>
-                                                      <p className="mt-1.5 text-[15px] font-semibold text-slate-500">{days === 1 ? M.dayTogether : M.daysTogether}</p>
-                                                      {(() => {
-                                                          // The next moment worth marking: a 100-day milestone (day 100, day 1,000) or the anniversary, whichever comes first
-                                                          const mark = days < 1000 ? Math.ceil((days + 1) / 100) * 100 : Math.ceil((days + 1) / 1000) * 1000;
-                                                          const toMark = mark - days;
-                                                          const annivIn = nextAnniv === 'Today' ? 0 : nextAnniv === 'Tomorrow' ? 1 : nextAnniv ? parseInt(nextAnniv, 10) : NaN;
-                                                          const line = !isNaN(annivIn) && annivIn <= toMark
-                                                              ? (annivIn === 0 ? M.anniversaryToday : fill(M.anniversaryIn, { d: annivIn, days: annivIn === 1 ? M.day : M.days }))
-                                                              : fill(M.dayIn, { n: num(mark), d: toMark, days: toMark === 1 ? M.day : M.days });
-                                                          return <p className="mt-1 text-sm font-semibold text-[#3f7486]">{line}</p>;
-                                                      })()}
-                                                  </div>
+                                          head={ahead && !isEditingFacts ? (
+                                              <div className="belluh-pop rounded-[1.9rem] p-6 md:p-7 flex items-center gap-5" style={{ gridColumn: '1 / -1', background: TONES.peach.bg }}>
+                                                  <Big e="🥰" size={76} className="shrink-0" now={false} />
+                                                  <p className="min-w-0 font-display text-[1.75rem] md:text-[2.3rem] leading-[1.06] text-slate-900 [text-wrap:balance]">{ahead}</p>
                                               </div>
                                           ) : null}
                                           tail={
-                                              <div className="rounded-[1.75rem] border-2 border-dashed border-slate-200 p-4" style={{ gridColumn: '1 / -1' }}>
-                                                  <p className="text-[13px] font-bold text-slate-500 inline-flex items-center gap-1.5"><span className="text-base leading-none">+&#xFE0E;</span> {B.addOwn}</p>
+                                              <div className="rounded-[1.7rem] p-5" style={{ gridColumn: '1 / -1', background: TONES.paper.bg }}>
+                                                  <p className="text-[16px] font-semibold text-slate-900">{B.addOwn}</p>
                                                   <div className="mt-2.5 flex flex-wrap gap-2">
                                                       {B.ideas.filter(x => !customs.some(c => c.title === x)).map(x => (
-                                                          <button key={x} type="button" onClick={() => addCustom(x)} className="h-9 px-3.5 rounded-full bg-slate-100 hover:bg-slate-200 text-[13px] font-semibold text-slate-700">{x}</button>
+                                                          <button key={x} type="button" onClick={() => addCustom(x)} className="h-11 px-4 rounded-full bg-white text-[15px] font-semibold text-slate-900">{x}</button>
                                                       ))}
-                                                      <button type="button" onClick={() => addCustom('')} className="h-9 w-9 rounded-full bg-slate-900 text-white text-lg font-bold" aria-label={B.addOwn}>+&#xFE0E;</button>
+                                                      <button type="button" onClick={() => addCustom('')} className="h-11 w-11 rounded-full bg-slate-900 text-white text-xl font-bold" aria-label={B.addOwn}>+&#xFE0E;</button>
                                                   </div>
                                               </div>
                                           } />
@@ -668,169 +538,136 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                           </div>
                       )}
 
-                      {datesReady && <button onClick={() => setShowSettingsModal(true)} className="w-full mb-12 bg-white rounded-[2rem] border border-slate-100 shadow-sm p-5 flex items-center justify-between text-left hover:border-slate-200 transition-colors">
-                          <div>
-                              <p className="font-serif text-lg text-slate-900">{T.connectedTitle}</p>
-                              <p className="text-sm text-slate-500 mt-0.5">{fill(T.connectedBody, { apps: textApps })}</p>
-                          </div>
-                          <ChevronRight size={18} className="text-slate-300 shrink-0" />
+                      {datesReady && <button onClick={() => setShowSettingsModal(true)} className="w-full mb-12 rounded-[1.9rem] p-5 md:p-6 flex items-center gap-4 text-left" style={{ background: TONES.mint.bg }}>
+                          <Big e="💬" size={48} className="shrink-0" now={false} />
+                          <span className="flex-1 min-w-0">
+                              <span className="block font-display text-[1.6rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{T.connectedTitle}</span>
+                              <span className="block text-[16px] leading-[1.4] text-slate-700 mt-1 [text-wrap:pretty]">{fill(T.connectedBody, { apps: textApps })}</span>
+                          </span>
+                          <ChevronRight size={24} className="text-slate-900 shrink-0" />
                       </button>}
-                      
-                      {/* Keepsakes */}
-                      <h3 className="font-serif text-xl text-slate-900 pl-1 mb-4">{T.keepsakes}</h3>
-                      <div className="grid grid-cols-2 gap-4">
-                          <div onClick={() => onViewArtifact('letter')} className="bg-white p-6 rounded-[2rem] border border-slate-100 shadow-sm flex flex-col aspect-square justify-between cursor-pointer hover:shadow-md transition-shadow">
-                              <Mail size={24} className="text-[#f0addd]" />
-                              <div>
-                                  <h4 className="font-serif text-lg text-slate-900 font-bold">{T.futureLetter}</h4>
-                                  <p className="text-[12px] text-slate-400 font-semibold mt-1">{fill(T.opensIn, { year: 2030 })}</p>
-                              </div>
-                          </div>
-                          <div onClick={() => onViewArtifact('reel')} className="bg-gradient-to-br from-[#3f7486] to-[#9bbecb] p-6 rounded-[2rem] shadow-lg shadow-[#9bbecb]/30 flex flex-col aspect-square justify-between cursor-pointer hover:scale-[1.02] transition-transform">
-                              <Film size={24} className="text-white" />
-                              <div>
-                                  <h4 className="font-serif text-lg text-white font-bold">{T.chapterReel}</h4>
-                                  <p className="text-[12px] text-white/75 font-semibold mt-1">{T.highlights}</p>
-                              </div>
-                          </div>
-                          <div onClick={handleGenerateReceipt} className="col-span-2 bg-[#fdf0f8] border border-[#f7d8ee] p-6 rounded-[2rem] flex items-center justify-between cursor-pointer hover:shadow-lg hover:shadow-[#f7d8ee]/60 transition-shadow relative overflow-hidden group">
-                               <div className="relative z-10 flex items-center gap-4">
-                                   <Receipt size={24} className="text-[#e58fc9] shrink-0" />
-                                   <div className="text-[#9d3f78]">
-                                       <h4 className="font-serif text-xl font-bold">{T.printReceipt}</h4>
-                                       <p className="text-xs font-medium text-[#9d3f78]/70">{T.receiptSub}</p>
-                                   </div>
-                               </div>
-                               <ArrowRight className="text-[#e58fc9] group-hover:translate-x-0.5 transition-transform" size={20} />
-                          </div>
+
+                      {/* Keepsakes: three of the same size */}
+                      <h3 className={`mb-4 ${H}`}>{T.keepsakes}</h3>
+                      <div className="grid gap-2.5 md:grid-cols-3">
+                          {[
+                              { e: '💌', bg: TONES.rose.bg, name: T.futureLetter, sub: fill(T.opensIn, { year: new Date().getFullYear() + 5 }), go: () => onViewArtifact('letter') },
+                              { e: '🎬', bg: TONES.lilac.bg, name: T.chapterReel, sub: T.highlights, go: () => onViewArtifact('reel') },
+                              { e: '🧾', bg: TONES.butter.bg, name: T.printReceipt, sub: T.receiptSub, go: handleGenerateReceipt },
+                          ].map(k => (
+                              <button key={k.name} type="button" onClick={k.go} className="rounded-[1.7rem] p-5 text-left flex items-center gap-4 md:flex-col md:items-start md:justify-between md:min-h-[13rem]" style={{ background: k.bg }}>
+                                  <Big e={k.e} size={52} className="shrink-0" now={false} />
+                                  <span className="min-w-0">
+                                      <span className="block font-display text-[1.6rem] leading-[1.08] text-slate-900">{k.name}</span>
+                                      <span className="block mt-0.5 text-[15.5px] leading-snug text-slate-700">{k.sub}</span>
+                                  </span>
+                              </button>
+                          ))}
                       </div>
                   </div>
               )}
           </div>
       ) : (
-          <div className="px-6 animate-fade-in pb-20">
+          <div className="animate-fade-in pb-20">
               <ProfileStudio userId={user.id} name={user.name} avatar={user.avatar} subtitle={`${totalMemoriesMe} ${totalMemoriesMe === 1 ? M.memory : M.memories}`}
                 memoryPhotos={entries.filter(e => e.userId === user.id && e.mediaUrl && !/\.(webm|mp3|m4a|ogg|wav|mp4|mov)(\?|$)/i.test(e.mediaUrl)).map(e => e.mediaUrl!).slice(0, 24)}
                 onEditProfile={() => setIsEditingProfile(true)} editLabel={T.editProfile} />
 
               {/* Circles: the people you keep a journal with */}
-              <h3 className="font-serif text-xl text-slate-900 pl-1 mb-4">{T.yourCircles}</h3>
-              <div className="rounded-[2rem] bg-white border border-slate-100 shadow-sm px-6 py-1 mb-10">
-                  {activeCircles.map(circle => (
-                      <div key={circle.id} className="flex items-center gap-4 py-4">
-                          <button onClick={() => handleCircleSwitch(circle.id)} className="flex-1 min-w-0 text-left group">
-                              <span className="block font-serif text-lg text-slate-900 truncate">{circle.name}</span>
-                              <span className="block text-sm text-slate-400">{activeCircleId === circle.id ? <span className="text-[#3f7486] font-semibold">{T.openNow}</span> : (T.circleTypes[circle.type as keyof typeof T.circleTypes] || circle.type || T.circle)}{circle.members.length > 2 ? fill(T.people, { n: circle.members.length }) : ''}</span>
+              <h3 className={`mb-4 ${H}`}>{T.yourCircles}</h3>
+              <div className="mb-10 space-y-2.5">
+                  {activeCircles.map((circle, i) => (
+                      <div key={circle.id} className="rounded-[1.7rem] pl-5 pr-2 flex items-center gap-2" style={{ background: TILE_COLORS[i % TILE_COLORS.length].bg }}>
+                          <button onClick={() => handleCircleSwitch(circle.id)} className="flex-1 min-w-0 text-left py-4">
+                              <span className="block font-display text-[1.6rem] leading-[1.1] text-slate-900 truncate">{circle.name}</span>
+                              <span className="block mt-0.5 text-[15.5px] text-slate-700">{activeCircleId === circle.id ? <span className="font-semibold text-slate-900">{T.openNow}</span> : (T.circleTypes[circle.type as keyof typeof T.circleTypes] || circle.type || T.circle)}{circle.members.length > 2 ? fill(T.people, { n: circle.members.length }) : ''}</span>
                           </button>
-                          <button onClick={() => handleEditCircleOpen(circle)} aria-label={fill(T.manageNamed, { name: circle.name })} className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"><MoreHorizontal size={18} /></button>
+                          <button onClick={() => handleEditCircleOpen(circle)} aria-label={fill(T.manageNamed, { name: circle.name })} className={ICON_BTN}><MoreHorizontal size={24} /></button>
                       </div>
                   ))}
                   {isCreatingCircle ? (
-                      <div className="flex items-center gap-2 py-3">
-                          <input type="text" value={newCircleName} onChange={(e) => setNewCircleName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleCreateCircle()} placeholder={T.nameCircle} className="flex-1 min-w-0 h-11 bg-slate-50 rounded-full px-4 text-[15px] focus:outline-none focus:ring-2 focus:ring-[#9bbecb]" autoFocus />
-                          <button onClick={() => setIsCreatingCircle(false)} className="h-11 px-3 rounded-full text-sm font-semibold text-slate-500 hover:bg-slate-100">{T.cancel}</button>
-                          <button onClick={handleCreateCircle} disabled={!newCircleName.trim()} className="h-11 px-4 rounded-full bg-slate-900 text-white text-sm font-semibold disabled:opacity-30">{T.create}</button>
+                      <div className="rounded-[1.7rem] p-4" style={{ background: TONES.paper.bg }}>
+                          <input type="text" value={newCircleName} onChange={(e) => setNewCircleName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleCreateCircle()} placeholder={T.nameCircle} aria-label={T.nameCircle} className={`bg-white ${FIELD}`} autoFocus />
+                          <div className="mt-2.5 flex items-center gap-1.5">
+                              <button onClick={handleCreateCircle} disabled={!newCircleName.trim()} className={PRESS}>{T.create}</button>
+                              <button onClick={() => setIsCreatingCircle(false)} className={PRESS_QUIET}>{T.cancel}</button>
+                          </div>
                       </div>
                   ) : (
-                      <button onClick={() => setIsCreatingCircle(true)} className="w-full flex items-center gap-2 py-4 text-left text-[15px] font-semibold text-[#3f7486] hover:text-slate-900 transition-colors"><Plus size={17} /> {T.newCircle}</button>
+                      <button onClick={() => setIsCreatingCircle(true)} className={GREY}><Plus size={18} /> {T.newCircle}</button>
                   )}
               </div>
 
               {archivedCircles.length > 0 && (
                   <>
-                      <h3 className="font-serif text-xl text-slate-900 pl-1 mb-4">{T.pastChapters}</h3>
-                      <div className="rounded-[2rem] bg-white border border-slate-100 shadow-sm px-6 py-1 mb-10">
+                      <h3 className={`mb-4 ${H}`}>{T.pastChapters}</h3>
+                      <div className="mb-10 space-y-2.5">
                           {archivedCircles.map(circle => (
-                              <div key={circle.id} className="flex items-center gap-4 py-4">
-                                  <button onClick={() => handleCircleSwitch(circle.id)} className="flex-1 min-w-0 text-left">
-                                      <span className="block font-serif text-lg text-slate-500 truncate">{circle.name}</span>
-                                      <span className="block text-sm text-slate-400">{T.keptReadOnly}</span>
+                              <div key={circle.id} className="rounded-[1.7rem] pl-5 pr-2 flex items-center gap-2" style={{ background: TONES.paper.bg }}>
+                                  <button onClick={() => handleCircleSwitch(circle.id)} className="flex-1 min-w-0 text-left py-4">
+                                      <span className="block font-display text-[1.6rem] leading-[1.1] text-slate-900 truncate">{circle.name}</span>
+                                      <span className="block mt-0.5 text-[15.5px] text-slate-700">{T.keptReadOnly}</span>
                                   </button>
-                                  <button onClick={() => handleEditCircleOpen(circle)} aria-label={fill(T.manageNamed, { name: circle.name })} className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"><MoreHorizontal size={18} /></button>
+                                  <button onClick={() => handleEditCircleOpen(circle)} aria-label={fill(T.manageNamed, { name: circle.name })} className={ICON_BTN}><MoreHorizontal size={24} /></button>
                               </div>
                           ))}
                       </div>
                   </>
               )}
 
-              <h3 className="font-serif text-xl text-slate-900 pl-1 mb-4">{T.yourStory}</h3>
-              <button onClick={() => handleCircleSwitch('constellation')} className="w-full rounded-[2rem] bg-white border border-slate-100 shadow-sm px-6 py-5 flex items-center gap-4 text-left group">
-                  <Star size={20} className="shrink-0 text-[#9bbecb]" />
-                  <span className="flex-1 min-w-0">
-                      <span className="block font-serif text-lg text-slate-900">{T.everyMoment}</span>
-                      <span className="block text-sm text-slate-400">{T.allCircles}</span>
-                  </span>
-                  <ChevronRight size={18} className="shrink-0 text-slate-300 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" />
-              </button>
-              {clarityOn && (
-                  <button onClick={() => setClarityOpen(true)} className="mt-3 w-full rounded-[2rem] bg-white border border-slate-100 shadow-sm px-6 py-5 flex items-center gap-4 text-left group">
-                      <Emoji e="🫧" size={22} className="shrink-0" />
-                      <span className="flex-1 min-w-0">
-                          <span className="block font-serif text-lg text-slate-900">{CL.name}</span>
-                          <span className="block text-sm text-slate-400">{CL.navSub}</span>
-                      </span>
-                      <ChevronRight size={18} className="shrink-0 text-slate-300 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" />
-                  </button>
-              )}
+              <h3 className={`mb-4 ${H}`}>{T.yourStory}</h3>
+              <div className="space-y-2.5">
+                  {[
+                      { e: '⭐', bg: TONES.butter.bg, name: T.everyMoment, sub: T.allCircles, go: () => handleCircleSwitch('constellation') },
+                      ...(clarityOn ? [{ e: '🫧', bg: TONES.lilac.bg, name: CL.name, sub: CL.navSub, go: () => setClarityOpen(true) }] : []),
+                  ].map(k => (
+                      <button key={k.name} onClick={k.go} className="w-full rounded-[1.7rem] p-5 flex items-center gap-4 text-left" style={{ background: k.bg }}>
+                          <Big e={k.e} size={48} className="shrink-0" now={false} />
+                          <span className="flex-1 min-w-0">
+                              <span className="block font-display text-[1.6rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{k.name}</span>
+                              <span className="block mt-0.5 text-[15.5px] leading-snug text-slate-700">{k.sub}</span>
+                          </span>
+                          <ChevronRight size={24} className="shrink-0 text-slate-900" />
+                      </button>
+                  ))}
+              </div>
           </div>
       )}
+      </div>
 
       {/* Edit Circle Modal */}
       {editingCircle && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6" onClick={() => setEditingCircle(null)}>
-              <div className="bg-white rounded-[2.5rem] p-8 w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
-                  <div className="flex justify-between items-center mb-6">
-                      <h3 className="font-serif text-xl text-slate-900">{T.manageCircle}</h3>
-                      <button onClick={() => setEditingCircle(null)}><X size={20} className="text-slate-400"/></button>
-                  </div>
-                  <div className="space-y-6">
-                      <div>
-                          <label className="text-[13px] font-semibold text-slate-400 mb-2 block">{T.name}</label>
-                          <div className="flex gap-2">
-                              <input type="text" value={editCircleName} onChange={(e) => setEditCircleName(e.target.value)} className="flex-1 bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-slate-900 focus:outline-none focus:ring-2 focus:ring-belluh-200" />
-                              <button onClick={handleRenameSubmit} disabled={!editCircleName.trim() || editCircleName === editingCircle.name} className="bg-slate-900 text-white p-3 rounded-xl disabled:opacity-50 hover:bg-black transition-colors"><Check size={18} /></button>
-                          </div>
-                      </div>
-                      <div className="space-y-3">
-                          {editingCircle.status === CircleStatus.Active && (
-                              <button onClick={() => handleTriggerInvite(editingCircle.id)} className="w-full bg-belluh-50 text-belluh-600 border border-belluh-200 py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-belluh-100 transition-all text-sm">
-                                  <UserPlus size={16} /> <span>{T.invitePartner}</span>
-                              </button>
-                          )}
-                          <button onClick={handleArchiveSubmit} className={`w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all text-sm border ${editingCircle.status === CircleStatus.Archived ? 'bg-slate-900 text-white hover:bg-black border-transparent' : 'bg-white text-slate-500 hover:text-slate-900 border-slate-200 hover:bg-slate-50'}`}>
-                              {editingCircle.status === CircleStatus.Archived ? <RefreshCw size={16} /> : <Archive size={16} />}
-                              <span>{editingCircle.status === CircleStatus.Archived ? T.restoreCircle : T.archiveCircle}</span>
-                          </button>
-                      </div>
-                  </div>
+          <Page title={T.manageCircle} onClose={() => setEditingCircle(null)}>
+              <label htmlFor="circle-name" className="block text-[15px] font-semibold text-slate-900 mb-2">{T.name}</label>
+              <div className="flex gap-2">
+                  <input id="circle-name" type="text" value={editCircleName} onChange={(e) => setEditCircleName(e.target.value)} className={`min-w-0 flex-1 ${FIELD}`} style={{ background: TONES.paper.bg }} />
+                  <button onClick={handleRenameSubmit} aria-label={T.saveChanges} disabled={!editCircleName.trim() || editCircleName === editingCircle.name} className={`shrink-0 ${PRESS}`}><Check size={20} /></button>
               </div>
-          </div>
+              <div className="mt-6 grid gap-2">
+                  {editingCircle.status === CircleStatus.Active && <button onClick={() => handleTriggerInvite(editingCircle.id)} className={PRESS}>{T.invitePartner}</button>}
+                  <button onClick={handleArchiveSubmit} className={GREY}>{editingCircle.status === CircleStatus.Archived ? T.restoreCircle : T.archiveCircle}</button>
+              </div>
+          </Page>
       )}
 
       {clarityOpen && clarityOn && <React.Suspense fallback={null}><ClarityPage onClose={() => setClarityOpen(false)} onTurnedOff={() => { setClarityOn(false); setClarityOpen(false); }} /></React.Suspense>}
 
       {/* Settings Dialog Overlay */}
       {showSettingsModal && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-end md:items-center justify-center md:p-6" onClick={() => setShowSettingsModal(false)}>
-              <div className="bg-paper rounded-t-[2.5rem] md:rounded-[2.5rem] p-6 md:p-8 w-full md:max-w-lg max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-                  <h3 className="font-serif text-2xl mb-8 text-slate-900">{T.settings}</h3>
-
+          <Page title={T.settings} onClose={() => setShowSettingsModal(false)} testid="settings">
+              <div className="space-y-2.5">
                   {/* Connected: texting Belluh and calendars */}
                   <WhatsAppDates onShowToast={onShowToast} />
                   <NotificationsToggle onShowToast={onShowToast} />
                   <CalendarSync onShowToast={onShowToast} />
                   <ClaritySettings on={clarityOn} onChange={v => { setClarityOn(v); if (!v) setClarityOpen(false); }} />
-                  <YourData />
-                  
+
                   {/* Theme Selector */}
-                  <div className="mb-8">
-                      <p className="text-[13px] font-semibold text-slate-400 mb-4 flex items-center gap-2">
-                          <Palette size={14} /> {T.appearance}
-                      </p>
-                      <p className="text-sm text-slate-500 mb-4">{T.appearanceBody}</p>
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-x-2 gap-y-4">
+                  <SettingCard e="🎨" tone="rose" title={T.appearance}>
+                      <p>{T.appearanceBody}</p>
+                      <div className="mt-4 rounded-[1.5rem] bg-white p-4 grid grid-cols-4 sm:grid-cols-6 gap-x-1 gap-y-4">
                           {Object.keys(THEMES).map((themeKey) => {
-                              const on = (user.settings.colorTheme || 'pink') === themeKey;
+                              const on = own === themeKey;
                               const name = T.themes[themeKey as keyof typeof T.themes] || themeKey.charAt(0).toUpperCase() + themeKey.slice(1);
                               return (
                                   <button
@@ -838,26 +675,28 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                                     onClick={() => onUpdateUser({ settings: { ...user.settings, colorTheme: themeKey as ColorTheme } })}
                                     aria-label={fill(T.themeLabel, { name })}
                                     aria-pressed={on}
-                                    className="flex flex-col items-center gap-1.5 group"
+                                    className="min-w-0 flex flex-col items-center gap-2"
                                   >
-                                    <span className={`w-11 h-11 rounded-full transition-transform group-hover:scale-105 group-active:scale-95 ${on ? 'ring-2 ring-offset-2 ring-slate-900' : 'ring-1 ring-black/5'}`}
-                                      style={{ background: `linear-gradient(135deg, ${THEMES[themeKey as ColorTheme][100]}, ${THEMES[themeKey as ColorTheme][300]})` }} />
-                                    <span className={`text-[11px] ${on ? 'text-slate-900 font-semibold' : 'text-slate-400'}`}>{name}</span>
+                                    <span className={`w-12 h-12 rounded-full ${on ? 'ring-[3px] ring-offset-[3px] ring-slate-900' : ''}`} style={{ background: pageColor(themeKey as ColorTheme) }} />
+                                    <span className={`max-w-full text-[13px] leading-tight text-center [overflow-wrap:anywhere] ${on ? 'text-slate-900 font-semibold' : 'text-slate-600'}`}>{name}</span>
                                   </button>
                               );
                           })}
                       </div>
-                  </div>
+                  </SettingCard>
+                  <YourData />
 
-                  <p className="text-[13px] font-semibold text-slate-400 mb-2">{T.account}</p>
-                  <div className="space-y-1">
-                    <button onClick={() => onShowLegal('tos')} className="w-full py-3 flex items-center justify-between text-slate-500 hover:bg-slate-50 rounded-xl px-2"><span className="text-sm font-bold">{T.terms}</span><ChevronRight size={16} /></button>
-                    <button onClick={() => onShowLegal('privacy')} className="w-full py-3 flex items-center justify-between text-slate-500 hover:bg-slate-50 rounded-xl px-2"><span className="text-sm font-bold">{T.privacy}</span><ChevronRight size={16} /></button>
-                    <button onClick={onLogout} className="w-full py-3 flex items-center justify-between text-slate-500 hover:bg-slate-50 rounded-xl px-2"><span className="text-sm font-bold">{T.logOut}</span><LogOut size={16} /></button>
-                  </div>
-                  <button onClick={() => setShowSettingsModal(false)} className="w-full mt-10 bg-slate-900 text-white py-4 rounded-2xl font-bold">{L.common.done}</button>
+                  <section className="rounded-[1.9rem] p-5 md:p-6" style={{ background: TONES.paper.bg }}>
+                      <h3 className="font-display text-[1.6rem] leading-[1.08] text-slate-900">{T.account}</h3>
+                      <div className="mt-2">
+                          {[{ t: T.terms, go: () => onShowLegal('tos'), i: <ChevronRight size={22} /> }, { t: T.privacy, go: () => onShowLegal('privacy'), i: <ChevronRight size={22} /> }, { t: T.logOut, go: onLogout, i: <LogOut size={24} /> }].map(x => (
+                              <button key={x.t} onClick={x.go} className="w-full min-h-[3.25rem] flex items-center justify-between gap-3 text-left text-[17px] font-semibold text-slate-900 hover:opacity-65">{x.t}{x.i}</button>
+                          ))}
+                      </div>
+                  </section>
               </div>
-          </div>
+              <button onClick={() => setShowSettingsModal(false)} className="deck-btn w-full mt-5 bg-slate-900 text-white hover:bg-black">{L.common.done}</button>
+          </Page>
       )}
 
       {/* ... Other Modals (Receipt, Invite, EditProfile) kept as is ... */}
@@ -927,62 +766,45 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
 
       {/* Partner Invite Modal Dialog */}
       {showInviteModal && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6" onClick={() => setShowInviteModal(false)}>
-              <div className="bg-white rounded-[2.5rem] p-8 w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
-                  <div className="flex justify-between items-center mb-6">
-                    <h3 className="font-serif text-2xl text-slate-900">{T.invitePartner}</h3>
-                    <button onClick={() => setShowInviteModal(false)}><X size={20} className="text-slate-400"/></button>
+          <Page title={T.invitePartner} onClose={() => setShowInviteModal(false)}>
+              {inviteStatus === 'sent' ? (
+                  <div className="text-center py-6 animate-pop">
+                      <Big e="💌" size={92} className="mx-auto" />
+                      <p className="mt-4 font-display text-[1.9rem] leading-[1.06] text-slate-900">{T.inviteSent}</p>
                   </div>
-                  <p className="text-slate-500 text-sm mb-6">{T.inviteBody}</p>
-                  
-                  {inviteStatus === 'sent' ? (
-                      <div className="text-center py-6 animate-pop">
-                          <div className="w-16 h-16 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4"><CheckCircle2 size={32}/></div>
-                          <p className="font-bold text-slate-900">{T.inviteSent}</p>
-                      </div>
-                  ) : (
-                      <div className="space-y-6">
-                          <button onClick={handleCopyInviteLink} className="w-full bg-belluh-50 text-belluh-600 border border-belluh-200 py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-belluh-100 transition-all"><LinkIcon size={16} /><span>{T.copyInviteLink}</span></button>
-                          <p className="text-center text-xs text-slate-400 font-medium">{T.orViaEmail}</p>
-                          <form onSubmit={handleInviteSubmit} className="space-y-4">
-                              <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder={T.emailPlaceholder} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-4 text-slate-900 focus:outline-none focus:ring-2 focus:ring-belluh-200" />
-                              {inviteStatus === 'not-found' && <p className="text-rose-500 text-xs font-bold px-1">{T.userNotFound}</p>}
-                              <button type="submit" disabled={inviteStatus === 'searching'} className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold hover:bg-black transition-all flex items-center justify-center gap-2">
-                                  {inviteStatus === 'searching' ? <Loader2 size={18} className="animate-spin" /> : <><span>{T.sendInvite}</span> <Send size={16} /></>}
-                              </button>
-                          </form>
-                      </div>
-                  )}
-              </div>
-          </div>
+              ) : (
+                  <>
+                      <p className="text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:pretty]">{T.inviteBody}</p>
+                      <button onClick={handleCopyInviteLink} className={`mt-5 w-full ${PRESS}`}>{T.copyInviteLink}</button>
+                      <p className="my-4 text-center text-[15px] text-slate-600">{T.orViaEmail}</p>
+                      <form onSubmit={handleInviteSubmit}>
+                          <input type="email" required value={inviteEmail} onChange={e => setInviteEmail(e.target.value)} placeholder={T.emailPlaceholder} aria-label={T.emailPlaceholder} className={FIELD} style={{ background: TONES.paper.bg }} />
+                          {inviteStatus === 'not-found' && <p role="alert" className="mt-2 px-1 text-[15px] font-semibold text-slate-900">{T.userNotFound}</p>}
+                          <button type="submit" disabled={inviteStatus === 'searching'} className={`mt-2.5 w-full ${GREY}`}>{inviteStatus === 'searching' ? <Loader2 size={20} /> : T.sendInvite}</button>
+                      </form>
+                  </>
+              )}
+          </Page>
       )}
 
       {/* Profile Modification Modal */}
       {isEditingProfile && (
-          <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6" onClick={() => setIsEditingProfile(false)}>
-              <div className="bg-white rounded-[2.5rem] p-8 w-full max-w-sm animate-scale-in" onClick={e => e.stopPropagation()}>
-                  <h3 className="font-serif text-2xl mb-8 text-slate-900">{T.editProfile}</h3>
-                  <div className="space-y-6">
-                      <div className="flex flex-col items-center">
-                          <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
-                          <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                              <img src={editAvatar} className={`w-24 h-24 rounded-full border-4 border-slate-50 shadow-sm object-cover transition-opacity ${isUploading ? 'opacity-50' : ''}`} alt={T.profileAlt} />
-                              <div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Upload size={20} className="text-white" /></div>
-                              {isUploading && <div className="absolute inset-0 flex items-center justify-center"><Loader2 size={20} className="animate-spin text-slate-900" /></div>}
-                          </div>
-                          <div className="flex items-center gap-4 mt-4">
-                              <button onClick={() => fileInputRef.current?.click()} className="text-[12px] font-semibold text-slate-500 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-full">{T.uploadPhoto}</button>
-                              <button onClick={() => setEditAvatar(avatarFor(String(Date.now())))} className="text-[12px] font-semibold text-slate-500 hover:text-slate-900 bg-slate-100 px-3 py-1.5 rounded-full">{T.shuffleArt}</button>
-                          </div>
-                      </div>
-                      <div className="space-y-1.5">
-                          <label className="text-xs font-bold text-slate-900 ml-1">{T.name}</label>
-                          <input type="text" value={editName} onChange={e => setEditName(e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-belluh-200" />
-                      </div>
+          <Page title={T.editProfile} onClose={() => setIsEditingProfile(false)}>
+              <div className="flex flex-col items-center">
+                  <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
+                  <button type="button" aria-label={T.uploadPhoto} className="relative" onClick={() => fileInputRef.current?.click()}>
+                      <img src={editAvatar} className={`w-32 h-32 rounded-full object-cover transition-opacity ${isUploading ? 'opacity-50' : ''}`} alt={T.profileAlt} />
+                      {isUploading && <span className="absolute inset-0 flex items-center justify-center"><Loader2 size={24} className="text-slate-900" /></span>}
+                  </button>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <button onClick={() => fileInputRef.current?.click()} className={GREY}>{T.uploadPhoto}</button>
+                      <button onClick={() => setEditAvatar(avatarFor(String(Date.now())))} className={GREY}>{T.shuffleArt}</button>
                   </div>
-                  <button onClick={handleSaveProfile} className="w-full mt-10 bg-slate-900 text-white py-4 rounded-2xl font-bold">{T.saveChanges}</button>
               </div>
-          </div>
+              <label htmlFor="profile-name" className="mt-6 block text-[15px] font-semibold text-slate-900 mb-2">{T.name}</label>
+              <input id="profile-name" type="text" value={editName} onChange={e => setEditName(e.target.value)} className={FIELD} style={{ background: TONES.paper.bg }} />
+              <button onClick={handleSaveProfile} className="deck-btn w-full mt-5 bg-slate-900 text-white hover:bg-black">{T.saveChanges}</button>
+          </Page>
       )}
     </div>
   );

@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabaseClient';
 import { inviteLink, senderName } from '../lib/invite';
 import { localeFor, type Country, type Lang } from '../i18n/locale';
 
-export async function makeInviteLink(lang: Lang, country: Country): Promise<string | null> {
+/** `evening`: the link asks them out, so the page says which day and what for */
+export async function makeInviteLink(lang: Lang, country: Country, evening = false): Promise<string | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const [{ data: token, error }, { data: profile }] = await Promise.all([
@@ -15,5 +16,5 @@ export async function makeInviteLink(lang: Lang, country: Country): Promise<stri
   const legacy = !!error && /could not find the function|PGRST202/i.test(`${error.message} ${(error as { code?: string }).code ?? ''}`);
   if (!legacy && (error || !token)) return null;
   const name = senderName((profile as { full_name?: string } | null)?.full_name || (user.user_metadata?.full_name as string | undefined), user.email);
-  return inviteLink(window.location.origin, legacy ? user.id : String(token), name, localeFor(lang, country));
+  return inviteLink(window.location.origin, legacy ? user.id : String(token), name, localeFor(lang, country), evening);
 }

@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { build as bundle } from 'esbuild';
 import { stylesheet } from './first-css.mjs';
+import { groupOf } from './words.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), dist = join(root, 'dist'), work = join(root, 'node_modules/.belluh-prerender');
 const SITE = 'https://belluh.com';
@@ -27,7 +28,7 @@ rmSync(join(dist, '.vite'), { recursive: true });
 
 // The pages, drawn with every language at hand (scripts/words.mjs only splits the browser's build)
 await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { ssr: 'src/boot/prerender.tsx', outDir: work, emptyOutDir: true, copyPublicDir: false, rollupOptions: { output: { entryFileNames: 'prerender.mjs' } } } });
-const { draw, LOCALES, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId } = await import(pathToFileURL(join(work, 'prerender.mjs')).href);
+const { draw, LOCALES, PERSONAL, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId } = await import(pathToFileURL(join(work, 'prerender.mjs')).href);
 
 // The first thing in every page's head: which language, and is this the app (src/boot/head.ts)
 const head = (await bundle({ entryPoints: [join(root, 'src/boot/head.ts')], bundle: true, minify: true, format: 'iife', target: 'es2019', write: false, logLevel: 'error' })).outputFiles[0].text.trim().replace(/<\/script/gi, '<\\/script');
@@ -41,26 +42,34 @@ function needs(...modules) {
 }
 const entry = needs('index.tsx'); // already in the template
 const sheets = Object.fromEntries([...new Set(Object.values(chunks.files).flatMap(f => f.css))].map(c => [c, stylesheet(readFileSync(join(dist, c), 'utf8'))]));
-const preloads = ({ js }, fonts, photo) => [
+/** The two portraits, in the size this screen will ask for (sizes: as in the page, or a phone would fetch them twice) */
+const HALVES = ['her', 'him'].map(w => `<link rel="preload" as="image" type="image/avif" imagesrcset="/half/${w}-1120.avif 1120w, /half/${w}-1798.avif 1798w" imagesizes="(min-width: 1024px) min(62vw, 110vh), 125vw" fetchpriority="high">`);
+/** The photo of a night out: on the front page (FIRST_SIZES in src/components/front/HeroPhoto.tsx), and on an invitation's card */
+const first = sizes => [`<link rel="preload" as="image" type="image/avif" imagesrcset="/milestones/first-date.avif 928w, /milestones/first-date-1392.avif 1392w, /milestones/first-date-1856.avif 1856w" imagesizes="${sizes}" fetchpriority="high">`];
+const preloads = ({ js }, fonts, pictures = []) => [
   ...fonts.map(f => `<link rel="preload" as="font" type="font/woff2" href="/fonts/${f}.woff2" crossorigin>`),
-  ...(photo ? [`<link rel="preload" as="image" type="image/avif" href="${photo}" fetchpriority="high">`] : []),
+  ...pictures,
   // Low: the page is already on screen without them, so the picture and the letters come first
   ...js.filter(j => !entry.js.includes(j)).map(j => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${j}">`),
 ].map(x => `    ${x}`).join('\n');
 
-const OG = { '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
+const OG = { '/half': { image: '/og/half.jpg', alt: 'Half a face on blue, and a question mark on pink where the other half goes.' }, '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
 const CJK = new Set(['ja', 'ko', 'zh']);
+/** The pages that open on a picture, and the ones in the big voice */
+const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/gift', '/give']);
+/** A link meant for someone is previewed with a card of its own */
+const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
-const fontsFor = (page, locale) => (page === '/' || page === '/invite' ? ['merriweather-latin-700', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
+const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 
 function meta(page, locale, m) {
-  const url = SITE + pathIn(page, locale), og = OG[page] ?? { image: `/og/${page === '/invite' ? 'invite-' : ''}${wordsId(locale.lang, locale.country)}.jpg`, alt: m.title };
+  const url = SITE + pathIn(page, locale), og = OG[page] ?? { image: `/og/${CARD[page] ?? ''}${wordsId(locale.lang, locale.country)}.jpg`, alt: m.title };
   const tags = [
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}">`,
-    // An invitation is for one person: it should unfurl in their chat, and not turn up in a search
-    page === '/invite' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
-    ...(page === '/invite' ? [] : [...LOCALES.map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${SITE}${pathIn(page, l)}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${page}">`]),
+    // An invitation is for one person, a gift for two: they should unfurl in a chat, and not turn up in a search
+    PERSONAL.includes(page) ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
+    ...(PERSONAL.includes(page) ? [] : [...LOCALES.map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${SITE}${pathIn(page, l)}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${page}">`]),
     '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Belluh">',
     `<meta property="og:locale" content="${locale.og}">`,
     `<meta property="og:title" content="${esc(m.title)}">`, `<meta property="og:description" content="${esc(m.description)}">`, `<meta property="og:url" content="${url}">`,
@@ -73,7 +82,7 @@ function meta(page, locale, m) {
       { '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Belluh', url: SITE, logo: `${SITE}/icon-512.png`, email: 'elizabeth@belluh.com' },
       { '@type': 'WebSite', '@id': `${SITE}/#site`, name: 'Belluh', url: SITE, inLanguage: LOCALES.map(l => l.hreflang), publisher: { '@id': `${SITE}/#org` } },
       { '@type': 'WebApplication', name: 'Belluh', url, description: m.description, applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', inLanguage: locale.hreflang, publisher: { '@id': `${SITE}/#org` },
-        offers: m.plans.map(p => ({ '@type': 'Offer', name: p.name, price: (p.price.match(/[\d.]+/) ?? ['0'])[0], priceCurrency: 'USD' })) },
+        offers: m.plans.map(p => ({ '@type': 'Offer', name: p.name, price: p.price, priceCurrency: p.currency })) },
       { '@type': 'FAQPage', inLanguage: locale.hreflang, mainEntity: m.faq.map(x => ({ '@type': 'Question', name: x.q, acceptedAnswer: { '@type': 'Answer', text: x.a } })) },
     ],
   }).replace(/</g, '\\u003c')}</script>`);
@@ -88,11 +97,15 @@ function fillIn({ lang, meta: tags = '', body = '', key = '', links = '', boot =
 }
 const save = (file, html) => { const to = join(dist, file); mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, html); };
 
+const groups = { ...groupOf(join(root, 'src/i18n')), app: 'app' };
 let count = 0, bytes = 0;
 for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
   const m = await draw(page, locale), id = wordsId(locale.lang, locale.country), route = routeFor(page);
+  // Words the browser wouldn't have yet would hold the whole page back, and make React draw it again now and then
+  const late = m.words.filter(w => !['front', ...route.words].includes(groups[w]));
+  if (late.length) throw new Error(`prerender: ${page} reads ${late.map(w => (w === 'app' ? 'd.app' : w)).join(', ')} to draw itself, which its visitors don't have yet. Move the words to a table of the page's own (GROUPS in scripts/words.mjs).`);
   const files = needs('src/boot/site.tsx', route.file, ...['front', ...route.words].map(g => `words:${g}/${id}`)), css = [...new Set([...entry.css, ...files.css])];
-  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), page === '/' || page === '/invite' ? '/milestones/first-date.avif' : '') });
+  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), PHOTO[page]) });
   // The rules this page uses are in the page; the full stylesheet follows without holding the first drawing back
   const own = css.map(c => sheets[c](html)).join('');
   html = html.replace(/ *<link rel="stylesheet"[^>]*>\n?/g, '').replace('  </head>', () => `    <style>${own}</style>\n${css.map(c => `    <link rel="stylesheet" crossorigin href="/${c}" media="print" onload="this.media='all'">`).join('\n')}\n    <noscript>${css.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}</noscript>\n  </head>`);
@@ -105,10 +118,12 @@ const shell = template.match(/<!--page-->([\s\S]*?)<!--\/page-->/)[1].trimEnd().
 save('app.html', fillIn({ lang: 'en', meta: shell, attrs: ' data-boot="app"', links: preloads(needs('src/boot/app.tsx'), []) }));
 save('404.html', fillIn({ lang: 'en', meta: shell, links: preloads(needs('src/boot/site.tsx', 'src/pages/NotFound.tsx'), []) }));
 
-const listed = PUBLIC_PAGES.filter(p => p !== '/invite');
+const listed = PUBLIC_PAGES.filter(p => !PERSONAL.includes(p));
 save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${listed.flatMap(p => LOCALES.map(l =>
   `  <url><loc>${SITE}${pathIn(p, l)}</loc>${LOCALES.map(x => `<xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE}${pathIn(p, x)}"/>`).join('')}</url>`)).join('\n')}\n</urlset>\n`);
-save('robots.txt', `# Everyone may read the public pages, assistants included. The app itself has nothing to index.\nUser-agent: *\nAllow: /\nDisallow: /login\nDisallow: /signup\nDisallow: /invite\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// (Invitations and gifts say "noindex" themselves. They aren't disallowed here: some chat apps ask this file before they
+// draw a link's preview, and that picture is half of what's being sent.)
+save('robots.txt', `# Everyone may read the public pages, assistants included. The app itself has nothing to index.\nUser-agent: *\nAllow: /\nDisallow: /login\nDisallow: /signup\n\nSitemap: ${SITE}/sitemap.xml\n`);
 const en = LOCALES[0], said = await Promise.all(listed.map(async p => [p, await draw(p, en)])), home = said[0][1];
 save('llms.txt', `# Belluh\n\n> ${home.description}\n\nBelluh is a shared journal for two people in a relationship, with an AI called Bella who remembers what they write, plans dates, and reminds them both before the days that count. Entries are private until they're shared. It works in the browser and over text, in ${LOCALES.length} languages and regional versions.\n\n## Pages\n\n${said.map(([p, m]) => `- [${m.title}](${SITE}${p}): ${m.description}`).join('\n')}\n\n## Questions people ask\n\n${home.faq.map(x => `### ${x.q}\n${x.a}`).join('\n\n')}\n\n## In other languages\n\n${LOCALES.slice(1).map(l => `- ${l.hreflang}: ${SITE}${pathIn('/', l)}`).join('\n')}\n`);
 

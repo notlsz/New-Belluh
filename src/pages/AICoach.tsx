@@ -11,7 +11,7 @@ import WeeklyCard from '../components/WeeklyCard';
 import PlanCard from '../components/PlanCard';
 import UsThread from '../components/UsThread';
 import BelluhActions from '../components/BelluhActions';
-import { Sparkles, Wand2, Activity, ArrowUp, Heart, Check, X, Brain, Trash2, ImagePlus, Lightbulb } from 'lucide-react';
+import { ArrowUp, Check, X, Brain, Trash2, ImagePlus, Lightbulb } from 'lucide-react';
 import BellaPlate, { type PlateView } from '../components/BellaPlate';
 import { uploadPrivate, resolveMedia } from '../services/media';
 import { supabase } from '../lib/supabaseClient';
@@ -29,12 +29,14 @@ import { looksLikeDateAsk } from '../lib/memory/gaps';
 import { shotForBella, type ShotPlan } from '../lib/memory/screenshots';
 import { FromPhotosPanel, CitedPhotos } from '../components/memory/FromPhotos';
 import { Sheet, fillT } from '../components/memory/bits';
-import { Emoji } from '../lib/emoji3d';
+import { Emoji, Big } from '../lib/emoji3d';
+import { TONES } from '../lib/deck';
+import { useAutosize } from '../lib/useAutosize';
+import Page from '../components/deck/Sheet';
 
 interface AICoachProps {
   insights: Insight[];
   entryTexts: string[];
-  onTriggerPremium: () => void;
   userName?: string;
   /** A question asked from elsewhere in the app (the home "Ask Belluh" bar, an entry card), sent on open. */
   initialMessage?: string | null;
@@ -69,9 +71,12 @@ const Reveal: React.FC<{ text: string; onTick?: () => void }> = ({ text, onTick 
 
 const firstName = (n?: string) => (n ?? '').trim().split(/\s+/)[0] || '';
 
+const MEMO = [TONES.sky.soft, TONES.rose.soft, TONES.butter.soft, TONES.mint.soft, TONES.lilac.soft];
 const BelluhAvatar: React.FC<{ thinking?: boolean }> = ({ thinking }) => (
-  <div className="w-8 shrink-0 mt-0.5 flex justify-center"><BelluhOrb size={30} thinking={thinking} /></div>
+  <div className="w-9 shrink-0 pb-1 flex justify-center"><BelluhOrb size={32} thinking={thinking} /></div>
 );
+/** The room has one solid color; whoever answers speaks on white, and you in ink */
+const ROW = 'animate-slide-up flex items-end gap-2.5', SAID = 'rounded-[1.7rem] rounded-bl-[.6rem] bg-white px-5 py-4 text-[17px] leading-[1.5] text-slate-900', KIND = 'text-[14px] font-semibold text-slate-600 mb-1.5';
 
 // A note Belluh drafted for your partner. Nothing is sent until you tap Send.
 const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string) => Promise<void>; onDiscard: (id: string) => Promise<void> }> = ({ msg, onSend, onDiscard }) => {
@@ -96,37 +101,38 @@ const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string
 
   if (status === 'sent') {
     return (
-      <div className="ml-12 max-w-[85%] rounded-3xl border border-belluh-100 bg-belluh-50/40 p-5">
-        <p className="font-serif text-[16px] leading-relaxed text-slate-700 whitespace-pre-wrap">{msg.body}</p>
-        <p className="mt-3 text-xs font-bold text-belluh-500 flex items-center gap-1.5"><Check size={12} /> {f(T.sentTo, { name: to })}</p>
+      <div className="ml-[2.9rem] max-w-[85%] rounded-[1.7rem] bg-white/60 p-5">
+        <p className="text-[17px] leading-[1.5] text-slate-800 whitespace-pre-wrap">{msg.body}</p>
+        <p className="mt-3 text-[14px] font-semibold text-slate-700 flex items-center gap-1.5"><Check size={16} /> {f(T.sentTo, { name: to })}</p>
       </div>
     );
   }
   if (status === 'discarded') {
-    return <p className="ml-12 text-xs text-slate-300 italic">{f(T.notSent, { name: to })}</p>;
+    return <p className="ml-[2.9rem] text-[14px] text-slate-700">{f(T.notSent, { name: to })}</p>;
   }
   return (
-    <div className="ml-12 max-w-[85%] rounded-3xl border border-belluh-200 bg-white shadow-sm p-5">
-      <p className="text-xs font-bold text-slate-400 mb-2">{f(T.noteTo, { name: to })}</p>
+    <div className="ml-[2.9rem] max-w-[85%] rounded-[1.7rem] bg-white p-5">
+      <p className="text-[14px] font-semibold text-slate-600 mb-2.5">{f(T.noteTo, { name: to })}</p>
       <textarea
         ref={boxRef}
         value={text}
         onChange={e => setText(e.target.value)}
         rows={2}
-        className="w-full resize-none overflow-hidden bg-belluh-50/40 rounded-2xl p-4 font-serif text-[16px] leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-belluh-100"
+        className="w-full resize-none overflow-hidden rounded-[1.3rem] p-4 text-[17px] leading-[1.5] text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+        style={{ background: TONES.rose.soft }}
       />
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <button
           disabled={busy || !text.trim()}
           onClick={async () => { setBusy(true); await onSend(msg.id, text); setBusy(false); }}
-          className="px-5 py-2.5 rounded-full bg-[#9bbecb] text-white text-sm font-bold hover:bg-[#8aaab7] disabled:opacity-50 flex items-center gap-2"
+          className="h-12 px-5 rounded-full bg-slate-900 text-white text-[16px] font-semibold whitespace-nowrap hover:bg-black disabled:opacity-50"
         >
-          <Heart size={14} className="fill-white" /> {f(T.sendTo, { name: to })}
+          {f(T.sendTo, { name: to })}
         </button>
         <button
           disabled={busy}
           onClick={async () => { setBusy(true); await onDiscard(msg.id); setBusy(false); }}
-          className="px-4 py-2.5 rounded-full text-sm font-bold text-slate-400 hover:text-slate-700"
+          className="h-12 px-3 text-[16px] font-semibold whitespace-nowrap text-slate-600 hover:text-slate-900"
         >
           {T.dontSend}
         </button>
@@ -135,7 +141,7 @@ const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string
   );
 };
 
-const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremium, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
+const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
   const { d, f, lang } = useI18n(); const ch = d.app.chat;
   const T = useUi(bellaUi);
   const F = useUi(fromPhotosUi);
@@ -165,6 +171,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
   const [reflection, setReflection] = useState<string>('');
   const [archetype, setArchetype] = useState<RelationshipArchetype | null>(null);
   const [chatInput, setChatInput] = useState('');
+  const chatBox = useAutosize(chatInput);
   const [isConflictMode, setIsConflictMode] = useState(!!startMediating);
   useEffect(() => { if (startMediating) setIsConflictMode(true); }, [startMediating]);
   const [detectedPersona, setDetectedPersona] = useState<UserPersona>(UserPersona.Woolf);
@@ -372,6 +379,16 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
     ...(week && !week.mine ? [T.makeTime] : []),
     partnerName ? ch.starterPlan : ch.starterWrite,
   ];
+  // A first visit has nothing to scroll: the ways in are the page, each a card
+  const blank = mode === 'agent' && agentMessages.length === 0 && !isTyping, fresh = blank && !isConflictMode;
+  const ways: { e: string; bg: string; label: string; go: () => void }[] = !fresh ? [] : [
+    ...(partnerName ? [
+      { e: '💭', bg: TONES.butter.bg, label: f(ch.starterMind, { partner: partnerName }) },
+      { e: '💌', bg: TONES.rose.bg, label: f(ch.starterSay, { partner: partnerName }) },
+      { e: '🎟️', bg: TONES.mint.bg, label: ch.starterPlan },
+    ] : [{ e: '🔍', bg: TONES.butter.bg, label: ch.starterPatterns }, { e: '✍️', bg: TONES.rose.bg, label: ch.starterWrite }]).map(x => ({ ...x, go: () => { sendNow(x.label); } })),
+    ...(partnerName ? [{ e: '🫶', bg: TONES.lilac.bg, label: ch.mediate, go: () => { setIsConflictMode(true); trackEvent('mediate_from_card'); setTimeout(() => (document.querySelector('textarea') as HTMLTextAreaElement | null)?.focus(), 50); } }] : []),
+  ];
   const sendNow = async (text: string, extras: Parameters<typeof sendAgent>[2] = {}) => {
     if (isTyping) return;
     setIsTyping(true);
@@ -384,15 +401,15 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
 
   const me = firstName(userName);
   const spaceSwitch = (
-    <div role="tablist" aria-label={T.conversation} className="flex items-center bg-slate-100 rounded-full p-0.5 text-xs font-bold">
-      <button role="tab" aria-selected={space === 'me'} onClick={() => pickSpace('me')} className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-colors ${space === 'me' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>{ch.justYou}</button>
-      <button role="tab" aria-selected={space === 'us'} onClick={() => { pickSpace('us'); trackEvent('us_opened'); }} className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-colors ${space === 'us' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>{f(ch.you, { partner: partnerName ?? '' })}</button>
+    <div role="tablist" aria-label={T.conversation} className="min-w-0 flex items-center bg-white/55 rounded-full p-1 text-[15px] font-semibold">
+      <button role="tab" aria-selected={space === 'me'} onClick={() => pickSpace('me')} className={`h-10 px-3.5 sm:px-4 rounded-full whitespace-nowrap transition-colors ${space === 'me' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{ch.justYou}</button>
+      <button role="tab" aria-selected={space === 'us'} onClick={() => { pickSpace('us'); trackEvent('us_opened'); }} className={`h-10 px-3.5 sm:px-4 min-w-0 truncate rounded-full transition-colors ${space === 'us' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}>{f(ch.you, { partner: partnerName ?? '' })}</button>
     </div>
   );
 
   const ideasBtn = (
-    <button onClick={() => { setPlate('ideas'); trackEvent('plate_opened'); }} aria-label={d.app.plate.open} className="flex items-center gap-1.5 h-9 px-3 rounded-full text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50">
-      <Lightbulb size={14} /> <span className="hidden sm:inline">{d.app.plate.ideas}</span>
+    <button onClick={() => { setPlate('ideas'); trackEvent('plate_opened'); }} aria-label={d.app.plate.open} className="shrink-0 flex items-center justify-center gap-2 h-11 min-w-[2.75rem] px-1.5 sm:px-3 rounded-full text-[15px] font-semibold text-slate-900 hover:opacity-65">
+      <Lightbulb size={24} /> <span className="hidden sm:inline">{d.app.plate.ideas}</span>
     </button>
   );
   const plateSheet = plate && (
@@ -401,10 +418,12 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
       onPrefill={t => { setPlate(null); pickSpace('me'); setChatInput(t); setTimeout(() => (document.querySelector('textarea') as HTMLTextAreaElement | null)?.focus(), 50); }}
       onShowToast={m => setToast(m)} />
   );
-  const toastEl = toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[95] px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-semibold shadow-lg">{toast}</div>;
+  const toastEl = toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[95] px-5 py-3 rounded-full bg-slate-900 text-white text-[15px] font-semibold shadow-lg">{toast}</div>;
 
+  // Mediating is a different conversation, and the room says so
+  const ground = isConflictMode ? TONES.lilac.bg : TONES.sky.bg;
   const closeBtn = inSheet && onClose ? (
-    <button aria-label={T.close} onClick={onClose} className="ml-auto w-9 h-9 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-900"><X size={16} /></button>
+    <button aria-label={T.close} onClick={onClose} className="ml-auto w-11 h-11 -mr-2 flex items-center justify-center text-slate-900 hover:opacity-60"><X size={22} /></button>
   ) : null;
 
   const greeting = partnerName
@@ -413,10 +432,10 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
 
   if (mode === 'agent' && partnerName && space === 'us') {
     return <UsThread partnerName={partnerName} myName={userName} header={
-      <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-xl">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-2">
-          {!inSheet && <><button onClick={() => setPlate('activity')} aria-label={d.app.act.activity} className="lg:hidden text-sm font-bold font-serif text-[#9bbecb] hover:text-[#3f7486]">Bella</button><span className="lg:hidden text-belluh-200">/</span></>}{spaceSwitch}
-          <div className="ml-auto flex items-center gap-2">{ideasBtn}{closeBtn}</div>
+      <div className="sticky top-0 z-10" style={{ background: TONES.rose.bg }}>
+        <div className="max-w-3xl mx-auto px-4 md:px-6 py-3 flex items-center gap-2">
+          {spaceSwitch}
+          <div className="ml-auto flex items-center gap-1">{ideasBtn}{closeBtn}</div>
           {plateSheet}{toastEl}
         </div>
       </div>
@@ -424,27 +443,22 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
   }
 
   return (
-    <div className={`flex flex-col ${inSheet ? 'h-full' : 'h-screen'} bg-white text-slate-900 font-sans selection:bg-belluh-100`}>
+    <div className={`flex flex-col ${inSheet ? 'h-full' : 'h-screen'} text-slate-900 font-sans selection:bg-white transition-[background-color] duration-500`} style={{ background: ground }}>
 
        {/* Minimal Header */}
-       <div className="sticky top-0 z-10 bg-white/80 backdrop-blur-xl border-b border-transparent">
-         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2 p-1.5 rounded-lg">
-                {!inSheet && <><button onClick={() => setPlate('activity')} aria-label={d.app.act.activity} className="lg:hidden text-sm font-bold font-serif text-[#9bbecb] hover:text-[#3f7486]">Bella</button>
-                <span className="lg:hidden text-belluh-200">/</span></>}
+       <div className="sticky top-0 z-10 transition-[background-color] duration-500" style={{ background: ground }}>
+         <div className="max-w-3xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex items-center gap-2">
                 {mode === 'agent' && partnerName ? spaceSwitch : (
-                <span className="text-sm font-medium text-slate-500">
+                <span className="font-display text-[1.6rem] leading-[1.75]">
                   {mode === 'agent' ? ch.justYou : f(T.personaMode, { persona: detectedPersona })}
                 </span>)}
             </div>
-            <div className="flex items-center gap-2">
-              {isConflictMode && (
-                  <div className="px-3 py-1 bg-[#fdf0f8] text-[#b0457f] rounded-full text-xs font-semibold">{T.mediatingBadge}</div>
-              )}
+            <div className="shrink-0 flex items-center gap-1">
               {mode === 'agent' && ideasBtn}
               {mode === 'agent' && (
-                <button onClick={openMemories} aria-label={ch.memory} className="flex items-center gap-1.5 h-9 px-3 rounded-full text-[13px] font-semibold text-slate-500 hover:text-slate-900 hover:bg-slate-50">
-                  <Brain size={14} /> <span className="hidden sm:inline">{ch.memory}</span>
+                <button onClick={openMemories} aria-label={ch.memory} className="flex items-center justify-center gap-2 h-11 min-w-[2.75rem] px-1.5 sm:px-3 rounded-full text-[15px] font-semibold text-slate-900 hover:opacity-65">
+                  <Brain size={24} /> <span className="hidden sm:inline">{ch.memory}</span>
                 </button>
               )}
               {closeBtn}
@@ -454,65 +468,85 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
 
        {/* Chat Area */}
        <div ref={scrollRef} className="flex-1 overflow-y-auto">
-           <div ref={contentRef} className="max-w-3xl mx-auto px-4 pt-10 pb-4 space-y-8">
+           <div ref={contentRef} className="max-w-3xl mx-auto px-4 md:px-6 pt-5 pb-4 space-y-4">
 
                {mode === 'loading' && (
-                 <div className="flex gap-4 md:gap-6 animate-fade-in"><BelluhAvatar /><div className="h-4 w-40 mt-3 rounded-full bg-slate-100 animate-pulse" /></div>
+                 <div className="flex items-end gap-2.5 animate-fade-in"><BelluhAvatar /><div className="h-14 w-52 rounded-[1.7rem] rounded-bl-[.6rem] bg-white/60 animate-pulse" /></div>
                )}
 
                {/* Agent thread */}
-               {mode === 'agent' && agentMessages.length === 0 && (
-                 <div className="flex gap-4 md:gap-6 animate-slide-up"><BelluhAvatar /><p className="font-serif text-lg leading-relaxed text-slate-900">{greeting}</p></div>
+               {blank && isConflictMode && (
+                 <div className="animate-fade-in pt-3 md:pt-8">
+                   <Big e="🫶" size={76} />
+                   <p className="mt-5 font-display text-[2.9rem] md:text-[3.6rem] leading-[1.01] text-slate-900 [text-wrap:balance]">{ch.conflictPlaceholder.replace(/(\.\.\.|…)$/, '')}</p>
+                 </div>
+               )}
+               {mode === 'agent' && agentMessages.length === 0 && !(blank && isConflictMode) && (
+                 <div className={ROW}><BelluhAvatar /><p className={`${SAID} max-w-[85%] [text-wrap:pretty]`}>{greeting}</p></div>
+               )}
+               {ways.length > 0 && (
+                 <div className="pt-2 grid grid-cols-2 md:grid-cols-4 auto-rows-fr gap-2.5">
+                   {ways.map(w => (
+                     <button key={w.label} onClick={w.go} className="rounded-[1.7rem] p-4 md:p-5 min-h-[9.25rem] md:min-h-[12rem] text-left flex flex-col justify-between gap-3" style={{ background: w.bg }}>
+                       <Big e={w.e} size={44} /><span className="text-[16.5px] md:text-[17px] leading-[1.22] font-semibold text-slate-900 [text-wrap:balance]">{w.label}</span>
+                     </button>
+                   ))}
+                 </div>
                )}
 
                {mode === 'agent' && agentMessages.map(msg => {
                  if (msg.role === 'plan' && msg.meta?.plan_id) return (
-                   <div key={msg.id} className="animate-slide-up flex gap-4 md:gap-6">
+                   <div key={msg.id} className={ROW}>
                      <BelluhAvatar />
                      <div className="flex-1 min-w-0 max-w-[85%] md:max-w-[80%]"><PlanCard planId={msg.meta.plan_id} partnerName={partnerName} /></div>
                    </div>
                  );
                  if (msg.role === 'note_draft') return <NoteDraft key={msg.id} msg={msg} onSend={handleSendNote} onDiscard={handleDiscardNote} />;
                  if (msg.role === 'partner_note') return (
-                   <div key={msg.id} className="animate-slide-up flex gap-4 md:gap-6">
-                     <div className="w-8 shrink-0 mt-1.5 flex justify-center" aria-hidden="true"><Heart size={18} className="fill-[#f0addd] text-[#f0addd]" /></div>
-                     <div className="max-w-[85%] rounded-3xl bg-[#f7d8ee] p-5">
-                       <p className="text-xs font-bold text-[#831843] mb-2">{msg.meta?.from_name ? f(T.fromPartner, { name: msg.meta.from_name }) : T.fromYourPartner}</p>
-                       <p className="font-serif text-[17px] leading-relaxed text-[#5e1c43] whitespace-pre-wrap">{msg.body}</p>
+                   <div key={msg.id} className={ROW}>
+                     <div className="w-9 shrink-0 pb-1 flex justify-center" aria-hidden="true"><Emoji e="💌" size={28} /></div>
+                     <div className="max-w-[85%] rounded-[1.7rem] rounded-bl-[.6rem] px-5 py-4" style={{ background: TONES.rose.bg }}>
+                       <p className="text-[14px] font-semibold mb-1" style={{ color: TONES.rose.ink }}>{msg.meta?.from_name ? f(T.fromPartner, { name: msg.meta.from_name }) : T.fromYourPartner}</p>
+                       <p className="text-[17px] leading-[1.5] text-slate-900 whitespace-pre-wrap">{msg.body}</p>
                      </div>
                    </div>
                  );
                  if (msg.role === 'user') return (
                    <div key={msg.id} className="group animate-slide-up flex justify-end">
-                     <div className={`max-w-[85%] md:max-w-[80%] rounded-[1.75rem] rounded-br-lg px-5 py-4 md:px-6 md:py-5 text-[16px] leading-relaxed belluh-pop ${msg.meta?.mode === 'mediate' ? 'bg-[#fdf0f8] text-slate-800' : 'bg-slate-100 text-slate-800'}`}>
+                     <div className="max-w-[80%] rounded-[1.7rem] rounded-br-[.6rem] px-5 py-3.5 text-[17px] leading-[1.45] belluh-pop bg-slate-900 text-white">
                        {(msg.meta?.photo_preview || (msg.meta?.photo && photoLinks.get(msg.meta.photo))) && (
                          <img src={msg.meta.photo_preview || photoLinks.get(msg.meta.photo)} alt={T.yourPhoto} className="mb-2 max-h-64 w-auto rounded-2xl object-cover" />
                        )}
-                       {!(msg.meta?.photo || msg.meta?.photo_preview) || msg.body !== '(sent a photo)' ? <p className="font-medium whitespace-pre-wrap">{msg.body}</p> : null}
-                       {(msg.meta as any)?.channel && <p className="mt-1.5 text-[12px] font-semibold text-slate-400">{(msg.meta as any).channel === 'sms' ? T.viaText : (msg.meta as any).channel === 'telegram' ? T.viaTelegram : T.viaWhatsApp}</p>}
+                       {!(msg.meta?.photo || msg.meta?.photo_preview) || msg.body !== '(sent a photo)' ? <p className="whitespace-pre-wrap">{msg.body}</p> : null}
+                       {(msg.meta as any)?.channel && <p className="mt-1 text-[13.5px] font-medium text-white/75">{(msg.meta as any).channel === 'sms' ? T.viaText : (msg.meta as any).channel === 'telegram' ? T.viaTelegram : T.viaWhatsApp}</p>}
                      </div>
                    </div>
                  );
                  return (
-                   <div key={msg.id} className="group animate-slide-up flex gap-4 md:gap-6">
-                     <BelluhAvatar />
-                     <div className="max-w-[85%] md:max-w-[80%]">
-                       {msg.meta?.entry_id && <p className="text-[13px] font-semibold text-[#7fa7b6] mb-1.5">{T.aboutEntry}</p>}
-                       {msg.meta?.kind === 'weekly' && <p className="text-[13px] font-semibold text-[#7fa7b6] mb-1.5">{T.yourWeek}</p>}
-                       {msg.meta?.kind === 'offer' && <p className="text-[13px] font-semibold text-[#7fa7b6] mb-1.5">{T.noticed}</p>}
-                       {msg.meta?.kind === 'remind' && <p className="text-[13px] font-semibold text-[#7fa7b6] mb-1.5">{T.reminder}</p>}
-                       <p className="font-serif text-lg leading-relaxed text-slate-900 whitespace-pre-wrap">{revealIds.has(msg.id) ? <Reveal text={msg.body} onTick={() => messagesEndRef.current?.scrollIntoView({ block: 'end' })} /> : msg.body}</p>
+                   <div key={msg.id} className="group">
+                     <div className={ROW}>
+                       <BelluhAvatar />
+                       <div className={`min-w-0 max-w-[85%] md:max-w-[80%] ${SAID}`}>
+                       {msg.meta?.entry_id && <p className={KIND}>{T.aboutEntry}</p>}
+                       {msg.meta?.kind === 'weekly' && <p className={KIND}>{T.yourWeek}</p>}
+                       {msg.meta?.kind === 'offer' && <p className={KIND}>{T.noticed}</p>}
+                       {msg.meta?.kind === 'remind' && <p className={KIND}>{T.reminder}</p>}
+                       <p className="whitespace-pre-wrap">{revealIds.has(msg.id) ? <Reveal text={msg.body} onTick={() => messagesEndRef.current?.scrollIntoView({ block: 'end' })} /> : msg.body}</p>
+                       </div>
+                     </div>
+                     {/* What comes with it stands under it */}
+                     <div className="ml-[2.9rem] max-w-[85%] md:max-w-[80%]">
                        {cites[msg.id] && <CitedPhotos ids={cites[msg.id]} engine={memEngine} />}
                        {Array.isArray(msg.meta?.saved) && msg.meta.saved.length > 0 && (
-                         <button onClick={openMemories} className="mt-2 flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-700 text-left">
-                           <Brain size={12} /> {f(T.savedToMemory, { items: msg.meta.saved.join(', ') })}
+                         <button onClick={openMemories} className="mt-2.5 px-1 flex items-start gap-1.5 text-[14px] font-semibold text-slate-700 hover:text-slate-900 text-left">
+                           <Brain size={16} className="mt-0.5 shrink-0" /> {f(T.savedToMemory, { items: msg.meta.saved.join(', ') })}
                          </button>
                        )}
                        <BelluhActions msg={msg} partnerName={partnerName} onCompose={onCompose} onAsk={t => setChatInput(t)} onBusy={setIsTyping} onAdded={(added, updated) => {
                          if (added.length) setRevealIds(prev => { const n = new Set(prev); added.forEach(m => { if (m.role === 'belluh') n.add(m.id); }); return n; });
                          setAgentMessages(prev => [...prev.map(m => (m.id === updated.id ? updated : m)), ...added]);
                        }} />
-                       {week && msg.id === weeklyCardOn && <div className="mt-4"><WeeklyCard week={week} onChange={onWeekChange} compact /></div>}
+                       {week && msg.id === weeklyCardOn && <div className="mt-3"><WeeklyCard week={week} onChange={onWeekChange} compact /></div>}
                      </div>
                    </div>
                  );
@@ -520,12 +554,9 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
 
                {/* Original chat, used only if the agent isn't available */}
                {mode === 'legacy' && reflection && messages.length === 1 && (
-                   <div className="mb-12 animate-fade-in bg-belluh-50/50 p-6 rounded-3xl border border-belluh-100">
-                        <div className="flex items-center gap-2 mb-3 text-belluh-400">
-                            <Activity size={14} />
-                            <span className="text-[13px] font-semibold">{T.currentContext}</span>
-                        </div>
-                        <h2 className="text-xl md:text-2xl font-serif text-belluh-900 leading-relaxed italic opacity-90">
+                   <div className="mb-8 animate-fade-in p-6 rounded-[1.9rem]" style={{ background: TONES.sky.soft }}>
+                        <p className="mb-2 text-[15px] font-semibold text-slate-600">{T.currentContext}</p>
+                        <h2 className="text-[1.6rem] md:text-[2rem] font-display text-slate-900 leading-[1.15]">
                             "{reflection.replace(/[*#]/g, '').trim()}"
                         </h2>
                    </div>
@@ -533,26 +564,17 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
 
                {mode === 'legacy' && messages.map((msg) => (
                    <div key={msg.id} className={`group animate-slide-up ${msg.role === 'user' ? 'flex justify-end' : ''}`}>
-                       <div className={`max-w-[85%] md:max-w-[80%] rounded-3xl p-5 md:p-6 text-[16px] leading-relaxed ${msg.role === 'user' ? 'bg-slate-100 text-slate-800' : 'bg-transparent text-slate-900 pl-0'}`}>
-                           {msg.role === 'model' ? (
-                               <div className="flex gap-4 md:gap-6">
-                                   <BelluhAvatar />
-                                   <div className="prose prose-slate prose-p:font-serif prose-p:text-lg prose-p:leading-relaxed max-w-none whitespace-pre-wrap">
-                                       <p>{msg.text.replace(/[*#]/g, '')}</p>
-                                   </div>
-                               </div>
-                           ) : (
-                               <p className="font-medium">{msg.text}</p>
-                           )}
-                       </div>
+                       {msg.role === 'model'
+                         ? <div className="flex items-end gap-2.5"><BelluhAvatar /><p className={`${SAID} max-w-[85%] md:max-w-[80%] whitespace-pre-wrap`}>{msg.text.replace(/[*#]/g, '')}</p></div>
+                         : <p className="max-w-[80%] rounded-[1.7rem] rounded-br-[.6rem] px-5 py-3.5 text-[17px] leading-[1.45] bg-slate-900 text-white whitespace-pre-wrap">{msg.text}</p>}
                    </div>
                ))}
 
                 {isTyping && (
-                    <div className="flex gap-4 md:gap-6 animate-fade-in pl-0">
+                    <div className="flex items-end gap-2.5 animate-fade-in">
                         <BelluhAvatar thinking />
-                        <div className="flex items-center mt-2">
-                            <span className="text-sm text-slate-400 italic font-serif">{lookup ?? (agentMessages[agentMessages.length - 1]?.meta?.photo_preview ? ch.lookingPhoto : isConflictMode ? ch.findingWords : ch.thinking)}</span>
+                        <div className="pb-2">
+                            <span className="text-[15px] font-medium text-slate-700">{lookup ?? (agentMessages[agentMessages.length - 1]?.meta?.photo_preview ? ch.lookingPhoto : isConflictMode ? ch.findingWords : ch.thinking)}</span>
                         </div>
                     </div>
                 )}
@@ -562,66 +584,64 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
        </div>
 
        {/* Input Area */}
-       <div className={`fixed bottom-0 left-0 right-0 p-4 ${inSheet ? 'pb-6' : 'pb-28 md:pb-32 lg:pb-8 lg:left-[var(--sidebar-w,16rem)]'} bg-belluh-25 pt-3 z-40`}>
-            {/* A short fade above a solid bar: the conversation never shows through behind the chips */}
-            <div aria-hidden="true" className="pointer-events-none absolute -top-10 inset-x-0 h-10 bg-gradient-to-t from-belluh-25 to-transparent" />
-            <div className="max-w-2xl mx-auto relative flex flex-col">
-                <div className="flex items-center gap-2 mb-3 -mx-4 px-4 overflow-x-auto no-scrollbar">
-                    {hasFromPhotos && (
+       <div className={`fixed bottom-0 left-0 right-0 ${inSheet ? 'pb-6' : 'pb-28 md:pb-32 lg:pb-8 lg:left-[var(--sidebar-w,16rem)]'} pt-3 z-40 transition-[background-color] duration-500`} style={{ background: ground }}>
+            <div className="max-w-3xl mx-auto px-4 md:px-6 relative flex flex-col">
+                {!fresh && <div className="flex items-center gap-2 mb-3 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap overflow-x-auto no-scrollbar">
+                    <button
+                        onClick={() => setIsConflictMode(!isConflictMode)}
+                        aria-pressed={isConflictMode} className={`shrink-0 h-11 px-4 rounded-full transition-colors duration-300 inline-flex items-center gap-2 text-[15px] font-semibold whitespace-nowrap ${isConflictMode ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}
+                    >
+                        <Emoji e="🫶" size={20} />
+                        <span>{isConflictMode ? ch.mediating : ch.mediate}</span>
+                    </button>
+                    {hasFromPhotos && !isConflictMode && (
                         <button onClick={() => { setPhotosOpen(true); trackEvent('from_photos_opened'); }} disabled={isTyping}
-                            className="shrink-0 h-9 px-4 rounded-full bg-white border border-[#9bbecb] text-[13px] font-semibold text-[#3f7486] whitespace-nowrap inline-flex items-center gap-2 hover:bg-[#f4f8fa] disabled:opacity-50 transition-colors">
-                            <Emoji e="📸" size={16} />{F.open}
+                            className="shrink-0 h-11 px-4 rounded-full bg-white text-[15px] font-semibold text-slate-900 whitespace-nowrap inline-flex items-center gap-2 disabled:opacity-50">
+                            <Emoji e="📸" size={20} />{F.open}
                         </button>
                     )}
-                    {starters.map(t => (
+                    {!isConflictMode && starters.slice(0, 3).map(t => (
                         <button key={t} onClick={() => sendNow(t)} disabled={isTyping}
-                            className="shrink-0 h-9 px-4 rounded-full bg-white border border-slate-200 text-[13px] font-semibold text-slate-700 whitespace-nowrap hover:border-[#9bbecb] hover:text-[#3f7486] disabled:opacity-50 transition-colors">
+                            className="shrink-0 h-11 px-4 rounded-full bg-white text-[15px] font-semibold text-slate-900 whitespace-nowrap disabled:opacity-50">
                             {t}
                         </button>
                     ))}
-                    <button
-                        onClick={() => setIsConflictMode(!isConflictMode)}
-                        aria-pressed={isConflictMode} className={`shrink-0 h-9 px-4 rounded-full transition-colors duration-300 inline-flex items-center gap-2 border text-[13px] font-semibold whitespace-nowrap ${isConflictMode ? 'bg-[#fdf0f8] text-[#b0457f] border-[#f0addd]' : 'bg-white text-slate-500 border-slate-200 hover:text-slate-800 hover:border-slate-300'}`}
-                    >
-                        <Wand2 size={14} />
-                        <span>{isConflictMode ? ch.mediating : ch.mediate}</span>
-                    </button>
-                </div>
+                </div>}
 
                 {photo && (
                     <div className="mb-2 ml-2 relative inline-block">
-                        <img src={photo.preview} alt={T.photoToSend} className="h-20 w-20 object-cover rounded-2xl border border-slate-100 shadow-sm" />
+                        <img src={photo.preview} alt={T.photoToSend} className="h-20 w-20 object-cover rounded-[1.3rem]" />
                         <button aria-label={T.removePhoto} onClick={() => setPhoto(null)} className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-900 text-white flex items-center justify-center"><X size={12} /></button>
                     </div>
                 )}
                 <input ref={photoInput} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) setPhoto({ file: f, preview: URL.createObjectURL(f) }); e.target.value = ''; }} />
-                <div className={`w-full relative rounded-[2rem] transition-all duration-300 border flex items-center p-2 pr-2.5 min-h-[60px] bg-white shadow-[0_14px_40px_-18px_rgba(15,23,42,0.25)] ${isConflictMode ? 'border-[#f0addd]' : 'border-slate-200 focus-within:border-[#9bbecb]'}`}>
+                <div className="w-full relative rounded-[2rem] flex items-end p-2 min-h-[4rem] bg-white">
                     <textarea
+                        ref={chatBox}
                         value={chatInput}
                         onChange={(e) => { setChatInput(e.target.value); belluh.key(); }}
                         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
-                        placeholder={isConflictMode ? ch.conflictPlaceholder : ch.placeholder}
-                        className="w-full bg-transparent border-none px-6 py-3 max-h-32 resize-none focus:outline-none text-slate-800 placeholder:text-slate-400 text-[16px] leading-relaxed self-center"
+                        placeholder={isConflictMode && !blank ? ch.conflictPlaceholder : ch.placeholder}
+                        className="one-line w-full bg-transparent border-none px-5 py-[.7rem] resize-none focus:outline-none text-slate-900 placeholder:text-slate-500 text-[17px] leading-[1.45]"
                         rows={1}
-                        style={{ overflow: 'hidden' }}
                     />
                     {mode === 'agent' && (
                         <button aria-label={T.addPhoto} title={T.showPhoto} onClick={() => photoInput.current?.click()} disabled={isTyping}
-                            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-belluh-600 hover:bg-belluh-50 transition-colors">
-                            <ImagePlus size={19} />
+                            className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 hover:opacity-65">
+                            <ImagePlus size={24} />
                         </button>
                     )}
                     <button
                         aria-label={T.send}
                         onClick={handleSendMessage}
                         disabled={(!chatInput.trim() && !photo) || isTyping}
-                        className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ml-2 ${chatInput.trim() || photo ? 'bg-[#5e9db3] text-white hover:bg-[#4f8ea4] belluh-bounce-in' : 'bg-slate-100 text-slate-300'}`}
+                        className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ml-1 ${chatInput.trim() || photo ? 'bg-slate-900 text-white hover:bg-black belluh-bounce-in' : 'bg-slate-100 text-slate-400'}`}
                     >
                         <ArrowUp size={20} strokeWidth={2.5} />
                     </button>
                 </div>
 
-                <p className="text-center text-[11px] text-slate-400 mt-3 w-full">
+                <p className="text-center text-[13px] leading-snug text-slate-700 mt-2.5 w-full [text-wrap:balance]">
                     {mode === 'agent' && partnerName ? f(ch.disclaimerPartner, { partner: partnerName }) : ch.disclaimer}
                 </p>
             </div>
@@ -635,30 +655,23 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, onTriggerPremiu
          </Sheet>
        )}
        {memories && (
-         <div className="fixed inset-0 z-[90] bg-slate-900/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-fade-in" onClick={() => setMemories(null)}>
-           <div className="bg-white rounded-[2rem] w-full max-w-md max-h-[75vh] overflow-y-auto p-6 shadow-2xl animate-scale-in" onClick={e => e.stopPropagation()}>
-             <div className="flex items-center justify-between mb-1">
-               <h3 className="font-serif text-xl text-slate-900">{T.memoryTitle}</h3>
-               <button onClick={() => setMemories(null)} aria-label={T.close} className="w-9 h-9 rounded-full bg-slate-50 flex items-center justify-center text-slate-500"><X size={18} /></button>
-             </div>
-             <p className="text-sm text-slate-500 mb-5">{T.memoryNote}</p>
-             {memories.length === 0 && <p className="text-sm text-slate-400 italic">{T.memoryEmpty}</p>}
-             <ul className="space-y-1">
-               {memories.map(m => (
-                 <li key={m.id} className="flex items-start justify-between gap-3 py-3">
-                   <p className="font-serif text-[15px] text-slate-800 leading-relaxed">{m.fact}</p>
-                   <button
-                     aria-label={T.forget}
-                     onClick={async () => { if (await belluhAgent.forget(m.id)) setMemories(prev => prev?.filter(x => x.id !== m.id) ?? null); }}
-                     className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50"
-                   >
-                     <Trash2 size={14} />
-                   </button>
-                 </li>
-               ))}
-             </ul>
-           </div>
-         </div>
+         <Page title={T.memoryTitle} onClose={() => setMemories(null)}>
+           <p className="text-[16px] leading-[1.45] text-slate-600 [text-wrap:pretty]">{memories.length ? T.memoryNote : T.memoryEmpty}</p>
+           <ul className="mt-5 space-y-2.5">
+             {memories.map((m, i) => (
+               <li key={m.id} className="flex items-center justify-between gap-3 rounded-[1.5rem] pl-5 pr-2 py-3" style={{ background: MEMO[i % MEMO.length] }}>
+                 <p className="text-[16.5px] text-slate-900 leading-snug">{m.fact}</p>
+                 <button
+                   aria-label={T.forget}
+                   onClick={async () => { if (await belluhAgent.forget(m.id)) setMemories(prev => prev?.filter(x => x.id !== m.id) ?? null); }}
+                   className="shrink-0 w-12 h-12 flex items-center justify-center hover:opacity-60"
+                 >
+                   <Trash2 size={20} />
+                 </button>
+               </li>
+             ))}
+           </ul>
+         </Page>
        )}
     </div>
   );

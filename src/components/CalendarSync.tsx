@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { CalendarDays, Copy, Check } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { belluhAgent } from '../services/belluhAgent';
 import { useUi } from '../i18n';
 import deviceSettings from '../i18n/ui/deviceSettings';
+import SettingCard, { PRESS, PRESS_SOFT } from './SettingCard';
 
 // Subscribe once; plans you make together and the dates Belluh remembers stay in your own calendar.
 const CalendarSync: React.FC<{ onShowToast: (m: string, t: 'success' | 'error' | 'info') => void }> = ({ onShowToast }) => {
@@ -31,34 +32,25 @@ const CalendarSync: React.FC<{ onShowToast: (m: string, t: 'success' | 'error' |
   if (!ready) return null;
 
   return (
-    <div className="mb-12">
-      <h3 className="font-serif text-xl text-slate-900 pl-1 mb-4">{T.title}</h3>
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm p-6">
-        {!feed ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-            <div>
-              <p className="font-serif text-lg text-slate-900">{T.lead}</p>
-              <p className="text-sm text-slate-500 mt-1">{T.body}</p>
-            </div>
-            <button disabled={busy} onClick={() => load()} className="shrink-0 px-6 py-3 bg-slate-900 text-white rounded-full font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              <CalendarDays size={16} /> {T.add}
-            </button>
+    <SettingCard e="📅" tone="sky" title={T.title}>
+      {!feed ? (
+        <>
+          <p className="font-semibold text-slate-900">{T.lead}</p>
+          <p className="mt-0.5">{T.body}</p>
+          <button disabled={busy} onClick={() => load()} className={`mt-4 w-full ${PRESS}`}>{T.add}</button>
+        </>
+      ) : (
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={feed.google} target="_blank" rel="noreferrer" className={PRESS_SOFT}>{T.google}</a>
+            <a href={feed.webcal} className={PRESS_SOFT}>{T.apple}</a>
+            <button onClick={copy} className={PRESS_SOFT}>{copied ? <Check size={20} /> : <Copy size={20} />} {T.copyOutlook}</button>
           </div>
-        ) : (
-          <div>
-            <div className="flex flex-wrap gap-2">
-              <a href={feed.google} target="_blank" rel="noreferrer" className="px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-slate-400">{T.google}</a>
-              <a href={feed.webcal} className="px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-slate-400">{T.apple}</a>
-              <button onClick={copy} className="px-4 py-2.5 rounded-full bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-slate-400 flex items-center gap-1.5">
-                {copied ? <Check size={14} /> : <Copy size={14} />} {T.copyOutlook}
-              </button>
-            </div>
-            <p className="mt-3 text-xs text-slate-400 break-all select-all">{feed.https}</p>
-            <p className="mt-2 text-xs text-slate-400">{T.privateBefore} <button onClick={() => load(true)} className="underline hover:text-slate-600">{T.makeNew}</button> {T.privateAfter}</p>
-          </div>
-        )}
-      </div>
-    </div>
+          <p className="mt-3 text-[14px] text-slate-600 break-all select-all">{feed.https}</p>
+          <p className="mt-2 text-[14.5px]">{T.privateBefore} <button onClick={() => load(true)} className="font-semibold text-slate-900 underline underline-offset-4">{T.makeNew}</button> {T.privateAfter}</p>
+        </>
+      )}
+    </SettingCard>
   );
 };
 

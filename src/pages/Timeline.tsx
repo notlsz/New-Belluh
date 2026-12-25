@@ -1,22 +1,23 @@
-import { useI18n, useUi, localQuestion } from '../i18n';
+import { useI18n, useUi } from '../i18n';
 import storyUi from '../i18n/ui/story';
 import photoStoryUi from '../i18n/ui/photoStory';
 import howWeMetUi from '../i18n/ui/howWeMet';
+import mapUi from '../i18n/ui/map';
+import passportUi from '../i18n/ui/passport';
 import { Emoji } from '../lib/emoji3d';
-import BelluhActions from '../components/BelluhActions';
 import React, { useMemo, useState, useEffect } from 'react';
 import BelluhOrb from '../components/BelluhOrb';
 import { JournalEntry, Circle, Insight, CircleStatus, RelationshipForecast } from '../types';
 import EntryCard from '../components/EntryCard';
 import WeeklyReport from '../components/WeeklyReport';
-import { ChevronDown, Plus, Sparkles, PenLine, Flame, X, Loader2, ArrowRight, Waves, Quote, Archive, Star, BookOpen, History, CloudSun, CloudRain, Sun, Zap, Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, Sparkles, X, Loader2, ArrowRight, Waves, Quote, Archive, Star, BookOpen, History, CloudSun, CloudRain, Sun, Zap, Eye, EyeOff } from 'lucide-react';
 import { DAILY_PROMPTS } from '../constants';
+import deckUi from '../i18n/ui/deck';
 import { questionForDay, isSameDay, hideLockedAnswer } from '../lib/daily';
+import { dayNumber, dayOneOf, TONES } from '../lib/deck';
 import { askBelluhAboutJournal, generateRelationshipForecast, detectPatterns } from '../services/geminiService';
 import { trackEvent } from '../services/analytics';
-import { belluhAgent, type WeekView, type AgentMessage } from '../services/belluhAgent';
-import WeeklyCard from '../components/WeeklyCard';
-import PlanCard from '../components/PlanCard';
+import { belluhAgent, type AgentMessage } from '../services/belluhAgent';
 import OurWeeks from '../components/OurWeeks';
 
 interface TimelineProps {
@@ -25,7 +26,6 @@ interface TimelineProps {
   partnerName?: string;
   /** The two of you, as bubbles beside your names */
   avatars?: string[];
-  onTriggerPremium: () => void;
   activeCircleId: string;
   circles: Circle[];
   onCircleChange: (circleId: string) => void;
@@ -34,7 +34,6 @@ interface TimelineProps {
   onSearch?: (query: string) => void; 
   onDeleteEntry: (id: string) => void;
   onUpdateEntry: (id: string, content: string) => void;
-  streak: number;
   /** Opens the Belluh conversation with this message (one Belluh, one memory). */
   onAskBelluh?: (message: string) => void;
   /** Opens the Belluh conversation. */
@@ -43,14 +42,22 @@ interface TimelineProps {
   onPhotos?: () => void;
   /** Opens Bring your story from the app you met on (offered while the journal is nearly empty) */
   onHowWeMet?: () => void;
-  /** The partner's yes on lines from a how-we-met import, shown at the top while any wait */
-  approvals?: React.ReactNode;
+  /** The map and Afterglow are chapters of the same story */
+  onMap?: () => void;
+  onAfterglow?: () => void;
+  /** An entry to open at, coming from a card on Home */
+  at?: string | null;
+  /** The dates either of you saved: with day 1 in them, each entry says which day of yours it was */
+  facts?: string;
 }
 
-const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName, avatars = [], activeCircleId, circles, onCircleChange, onLikeEntry, onCompose, onSearch: _onSearch, onDeleteEntry, onUpdateEntry, streak, onAskBelluh, onOpenBelluh, onPhotos, onHowWeMet, approvals }) => {
+const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName, avatars = [], activeCircleId, circles, onCircleChange, onLikeEntry, onCompose, onSearch: _onSearch, onDeleteEntry, onUpdateEntry, onAskBelluh, onOpenBelluh, onPhotos, onHowWeMet, onMap, onAfterglow, at, facts }) => {
+  const M = useUi(mapUi), G = useUi(passportUi);
   const P = useUi(photoStoryUi);
   const H = useUi(howWeMetUi);
-  const { d: d0, f, date } = useI18n();
+  const K = useUi(deckUi);
+  const { d: d0, f, date, num } = useI18n();
+  const one = useMemo(() => dayOneOf(facts), [facts]);
   const T = useUi(storyUi);
   const a = d0.app;
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,19 +74,9 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
     const iv = setInterval(bump, 120000);
     return () => { window.removeEventListener('focus', bump); document.removeEventListener('visibilitychange', bump); window.removeEventListener('belluh:refresh', bump); clearInterval(iv); };
   }, []);
-  // This week's one thing to try together (from Belluh's Sunday message)
-  const [week, setWeek] = useState<WeekView | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    const first = (partnerName || '').trim().split(/\s+/)[0] || null;
-    belluhAgent.thisWeek(currentUserId, first).then(w => { if (!cancelled) setWeek(w); }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [currentUserId, partnerName, tick]);
   const today = new Date();
   const myAnswer = entries.find(e => e.userId === currentUserId && e.prompt === todaysPrompt && isSameDay(e.timestamp, today));
   const partnerAnswer = entries.find(e => e.userId !== currentUserId && !e.isPrivate && e.prompt === todaysPrompt && isSameDay(e.timestamp, today));
-  const partnerFirst = (partnerAnswer?.authorName || '').split(' ')[0] || T.yourPartner;
-  const hasPartnerInCircle = (circles.find(c => c.id === activeCircleId)?.members?.length ?? 0) > 1;
 
   const [isSearching, setIsSearching] = useState(false);
   const [searchAnswer, setSearchAnswer] = useState<string | null>(null);
@@ -93,16 +90,19 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   const [selectedPattern, setSelectedPattern] = useState<Insight | null>(null);
   const [showPatterns, setShowPatterns] = useState(true);
 
+  // Coming from a card on Home: this entry, wherever it is in the story
+  useEffect(() => {
+    if (!at) return;
+    const t = setTimeout(() => document.getElementById(`entry-${at}`)?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 120);
+    return () => clearTimeout(t);
+  }, [at]);
+
   const isConstellation = activeCircleId === 'constellation';
   const activeCircle = isConstellation ? null : circles.find(c => c.id === activeCircleId);
   const isArchived = activeCircle?.status === CircleStatus.Archived;
 
-  // Belluh's latest word sits at the top of Home. Once Belluh is live, it replaces the older
-  // one-off forecast and pattern cards, so there is one Belluh with one memory.
+  // Once Belluh is live her word is on Home (src/pages/Today.tsx); the older forecast and pattern cards are only for before that
   const [belluhLive, setBelluhLive] = useState<boolean | null>(null);
-  const [homePlans, setHomePlans] = useState<{ id: string }[]>([]);
-  useEffect(() => { belluhAgent.homePlans().then(setHomePlans).catch(() => {}); }, [currentUserId, tick]);
-  const [latest, setLatest] = useState<AgentMessage | null>(null);
   // Belluh's reply to an entry sits right under it, like a comment, instead of somewhere else
   const [replies, setReplies] = useState<Record<string, AgentMessage>>({});
   useEffect(() => { belluhAgent.entryReplies().then(setReplies).catch(() => {}); }, [currentUserId, tick]);
@@ -112,14 +112,11 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
     return () => window.removeEventListener('belluh:entry-reply', onReply);
   }, []);
 
-  // What Belluh is waiting on you for (an offer, a plan to pick, how it went, a reminder), stacked at the top of Home
-  const [waiting, setWaiting] = useState<AgentMessage[]>([]);
-  const [stackOpen, setStackOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    belluhAgent.latest().then(r => { if (!cancelled) { setBelluhLive(r.live); setLatest(r.message); setWaiting(r.waiting); } }).catch(() => setBelluhLive(false));
+    belluhAgent.latest().then(r => { if (!cancelled) setBelluhLive(r.live); }).catch(() => setBelluhLive(false));
     return () => { cancelled = true; };
-  }, [currentUserId, week?.id, week?.mine, tick]);
+  }, [currentUserId]);
 
   // Run pattern detection when entries change (only before Belluh is live)
   useEffect(() => {
@@ -140,10 +137,6 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
     runDetection();
   }, [entries, belluhLive]);
 
-  const hasUserPostedToday = useMemo(() => {
-      const today = new Date();
-      return entries.some(e => e.userId === currentUserId && e.timestamp.toDateString() === today.toDateString());
-  }, [entries, currentUserId]);
 
   const filteredEntries = useMemo(() => {
     // Your partner's answer to today's question stays hidden until you've answered too
@@ -157,11 +150,11 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
 
   const groupedItems = useMemo(() => {
     const sorted = [...filteredEntries].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-    const items: (JournalEntry | { type: 'header', title: string } | { type: 'pattern', data: Insight })[] = [];
+    const items: (JournalEntry | { type: 'header', title: string } | { type: 'day', key: string, title: string, sub: string } | { type: 'pattern', data: Insight })[] = [];
     
     // Mix in patterns if enabled
     const processedIds = new Set<string>();
-    let lastMonthStr = '';
+    let lastMonthStr = '', lastDay = '';
 
     // Insert detected patterns at the top for visibility
     if (!searchQuery && sorted.length > 0 && !isArchived && showPatterns && belluhLive === false) {
@@ -180,13 +173,20 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
             items.push({ type: 'header', title: entryMonthStr });
             lastMonthStr = entryMonthStr;
         }
+        // Which day of the two of you it was, once for everything written that day; just the date until day 1 is known
+        const day = entry.timestamp.toDateString();
+        if (day !== lastDay) {
+            const n = dayNumber(one, entry.timestamp), when = date(entry.timestamp, { weekday: 'long', month: 'long', day: 'numeric' });
+            items.push({ type: 'day', key: day, title: n ? f(K.day, { n: num(n) }) : when, sub: n ? when : '' });
+            lastDay = day;
+        }
 
         items.push(entry);
         processedIds.add(entry.id);
     });
 
     return items;
-  }, [filteredEntries, detectedPatterns, searchQuery, isArchived, showPatterns, belluhLive, date]);
+  }, [filteredEntries, detectedPatterns, searchQuery, isArchived, showPatterns, belluhLive, date, one, K, num, f]);
 
   const ask = async (question: string) => {
     if (!question.trim()) return;
@@ -218,8 +218,8 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   };
 
   return (
-    <div className="min-h-screen bg-belluh-25">
-       <div className="pb-32 pt-0 px-0 max-w-2xl md:max-w-3xl mx-auto">
+    <div className="min-h-screen bg-white" data-testid="story">
+       <div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">
        {/* Weekly Report Modal Overlay */}
        {showWeeklyReport && belluhLive && (
            <OurWeeks onClose={() => setShowWeeklyReport(false)} partnerName={(partnerName || '').split(' ')[0] || null} />
@@ -324,10 +324,10 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
            </div>
        )}
 
-       {/* Redesigned Header */}
-       <div className="sticky top-0 z-40 bg-paper backdrop-blur-xl border-b border-transparent transition-all duration-300">
-          <div className="px-6 pt-8 pb-4 max-w-3xl mx-auto">
-             <div className="flex items-start justify-between mb-6">
+       {/* The two of you */}
+       <div className={`relative ${isCircleMenuOpen ? 'z-50' : ''}`}>
+          <div className="px-5 md:px-6 pt-8 pb-5 max-w-3xl mx-auto">
+             <div className="flex items-start justify-between">
                 <div className="relative">
                     <button 
                         onClick={() => setIsCircleMenuOpen(!isCircleMenuOpen)}
@@ -336,138 +336,70 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                             {!isConstellation && avatars.length > 0 && (
                                 <span className="flex items-center mb-3" aria-hidden>
                                     {avatars.map((src, i) => (
-                                        <span key={i} className="belluh-pop belluh-wiggle block w-11 h-11 md:w-12 md:h-12 rounded-full ring-[3px] ring-white overflow-hidden bg-[#eef7fa] shadow-[0_10px_22px_-12px_rgba(15,23,42,0.35)]" style={{ marginLeft: i ? -14 : 0, zIndex: 5 - i, ['--r' as any]: i ? '6deg' : '-6deg', animationDelay: `${i * 90}ms` }}>
+                                        <span key={i} className="belluh-pop belluh-wiggle block w-11 h-11 md:w-12 md:h-12 rounded-full ring-[3px] ring-white overflow-hidden bg-[#eef7fa]" style={{ marginLeft: i ? -14 : 0, zIndex: 5 - i, ['--r' as any]: i ? '6deg' : '-6deg', animationDelay: `${i * 90}ms` }}>
                                             <img src={src} alt="" className="w-full h-full object-cover" />
                                         </span>
                                     ))}
                                 </span>
                             )}
-                        <h1 className="font-serif text-3xl md:text-4xl text-slate-900 leading-tight group-hover:opacity-70 transition-opacity flex items-center gap-2">
+                        <h1 className="font-display text-[2.9rem] md:text-[3.6rem] text-slate-900 leading-[1.02] group-hover:opacity-70 transition-opacity flex items-center gap-2 [text-wrap:balance]">
                             {isConstellation ? T.myConstellation : activeCircle?.name}
                             {isArchived && <Archive size={20} className="text-slate-300" />}
                         </h1>
                         <div className="flex items-center gap-2 mt-2">
-                             <span className="text-[13px] font-semibold text-[#9bbecb]">
+                             <span className="text-[15.5px] font-semibold text-slate-600">
                                 {isConstellation ? a.allMemories : a.sharedJournal}
                              </span>
-                             <ChevronDown size={12} className={`text-slate-300 transition-transform duration-300 ${isCircleMenuOpen ? 'rotate-180' : ''}`} />
+                             <ChevronDown size={17} className={`text-slate-500 transition-transform duration-300 ${isCircleMenuOpen ? 'rotate-180' : ''}`} />
                         </div>
                     </button>
 
                     {isCircleMenuOpen && (
-                        <div className="absolute top-full left-0 mt-4 bg-belluh-25 rounded-[2rem] shadow-2xl border border-belluh-100 p-2 w-72 animate-scale-in z-50 origin-top-left ring-1 ring-black/5 max-h-[60vh] overflow-y-auto">
-                            <div className="text-[12px] font-semibold text-slate-400 px-3 py-2">{T.activeCircles}</div>
-                            {circles.filter(c => c.status === CircleStatus.Active).map(c => (
-                                <button key={c.id} className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group" onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}>
-                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${activeCircleId === c.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white border border-slate-200'}`}>
-                                        {c.name[0]}
-                                    </div>
-                                    <span className={`font-medium text-sm ${activeCircleId === c.id ? 'text-slate-900' : 'text-slate-600'}`}>{c.name}</span>
-                                    {activeCircleId === c.id && <div className="ml-auto w-1.5 h-1.5 bg-belluh-300 rounded-full"></div>}
-                                </button>
-                            ))}
-                            {circles.some(c => c.status === CircleStatus.Archived) && (
-                                <>
-                                    <div className="text-[12px] font-semibold text-slate-400 px-3 py-2 mt-2">{T.pastChapters}</div>
-                                    {circles.filter(c => c.status === CircleStatus.Archived).map(c => (
-                                        <button key={c.id} className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group grayscale opacity-80" onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}>
-                                            <div className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold bg-slate-100 text-slate-400 border border-slate-200">
-                                                {c.name[0]}
-                                            </div>
-                                            <span className="font-medium text-sm text-slate-500">{c.name}</span>
+                        <div className="absolute top-full left-0 mt-3 w-[19rem] max-h-[60vh] overflow-y-auto rounded-[1.7rem] bg-white shadow-2xl p-2 animate-scale-in z-50 origin-top-left">
+                            {[
+                                { title: T.activeCircles, list: circles.filter(c => c.status === CircleStatus.Active) },
+                                { title: T.pastChapters, list: circles.filter(c => c.status === CircleStatus.Archived) },
+                                { title: T.universal, list: [{ id: 'constellation', name: T.myConstellation }] },
+                            ].filter(g => g.list.length).map(g => (
+                                <div key={g.title}>
+                                    <p className="px-4 pt-3 pb-1 text-[14px] font-medium text-slate-600">{g.title}</p>
+                                    {g.list.map(c => (
+                                        <button key={c.id} aria-current={activeCircleId === c.id || undefined} onClick={() => { onCircleChange(c.id); setIsCircleMenuOpen(false); }}
+                                            className={`w-full min-h-[3.25rem] px-4 rounded-[1.2rem] flex items-center gap-3 text-left text-[17px] font-semibold text-slate-900 ${activeCircleId === c.id ? 'bg-slate-100' : 'hover:bg-slate-100'}`}>
+                                            <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                                            {activeCircleId === c.id && <span aria-hidden className="shrink-0 font-bold">✓&#xFE0E;</span>}
                                         </button>
                                     ))}
-                                </>
-                            )}
-                            {/* Constellation Option */}
-                            <div className="text-[12px] font-semibold text-slate-400 px-3 py-2 mt-2">{T.universal}</div>
-                            <button className="w-full p-3 hover:bg-slate-50 rounded-xl cursor-pointer transition-colors flex items-center gap-3 text-left group" onClick={() => { onCircleChange('constellation'); setIsCircleMenuOpen(false); }}>
-                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${isConstellation ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 group-hover:bg-white border border-slate-200'}`}>
-                                    <Star size={14} className={isConstellation ? "fill-current" : ""} />
                                 </div>
-                                <span className={`font-medium text-sm ${isConstellation ? 'text-slate-900' : 'text-slate-600'}`}>{T.myConstellation}</span>
-                            </button>
+                            ))}
                         </div>
                     )}
                 </div>
 
                 <div className="flex items-center gap-2">
-                     <button
+                     {belluhLive === false && <button
                         onClick={() => setShowPatterns(!showPatterns)}
                         className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors hover:bg-slate-50 ${showPatterns ? 'text-[#3f7486]' : 'text-slate-300 hover:text-slate-600'}`}
                         title={showPatterns ? T.hideCards : T.showCards} aria-label={showPatterns ? T.hideCards : T.showCards} aria-pressed={!showPatterns}
                      >
                         {showPatterns ? <Eye size={20} strokeWidth={1.5} /> : <EyeOff size={20} strokeWidth={1.5} />}
-                     </button>
+                     </button>}
                      {!isConstellation && (
                          <button 
                             onClick={() => { setShowWeeklyReport(true); trackEvent('weekly_report_opened'); }}
                             aria-label={T.ourWeeks} title={T.ourWeeks}
-                            className="h-11 min-w-[2.75rem] px-3 rounded-full flex items-center justify-center gap-2 text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-colors group"
+                            className="h-11 min-w-[2.75rem] px-3 rounded-full flex items-center justify-center gap-2 text-slate-900 hover:opacity-65 group"
                          >
-                            <BookOpen size={20} strokeWidth={1.5} className="group-hover:scale-110 transition-transform"/>
-                            <span className="hidden md:inline text-sm font-medium">{T.ourWeeks}</span>
+                            <BookOpen size={26} />
+                            <span className="hidden md:inline text-[16px] font-semibold">{T.ourWeeks}</span>
                          </button>
                      )}
                 </div>
              </div>
 
-             {/* Belluh's latest word to you */}
-             {belluhLive && !isConstellation && !isArchived && showPatterns && (() => {
-                 const cards = waiting.length ? waiting : (latest && !(latest.meta?.kind === 'weekly' && week) ? [latest] : []);
-                 if (!cards.length) return null;
-                 const LABEL: Record<string, string> = a.cardLabels;
-                 const update = (id: string, next: AgentMessage | null) => setWaiting(prev => next ? prev.map(m => (m.id === id ? next : m)) : prev.filter(m => m.id !== id));
-                 const shown = stackOpen ? cards : cards.slice(0, 1);
-                 const hidden = cards.length - shown.length;
-                 return (
-                     <div className="mb-6">
-                         {cards.length > 1 && (
-                             <div className="flex items-center justify-between mb-2.5 px-1">
-                                 <p className="text-[13px] font-semibold text-slate-400">{f(a.bellaHas, { n: cards.length })}</p>
-                                 <button type="button" onClick={() => setStackOpen(o => !o)} className="text-xs font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{stackOpen ? T.showLess : f(T.showMore, { n: hidden })}</button>
-                             </div>
-                         )}
-                         <div className="relative space-y-3">
-                             {shown.map(m => (
-                                 <div key={m.id} className="relative z-10 w-full animate-scale-in">
-                                     <div className="bg-[#f3f8fa] border border-[#dcebf0] rounded-[1.75rem] p-5 flex items-start gap-4 hover:border-[#c5dde5] transition-colors">
-                                         <div className="shrink-0 pt-0.5"><BelluhOrb size={30} /></div>
-                                         <div className="min-w-0 flex-1">
-                                             <button type="button" onClick={() => onOpenBelluh?.()} className="w-full text-left">
-                                                 <span className="text-[13px] font-semibold text-[#7fa7b6]">{LABEL[m.meta?.kind] ?? 'Bella'}</span>
-                                                 <p className="mt-1 text-[16px] font-serif text-slate-800 leading-snug line-clamp-3">{m.meta?.kind === 'remind' ? m.body.replace(/^Reminder:\s*/, '') : m.body}</p>
-                                             </button>
-                                             <BelluhActions key={m.id + (m.meta?.status ?? '')} msg={m} partnerName={partnerName} onCompose={(p) => onCompose(p)}
-                                                 onAdded={(added, updated) => {
-                                                     if (waiting.length) update(m.id, updated.meta?.status === 'open' ? updated : null); else setLatest(added.length ? added[added.length - 1] : updated);
-                                                     if (added.length) onOpenBelluh?.();
-                                                 }} />
-                                             {!['offer', 'after_plan', 'plan_nudge'].includes(m.meta?.kind) && !(Array.isArray(m.meta?.links) && m.meta.links.length) && (
-                                                 <button type="button" onClick={() => onOpenBelluh?.()} className="mt-2.5 inline-flex items-center gap-1 text-[13px] font-bold text-[#3f7486] hover:text-slate-900 transition-colors">{T.reply} <ArrowRight size={13} /></button>
-                                             )}
-                                         </div>
-                                         {waiting.length > 0 && m.meta?.kind !== 'offer' && (
-                                             <button type="button" aria-label={d0.app.acts.dismiss} onClick={() => { belluhAgent.dismiss(m.id); update(m.id, null); }} className="shrink-0 -mr-1 -mt-1 w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-slate-600 hover:bg-slate-50"><X size={15} /></button>
-                                         )}
-                                     </div>
-                                 </div>
-                             ))}
-                             {/* The rest of the stack peeks out underneath */}
-                             {hidden > 0 && (
-                                 <button type="button" onClick={() => setStackOpen(true)} aria-label={f(T.showMoreFrom, { n: hidden })} className="block w-full" style={{ marginTop: -2 }}>
-                                     <div className="mx-4 h-3 rounded-b-[1.25rem] bg-white border border-t-0 border-slate-100 shadow-[0_10px_24px_-18px_rgba(15,23,42,0.3)]" />
-                                     {hidden > 1 && <div className="mx-8 h-2.5 rounded-b-[1rem] bg-white/80 border border-t-0 border-slate-100" />}
-                                 </button>
-                             )}
-                         </div>
-                     </div>
-                 );
-             })()}
-
              {/* Forecast (before Belluh is live) */}
              {belluhLive === false && forecast && !isConstellation && !isArchived && showPatterns && (
-                 <div className="mb-6 animate-scale-in">
+                 <div className="mt-6 animate-scale-in">
                      <div className="bg-white border border-slate-100 rounded-[1.5rem] p-5 shadow-float flex items-center gap-5 relative overflow-hidden">
                          <div className="absolute top-0 left-0 w-1 h-full bg-belluh-300"></div>
                          <div className="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center shrink-0">
@@ -483,126 +415,46 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                      </div>
                  </div>
              )}
-
-             {/* Ask Belluh Search */}
-             <form 
-                onSubmit={handleSearchSubmit} 
-                className={`relative bg-white rounded-3xl transition-all duration-300 flex items-center px-4 py-4 ${
-                    isSearching || searchAnswer || searchQuery 
-                    ? 'shadow-2xl shadow-slate-200/50 ring-1 ring-slate-100 transform -translate-y-1' 
-                    : 'shadow-float hover:shadow-lg border border-transparent'
-                }`}
-             >
-                <div className="mr-3">{isSearching ? <Loader2 size={18} className="animate-spin text-belluh-400" /> : <BelluhOrb size={20} />}</div>
-                <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={isArchived ? T.searchPast : isConstellation ? T.searchAll : a.askBella} className="flex-1 bg-transparent text-[16px] focus:outline-none font-normal placeholder:text-slate-400" />
-                {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setSearchAnswer(null); }}><X size={16} className="text-slate-400" /></button>}
-             </form>
-
-             {/* Search Result Display */}
-             {searchAnswer && <div className="mt-4 animate-slide-up bg-white rounded-3xl p-8 shadow-2xl border border-slate-50 relative overflow-hidden"><div className="absolute top-0 left-0 w-1.5 h-full bg-belluh-300"></div><p className="text-slate-800 font-serif leading-relaxed text-lg">{searchAnswer}</p></div>}
           </div>
        </div>
 
+       <div className="px-5 md:px-6 space-y-3">
+          {/* Ask Belluh Search */}
+          <form 
+             onSubmit={handleSearchSubmit} 
+             className="relative flex items-center h-[3.6rem] px-4 rounded-[1.6rem] bg-[#f3f6f8] focus-within:ring-2 focus-within:ring-slate-900"
+          >
+             <div className="mr-3">{isSearching ? <Loader2 size={18} className="animate-spin text-belluh-400" /> : <BelluhOrb size={20} />}</div>
+             <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={isArchived ? T.searchPast : isConstellation ? T.searchAll : a.askBella} className="flex-1 bg-transparent text-[17px] focus:outline-none font-normal placeholder:text-slate-500" />
+             {searchQuery && <button type="button" onClick={() => { setSearchQuery(''); setSearchAnswer(null); }}><X size={16} className="text-slate-400" /></button>}
+          </form>
+
+          {/* Search Result Display */}
+          {searchAnswer && <div className="mt-4 animate-slide-up bg-white rounded-3xl p-8 shadow-2xl border border-slate-50 relative overflow-hidden"><div className="absolute top-0 left-0 w-1.5 h-full bg-belluh-300"></div><p className="text-slate-800 font-serif leading-relaxed text-lg">{searchAnswer}</p></div>}
+
+          {/* The same story, as a place and as an evening of your own */}
+          {(onMap || onAfterglow) && (
+             <div className="grid grid-cols-2 gap-3 lg:hidden">
+                {[{ e: '🗺️', t: M.tab, go: onMap, bg: '#cdeedb' }, { e: '🌅', t: G.tab, go: onAfterglow, bg: '#ffd9c7' }].map(x => x.go && (
+                   <button key={x.t} type="button" onClick={x.go} className="h-[4.5rem] rounded-[1.6rem] px-4 flex items-center gap-3 text-[16px] font-semibold text-slate-900 text-left" style={{ background: x.bg }}><Emoji e={x.e} size={36} className="shrink-0" /><span className="min-w-0">{x.t}</span></button>
+                ))}
+             </div>
+          )}
+       </div>
+
        <div className="relative min-h-[400px]">
-          {/* Timeline Stem */}
-          <div className="absolute left-14 md:left-20 top-0 bottom-0 w-[3px] rounded-full bg-[#e8eef1]"></div>
-
-          {/* Today: what needs you now, before the story */}
-          {!isArchived && !isConstellation && (
-              <div className="relative pl-20 md:pl-24 pr-6 mb-5 flex items-center gap-3">
-                  <span className="text-[13px] font-semibold text-belluh-500">{a.today}</span>
-              </div>
-          )}
-
-          {/* Plans: one waiting for you to pick a time, or one coming up */}
-          {homePlans.length > 0 && !isArchived && !isConstellation && (
-              <div className="relative pl-20 md:pl-24 pr-6 mb-10 animate-slide-up space-y-4">
-                  <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-belluh-300 border-[2px] border-belluh-25 rounded-full z-10 -translate-x-[3.5px]"></div>
-                  {homePlans.slice(0, 2).map(p => <PlanCard key={p.id} planId={p.id} partnerName={(partnerName || '').split(' ')[0] || null} />)}
-              </div>
-          )}
-
-          {/* This week's thing to try together: one tap to check in */}
-          {week && !isArchived && !isConstellation && (
-              <div className="relative pl-20 md:pl-24 pr-6 mb-10 animate-slide-up">
-                  <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-[#9bbecb] border-[2px] border-belluh-25 rounded-full z-10 -translate-x-[3.5px]"></div>
-                  <WeeklyCard week={week} onChange={w => setWeek(w)} />
-              </div>
-          )}
-
-          {/* Today's question: you both answer; your partner's answer opens once you've written yours */}
-          {!isArchived && !isConstellation && (
-              <div className="relative pl-20 md:pl-24 pr-6 mb-16 animate-slide-up" style={{ animationDelay: '0.1s' }}>
-                  <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-belluh-300 border-[2px] border-belluh-25 rounded-full z-10 shadow-glow -translate-x-[3.5px]"></div>
-
-                  {!myAnswer ? (
-                  <button onClick={() => { trackEvent('daily_question_opened', { partner_answered: !!partnerAnswer }); onCompose(todaysPrompt); }} className="w-full text-left group">
-                      <div className="bg-white border border-slate-100 shadow-sm hover:shadow-lg rounded-[2rem] p-8 transition-all duration-500 relative overflow-hidden group-hover:-translate-y-0.5">
-                          <div className="relative z-10">
-                              <div className="flex items-center gap-2 mb-4">
-                                  <span className="text-[13px] font-semibold text-belluh-500">{a.todaysQuestion}</span>
-                              </div>
-                              <h3 className="font-serif text-2xl md:text-[1.7rem] text-slate-900 leading-tight mb-6">
-                                  {localQuestion(d0, todaysPrompt)}
-                              </h3>
-                              {partnerAnswer && (
-                                  <div className="mb-6 rounded-2xl bg-belluh-100 p-4">
-                                      <p className="text-xs font-bold text-belluh-900 mb-2">{f(T.partnerAnswered, { name: partnerFirst })}</p>
-                                      <div className="space-y-2 py-1" aria-hidden="true">
-                                          <div className="h-2.5 rounded-full bg-belluh-200 w-11/12" />
-                                          <div className="h-2.5 rounded-full bg-belluh-200 w-8/12" />
-                                      </div>
-                                      <p className="text-xs text-belluh-900 mt-2">{T.writeToSee}</p>
-                                  </div>
-                              )}
-                              <div className="flex items-center text-sm font-bold">
-                                  <span className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-slate-900 text-white group-hover:bg-black transition-colors">{partnerAnswer ? T.answerToUnlock : T.tapToAnswer} <ArrowRight size={15} /></span>
-                              </div>
-                          </div>
-                      </div>
-                  </button>
-                  ) : (
-                  <div className="w-full bg-white border border-slate-100 shadow-sm rounded-[2rem] p-8">
-                      <div className="flex items-center gap-2 mb-4">
-                          <span className="text-[13px] font-semibold text-belluh-500">{a.todaysQuestion}</span>
-                      </div>
-                      <h3 className="font-serif text-xl text-slate-800 leading-tight mb-5">{localQuestion(d0, todaysPrompt)}</h3>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                          <div className="rounded-2xl bg-slate-50 p-4">
-                              <p className="text-xs font-bold text-slate-400 mb-2">{T.you}</p>
-                              <p className="font-serif text-[15px] text-slate-700 leading-relaxed line-clamp-5">{myAnswer.content || T.answeredMedia}</p>
-                          </div>
-                          {partnerAnswer ? (
-                              <div className="rounded-2xl bg-belluh-100 p-4 animate-scale-in">
-                                  <p className="text-xs font-bold text-belluh-900 mb-2">{partnerFirst}</p>
-                                  <p className="font-serif text-[15px] text-belluh-900 leading-relaxed line-clamp-5">{partnerAnswer.content || T.answeredMedia}</p>
-                              </div>
-                          ) : (
-                              <div className="rounded-2xl border border-dashed border-slate-200 p-4 flex items-center">
-                                  <p className="text-sm text-slate-400">{hasPartnerInCircle ? T.partnerNotYet : T.invitePartner}</p>
-                              </div>
-                          )}
-                      </div>
-                  </div>
-                  )}
-              </div>
-          )}
-
-          {approvals && !isArchived && <div className="relative pl-20 md:pl-24 pr-6 mb-8">{approvals}</div>}
-
           {/* Skip the blank page: while the journal is nearly empty, start it from your photos, or from the app you met on */}
           {(onPhotos || onHowWeMet) && !isArchived && !isConstellation && entries.filter(e => e.userId === currentUserId).length < 3 && (
-              <div className="relative pl-20 md:pl-24 pr-6 mb-16 animate-slide-up">
-                  <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-[#9bbecb] border-[2px] border-belluh-25 rounded-full z-10 -translate-x-[3.5px]"></div>
-                  <div className="grid grid-cols-1 gap-4">
+              <div className="px-5 md:px-6 mt-3">
+                  <div className="grid grid-cols-1 gap-3">
                       {[onPhotos ? { e: '📸', title: P.nudgeTitle, body: P.nudgeBody, cta: P.open, go: onPhotos, id: 'photos' } : null,
                         onHowWeMet ? { e: '💞', title: H.nudgeTitle, body: H.nudgeBody, cta: H.open, go: onHowWeMet, id: 'how-we-met' } : null]
                         .filter((x): x is { e: string; title: string; body: string; cta: string; go: () => void; id: string } => !!x).map(x => (
-                          <button key={x.id} type="button" onClick={x.go} data-testid={`nudge-${x.id}`} className="h-full w-full text-left bg-white border border-slate-100 shadow-sm hover:shadow-lg rounded-[2rem] p-6 md:p-8 transition-shadow flex items-start gap-5">
+                          <button key={x.id} type="button" onClick={x.go} data-testid={`nudge-${x.id}`} className="h-full w-full text-left rounded-[2rem] p-6 md:p-7 flex items-start gap-5" style={{ background: x.id === 'photos' ? TONES.butter.bg : TONES.rose.bg }}>
                               <Emoji e={x.e} size={56} className="shrink-0" style={{ transform: 'rotate(-6deg)' }} />
                               <span className="min-w-0 h-full flex flex-col">
-                                  <span className="block font-serif text-xl md:text-2xl text-slate-900 leading-tight">{x.title}</span>
-                                  <span className="mt-1.5 block text-sm text-slate-500 leading-relaxed">{x.body}</span>
+                                  <span className="block font-display text-[1.7rem] md:text-[1.9rem] text-slate-900 leading-[1.08] [text-wrap:balance]">{x.title}</span>
+                                  <span className="mt-2 block text-[15.5px] text-slate-700 leading-[1.45] [text-wrap:pretty]">{x.body}</span>
                                   <span className="mt-auto pt-4"><span className="inline-flex max-w-full items-center gap-2 min-h-10 py-2 px-5 rounded-full bg-slate-900 text-white text-sm font-bold leading-tight">{x.cta} <ArrowRight size={15} /></span></span>
                               </span>
                           </button>
@@ -616,9 +468,12 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
               // Header with Custom Centered Design
               if ('type' in item && item.type === 'header') {
                   return (
-                      <div key={`header-${index}`} className="relative pl-20 md:pl-24 pr-6 mb-6 mt-10">
-                           <span className="font-serif text-lg text-belluh-500">{item.title}</span>
-                      </div>
+                      <h2 key={`header-${index}`} className={`px-5 md:px-6 ${index ? 'mt-20' : 'mt-12'} font-display text-[1.6rem] leading-none text-slate-500`}>{item.title.charAt(0).toUpperCase() + item.title.slice(1)}</h2>
+                  );
+              }
+              if ('type' in item && item.type === 'day') {
+                  return (
+                      <h3 key={item.key} className="px-5 md:px-6 mt-10 mb-4 flex flex-wrap items-baseline gap-x-3.5 gap-y-1"><span className="font-display text-[2.3rem] md:text-[2.7rem] leading-none text-slate-900">{item.title.charAt(0).toUpperCase() + item.title.slice(1)}</span>{item.sub && <span className="text-[15.5px] font-medium text-slate-500">{item.sub}</span>}</h3>
                   );
               }
 
@@ -628,9 +483,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                   const isSpiral = pattern.type === 'Spiral';
                   
                   return (
-                    <div key={pattern.id} className="relative pl-20 md:pl-24 pr-6 mb-8 animate-pop">
-                        <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-white border-[2px] border-slate-200 rounded-full z-10 ring-4 ring-belluh-25 -translate-x-[3.5px]"></div>
-                        
+                    <div key={pattern.id} className="px-5 md:px-6 mt-4 animate-pop">
                         <div 
                             onClick={() => setSelectedPattern(pattern)}
                             className={`w-full rounded-[2rem] p-8 shadow-xl relative overflow-hidden group cursor-pointer hover:scale-[1.01] transition-transform ${isSpiral ? 'bg-[#CDE9F2] text-cyan-950' : 'bg-white border border-belluh-100'}`}
@@ -684,8 +537,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
               const sourceCircle = circles.find(c => c.id === entry.circleId);
 
               return (
-                  <div key={entry.id} className="relative pl-20 md:pl-24 pr-6 group transition-[padding] duration-300" style={{ animationDelay: `${index * 50}ms` }}>
-                    <div className="absolute left-14 md:left-20 top-8 w-2 h-2 bg-white border-[2px] border-slate-200 rounded-full z-10 shadow-sm group-hover:border-belluh-300 group-hover:scale-110 transition-all duration-300 ring-4 ring-belluh-25 -translate-x-[3.5px]"></div>
+                  <div key={entry.id} id={`entry-${entry.id}`} className="px-3 md:px-4 mb-3 scroll-mt-24">
                     <div className="w-full">
                         <EntryCard 
                             entry={entry} 
@@ -701,9 +553,9 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
                         {replies[entry.id] && (
                             <div className="mt-3 ml-3 flex items-start gap-3 animate-slide-up">
                                 <div className="shrink-0 mt-3"><BelluhOrb size={20} /></div>
-                                <div className="min-w-0 rounded-2xl rounded-tl-md bg-white border border-slate-100 px-4 py-3 shadow-sm">
-                                    <p className="text-[13px] font-semibold text-[#7fa7b6]">Bella</p>
-                                    <p className="mt-0.5 font-serif text-[15px] leading-snug text-slate-700">{replies[entry.id].body}</p>
+                                <div className="min-w-0 rounded-[1.4rem] rounded-tl-md bg-[#f3f6f8] px-4 py-3">
+                                    <p className="text-[14px] font-semibold text-slate-900">Bella</p>
+                                    <p className="mt-0.5 text-[16px] leading-snug text-slate-700">{replies[entry.id].body}</p>
                                     <button type="button" onClick={() => onOpenBelluh?.()} className="mt-1.5 text-[13px] font-bold text-[#3f7486] hover:text-slate-900">{T.reply}</button>
                                 </div>
                             </div>

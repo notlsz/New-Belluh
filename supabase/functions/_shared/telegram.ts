@@ -39,6 +39,9 @@ export function quickReplies(text: string): string[] | null {
   if (pick) return [...pick[1].split(/,\s*/), 'NONE'];
   if (/Reply DID IT, NOT YET or SKIP/i.test(text)) return ['DID IT', 'NOT YET', 'SKIP'];
   if (/Reply DID IT/i.test(text)) return ['DID IT'];
+  // The standing date, in any language: only the capital words are the same everywhere
+  if (/\bIN\b[\s\S]*\bANOTHER\b[\s\S]*\bNOT THIS WEEK\b/.test(text)) return ['IN', 'ANOTHER', 'NOT THIS WEEK'];
+  if (/\bLOVED IT\b[\s\S]*\bFINE\b[\s\S]*\bNOT US\b/.test(text)) return ['LOVED IT', 'FINE', 'NOT US'];
   if (/Reply PLAN IT/i.test(text)) return ['PLAN IT', 'NOT NOW'];
   return null;
 }

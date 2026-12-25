@@ -1,5 +1,6 @@
 // A sticker for a plan, the way Pampam pins a place: one emoji that says what it is at a glance, in any language.
 const KINDS: [RegExp, string][] = [
+  [/dumpling|gyoza|餃子|饺子|만두|ravioli|maultasche|croqueta|pastel |riss[oó]is|empanada/i, '🥟'],
   [/coffee|caf[eéè]|caff[eè]|kaffee|咖啡|コーヒー|カフェ/i, '☕'],
   [/ramen|thai|ラーメン|拉面|noodle|pho|udon|うどん/i, '🍜'],
   [/sushi|寿司|すし|omakase|おまかせ/i, '🍣'],

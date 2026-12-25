@@ -35,6 +35,7 @@ export function activityDetail(name: string, args: Record<string, unknown> | und
     case 'set_proactivity': d = s(a.level); break;
     case 'set_reminders': d = a.on === true ? 'on' : a.on === false ? 'off' : ''; break;
     case 'take_shape': d = s(a.label); break;
+    case 'date_night': d = join(a.every ? String(a.every).replace('_', ' ') : '', a.place, a.day); break;   // never what they asked to avoid
     // Their words to their partner and their journal stay out of the log: the log says it happened, not what it said
     default: d = '';
   }
@@ -42,7 +43,7 @@ export function activityDetail(name: string, args: Record<string, unknown> | und
 }
 
 /** Things Bella does on her own, logged next to the tools she runs when asked. */
-export const OWN_ACTIONS = ['sent_reminder', 'watch_found', 'offered_plan', 'nudged_plan', 'asked_how_it_went', 'weekly_note'] as const;
+export const OWN_ACTIONS = ['sent_reminder', 'watch_found', 'offered_plan', 'nudged_plan', 'asked_how_it_went', 'weekly_note', 'planned_date'] as const;
 
 export type Proactivity = 'quiet' | 'normal' | 'more';
 export const proactivityOf = (x: unknown): Proactivity => (x === 'quiet' || x === 'more' ? x : 'normal');

@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useI18n, useUi } from '../i18n';
 import ui from '../i18n/ui/howWeMet';
 import { Emoji } from '../lib/emoji3d';
+import { TONES } from '../lib/deck';
 import { approvalsFor, type StoryApproval } from '../lib/storyApproval';
 
 interface Props {
@@ -46,23 +47,23 @@ const StoryApprovals: React.FC<Props> = ({ me, partnerId, partnerName, onChanged
   return (
     <div className="space-y-3" data-testid="story-approvals">
       {toDecide.map(a => (
-        <section key={a.id} className="rounded-[2rem] bg-white border border-[#f0addd]/60 shadow-sm p-5 md:p-6">
+        <section key={a.id} className="rounded-[1.9rem] p-5 md:p-6" style={{ background: TONES.rose.bg }}>
           <div className="flex items-center gap-3">
-            <Emoji e="💞" size={36} className="shrink-0" />
-            <h3 className="font-serif text-lg md:text-xl text-slate-900 leading-snug">{partner ? f(T.approveTitle, { name: partner }) : T.approveTitleNoName}</h3>
+            <Emoji e="💞" size={44} className="shrink-0" />
+            <h3 className="font-display text-[1.75rem] leading-[1.06] text-slate-900 [text-wrap:balance]">{partner ? f(T.approveTitle, { name: partner }) : T.approveTitleNoName}</h3>
           </div>
-          <p className="mt-2 text-[14px] leading-snug text-slate-500">{T.approveBody}</p>
+          <p className="mt-2.5 text-[16px] leading-[1.45] text-slate-700">{T.approveBody}</p>
           <ul className="mt-3 space-y-2">
-            {a.lines.map((l, i) => <li key={i} className="rounded-2xl bg-[#fdf1f8] px-4 py-3 font-serif text-[15px] text-slate-800 leading-snug">“{l}”</li>)}
+            {a.lines.map((l, i) => <li key={i} className="rounded-[1.4rem] bg-white px-5 py-3.5 text-[17px] text-slate-900 leading-[1.4]">“{l}”</li>)}
           </ul>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, true)} className="h-12 rounded-full bg-slate-900 hover:bg-black text-white text-[14px] font-bold disabled:opacity-50">{T.yes}</button>
-            <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, false)} className="h-12 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-[14px] font-bold disabled:opacity-50">{T.no}</button>
+            <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, true)} className="min-h-[3.25rem] px-3 rounded-full bg-slate-900 hover:bg-black text-white text-[16.5px] leading-tight font-semibold disabled:opacity-50">{T.yes}</button>
+            <button type="button" disabled={busy === a.id} onClick={() => decide(a.id, false)} className="min-h-[3.25rem] px-3 rounded-full bg-white text-slate-900 text-[16.5px] leading-tight font-semibold disabled:opacity-50">{T.no}</button>
           </div>
         </section>
       ))}
       {waitingLines > 0 && (
-        <p className="flex items-center gap-2 px-2 text-[14px] text-slate-500"><Emoji e="⏳" size={18} className="shrink-0" />
+        <p className="flex items-center gap-2.5 px-2 text-[15.5px] leading-snug text-slate-700"><Emoji e="⏳" size={24} className="shrink-0" />
           {partner ? (waitingLines === 1 ? f(T.waiting1, { name: partner }) : f(T.waiting, { name: partner, n: num(waitingLines) })) : f(T.waitingNoName, { n: num(waitingLines) })}
         </p>
       )}

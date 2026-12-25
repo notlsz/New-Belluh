@@ -45,7 +45,6 @@ Supabase URL and public key built in). They are read at build time, so redeploy 
 | `VITE_BELLUH_IMESSAGE_NUMBER`, `VITE_BELLUH_SMS_NUMBER`, `VITE_BELLUH_WHATSAPP_NUMBER`, `VITE_BELLUH_TELEGRAM_BOT`, `VITE_BELLUH_LINE_ID` | the Connect buttons in Me, Settings (docs/turn-on-texting.md) |
 | `VITE_SPOTIFY_CLIENT_ID`, `VITE_APPLE_DEVELOPER_TOKEN` | music in moments |
 | `VITE_GA_MEASUREMENT_ID`, `VITE_MIXPANEL_TOKEN`, `VITE_MIXPANEL_API_HOST` | analytics |
-| `VITE_GIFT_CHECKOUT_URL` | the gift checkout link |
 | `BELLUH_APPLE_TEAM_ID`, `BELLUH_ANDROID_CERT_SHA256` | `/.well-known/` files that open the iOS and Android apps (docs/native-app.md) |
 
 Copy the values the Vercel project had (Vercel, the Belluh project, Settings, Environment Variables); values Vercel

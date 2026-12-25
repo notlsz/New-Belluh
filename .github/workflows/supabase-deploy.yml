@@ -34,6 +34,11 @@
 #   GOOGLE_PLACES_API_KEY  console.cloud.google.com → Places API (New) key
 # Optional, groceries as one Instacart cart instead of an item-by-item list:
 #   INSTACART_API_KEY      instacart.com/company/business/developers (Developer Platform, production key)
+# Optional, to charge for Duo (docs/payments.md; without it everything in Belluh is free and nobody is asked to pay):
+#   STRIPE_SECRET_KEY      dashboard.stripe.com → Developers → API keys. A test key (sk_test_...) works the same with test cards.
+#   Everything else at Stripe (the product, the webhook, the page for cards and receipts) is made from here.
+#   Repository variable STRIPE_TAX=1 once Stripe Tax is set up there, so tax is worked out at checkout.
+#   Repository variable STRIPE_EU=1 to sell in Europe too, once its cancel page exists (until then Duo is free there).
 # Optional repository variable SUPABASE_PROJECT_REF (defaults to the project the app points at).
 
 name: Deploy Supabase backend
@@ -87,6 +92,10 @@ jobs:
       APNS_KEY_ID: ${{ secrets.APNS_KEY_ID }}
       APNS_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+      # Duo, only if set (docs/payments.md)
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      STRIPE_TAX: ${{ vars.STRIPE_TAX }}
+      STRIPE_EU: ${{ vars.STRIPE_EU }}
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'ctbsycrlakdanfzbaqmz' }}
     steps:
       - name: Check setup
@@ -189,6 +198,8 @@ jobs:
           supabase functions deploy belluh-push --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy belluh-nudges --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy belluh-gift --project-ref "$PROJECT_REF" --no-verify-jwt
+          # Other Half: carries sealed halves between two phones and counts friends' taps; nobody signs in for either
+          supabase functions deploy belluh-half --project-ref "$PROJECT_REF" --no-verify-jwt
           # Belluh Memory's agent (query and profile): checks the sign-in itself, stores nothing but counts
           supabase functions deploy memory-agent --project-ref "$PROJECT_REF" --no-verify-jwt
           # Belluh Memory's places: only ~1 km cells in, public map data out; checks the sign-in itself, like memory-agent
@@ -201,8 +212,26 @@ jobs:
           supabase functions deploy order-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
           # Clarity: one partner's private page; checks the sign-in itself and reads only that person's own writing
           supabase functions deploy belluh-clarity --project-ref "$PROJECT_REF" --no-verify-jwt
+          # Duo: checks the sign-in itself; Stripe signs its events, so that one takes no Supabase sign-in. Both answer
+          # "not set up" until there's a key.
+          supabase functions deploy belluh-pay --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
           # Deleting an account: only for the signed-in person, so Supabase checks their sign-in before it runs
           supabase functions deploy delete-account --project-ref "$PROJECT_REF"
+
+      - name: Payments (Stripe)
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          if [ -z "$STRIPE_SECRET_KEY" ]; then
+            echo "::notice::Payments are off, so everything is free: add STRIPE_SECRET_KEY to charge for Duo (docs/payments.md)."; exit 0
+          fi
+          echo "::add-mask::$STRIPE_SECRET_KEY"
+          node scripts/stripe-webhook.mjs "$RUNNER_TEMP/stripe.env"
+          echo "STRIPE_TAX=${STRIPE_TAX:-0}" >> "$RUNNER_TEMP/stripe.env"
+          echo "STRIPE_EU=${STRIPE_EU:-0}" >> "$RUNNER_TEMP/stripe.env"
+          supabase secrets set --project-ref "$PROJECT_REF" --env-file "$RUNNER_TEMP/stripe.env" > /dev/null
+          rm -f "$RUNNER_TEMP/stripe.env"
+          case "$STRIPE_SECRET_KEY" in *_test_*) echo "Payments are on, with a test key: only test cards work." ;; *) echo "Payments are on." ;; esac
 
       - name: Belluh calls restaurants (Vapi)
         if: steps.setup.outputs.ready == 'true'

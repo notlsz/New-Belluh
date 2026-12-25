@@ -11,6 +11,8 @@ import { sendTelegram, telegramChat, quickReplies } from './telegram.ts';
 import { sendLine, lineUser } from './line.ts';
 import { sendLinq } from './linq.ts';
 import { db, loadCtx, weekAction } from './agentdb.ts';
+import { readDateReply } from './datewords.ts';
+import { waitingOn, dateByText } from './datesdb.ts';
 import { chat, sendNote, planRespond, checkin, offerRespond, bookingDone, latestPrepared, placeCall } from './agentcore.ts';
 
 export type Channel = 'whatsapp' | 'sms' | 'telegram' | 'imessage' | 'line';
@@ -153,6 +155,12 @@ export async function handleInbound(m: Inbound) {
   await db.from('whatsapp_messages').update({ user_id: link.user_id }).eq('wa_message_id', m.id);
 
   if (!m.text) return reply_(m, link.user_id, 'I can only read text here for now. Photos and voice notes work in the Belluh app.');
+
+  // An answer to the evening Bella planned for them ("IN", "ANOTHER, cheaper", "NOT THIS WEEK"), or to "how was it?"
+  if (cmd.type === 'capture' && m.text.length <= 160 && (readDateReply(m.text, 'idea') || readDateReply(m.text, 'after'))) {
+    const ctx = await loadCtx(link.user_id, link.timezone), w = await waitingOn(ctx), d = w && readDateReply(m.text, w.asked);
+    if (w && d) return reply_(m, link.user_id, await dateByText(ctx, d, w.night));
+  }
 
   switch (cmd.type) {
     case 'help': return reply_(m, link.user_id, HELP_TEXT);

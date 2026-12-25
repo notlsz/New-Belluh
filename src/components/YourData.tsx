@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Download, SlidersHorizontal, FileText, Trash2 } from 'lucide-react';
+import { TONES } from '../lib/deck';
+import { Emoji } from '../lib/emoji3d';
+import SettingCard, { PRESS, PRESS_QUIET } from './SettingCard';
 import LegalModal from './LegalModal';
 import { useUi } from '../i18n';
 import strings from '../i18n/ui/privacyCenter';
@@ -93,7 +95,19 @@ interface Props {
   onDeleted?: () => void;
 }
 
-const pill = 'h-10 px-5 rounded-full text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50';
+const PILL = 'min-h-[3.25rem] px-6 py-2 rounded-full bg-slate-100 text-slate-900 text-[16.5px] leading-tight font-semibold hover:bg-slate-200 disabled:opacity-60 inline-flex items-center justify-center text-center';
+const Row: React.FC<{ e: string; title: string; body: string; children?: React.ReactNode }> = ({ e, title, body, children }) => (
+  <div className="rounded-[1.5rem] bg-white p-5">
+    <div className="flex items-start gap-3.5">
+      <Emoji e={e} size={28} className="shrink-0" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[17px] font-semibold text-slate-900 leading-snug">{title}</p>
+        <p className="text-[15.5px] text-slate-600 mt-0.5 leading-[1.4]" aria-live="polite">{body}</p>
+        <div className="mt-3.5">{children}</div>
+      </div>
+    </div>
+  </div>
+);
 
 /** "Your data" for Settings: download a copy, privacy choices, the policy, and deleting the account. */
 const YourData: React.FC<Props> = ({ onShowPolicy, onDeleted }) => {
@@ -124,49 +138,36 @@ const YourData: React.FC<Props> = ({ onShowPolicy, onDeleted }) => {
   };
 
   const status = dl === 'busy' ? T.downloading : dl === 'done' ? T.downloadDone : dl === 'fail' ? T.downloadFail : T.downloadBody;
-  const Row: React.FC<{ icon: React.ReactNode; title: string; body: string; children?: React.ReactNode; tone?: string }> = ({ icon, title, body, children, tone }) => (
-    <div className="flex items-center gap-4 py-3">
-      <span className={`w-6 flex justify-center shrink-0 ${tone ?? 'text-slate-500'}`}>{icon}</span>
-      <div className="flex-1 min-w-0">
-        <p className="font-serif text-lg text-slate-900 leading-snug">{title}</p>
-        <p className="text-sm text-slate-500 mt-0.5 leading-relaxed" aria-live="polite">{body}</p>
-      </div>
-      {children}
-    </div>
-  );
-
   return (
-    <div className="mb-12">
+    <SettingCard e="🗝️" tone="paper" title={T.dataTitle}>
       {policy && <LegalModal type="privacy" onClose={() => setPolicy(false)} />}
-      <h3 className="font-serif text-xl text-slate-900 pl-1 mb-1">{T.dataTitle}</h3>
-      <p className="text-sm text-slate-500 pl-1 mb-4 leading-relaxed">{T.dataIntro}</p>
-      <div className="bg-white rounded-[2rem] border border-slate-100 shadow-sm px-6 py-3">
-        <Row icon={<Download size={18} />} title={T.downloadTitle} body={status}>
-          <button type="button" onClick={download} disabled={dl === 'busy'} className={`${pill} bg-slate-900 text-white hover:bg-slate-800`}>{T.downloadBtn}</button>
+      <p>{T.dataIntro}</p>
+      <div className="mt-4 space-y-2.5">
+        <Row e="📥" title={T.downloadTitle} body={status}>
+          <button type="button" onClick={download} disabled={dl === 'busy'} className={PRESS}>{T.downloadBtn}</button>
         </Row>
-        <Row icon={<SlidersHorizontal size={18} />} title={T.choicesTitle} body={T.choicesBody}>
-          <button type="button" onClick={openPrivacyCenter} className={`${pill} border border-slate-300 text-slate-900 hover:bg-slate-50`}>{T.choicesBtn}</button>
+        <Row e="⚙️" title={T.choicesTitle} body={T.choicesBody}>
+          <button type="button" onClick={openPrivacyCenter} className={PILL}>{T.choicesBtn}</button>
         </Row>
-        <Row icon={<FileText size={18} />} title={T.policyTitle} body={T.policyBody}>
-          <button type="button" onClick={() => (onShowPolicy ? onShowPolicy() : setPolicy(true))} className={`${pill} border border-slate-300 text-slate-900 hover:bg-slate-50`}>{T.policyBtn}</button>
+        <Row e="📄" title={T.policyTitle} body={T.policyBody}>
+          <button type="button" onClick={() => (onShowPolicy ? onShowPolicy() : setPolicy(true))} className={PILL}>{T.policyBtn}</button>
         </Row>
-        <Row icon={<Trash2 size={18} />} title={T.deleteTitle} body={T.deleteBody} tone="text-slate-500">
-          {!confirming && <button type="button" onClick={() => setConfirming(true)} className={`${pill} border border-slate-300 text-slate-900 hover:bg-slate-50`}>{T.deleteBtn}</button>}
-        </Row>
-        {confirming && (
-          <div className="pl-10 pb-4">
-            <label className="block text-sm font-medium text-slate-700 mb-2" htmlFor="belluh-delete-confirm">{T.deleteConfirmLabel.replace('{word}', T.deleteWord)}</label>
-            <div className="flex flex-wrap items-center gap-2">
+        <Row e="🗑️" title={T.deleteTitle} body={T.deleteBody}>
+          {!confirming ? <button type="button" onClick={() => setConfirming(true)} className={PILL}>{T.deleteBtn}</button> : (
+            <div className="w-full">
+              <label className="block text-[15px] font-semibold text-slate-900 mb-2" htmlFor="belluh-delete-confirm">{T.deleteConfirmLabel.replace('{word}', T.deleteWord)}</label>
               <input id="belluh-delete-confirm" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                className="h-10 flex-1 min-w-[10rem] rounded-full border border-slate-300 px-4 text-sm text-slate-900 outline-none focus:border-slate-900" />
-              <button type="button" onClick={() => { setConfirming(false); setTyped(''); setDel('idle'); }} className={`${pill} text-slate-600 hover:text-slate-900`}>{T.cancel}</button>
-              <button type="button" onClick={remove} disabled={!matches || del === 'busy'} className={`${pill} bg-slate-900 text-white hover:bg-slate-800`}>{del === 'busy' ? T.deleting : T.deleteFinal}</button>
+                className="h-[3.25rem] w-full rounded-full px-5 text-[16px] text-slate-900 outline-none focus:ring-2 focus:ring-slate-900" style={{ background: TONES.paper.bg }} />
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <button type="button" onClick={remove} disabled={!matches || del === 'busy'} className={PRESS}>{del === 'busy' ? T.deleting : T.deleteFinal}</button>
+                <button type="button" onClick={() => { setConfirming(false); setTyped(''); setDel('idle'); }} className={PRESS_QUIET}>{T.cancel}</button>
+              </div>
+              {del === 'fail' && <p className="text-[15px] font-semibold text-slate-900 mt-2" role="alert">{T.deleteFail}</p>}
             </div>
-            {del === 'fail' && <p className="text-sm text-slate-700 mt-2" role="alert">{T.deleteFail}</p>}
-          </div>
-        )}
+          )}
+        </Row>
       </div>
-    </div>
+    </SettingCard>
   );
 };
 

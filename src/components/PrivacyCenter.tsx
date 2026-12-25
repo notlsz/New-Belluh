@@ -88,30 +88,30 @@ const PrivacyCenter: React.FC<Props> = ({ onShowPolicy }) => {
   ];
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center bg-slate-900/30 backdrop-blur-[2px] p-0 sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId}
+    <div className="fixed inset-0 z-[190] flex items-end sm:items-center justify-center bg-slate-900/40 p-0 sm:p-6" onMouseDown={e => { if (e.target === e.currentTarget) setOpen(false); }}>
+      <div role="dialog" data-over aria-modal="true" aria-labelledby={titleId}
         className="w-full sm:max-w-lg max-h-[92vh] flex flex-col bg-white rounded-t-[2rem] sm:rounded-[2rem] shadow-2xl animate-slide-up">
         <div className="flex items-center justify-between px-6 pt-5 pb-3">
           <span className="flex items-center gap-2">
             <DragonflyMark size={28} rippleOnMount={false} />
-            <span className="font-serif text-xl text-slate-900 leading-none">Belluh</span>
+            <span className="font-display text-[1.7rem] text-slate-900 leading-none">Belluh</span>
           </span>
           <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label={T.close}
-            className="w-10 h-10 flex items-center justify-center text-slate-400 hover:text-slate-900 transition-colors">
+            className="w-12 h-12 -mr-2 flex items-center justify-center text-slate-600 hover:text-slate-900 transition-colors">
             <X size={20} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-6 pb-4">
-          <h2 id={titleId} className="font-serif text-2xl text-slate-900 mt-1">{T.title}</h2>
-          <p className="text-[15px] text-slate-600 leading-relaxed mt-3">{T.intro}</p>
-          <p className="text-[15px] text-slate-600 leading-relaxed mt-3">{T.noAds}</p>
+          <h2 id={titleId} className="font-display text-[2rem] leading-[1.04] text-slate-900 mt-1 [text-wrap:balance]">{T.title}</h2>
+          <p className="text-[16px] text-slate-700 leading-[1.45] mt-3">{T.intro}</p>
+          <p className="text-[16px] text-slate-700 leading-[1.45] mt-3">{T.noAds}</p>
           <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
             <button type="button" onClick={showPolicy} className="text-[#2f6578] underline underline-offset-4 decoration-[#9bbecb] hover:text-slate-900">{T.policyLink}</button>
             <button type="button" onClick={() => { setOpen(false); go('/cookies'); }} className="text-[#2f6578] underline underline-offset-4 decoration-[#9bbecb] hover:text-slate-900">{T.cookiesLink}</button>
           </p>
 
-          <h3 className="font-serif text-lg text-slate-900 mt-7 mb-2">{T.manage}</h3>
+          <h3 className="font-display text-[1.5rem] leading-[1.1] text-slate-900 mt-7 mb-2.5">{T.manage}</h3>
           <div className="rounded-2xl bg-[#F8FAFB]">
             {rows.map(r => {
               const isOpen = expanded === r.id;
@@ -136,11 +136,11 @@ const PrivacyCenter: React.FC<Props> = ({ onShowPolicy }) => {
 
         <div className="px-6 pt-3 pb-6 flex items-center gap-3">
           <button type="button" onClick={() => save({ preferences: false, usage: false, saleOptOut: true }, false)}
-            className="flex-1 h-12 rounded-full border border-slate-300 text-slate-900 font-semibold hover:bg-slate-50 transition-colors">
+            className="flex-1 min-h-[3.25rem] px-4 py-2 rounded-full bg-slate-100 text-slate-900 text-[16px] leading-tight font-semibold hover:bg-slate-200 transition-colors">
             {T.rejectAll}
           </button>
           <button type="button" onClick={() => save(draft)}
-            className="flex-1 h-12 rounded-full bg-slate-900 text-white font-semibold hover:bg-slate-800 transition-colors">
+            className="flex-1 min-h-[3.25rem] px-4 py-2 rounded-full bg-slate-900 text-white text-[16px] leading-tight font-semibold hover:bg-black transition-colors">
             {saved ? T.saved : T.confirm}
           </button>
         </div>

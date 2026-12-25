@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { X, Play, Mail, Sparkles, Lock } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, Play } from 'lucide-react';
+import BelluhOrb from './BelluhOrb';
+import Page from './deck/Sheet';
+import Fit from './deck/Fit';
+import { Big } from '../lib/emoji3d';
+import { TONES } from '../lib/deck';
 import { JournalEntry } from '../types';
 import { generateFutureLetter } from '../services/geminiService';
 import { useI18n, useUi } from '../i18n';
 import artifact from '../i18n/ui/artifact';
+
+/** A color a moment, in turn */
+const REEL = [TONES.rose, TONES.sky, TONES.butter, TONES.lilac, TONES.mint, TONES.peach];
 
 interface ArtifactModalProps {
   type: 'reel' | 'letter';
@@ -17,6 +26,7 @@ interface ArtifactModalProps {
 const ArtifactModal: React.FC<ArtifactModalProps> = ({ type, onClose, entries, currentUserId, userName, partnerName }) => {
   const { f, date } = useI18n();
   const T = useUi(artifact);
+  const first = (n: string) => n.trim().split(/\s+/)[0] || n, who = { me: first(userName), partner: first(partnerName) };
   // Reel State
   const [currentReelIndex, setCurrentReelIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -28,7 +38,9 @@ const ArtifactModal: React.FC<ArtifactModalProps> = ({ type, onClose, entries, c
   const [loadingStep, setLoadingStep] = useState(0);
 
   // Filter entries for the Reel (Entries with media or significant text)
-  const reelEntries = entries.filter(e => e.mediaUrl || e.content.length > 50).slice(0, 10);
+  // The ten that say most: loved, with a photo, or more than a few words. Played from the first to the latest.
+  const reelEntries = React.useMemo(() => entries.map((e, i) => ({ e, i, n: (e.isLiked ? 3 : 0) + (e.mediaUrl ? 2 : 0) + (e.content.length > 50 ? 1 : 0) })).filter(x => x.e.mediaUrl || x.e.content.trim().length >= 12)
+    .sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 10).map(x => x.e).sort((a, b) => +a.timestamp - +b.timestamp), [entries]);
   const currentEntry = reelEntries[currentReelIndex];
 
   // Letter Generation & Loading Animation
@@ -96,164 +108,72 @@ const ArtifactModal: React.FC<ArtifactModalProps> = ({ type, onClose, entries, c
   futureDate.setFullYear(futureDate.getFullYear() + 5);
   const displayDate = date(futureDate, { month: 'long', year: 'numeric' });
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xl animate-fade-in" onClick={onClose}>
-      <div 
-        className={`bg-white md:rounded-[2rem] w-full max-w-3xl shadow-2xl relative overflow-hidden flex flex-col transition-all duration-700 ${type === 'reel' ? 'h-full md:h-[90vh] md:aspect-[9/16] bg-[#CDE9F2]' : 'h-full md:h-[85vh]'}`} 
-        onClick={e => e.stopPropagation()}
-      >
-        <button onClick={onClose} aria-label={T.close} className={`absolute top-6 right-6 z-50 p-2 rounded-full transition-colors ${type === 'reel' ? 'bg-white/40 hover:bg-white text-slate-900 backdrop-blur-md shadow-sm' : 'bg-white hover:bg-slate-50 text-slate-400 hover:text-slate-600 shadow-sm border border-slate-100'}`}>
-            <X size={20} />
-        </button>
+  if (type === 'letter') return (
+    <Page title={`${T.letterFrom} ${f(T.names, who)}`} heading={false} onClose={onClose} bg={TONES.rose.bg}>
+      {isLoadingLetter ? (
+        <div className="min-h-[62dvh] flex flex-col items-center justify-center text-center" role="status">
+          <BelluhOrb size={84} thinking />
+          <p className="mt-8 font-display text-[2rem] leading-[1.06] text-slate-900 [text-wrap:balance]">{[T.stepConnect, T.stepPredict, T.stepPatterns, T.stepDraft][Math.min(loadingStep, 3)]}</p>
+        </div>
+      ) : (
+        <>
+          <p className="pt-9 pr-12 text-[16px] font-semibold text-slate-700">{f(T.unlocks, { date: displayDate })}</p>
+          <h2 className="mt-2 font-display text-[2.7rem] md:text-[3.4rem] leading-[1.01] text-slate-900 [text-wrap:balance]">{T.letterFrom} {f(T.names, who)}</h2>
+          <div className="mt-6 rounded-[1.9rem] bg-white px-6 py-7 md:px-9 md:py-9 text-[18px] leading-[1.62] text-slate-900 whitespace-pre-wrap [text-wrap:pretty]">{letterContent}</div>
+          <p className="mt-4 flex items-center gap-2 text-[15px] font-medium text-slate-700"><BelluhOrb size={24} /> {T.prediction}</p>
+          <button onClick={onClose} className="deck-btn w-full mt-5 bg-slate-900 text-white hover:bg-black">{T.seal}</button>
+        </>
+      )}
+    </Page>
+  );
 
-        {type === 'reel' ? (
-            // Chapter Reel UI - Light Theme #CDE9F2
-            <div className="relative w-full h-full flex flex-col bg-[#CDE9F2] group" onClick={() => setIsPlaying(!isPlaying)}>
-                {/* Progress Bars */}
-                <div className="absolute top-4 left-4 right-4 z-40 flex gap-1.5 h-1">
-                    {reelEntries.map((_, idx) => (
-                        <div key={idx} className="flex-1 bg-white/50 rounded-full overflow-hidden h-full">
-                            <div 
-                                className="h-full bg-[#f0addd] transition-all duration-75 ease-linear"
-                                style={{ 
-                                    width: idx < currentReelIndex ? '100%' : idx === currentReelIndex ? `${progress}%` : '0%' 
-                                }}
-                            ></div>
-                        </div>
-                    ))}
-                </div>
+  // The reel: your own moments, one a screen, a photo as it is and words on a color of their own
+  const tone = REEL[currentReelIndex % REEL.length];
+  return createPortal(
+    <div data-app className="fixed inset-0 z-[110] flex items-center justify-center md:p-6 bg-slate-900/40 animate-fade-in font-sans" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={T.highlight} onClick={e => { e.stopPropagation(); setIsPlaying(!isPlaying); }}
+        className="relative w-full h-full md:w-auto md:h-[88vh] md:aspect-[9/16] md:rounded-[2.2rem] overflow-hidden flex flex-col transition-[background-color] duration-500" style={{ background: tone.bg }}>
+        {currentEntry?.mediaUrl && <img key={currentEntry.id} src={currentEntry.mediaUrl} className="absolute inset-0 w-full h-full object-cover animate-fade-in" alt={T.memoryAlt} />}
 
-                {/* Navigation Overlay */}
-                <div className="absolute inset-0 z-30 flex">
-                    <div className="w-1/3 h-full cursor-pointer" onClick={handlePrevReel}></div>
-                    <div className="w-1/3 h-full cursor-pointer flex items-center justify-center">
-                        {!isPlaying && <div className="bg-white/80 p-5 rounded-full backdrop-blur-md animate-scale-in shadow-xl"><Play size={24} className="fill-slate-900 text-slate-900 ml-1"/></div>}
-                    </div>
-                    <div className="w-1/3 h-full cursor-pointer" onClick={handleNextReel}></div>
-                </div>
+        <div className="absolute top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 z-40 flex gap-1.5" aria-hidden>
+          {reelEntries.map((_, idx) => (
+            <span key={idx} className="flex-1 h-1.5 rounded-full overflow-hidden bg-white/60"><span className="block h-full rounded-full bg-slate-900 transition-[width] duration-75 ease-linear" style={{ width: idx < currentReelIndex ? '100%' : idx === currentReelIndex ? `${progress}%` : '0%' }} /></span>
+          ))}
+        </div>
+        <button onClick={e => { e.stopPropagation(); onClose(); }} aria-label={T.close} className="absolute top-[max(2.1rem,calc(env(safe-area-inset-top)+1.1rem))] right-4 z-50 w-12 h-12 rounded-full bg-white text-slate-900 flex items-center justify-center"><X size={22} /></button>
 
-                {currentEntry ? (
-                    <>
-                        {/* Background Media */}
-                        {currentEntry.mediaUrl ? (
-                            <div className="absolute inset-0 bg-[#CDE9F2]">
-                                <img 
-                                    src={currentEntry.mediaUrl} 
-                                    className="absolute inset-0 w-full h-full object-cover animate-fade-in opacity-90"
-                                    alt={T.memoryAlt}
-                                />
-                            </div>
-                        ) : (
-                            <div className="absolute inset-0 bg-gradient-to-br from-[#CDE9F2] to-[#e0f7fa] animate-fade-in">
-                                <div className="absolute top-0 right-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-20 mix-blend-overlay"></div>
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-white/40 rounded-full blur-[100px]"></div>
-                            </div>
-                        )}
-                        
-                        {/* Gradient Overlay - Light Fade */}
-                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white/90 pointer-events-none"></div>
+        {/* A third to go back, a third to go on, and the middle to stop */}
+        <div className="absolute inset-0 z-30 flex">
+          <div className="w-1/3 h-full cursor-pointer" onClick={handlePrevReel} />
+          <div className="w-1/3 h-full cursor-pointer flex items-center justify-center">{!isPlaying && currentEntry && <span className="w-20 h-20 rounded-full bg-white flex items-center justify-center animate-scale-in"><Play size={30} className="fill-slate-900 text-slate-900 ml-1" /></span>}</div>
+          <div className="w-1/3 h-full cursor-pointer" onClick={handleNextReel} />
+        </div>
 
-                        {/* Content */}
-                        <div className="absolute top-12 left-6 z-20 flex items-center gap-3">
-                             <img src={currentEntry.authorAvatar} className="w-10 h-10 rounded-full border-2 border-white shadow-sm ring-1 ring-slate-100" alt={currentEntry.authorName} />
-                             <div>
-                                 <p className={`text-sm font-bold shadow-sm ${currentEntry.mediaUrl ? 'text-white drop-shadow-md' : 'text-slate-900'}`}>{currentEntry.authorName}</p>
-                                 <p className={`text-[10px] font-bold uppercase tracking-widest ${currentEntry.mediaUrl ? 'text-white/90 drop-shadow-md' : 'text-slate-500'}`}>{date(currentEntry.timestamp, { year: 'numeric', month: 'numeric', day: 'numeric' })}</p>
-                             </div>
-                        </div>
-
-                        <div className="absolute bottom-0 left-0 right-0 p-8 pb-12 z-20">
-                            <div className="inline-flex items-center gap-2 mb-4 px-3 py-1 bg-white/80 backdrop-blur-md rounded-full border border-white shadow-sm">
-                                <Sparkles size={10} className="text-[#f0addd]" />
-                                <span className="text-[12px] font-semibold text-slate-900">{T.highlight}</span>
-                            </div>
-                            <h2 className="text-2xl font-serif text-slate-900 leading-relaxed drop-shadow-sm">
-                                {f(T.quoted, { text: currentEntry.content })}
-                            </h2>
-                            {currentEntry.prompt && (
-                                <p className="text-slate-600 text-sm mt-4 font-medium border-l-2 border-[#f0addd] pl-3">
-                                    {currentEntry.prompt}
-                                </p>
-                            )}
-                        </div>
-                    </>
-                ) : (
-                     <div className="flex items-center justify-center h-full text-slate-500">
-                         <p>{T.noHighlights}</p>
-                     </div>
-                )}
+        {currentEntry ? (
+          <div className="relative z-20 flex-1 min-h-0 flex flex-col p-5 pt-[max(4.4rem,calc(env(safe-area-inset-top)+3.4rem))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <div className={`self-start flex items-center gap-3 ${currentEntry.mediaUrl ? 'rounded-full bg-white p-1.5 pr-5' : ''}`}>
+              <img src={currentEntry.authorAvatar} className="w-11 h-11 rounded-full object-cover bg-white" alt="" />
+              <span className="min-w-0"><span className="block text-[16px] leading-tight font-semibold text-slate-900">{currentEntry.authorName.split(' ')[0]}</span><span className="block text-[14px] leading-tight text-slate-700">{date(currentEntry.timestamp, { year: 'numeric', month: 'long', day: 'numeric' })}</span></span>
             </div>
+            {currentEntry.mediaUrl ? (
+              (currentEntry.content || currentEntry.prompt) && (
+                <div className="mt-auto rounded-[1.7rem] bg-white px-5 py-4">
+                  {currentEntry.prompt && <p className="mb-1 text-[14.5px] leading-snug text-slate-600">{currentEntry.prompt}</p>}
+                  {currentEntry.content && <p className="font-display text-[1.6rem] leading-[1.12] text-slate-900 line-clamp-6 [overflow-wrap:anywhere]">{currentEntry.content}</p>}
+                </div>
+              )
+            ) : (
+              <>
+                <div className="mt-6 flex-1 min-h-0 flex flex-col justify-center"><Fit key={currentEntry.id} text={f(T.quoted, { text: currentEntry.content })} max={56} min={20} /></div>
+                {currentEntry.prompt && <p className="mt-4 text-[16px] leading-snug text-slate-700">{currentEntry.prompt}</p>}
+              </>
+            )}
+          </div>
         ) : (
-            // Future Letter UI - Clean, OpenAI-inspired, Serif
-            <div className="flex flex-col h-full bg-white text-slate-900 relative">
-                
-                {isLoadingLetter ? (
-                     <div className="flex-1 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
-                         <div className="w-16 h-16 mb-8 relative flex items-center justify-center">
-                             <div className="absolute inset-0 bg-[#f0addd] rounded-full animate-ping opacity-20"></div>
-                             <div className="relative z-10 w-12 h-12 bg-black rounded-full flex items-center justify-center">
-                                <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
-                             </div>
-                         </div>
-                         <div className="space-y-4">
-                             <p className="font-serif text-sm text-slate-900 font-semibold animate-pulse tracking-wide">
-                                 {loadingStep === 0 && T.stepConnect}
-                                 {loadingStep === 1 && T.stepPredict}
-                                 {loadingStep === 2 && T.stepPatterns}
-                                 {loadingStep >= 3 && T.stepDraft}
-                             </p>
-                         </div>
-                     </div>
-                ) : (
-                     // Using flex-1 and overflow-y-auto here forces this container to take up available space
-                     // and scroll internally, ensuring the scrollbar appears on the modal, not the body.
-                     <div className="flex-1 overflow-y-auto bg-white">
-                         <div className="max-w-2xl mx-auto px-8 md:px-16 py-16 md:py-20 pb-40">
-                             {/* OpenAI Style Header */}
-                             <div className="mb-12 text-center md:text-left">
-                                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-50 border border-slate-100 rounded-full mb-8">
-                                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                                    <span className="text-[12px] font-semibold text-slate-500">{f(T.unlocks, { date: displayDate })}</span>
-                                 </div>
-                                 <h1 className="text-3xl md:text-5xl font-serif font-bold text-slate-900 tracking-tight leading-[1.2] mb-6">
-                                     {T.letterFrom} <br/> <span className="text-slate-400 italic">{f(T.names, { me: userName, partner: partnerName })}</span>
-                                 </h1>
-                                 <div className="w-16 h-1 bg-[#f0addd] rounded-full mb-8 md:mx-0 mx-auto"></div>
-                             </div>
-                             
-                             {/* Body - Merriweather, high readability */}
-                             <div className="prose prose-lg prose-slate max-w-none font-serif text-slate-800 leading-[2.2] whitespace-pre-wrap selection:bg-[#f0addd] selection:text-white">
-                                 {letterContent}
-                             </div>
-                             
-                             {/* Footer Area */}
-                             <div className="mt-20 pt-10 flex items-center justify-between opacity-60">
-                                 <div className="flex items-center gap-2">
-                                     <Sparkles size={14} className="text-[#f0addd]" />
-                                     <span className="text-[13px] font-semibold text-slate-400">{T.prediction}</span>
-                                 </div>
-                             </div>
-                         </div>
-                     </div>
-                )}
-                
-                {/* Floating Footer Button - Stays fixed at bottom of modal */}
-                {!isLoadingLetter && (
-                    <div className="absolute bottom-0 left-0 right-0 p-8 bg-gradient-to-t from-white via-white/95 to-transparent z-20 flex justify-center pointer-events-none">
-                        <button 
-                            onClick={onClose}
-                            className="pointer-events-auto bg-black text-white px-8 py-4 rounded-full font-bold text-sm hover:bg-slate-900 transition-all shadow-2xl hover:scale-[1.02] active:scale-95 flex items-center gap-2 backdrop-blur-xl"
-                        >
-                            <Lock size={14} />
-                            <span>{T.seal}</span>
-                        </button>
-                    </div>
-                )}
-            </div>
+          <div className="flex-1 flex flex-col items-center justify-center px-8 text-center"><Big e="🎬" size={92} /><p className="mt-5 font-display text-[1.9rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{T.noHighlights}</p></div>
         )}
       </div>
-    </div>
-  );
+    </div>, document.body);
 };
 
 export default ArtifactModal;

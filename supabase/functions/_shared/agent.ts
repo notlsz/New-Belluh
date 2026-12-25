@@ -189,6 +189,7 @@ Actions (use the tools; don't just describe them)
 - set_reminders: when they ask to pause or resume date reminders.
 - When they ask what dates you remember, list them from "Their saved dates", with when they told you.
 - plan_with_partner: when they want to plan something with ${partner} (a date night, a walk, a trip, a hard conversation). Offer one to three concrete times as start: "YYYY-MM-DDTHH:mm" in their local time, using what you know about their week. ${partner} gets the plan in Belluh and picks a time; once picked, it's in both calendars with reminders. If you don't know roughly when they're free, ask one short question first.
+- date_night: their standing date, the evening you plan for the two of them every week or two without being asked. When ${c.myName} is tired of being the one who plans, or says they never go out anymore, offer it in one line: you find the evening, they each say yes, it happens. Where it's up to is under "Keeping watch"; answer it, swap it, move it or change it from what they say here. ${partner}'s own evenings and what ${partner} avoids are ${partner}'s to tell you.
 - draft_note_to_partner: when they want to tell ${partner} something, or you've helped them find words they want to send. This only drafts it; ${c.myName} approves before anything is sent. Write it in ${c.myName}'s voice, first person.
 - remind_me: when they ask you to remind them of something, or agree when you offer ("remind me to call his mom Sunday at 5"). Use their local time as at: "YYYY-MM-DDTHH:mm". If they give no time, pick a sensible one (9:00 that morning) and say when.
 - find_table: when they want a reservation (date night, a birthday dinner) or a plan involves eating or drinking out. Give what (the kind of place, or the place they named), where (their neighborhood or city if you know it), the start time and how many people. It prepares the booking so they finish it in one tap; never say it's booked.
@@ -580,6 +581,22 @@ export const TOOL_DECLARATIONS = [
     }, required: ['which', 'excerpt', 'went_through'] },
   },
   {
+    name: 'date_night',
+    description: "Their standing date: the one evening you plan for the two of them every week, every two weeks or once a month, so neither of them has to. Use it when they want that to start ('plan us something every week', 'I'm tired of being the one who plans'), when they answer the current idea in their own words (they're in, want another idea, or not this time), want it on another day, or want to change how often, which evenings, how much, where or what to avoid. For one plan on a day they already have in mind, use plan_with_partner or find_table instead.",
+    parameters: { type: 'OBJECT', properties: {
+      do: { type: 'STRING', description: 'start, in (they are in for the current idea), another (a different idea for the same evening), skip (not this time), move (to another day), change (their settings), pause or resume' },
+      hint: { type: 'STRING', description: "For another: what they'd rather have, in their words, or cheaper, home, new or closer" },
+      day: { type: 'STRING', description: 'For move: YYYY-MM-DD' },
+      hour: { type: 'STRING', description: 'HH:mm, 24-hour, only if they gave a time' },
+      every: { type: 'STRING', description: 'week, two_weeks or month' },
+      evenings: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Days that suit the person you are talking with: Mon, Tue, Wed, Thu, Fri, Sat, Sun' },
+      budget: { type: 'INTEGER', description: 'What they like to spend on an evening for both of them, in their money; 0 for free things only' },
+      place: { type: 'STRING', description: 'The neighborhood and city they go out in, "Mission District, San Francisco"' },
+      their_place: { type: 'STRING', description: "Only if they live in different places: the partner's city" },
+      avoid: { type: 'STRING', description: 'What this person wants avoided (food, noise, stairs). It stays between them and you.' },
+    }, required: ['do'] },
+  },
+  {
     name: 'draft_note_to_partner',
     description: "Draft a note to the user's partner, in the user's voice. The user approves it before it is sent.",
     parameters: { type: 'OBJECT', properties: { text: { type: 'STRING' } }, required: ['text'] },
@@ -610,7 +627,11 @@ export type ToolCall =
   | { name: 'set_goal' | 'watch_for'; args: Record<string, unknown> }
   | { name: 'log_goal'; goal: string; amount: number }
   | { name: 'set_proactivity'; level: 'quiet' | 'normal' | 'more' }
+  | { name: 'date_night'; do: DateDo; hint: string | null; day: string | null; hour: string | null; setup: Record<string, unknown> }
   | { name: 'confirm_booking'; which: string; excerpt: string; went_through: boolean; not_yet: boolean };
+
+export type DateDo = 'start' | 'in' | 'another' | 'skip' | 'move' | 'change' | 'pause' | 'resume';
+const DATE_DOS: DateDo[] = ['start', 'in', 'another', 'skip', 'move', 'change', 'pause', 'resume'];
 
 /** A shape Belluh's water body takes: back to water, an emoji's silhouette, or an SVG path in a 100x100 box. */
 export type Shape = { water: true } | { label: string; emoji: string } | { label: string; path: string };
@@ -647,6 +668,19 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
     case 'confirm_booking': {
       const which = clean(a.which, 80), excerpt = clean(a.excerpt, 1500);
       return excerpt.length >= 2 && typeof a.went_through === 'boolean' ? { name, which, excerpt, went_through: a.went_through, not_yet: a.went_through ? false : a.not_yet === true } : null;
+    }
+    case 'date_night': {
+      const what = DATE_DOS.find(d => d === a.do);
+      if (!what) return null;
+      const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      const evenings = (Array.isArray(a.evenings) ? a.evenings : []).map(x => DAYS.indexOf(clean(x, 12).toLowerCase().slice(0, 3))).filter(i => i >= 0);
+      const day = clean(a.day, 10), hour = clean(a.hour, 5).padStart(5, '0');
+      if (what === 'move' && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+      return {
+        name, do: what, hint: clean(a.hint, 120) || null, day: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null, hour: /^([01]\d|2[0-3]):[0-5]\d$/.test(hour) ? hour : null,
+        // Checked again by readSetup (dates.ts); only what they said is passed on
+        setup: { ...(a.every ? { every: a.every } : {}), ...(evenings.length ? { evenings } : {}), ...(a.budget != null ? { budget: a.budget } : {}), ...(a.place ? { place: a.place } : {}), ...(a.their_place ? { their_place: a.their_place } : {}), ...(a.avoid ? { avoid: a.avoid } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(hour) && what !== 'move' ? { hour } : {}) },
+      };
     }
     case 'set_proactivity': return a.level === 'quiet' || a.level === 'normal' || a.level === 'more' ? { name, level: a.level } : null;
     case 'log_goal': {
@@ -766,6 +800,7 @@ const DID: Record<string, string> = {
   log_goal: 'Added. Your goals are up to date.',
   watch_for: "I'm watching for it and will tell you the moment it's there.",
   set_proactivity: 'Done. I changed how often I reach out.',
+  date_night: 'Done. Your standing date is up to date.',
 };
 export function naturalFallback(ran: string[]): string | null {
   for (let i = ran.length - 1; i >= 0; i--) if (DID[ran[i]]) return DID[ran[i]];

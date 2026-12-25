@@ -21,7 +21,8 @@ Deno.serve(async (req) => {
     db.from('plans').select('id, title, details, options, chosen_option').eq('status', 'confirmed').or(`created_by.eq.${me},partner_id.eq.${me}`),
     db.from('occasions').select('id, label, month, day, year, repeats_yearly, source_message').eq('user_id', me),
     // What either of you booked through Belluh, except surprises meant for you
-    db.from('bookings').select('id, user_id, kind, title, place, url, starts_at, ends_at, all_day, surprise').eq('status', 'booked').not('starts_at', 'is', null)
+    // (a table for a standing date is already there as the evening itself)
+    db.from('bookings').select('id, user_id, kind, title, place, url, starts_at, ends_at, all_day, surprise').eq('status', 'booked').not('starts_at', 'is', null).is('night_id', null)
       .or(`user_id.eq.${me},and(partner_id.eq.${me},surprise.eq.false)`),
     db.from('agent_settings').select('timezone').eq('user_id', me).maybeSingle(),
   ]);

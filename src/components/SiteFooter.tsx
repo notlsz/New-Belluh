@@ -43,7 +43,7 @@ const SiteFooter: React.FC<{
                       <p className="mb-5 text-sm leading-5 font-bold text-slate-900">{col.title}</p>
                       <ul className="space-y-3.5">
                           {(col.links as [string, string | (() => void)][]).map(([label, to]) => {
-                              const look = 'block w-full text-left text-[15px] leading-[1.35] break-words text-slate-500 transition-all hover:text-slate-900 hover:translate-x-0.5';
+                              const look = 'block w-full text-left text-[15px] leading-[1.35] break-words hyphens-auto text-slate-500 transition-all hover:text-slate-900 hover:translate-x-0.5';
                               return <li key={label}>{typeof to === 'string' ? <PageLink to={to} className={look}>{label}</PageLink> : <button onClick={to} className={look}>{label}</button>}</li>;
                           })}
                       </ul>

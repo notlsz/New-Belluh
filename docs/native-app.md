@@ -72,7 +72,7 @@ Tracking: **No.** Nothing is used for advertising or shared with data brokers; G
 | Name | Yes | Yes | App functionality | profile, partner invite |
 | Email address | Yes | Yes | App functionality | Supabase Auth |
 | Phone number | Yes, if they connect texting | Yes | App functionality | `whatsapp_links` (Bella over SMS, WhatsApp, iMessage) |
-| Photos or videos | Yes, only photos they add to a journal entry | Yes | App functionality | storage bucket `journal-media` |
+| Photos or videos | Yes: photos they add to a journal entry; a half of Other Half, sealed so Belluh can't open it, for a week; and the finished picture when they put it up for friends to vote on | Yes (the journal), No (Other Half: no account is on either) | App functionality | storage buckets `journal-media`, `halves`, `posters` |
 | Audio data | Yes, voice notes | Yes | App functionality | voice notes in journal entries |
 | Other user content | Yes (journal entries, notes, messages to Bella, Clarity reflections) | Yes | App functionality, product personalization | journal and agent tables; text is sent to the AI through `gemini-proxy` |
 | Purchase history | Yes, gifts and bookings Bella places | Yes | App functionality | `gift_orders`, `booking_orders` |
@@ -82,6 +82,8 @@ Tracking: **No.** Nothing is used for advertising or shared with data brokers; G
 | Other diagnostic data | Yes, Memory run reports (counts and timings), opt-in | No | Analytics | `memory-report` |
 | User ID | Yes | Yes | App functionality | Supabase user id |
 | Device ID | Yes, the notification token | Yes | App functionality | `native_push_tokens` |
+
+**The camera** is asked for the first time someone takes half a face (`NSCameraUsageDescription` in 11 languages, `CAMERA` on Android, which doesn't require a phone to have one). If App Review asks what happens to a face: it's found and cut out on the phone, nothing measured about it is kept or sent, and nothing in it can tell who somebody is (privacy policy 2.8, docs/other-half.md).
 
 **Not collected:** the photo library and everything Belluh Memory learns from it (labels, faces, places, screenshots' text) stay on the phone; precise location; contacts; browsing or search history (Memory searches run on the device); health data; financial info (payment happens on the shop's checkout). A screenshot's text is sent only when the person picks it and asks Bella to make a plan from it; that counts as other user content above.
 
