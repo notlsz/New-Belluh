@@ -175,7 +175,7 @@ const had = (ns: Night[], now = new Date()): Night[] => ns.filter(n => n.status 
 const LIGHT: Partial<Record<Hint, (budget: number | null) => number | null>> = { cheaper: b => (b === null ? null : Math.floor(b / 2)) };
 
 /** Ideas for this evening, best first: from the model if it answers, from the map alone if it doesn't */
-async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evening, o: { hint: string | null; tried: string[]; past: Night[] }): Promise<Kept[]> {
+async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evening, o: { hint: string | null; tried: string[]; past: Night[]; calm?: boolean }): Promise<Kept[]> {
   const { lead, other } = sides;
   const id = wordsIdOf(lead.tag), apart = r.apart && !!other.place;
   const home = o.hint === 'home', budget = LIGHT[o.hint as Hint]?.(r.budget) ?? r.budget;
@@ -210,7 +210,7 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
     past: past.slice(0, 8).map(n => ({ title: wordsIn(n.idea, 'en').title, felt: feltTogether(n.felt_a, n.felt_b) })), tried: o.tried.slice(-8),
     near: anniversary === undefined ? null : anniversary === 0 ? 'It is their anniversary that day.' : `Their anniversary is ${Math.abs(anniversary)} day${Math.abs(anniversary) === 1 ? '' : 's'} ${anniversary > 0 ? 'after' : 'before'} it.`,
     customs: KITS[lead.country]?.culture ?? '', language: LANGUAGE[id], hint: o.hint,
-  }), PLAN_SCHEMA).catch(() => null);
+  }), PLAN_SCHEMA, [], { calm: o.calm }).catch(() => null);
   const good = readIdeas(raw, { lists, apart, budget, avoid, lang: id, start: at });
   if (good.length) return good.map(i => ({ ...i, lead: lead.id! }));
   const w = dateWords(lead.tag);
@@ -249,7 +249,8 @@ const nextFor = (r: Rhythm, s: { lead: Side; other: Side }, ns: Night[], now: Da
 async function plan(r: Rhythm, ns: Night[], now: Date, o: { evening?: Evening | null; told?: string; changed?: string | null } = {}): Promise<Night | null> {
   const s = await sidesOf(r), e = o.evening ?? nextFor(r, s, ns, now);
   if (!e) return null;
-  const ideas = await ideasFor(r, s, e, { hint: null, tried: [], past: ns });
+  // Planned in the night there's time for the best one; with one of them looking at it, whoever is quick
+  const ideas = await ideasFor(r, s, e, { hint: null, tried: [], past: ns, calm: !o.told });
   if (!ideas.length) return null;
   const idea = await inBoth(ideas[0], s);
   const { data, error } = await db.from('date_nights').insert({

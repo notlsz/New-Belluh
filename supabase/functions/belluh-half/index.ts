@@ -14,7 +14,7 @@
 //      ?do=down&v=  { owner? }                                      → { ok }
 
 import { db } from '../_shared/agentdb.ts';
-import { jsonAnswer } from '../_shared/gemini.ts';
+import { jsonAnswer, type Asked } from '../_shared/gemini.ts';
 import { serverKey } from '../_shared/keys.ts';
 import { A_DAY, CHECK, checkWords, DAY, isId, isPicture, isProof, isVote, isWho, langOf, LIMITS, newId, PACKET, PICTURE, sha, verdict, voteFacts, WEEK, whoAsks } from '../_shared/halves.ts';
 
@@ -34,6 +34,9 @@ async function bytesOf(req: Request, max: number): Promise<Uint8Array | null> {
   const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
 }
 const base64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
+
+/** Carries on after the answer is sent, for as long as the server lets it */
+const later = (p: Promise<unknown>) => { const quiet = p.catch(e => console.error('half later', String(e?.message ?? e).slice(0, 160))); (globalThis as any).EdgeRuntime?.waitUntil?.(quiet); };
 
 Deno.serve(async (req) => {
   const headers = cors(req.headers.get('origin')), json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
@@ -85,11 +88,13 @@ Deno.serve(async (req) => {
         const b = file instanceof Blob && file.size <= PICTURE.max ? new Uint8Array(await file.arrayBuffer()) : null;
         if (!facts || !b || !isPicture(b)) return json({ error: 'Bad request' }, 400);
         if (!await allowed('open') || await today('half_votes') >= A_DAY.votes) return json({ error: 'Too many at once' }, 429);
-        const up = verdict(await jsonAnswer(CHECK.system, checkWords(facts), CHECK.schema, [{ mimeType: 'image/jpeg', data: base64(b) }], true).catch(() => null));
-        if (!up) return json({ error: 'Nobody could look at it' }, 503);
+        const tried: number[] = [], look = (how: Asked) => jsonAnswer(CHECK.system, checkWords(facts!), CHECK.schema, [{ mimeType: 'image/jpeg', data: base64(b) }], how).catch(() => null);
+        const up = verdict(await look({ tried })); if (!up) return json({ error: 'Nobody could look at it', tried }, 503);
         if (up === 'no') { await count('refused'); return json({ error: 'Not this one' }, 422); }
         const n = newId(10), owner = newId(32), name = `${n}-${newId(12)}.jpg`, { error: kept } = await posters.upload(name, b, { contentType: 'image/jpeg', cacheControl: '60' }); if (kept) throw kept;
         const { error } = await db.from('half_votes').insert({ id: n, owner: await sha(owner), ...facts, file: name }); if (error) { await posters.remove([name]); throw error; }
+        // It's up on the quick one's word. The most careful one looks as well, and takes it down if it sees what the first one missed.
+        later((async () => { if (verdict(await look({ calm: true })) !== 'no') return; await posters.remove([name]); await db.from('half_votes').delete().eq('id', n); await count('refused'); })());
         await Promise.all([count('votes'), via && count('votes_via_vote')]); return json({ id: n, owner });
       }
       case 'see': {

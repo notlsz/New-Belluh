@@ -119,7 +119,7 @@ async function offer(ctx: Ctx, plans: NudgePlan[], today: ReturnType<typeof loca
   const fallback = offerFallback(pick.occasion.label, pick.days, pick.date);
   const out = await jsonAnswer(await buildSystem(ctx),
     `${pick.occasion.label} is in ${pick.days} days. In one or two short sentences, offer to help plan it. Mention one specific thing from their journal or what you remember that would make it personal (a place, something ${ctx.partnerName ?? 'their partner'} said they love). If you know nothing specific, return an empty string. No questions about logistics. Return JSON: {"line": string}.`,
-    { type: 'OBJECT', properties: { line: { type: 'STRING' } }, required: ['line'] }).catch(() => null) as { line?: string } | null;
+    { type: 'OBJECT', properties: { line: { type: 'STRING' } }, required: ['line'] }, [], { calm: true }).catch(() => null) as { line?: string } | null;
   const line = cleanReply(out?.line ?? '');
   const body = await say(ctx.userId, line.length >= 20 ? line : fallback);
   const msg = await addMessage(ctx.userId, 'belluh', body, {
@@ -171,7 +171,7 @@ async function quiet(ctx: Ctx, plans: NudgePlan[], today: string, timezone: stri
 
   const apart = !!ctx.partnerCountry && ctx.partnerCountry !== ctx.country;
   const out = await jsonAnswer(await buildSystem(ctx), quietInstruction(ctx.myName, ctx.partnerName, apart),
-    { type: 'OBJECT', properties: { line: { type: 'STRING' } }, required: ['line'] }).catch(() => null) as { line?: string } | null;
+    { type: 'OBJECT', properties: { line: { type: 'STRING' } }, required: ['line'] }, [], { calm: true }).catch(() => null) as { line?: string } | null;
   const body = await say(me, quietLine(cleanReply(out?.line ?? ''), ctx.partnerName, apart));
   // An offer like any other: the same two buttons in the app, the same PLAN IT or NOT NOW by text
   const msg = await addMessage(me, 'belluh', body, {

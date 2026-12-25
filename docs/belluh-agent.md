@@ -67,7 +67,7 @@ It doesn't flirt, play a romantic role or try to replace the partner. Grok's com
 ## Deploy
 
 1. Apply `supabase/migrations/20261012010000_belluh_agent.sql` (after the occasions migration).
-2. Set the `GEMINI_API_KEY` secret (optional `GEMINI_MODEL`, default `gemini-2.5-flash`).
+2. Set the `GEMINI_API_KEY` secret, from a Google project with billing on (docs/DEPLOY.md says why). Which model answers what is in `_shared/gemini.ts`: a quick one when somebody is waiting, the best one when nobody is.
 3. `supabase functions deploy belluh-agent` (keep JWT verification on).
 4. For the weekly loop: apply `20261012030000_weekly_loop.sql`, deploy `belluh-weekly --no-verify-jwt`, and schedule it hourly (see `docs/DEPLOY.md`).
 5. For plans and calendars: apply `20261013020000_plans_calendar.sql` and deploy `belluh-calendar --no-verify-jwt`.

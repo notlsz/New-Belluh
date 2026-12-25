@@ -7,10 +7,20 @@ import { quickest } from './quickest.ts';
 export interface GeminiPart { text?: string; inlineData?: { mimeType: string; data: string }; functionCall?: { name: string; args?: Record<string, unknown> }; functionResponse?: unknown }
 export interface GeminiContent { role: 'user' | 'model'; parts: GeminiPart[] }
 
-const MODEL = () => Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
-// The agent (chat, texting, acting) runs on Google's newest generally available Flash model, which plans tool use and
-// writes far better than 2.5. If that model ever refuses the request, the turn falls back to MODEL() on its own.
-const AGENT_MODEL = () => Deno.env.get('GEMINI_AGENT_MODEL') || 'gemini-3.8-flash';
+// The one that writes and plans best, when Google can spare it
+const BEST = () => Deno.env.get('GEMINI_AGENT_MODEL') || 'gemini-3.8-flash';
+// The quick one, and its sister for when it can't. On December 24, 2026 the best one left Belluh's key waiting a minute, or said it was
+// swamped, five times out of five; the quick one answered words and pictures in under a second, every time (scripts/ai-check.mjs).
+const FAST = () => Deno.env.get('GEMINI_FAST_MODEL') || 'gemini-3.5-flash-lite';
+const SPARE = 'gemini-3.1-flash-lite';
+// Only keys that have used 2.5 before still get it
+const OLD = () => Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash';
+
+const each = (...ms: string[]) => [...new Set(ms)];
+/** Somebody is waiting for the answer: whoever is quick speaks first */
+export const TALK = () => each(FAST(), SPARE, BEST(), OLD());
+/** Nobody is waiting (the week's idea, a date planned in the night): the best one first, given a little time */
+export const CALM = () => each(BEST(), FAST(), SPARE, OLD());
 
 // 2.5 models spend output tokens on hidden "thinking"; short, warm replies don't need it
 export const thinkingFor = (model: string) => (model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {});
@@ -18,20 +28,39 @@ export const thinkingFor = (model: string) => (model.startsWith('gemini-2.5') ? 
 /** Generation settings per model family: 3.x thinks for itself and wants temperature 1; 2.5 replies straight away. */
 const genFor = (model: string, temperature: number) => (model.startsWith('gemini-2.5') ? { temperature, maxOutputTokens: 8192, ...thinkingFor(model) } : { temperature: 1, maxOutputTokens: 8192 });
 
-/** Gemini models to try, best first: the newest Flash, then the steady one. New keys may not get 2.5 at all. */
-export const MODELS = () => [...new Set([AGENT_MODEL(), MODEL()])];
+// A model that just said no is left alone for a while, by this copy of the server: not here (404), nothing left today (429), swamped (5xx, or silent)
+const resting = new Map<string, number>();
+const awake = (models: string[]) => { const up = models.filter(m => (resting.get(m) ?? 0) < Date.now()); return up.length ? up : models; };
+const tire = (model: string, status: number) => { if (status !== 400) resting.set(model, Date.now() + (status === 404 || status === 403 ? 3600_000 : 180_000)); };
+
+export interface Asked {
+  /** Nobody is waiting: CALM(), one after the other, each given its time */
+  calm?: boolean;
+  models?: string[];
+  /** Filled with what each model said when it had no answer: an HTTP status, or 0 for no answer at all */
+  tried?: number[];
+}
 
 /**
- * Tries each Gemini model in turn until one answers. A model can be missing for this key (400/403/404), out of quota
- * (429) or down (5xx); any of those moves on to the next. Returns the answer and the model that gave it.
+ * Asks Gemini and returns the answer with the model that gave it. When somebody is waiting the quick one is asked, the next as well if it
+ * hasn't answered in three seconds or says it can't, and whoever speaks first is the answer (quickest.ts). A model can be missing for this
+ * key (400/403/404), out of quota (429) or down (5xx, or silent); any of those moves on to the next.
  */
-export async function geminiFirst(bodyFor: (model: string) => unknown, models = MODELS()): Promise<{ content: GeminiContent; model: string } | null> {
+export async function geminiFirst(bodyFor: (model: string) => unknown, { calm = false, models = calm ? CALM() : TALK(), tried }: Asked = {}): Promise<{ content: GeminiContent; model: string } | null> {
   if (!Deno.env.get('GEMINI_API_KEY')) return null;
-  for (const m of models) {
-    const r = await callRaw(bodyFor(m), m).catch(() => ({ ok: false, status: 0, content: null }));
-    if (r.ok && r.content) return { content: r.content, model: m };
+  const ask = async (m: string, signal: AbortSignal) => {
+    const r = await callRaw(bodyFor(m), m, signal).catch(() => ({ ok: false, status: 0, content: null }));
+    if (r.ok && r.content?.parts?.length) return { content: r.content, model: m };
+    // Called off because another one spoke first says nothing about this one
+    if (!signal.aborted || (signal.reason as Error)?.name === 'TimeoutError') { tried?.push(r.status); if (!r.ok) tire(m, r.status); }
+    return null;
+  };
+  const order = awake(models);
+  if (calm) {
+    for (const m of order) { const got = await ask(m, AbortSignal.timeout(m === BEST() ? 30_000 : 20_000)); if (got) return got; }
+    return null;
   }
-  return null;
+  return quickest(order.map(m => (stop: AbortSignal) => ask(m, AbortSignal.any([stop, AbortSignal.timeout(25_000)]))), { hedge: 3000, patience: 40_000, rounds: 1 });
 }
 
 async function callRaw(body: unknown, model: string, signal?: AbortSignal): Promise<{ ok: boolean; status: number; content: GeminiContent | null }> {
@@ -49,6 +78,9 @@ async function callRaw(body: unknown, model: string, signal?: AbortSignal): Prom
   const json = await res.json();
   return { ok: true, status: res.status, content: json?.candidates?.[0]?.content ?? null };
 }
+
+/** What a model kept to itself (Gemini 3 signs its thoughts) means nothing to another one, which is told so the way Google asks */
+export const unsigned = (contents: GeminiContent[]): GeminiContent[] => contents.map(c => ({ ...c, parts: c.parts.map(p => ((p as any).thoughtSignature ? { ...p, thoughtSignature: 'skip_thought_signature_validator' } : p)) }));
 
 /**
  * Runs a conversation turn, executing tool calls through `runTool` until the model answers in text
@@ -83,7 +115,8 @@ export async function chatWithTools(opts: {
   paused?: { parts: GeminiPart[] | null };
 }): Promise<string | null> {
   const contents = [...opts.contents];
-  let model = AGENT_MODEL();
+  // Who has been answering in this turn
+  let model: string | null = null;
   let usedTools = false;
   // Once a backup has answered in this turn, the rest of the turn stays with it
   let via: Backup | null = null;
@@ -102,14 +135,13 @@ export async function chatWithTools(opts: {
   const askGemini = async (toolsOn: boolean) => {
     const body = (m: string) => ({
       systemInstruction: { parts: [{ text: opts.system }] },
-      contents,
+      contents: m === (model ?? FAST()) ? contents : unsigned(contents),
       tools: [{ functionDeclarations: opts.tools }],
       ...(toolsOn ? {} : { toolConfig: { functionCallingConfig: { mode: 'NONE' } } }),
       generationConfig: genFor(m, 0.7),
     });
-    // Starts from the model that answered last in this turn (Gemini 3 replays its own thought signatures)
-    const order = MODELS(); const at = Math.max(0, order.indexOf(model));
-    const got = await geminiFirst(body, order.slice(at));
+    // Whoever answered last in this turn goes on (Gemini 3 replays its own thought signatures)
+    const got = await geminiFirst(body, { models: model ? each(model, ...TALK()) : TALK() });
     if (got) model = got.model;
     return got?.content ?? null;
   };
@@ -147,21 +179,15 @@ export async function chatWithTools(opts: {
   return finish(null);
 }
 
-/**
- * One structured JSON answer, no tools. `quick` is for a yes or a no that somebody is waiting for: the steady model first, which
- * answers straight away, and the newest one as well if it's slow (quickest.ts).
- */
-export async function jsonAnswer(system: string, prompt: string, schema: unknown, images: { mimeType: string; data: string }[] = [], quick = false): Promise<unknown | null> {
+/** One structured JSON answer, no tools. `how` says who is asked, and hands back what they said when nobody could (Asked). */
+export async function jsonAnswer(system: string, prompt: string, schema: unknown, images: { mimeType: string; data: string }[] = [], how: Asked = {}): Promise<unknown | null> {
   const body = (m: string) => ({
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [...images.map(inlineData => ({ inlineData })), { text: prompt }] }],
     generationConfig: { ...genFor(m, 0.6), responseMimeType: 'application/json', responseSchema: schema },
   });
   const parse = (t: string | undefined) => { try { return t ? JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, '')) : null; } catch { return null; } };
-  const read = (c: GeminiContent | null | undefined) => parse(c?.parts?.map(p => p.text ?? '').join(''));
-  const out = quick
-    ? (Deno.env.get('GEMINI_API_KEY') ? await quickest(MODELS().reverse().map(m => async (signal: AbortSignal) => read((await callRaw(body(m), m, signal)).content))) : null)
-    : read((await geminiFirst(body))?.content);
+  const out = parse((await geminiFirst(body, how))?.content?.parts?.filter(p => !(p as any).thought).map(p => p.text ?? '').join(''));
   if (out || images.length) return out;
   // Gemini couldn't answer: the backups get the same question, with the shape spelled out
   const shaped = `${system}\n\nAnswer with one JSON object only, matching this JSON Schema:\n${JSON.stringify(toJsonSchema(schema))}`;

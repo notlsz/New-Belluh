@@ -4,7 +4,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { buildGeminiBody, MAX_BODY_BYTES } from '../_shared/proxy.ts';
-import { geminiFirst, MODELS, type GeminiContent } from '../_shared/gemini.ts';
+import { geminiFirst, type GeminiContent } from '../_shared/gemini.ts';
 import { backups, askBackup, toJsonSchema } from '../_shared/backups.ts';
 import { serverKey } from '../_shared/keys.ts';
 
@@ -41,9 +41,8 @@ Deno.serve(async (req) => {
 
   if (!Deno.env.get('GEMINI_API_KEY') && !backups().length) return json({ error: 'AI is not configured' }, 503);
   const body = built.body as { contents: GeminiContent[]; generationConfig: Record<string, unknown> };
-  // The model the app asked for first, then the others; any one that answers wins
-  const order = [built.model, ...MODELS().filter(m => m !== built.model)];
-  const got = await geminiFirst(m => ({ ...body, generationConfig: m.startsWith('gemini-2.5') ? { ...body.generationConfig, thinkingConfig: { thinkingBudget: 0 } } : (({ thinkingConfig, ...g }) => g)(body.generationConfig as any) }), order);
+  // Somebody is looking at the screen, waiting for this: whoever is quick answers (whatever name the app sent)
+  const got = await geminiFirst(m => ({ ...body, generationConfig: m.startsWith('gemini-2.5') ? { ...body.generationConfig, thinkingConfig: { thinkingBudget: 0 } } : (({ thinkingConfig, ...g }) => g)(body.generationConfig as any) }));
   let text = (got?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: { text?: string }) => p.text ?? '').join('');
   // Gemini couldn't answer: text-only requests go to the backups (they can't hear voice notes or see photos)
   const textOnly = body.contents.every(c => c.parts.every(p => typeof p.text === 'string'));

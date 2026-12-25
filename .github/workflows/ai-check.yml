@@ -1,0 +1,16 @@
+# Which of Google's models answer Belluh's key today, and how fast (scripts/ai-check.mjs). Prints names, codes and times only.
+# By hand: Actions, "Check the AI answers", Run workflow.
+name: Check the AI answers
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - run: node scripts/ai-check.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

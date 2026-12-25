@@ -24,7 +24,7 @@ Do these in order.
 
    The last one replaces the access rules on `journal_entries` and `partner_connections`, adds one-time invite links, and creates the private `journal-private` storage bucket.
 
-2. **Secrets** (Edge Functions → Secrets): `GEMINI_API_KEY` (required). Optional: `GEMINI_MODEL`, `AI_HOURLY_LIMIT` (default 120), `AGENT_HOURLY_LIMIT` (default 40). WhatsApp secrets are in `docs/whatsapp-occasions.md`.
+2. **Secrets** (Edge Functions → Secrets): `GEMINI_API_KEY` (required), from a Google project with **billing on** (Google AI Studio, Settings, Billing). The privacy policy says our AI providers may not learn from what couples write, and Google's terms only promise that for paid use; without billing Google also stops after a few hundred answers a day. Which model answers is decided in `supabase/functions/_shared/gemini.ts`; `node scripts/ai-check.mjs` (or the "Check the AI answers" workflow) says which ones answer this key, and how fast. Optional: `GEMINI_FAST_MODEL`, `GEMINI_AGENT_MODEL`, `GEMINI_MODEL`, `AI_HOURLY_LIMIT` (default 120), `AGENT_HOURLY_LIMIT` (default 40). WhatsApp secrets are in `docs/whatsapp-occasions.md`.
 
 3. **Functions:**
    ```bash

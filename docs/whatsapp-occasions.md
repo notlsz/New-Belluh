@@ -58,7 +58,7 @@ Apply the migration (SQL editor or `supabase db push`).
 | `WHATSAPP_VERIFY_TOKEN` | any long random string you choose |
 | `GEMINI_API_KEY` | a server-side Gemini key (keep it out of the browser) |
 | `CRON_SECRET` | another long random string |
-| `GEMINI_MODEL` | optional, default `gemini-2.5-flash` |
+| `GEMINI_FAST_MODEL` | optional, default `gemini-3.5-flash-lite` (docs/DEPLOY.md) |
 | `REMINDER_LOCAL_HOUR` | optional, default `9` (9am in each user's time zone) |
 
 ### 4. Deploy
