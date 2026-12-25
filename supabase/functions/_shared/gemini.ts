@@ -79,8 +79,9 @@ async function callRaw(body: unknown, model: string, signal?: AbortSignal): Prom
   return { ok: true, status: res.status, content: json?.candidates?.[0]?.content ?? null };
 }
 
-/** What a model kept to itself (Gemini 3 signs its thoughts) means nothing to another one, which is told so the way Google asks */
-export const unsigned = (contents: GeminiContent[]): GeminiContent[] => contents.map(c => ({ ...c, parts: c.parts.map(p => ((p as any).thoughtSignature ? { ...p, thoughtSignature: 'skip_thought_signature_validator' } : p)) }));
+/** What a model kept to itself (Gemini 3 signs its thoughts, and refuses a tool call without one) means nothing to another one, and a
+ *  backup has none: whoever picks the turn up is told so the way Google asks */
+export const unsigned = (contents: GeminiContent[]): GeminiContent[] => contents.map(c => ({ ...c, parts: c.parts.map(p => ((p as any).thoughtSignature || p.functionCall ? { ...p, thoughtSignature: 'skip_thought_signature_validator' } : p)) }));
 
 /**
  * Runs a conversation turn, executing tool calls through `runTool` until the model answers in text

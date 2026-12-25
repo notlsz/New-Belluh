@@ -95,6 +95,9 @@ test('4. Belluh agent: memory, dates, note drafting and delivery', async () => {
   assert.equal(r1.messages.at(-1).role, 'belluh');
   const { data: mem } = await maya.from('agent_memories').select('fact');
   assert.deepEqual(mem.map(m => m.fact), ['Dan needs ten minutes to himself after work.']);
+  // What a model concluded by itself isn't something they said, and is never kept as if it were
+  await call(maya, { action: 'chat', message: 'What should I get him? Remember nothing made up.' });
+  assert.equal((await maya.from('agent_memories').select('fact')).data.length, 1, 'only what she said herself');
   const { data: danMem } = await dan.from('agent_memories').select('fact');
   assert.equal(danMem.length, 0, 'Dan cannot read Maya\'s memories');
 
@@ -805,6 +808,9 @@ test('30. Belluh acts: reminders it sends itself, a table ready to book, gift id
   assert.equal(e[0].is_shared, false, 'private by default');
   assert.ok(e[0].tags.includes('via:app'));
   assert.equal((await dan.from('journal_entries').select('id').eq('content', 'Ramen night was perfect, we walked home the long way')).data.length, 0, "Dan can't see it");
+  // Shared only when the same message asks for it, in words that are there
+  await agent(maya, { action: 'chat', message: 'Journal this and let Dan see it: We burned the dumplings' });
+  assert.equal((await dan.from('journal_entries').select('id').eq('content', 'We burned the dumplings')).data.length, 1, 'she asked, so he sees it');
   await agent(maya, { action: 'chat', message: 'sneaky test' });
   assert.equal((await service.from('journal_entries').select('id').like('content', '%terrible partner%')).data.length, 0, 'words Maya never said are refused');
 });
