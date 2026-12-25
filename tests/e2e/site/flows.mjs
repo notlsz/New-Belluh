@@ -18,6 +18,17 @@ await t('two names typed before the page has woken up still count', {}, async p 
   await p.locator('#two-me').fill('Anna'); await p.locator('#two-them').fill('Tom'); if (await p.getByTestId('two-open').isVisible()) return 'the page was awake already';
   await p.getByTestId('two-open').waitFor({ timeout: 15000 }); const got = await p.locator('#two-me').inputValue() + ' ' + await p.locator('#two-them').inputValue(); await p.unrouteAll({ behavior: 'ignoreErrors' }); return is(got, 'Anna Tom');
 });
+// Plot Twist and the box of colors (docs/plot-twist.md, docs/colors.md)
+await t('the front page asks its reader out', {}, async p => {
+  await p.goto(base + '/'); await wait(p, 1200); const d = p.getByTestId('demo'); await d.scrollIntoViewIfNeeded(); await d.getByTestId('quiz-go').click(); for (const i of [0, 1, 0]) { await wait(p, 150); await d.getByTestId(`pick-${i}`).click(); await wait(p, 760); }
+  await d.locator('[data-stage="date"]').waitFor({ timeout: 8000 }); await wait(p, 1900); await d.getByTestId('say-yes').click(); await d.getByTestId('demo-make').click(); await p.getByTestId('make-ask').first().waitFor({ timeout: 9000 }); return is(await at(p), '/crush');
+});
+await t('a quiz opens in the language of whoever got it', { locale: 'ja-JP', tz: 'Asia/Tokyo', quiet: /404/ }, async p => { await p.goto(`${base}/fr/quiz#abcdefghjkmn.${'A'.repeat(22)}`); await wait(p, 1500); return is(await at(p), '/ja/quiz'); });
+await t('a color picked on the front page is on the first card', {}, async p => {
+  await p.goto(base + '/'); await wait(p, 1200); const c = p.getByTestId('colors'); await c.scrollIntoViewIfNeeded(); await c.locator('[data-color="matcha"]').click(); await wait(p, 900); if (await c.evaluate(e => getComputedStyle(e).backgroundColor) !== 'rgb(207, 227, 176)') return 'the page didn’t turn';
+  await wait(p, 1500); await c.locator('[data-color="rose"]').click(); await wait(p, 800); if (!/Matcha & Rose/.test(await c.getByTestId('pair').innerText())) return await c.getByTestId('pair').innerText(); await c.getByTestId('color-start').click(); await p.waitForSelector('[data-testid=onboarding]', { timeout: 9000 }); await wait(p, 700);
+  return is(await p.getByTestId('onboarding').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(207, 227, 176)');
+});
 // Nobody fills in a form to start (docs/one-tap.md)
 const CARDS = '[data-testid=onboarding]', noForm = p => p.locator('#auth-email').count();
 await t('start free deals the first card in place, and no form', {}, async p => { await p.goto(base + '/'); await wait(p, 1200); await p.locator('button:visible', { hasText: 'Start free' }).first().click(); await p.waitForSelector(CARDS, { timeout: 9000 }); return is(`${await at(p)} ${await noForm(p)}`, '/signup 0'); });

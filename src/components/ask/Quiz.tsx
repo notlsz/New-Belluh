@@ -65,7 +65,7 @@ const Quiz: React.FC<{
   if (stage === 'hi') return (
     <div className="quiz" data-stage="hi" style={{ background: GROUND[0][0] }}>
       <div className="quiz-page">
-        <Big e="👀" className="quiz-top" />
+        <Big e="👀" className="quiz-top" now={!demo} />
         <div className="flex-1 min-h-0 w-full flex flex-col justify-center"><Fit text={f(T.hi, { by: ask.by })} max={84} min={30} as="h2" whole className="!leading-[1.02] text-center [text-wrap:balance]" /></div>
         <p className="quiz-small mt-4">{f(T.hiBody, { by: ask.by })}</p>
         <button type="button" onClick={go} className="deck-btn w-full mt-6 bg-slate-900 text-white hover:bg-black" data-testid="quiz-go">{T.go}</button>
