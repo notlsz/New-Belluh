@@ -4,11 +4,22 @@ Nobody fills in a form to find out what Belluh is. Since 2026-12-25 "Start free"
 and whoever gets the link is at home with the other one after a single tap. An email or a Google account can be added any time; until
 then the account is one this browser holds and nothing else opens. In the code that's a **guest** (Supabase calls it an anonymous sign-in).
 
-| On this machine, local server | |
-|---|---|
-| From "Open our Belluh" to the first card | 0.15 to 0.2 s |
-| From the last card to Home | 0.8 s |
-| From "Join Anna" to being at home with Anna | 0.7 s |
+| | The server 150 ms away | On this machine |
+|---|---|---|
+| From "Open our Belluh" to the first card | 0.15 s | 0.1 s |
+| From the last card to Home | 0.4 to 0.5 s | 0.35 s |
+| From "Join Anna" to being at home with Anna | 1 s | 0.5 s |
+
+The first evening it was live, the last card took 3.4 seconds: fourteen questions to the server, one after another, most of them about
+things a new account can't have. What keeps it fast:
+
+- The account is made while the last card is still flying off (`onLast`), and nothing is asked about an account this page made a moment ago
+  (`justMade` in `src/lib/oneTap.ts`).
+- Home opens on what they said, and saving it follows (`src/lib/begun.ts`). This device holds each part until the server has it, so closing
+  the page early or losing the connection loses nothing: it's saved the next time they come, once.
+- What does have to be asked is asked at the same time: two rounds of questions to open Belluh for anyone, not six (`loadUserData`).
+- Nothing asks the server who's signed in before doing something (`signedIn` in `src/lib/supabaseClient.ts`): the write itself checks that.
+- An invitation fetches the app as soon as it's drawn (`src/boot/site.tsx`).
 
 ## How it goes
 
@@ -56,6 +67,6 @@ Safari forgets what a site keeps after seven days without a visit, and a guest w
 
 ## Checking it
 
-`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (32 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (6 scenarios). After a release,
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (37 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (7 scenarios). After a release,
 `tests/e2e/live/two-people.mjs <address>` does it once on the live site and deletes both accounts. The first time it did, joining failed: the live
 database had no `partner_name`, which every test here took for granted (tests/e2e/README.md, "Database").

@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { signedIn, supabase } from '../lib/supabaseClient';
 
 // Voice notes and photos live in a private bucket at <your id>/<kind>/<file>.
 // Entries store a reference ("sb://journal-private/<path>") that is turned into a short-lived link when loaded.
@@ -9,7 +9,7 @@ const LINK_SECONDS = 60 * 60 * 24;
 export const isPrivateRef = (u?: string | null): u is string => !!u && u.startsWith(PREFIX);
 
 export async function uploadPrivate(kind: 'voice' | 'photos', file: Blob, ext: string, contentType: string): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await signedIn();
   if (!user) return null;
   const path = `${user.id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext.replace(/[^a-z0-9]/gi, '') || 'bin'}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType, upsert: false });

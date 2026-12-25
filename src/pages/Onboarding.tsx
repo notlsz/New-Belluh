@@ -36,7 +36,7 @@ interface Props {
   /** What they're called, when that's known */
   me?: string | null;
   /** There's no account yet: a way in for those who have one, and what starting means */
-  fresh?: { onBack: () => void; onLogin: () => void; onLegal: (type: 'tos' | 'privacy') => void };
+  fresh?: { onBack: () => void; onLogin: () => void; onLegal: (type: 'tos' | 'privacy') => void; /** The last card is on its way out: the account can be made while it flies */ onLast: (me: string) => void };
 }
 const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => {
   const T = useUi(words), S = useUi(start), D = useUi(deck), O = useUi(oneTap), A = useUi(auth), W = useUi(twoUi);
@@ -68,6 +68,7 @@ const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => 
     setAt(steps.length); setBusy(true);
     try { await onComplete({ ...kept.current, ...(skipped ? { line: '' } : {}) }); } finally { setBusy(false); }
   };
+  const go = (way: 'left' | 'right') => { if (at === steps.length - 1) fresh?.onLast(kept.current.me); cards.current?.go(way); };
   const ready: Record<Step, boolean> = { met: !!met, one: !!day, name: !!who && (!askMe || !!mine.trim()), line: !!line.trim() };
   const skip: Record<Step, string | null> = { met: S.skip, one: S.skip, name: null, line: S.skip };
   const yes: Record<Step, string> = { met: T.continue, one: D.oneYes, name: T.continue, line: T.entry.keep };
@@ -137,8 +138,8 @@ const Onboarding: React.FC<Props> = ({ onComplete, partnerName, me, fresh }) => 
           <div className="pt-[2.35rem]">
             {/* Picking how they met is the answer, so that card needs no button; what starting means is said there instead */}
             {step.id === 'met' ? <div className="min-h-[3.625rem] flex items-center justify-center">{fresh && <p className="text-center text-[13.5px] leading-snug text-slate-700 [text-wrap:balance]">{withSlots(O.agree, { terms: legal('tos', A.terms), privacy: legal('privacy', A.privacy) })}</p>}</div>
-              : <button type="button" disabled={!ready[step.id]} onClick={() => cards.current?.go('right')} className="deck-btn w-full bg-slate-900 text-white hover:bg-black disabled:!bg-white/55 disabled:!text-slate-500 disabled:!opacity-100">{yes[step.id]}</button>}
-            <div className="h-12 flex items-center justify-center">{skip[step.id] && <button type="button" onClick={() => cards.current?.go('left')} className="h-12 px-5 text-[15.5px] font-semibold text-slate-700 hover:text-slate-900">{skip[step.id]}</button>}</div>
+              : <button type="button" disabled={!ready[step.id]} onClick={() => go('right')} className="deck-btn w-full bg-slate-900 text-white hover:bg-black disabled:!bg-white/55 disabled:!text-slate-500 disabled:!opacity-100">{yes[step.id]}</button>}
+            <div className="h-12 flex items-center justify-center">{skip[step.id] && <button type="button" onClick={() => go('left')} className="h-12 px-5 text-[15.5px] font-semibold text-slate-700 hover:text-slate-900">{skip[step.id]}</button>}</div>
             <p className="sr-only" role="status">{f(S.step, { n: at + 1, total: steps.length })}</p>
           </div>
         </> : <div className="flex-1 flex flex-col items-center justify-center text-center" role="status"><BelluhOrb size={104} thinking /><p className="mt-7 font-display text-[2rem] leading-[1.1] text-slate-900">{T.entry.keeping}</p></div>}

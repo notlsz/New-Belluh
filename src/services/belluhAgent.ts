@@ -1,4 +1,4 @@
-import { supabase, supabaseUrl } from '../lib/supabaseClient';
+import { signedIn, supabase, supabaseUrl } from '../lib/supabaseClient';
 import type { PlanOption } from '../../supabase/functions/_shared/plans';
 import type { Idea } from '../../supabase/functions/_shared/ideas';
 import type { Goal } from '../../supabase/functions/_shared/goals';
@@ -96,7 +96,7 @@ export const belluhAgent = {
   activity: () => call<{ done: BellaActivity[]; planned: BellaPlanned[]; proactivity: Proactivity }>({ action: 'activity' }),
   /** How often Bella reaches out on her own. Quiet also keeps her proactive messages off; reminders you asked for still come. */
   async setProactivity(level: Proactivity): Promise<boolean> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await signedIn();
     if (!user) return false;
     const { error } = await supabase.from('agent_settings').upsert({ user_id: user.id, proactivity: level, ...(level !== 'quiet' ? { reminders_enabled: true } : {}), updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
     return !error;
@@ -124,7 +124,7 @@ export const belluhAgent = {
     return !error;
   },
   async unreadNotes(): Promise<number> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await signedIn();
     if (!user) return 0;
     const { count, error } = await supabase.from('partner_notes').select('id', { count: 'exact', head: true })
       .eq('to_user', user.id).is('read_at', null);
@@ -142,7 +142,7 @@ export const belluhAgent = {
     return { id: a.id, action: a.action, why: a.why, week_start: a.week_start, mine: status(myId), partner: status(partnerId), partner_name: partnerId ? partnerName : null };
   },
   async myId(): Promise<string | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await signedIn();
     return user?.id ?? null;
   },
   async plan(id: string): Promise<Plan | null> {
@@ -216,7 +216,7 @@ export const belluhAgent = {
   /** Saves your time zone so Belluh's Sunday and Wednesday arrive at the right local time. Silent, no setup. */
   /** When they switch language, Bella's own messages switch with it (signed in only). */
   async saveLanguage(): Promise<void> {
-    try { const { data: { user } } = await supabase.auth.getUser(); if (user) await this.saveTimeZone(user.id); } catch { /* signed out */ }
+    try { const user = await signedIn(); if (user) await this.saveTimeZone(user.id); } catch { /* signed out */ }
   },
   /** Saves their time zone and the language they read Belluh in, so what Bella sends on her own arrives in it. */
   async saveTimeZone(userId: string): Promise<void> {
@@ -234,7 +234,7 @@ export const belluhAgent = {
     try { localStorage.setItem(SEEN_KEY, new Date().toISOString()); } catch { /* ignore */ }
   },
   async markNotesRead(): Promise<void> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await signedIn();
     if (!user) return;
     await supabase.from('partner_notes').update({ read_at: new Date().toISOString() }).eq('to_user', user.id).is('read_at', null);
   },

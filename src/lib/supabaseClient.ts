@@ -25,6 +25,12 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
   }
 });
 /**
+ * Who's signed in, from the login this browser holds. Asking the server who they are before every write made each one wait for two
+ * answers; the database checks the login on the write itself.
+ */
+export const signedIn = async () => (await supabase.auth.getSession()).data.session?.user ?? null;
+
+/**
  * A client that reads as one signed-in person, with their login attached to every request. Used to load the journal
  * right after signing in, so the reads never depend on the browser having finished saving the session.
  */

@@ -19,7 +19,7 @@ import ProfileStudio from '../components/ProfileStudio';
 const OurWorld = React.lazy(() => import('../components/OurWorld'));
 import { User, LoveNote, Goal, Circle, CircleStatus, JournalEntry, Mood, RelationshipReceipt, ColorTheme } from '../types';
 import { Settings, Heart, Plus, ChevronRight, Users, Check, Mail, Archive, Star, Edit3, LogOut, Infinity, Receipt, Share2, MessageCircle, Twitter, Camera as CameraIcon, Calendar, Gift, MoreHorizontal, Sparkles } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import { signedIn, supabase } from '../lib/supabaseClient';
 import { makeInviteLink } from '../services/invites';
 import { generateRelationshipReceipt } from '../services/geminiService';
 import { THEMES } from '../constants';
@@ -279,7 +279,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
     let met: string | undefined; try { met = JSON.parse(user.relationshipFacts || '{}').met; } catch { /* nothing saved yet */ }
     const factsText = JSON.stringify({ ...payload, ...(met ? { met } : {}), order: tileOrder, custom: customs.filter(c => c.title.trim() || c.value.trim()).map(c => ({ ...c, title: c.title.slice(0, 40), value: c.value.slice(0, 160) })) });
     try {
-        const { data: { user: currentUser } } = await supabase.auth.getUser();
+        const currentUser = await signedIn();
         if (!currentUser) return;
         const { data: existingFacts } = await supabase.from('journal_entries').select('id').eq('user_id', currentUser.id).contains('tags', ['system_facts']).maybeSingle();
         if (existingFacts) await supabase.from('journal_entries').update({ content: factsText }).eq('id', existingFacts.id);

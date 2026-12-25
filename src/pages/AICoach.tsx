@@ -14,7 +14,7 @@ import BelluhActions from '../components/BelluhActions';
 import { ArrowUp, Check, X, Brain, Trash2, ImagePlus, Lightbulb } from 'lucide-react';
 import BellaPlate, { type PlateView } from '../components/BellaPlate';
 import { uploadPrivate, resolveMedia } from '../services/media';
-import { supabase } from '../lib/supabaseClient';
+import { signedIn, supabase } from '../lib/supabaseClient';
 import { trackEvent } from '../services/analytics';
 import fromPhotosUi from '../i18n/ui/fromPhotos';
 import passportUi from '../i18n/ui/passport';
@@ -317,7 +317,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
         trackEvent('conflict_mode_used', { input_length: originalInput.length });
         try {
             const mediationAdvice = await softenConflictMessage(originalInput);
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await signedIn();
             if (user) {
                 supabase.from('conflict_logs').insert({
                     user_id: user.id, original_input: originalInput, ai_suggestion: mediationAdvice,

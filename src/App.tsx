@@ -30,7 +30,8 @@ import { hasSession, isPublic, knownPath, legalAt, resourceAt, type LegalDoc } f
 import { isNative } from './lib/native/platform';
 import { splitPath, localeFor, pathIn } from './i18n/locale';
 import { inviteIn, holdInvite, heldInvite, dropInvite, isYesTo } from './lib/invite';
-import { comeIn, isGuest, keptIn } from './lib/oneTap';
+import { comeIn, isGuest, justMade, keptIn } from './lib/oneTap';
+import { FIRST_LINE, dropBegun, heldBegun, holdBegun, type Begun } from './lib/begun';
 import { keepDayOne } from './lib/dayOne';
 import { keptTwo, setTwo, twoFrom } from './lib/two';
 import { dropGift, giftIn, giftToOpen, heldGift, holdGift } from './lib/gift';
@@ -52,7 +53,7 @@ import Timeline from './pages/Timeline';
 import Today from './pages/Today';
 import Onboarding, { type Began } from './pages/Onboarding';
 import KeepIt from './components/KeepIt';
-import { TONES, withDayOne } from './lib/deck';
+import { TONES, dateKey, localDate, withDayOne } from './lib/deck';
 const screens = {
   journal: () => import('./pages/Journal'), coach: () => import('./pages/AICoach'), profile: () => import('./pages/Profile'),
 };
@@ -69,7 +70,7 @@ const ArtifactModal = later(() => import('./components/ArtifactModal'));
 import { CURRENT_USER, MOCK_INSIGHTS, THEMES, DAILY_PROMPTS } from './constants';
 import { JournalEntry, EntryType, Mood, User, CircleType, CircleStatus, ColorTheme } from './types';
 import { Sparkles, X, CheckCircle2, AlertCircle, Info } from 'lucide-react';
-import { supabase, readAs } from './lib/supabaseClient';
+import { supabase, readAs, signedIn } from './lib/supabaseClient';
 import { useAdminAccess } from './hooks/useAdminAccess';
 import { trackEvent, flushCta } from './services/analytics';
 import { belluhAgent } from './services/belluhAgent';
@@ -280,7 +281,7 @@ const App: React.FC = () => {
       if (error) showNotification(T.inviteExpired, "error");
       else {
         showNotification(f(T.connectedWith, { name: inviteOffer.name }), "success");
-        const { data: { user: u } } = await supabase.auth.getUser();
+        const u = await signedIn();
         if (u) loadUserData(u);
       }
     }
@@ -290,7 +291,7 @@ const App: React.FC = () => {
   };
   useEffect(() => {
     if (!isAuthenticated) return;
-    supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) belluhAgent.saveTimeZone(u.id); });
+    void signedIn().then(u => { if (u) belluhAgent.saveTimeZone(u.id); });
     supabase.from('partner_connections').select('id').eq('status', 'connected').limit(1).then(({ data, error }) => { setHasPartner(!!data?.length); if (!error) setPartnerKnown(true); });
     const check = () => {
       belluhAgent.unreadNotes().then(setUnreadNotes);
@@ -451,10 +452,11 @@ const App: React.FC = () => {
         if (kept) { holdInvite(inviteToken!); void supabase.auth.updateUser({ data: { pending_invite: null } }).then(() => {}, () => {}); }
 
         // They said yes on the invitation itself a moment ago: connected, and not asked again
+        let joined = false;
         if (inviteToken && isYesTo(inviteToken) && answeredInvite.current !== inviteToken) {
             answeredInvite.current = inviteToken;
             const { error } = await db.rpc('accept_partner_invite', { p_token: inviteToken });
-            if (error) showNotification(T.inviteExpired, 'error'); else { trackEvent('invite_yes'); if (openedInvite?.from) showNotification(f(T.connectedWith, { name: openedInvite.from }), 'success'); }
+            if (error) showNotification(T.inviteExpired, 'error'); else { joined = true; trackEvent('invite_yes'); if (openedInvite?.from) showNotification(f(T.connectedWith, { name: openedInvite.from }), 'success'); }
             dropInvite();
         // Invite links carry a one-time token. We ask before connecting: opening a link alone never links accounts.
         } else if (inviteToken) {
@@ -502,22 +504,15 @@ const App: React.FC = () => {
             }
         } catch (e) { console.debug(e); }
 
-        stage = 'profile';
-        // 1. Fetch User Profile
-        const { data: profile } = await db
-            .from('profiles')
-            .select('*')
-            .eq('id', sessionUser.id)
-            .maybeSingle();
-
+        // 1. Who they're with, who has asked, and how Bella looks for them, at the same time. An account this page made a moment ago has
+        //    none of it and has written nothing, so Home doesn't wait to be told so.
         stage = 'connections';
-        // 2. Fetch Active Partner Connections
-        const { data: connections, error: connectionsError } = await db
-            .from('partner_connections')
-            .select('*')
-            .eq('status', 'connected')
-            .or(`user_id.eq.${sessionUser.id},partner_id.eq.${sessionUser.id}`);
-        
+        const none = { data: [], error: null }, fresh = justMade(sessionUser.id) && !joined;
+        const [{ data: connections, error: connectionsError }, { data: pendingRows }, { data: look }]: any[] = fresh ? [none, none, { data: null }] : await Promise.all([
+            db.from('partner_connections').select('*').eq('status', 'connected').or(`user_id.eq.${sessionUser.id},partner_id.eq.${sessionUser.id}`),
+            db.from('partner_connections').select('*').eq('partner_id', sessionUser.id).eq('status', 'pending'),
+            db.from('agent_settings').select('shape').eq('user_id', sessionUser.id).maybeSingle(),
+        ]);
         if (connectionsError) throw new Error(`partners: ${connectionsError.message}`);
         // Each partner once (a connection can exist in both directions), oldest first: your first partner is
         // always chapter "c1", the way your entries were tagged when you wrote them
@@ -528,15 +523,17 @@ const App: React.FC = () => {
         }
 
         stage = 'entries';
-        // 3. Fetch All Journal Entries (Content + System Data)
+        // 2. The journal, and who wrote it, at the same time
         const initialUserIds = [sessionUser.id, ...connectedUserIds];
         // Everything but the photos, which some older entries store inline (hundreds of KB each): they follow right
         // after the journal is on screen
-        const { data: dbEntries, error: entriesError } = await db
-            .from('journal_entries')
-            .select('id, user_id, content, title, mood, type, is_shared, is_favorite, tags, audio_url, date, created_at, lat, lng, place')
-            .in('user_id', initialUserIds)
-            .order('created_at', { ascending: false });
+        const [{ data: dbEntries, error: entriesError }, { data: closeProfiles }]: any[] = fresh ? [none, { data: [{ id: sessionUser.id, full_name: sessionUser.user_metadata?.full_name ?? null }] }] : await Promise.all([
+            db.from('journal_entries')
+                .select('id, user_id, content, title, mood, type, is_shared, is_favorite, tags, audio_url, date, created_at, lat, lng, place')
+                .in('user_id', initialUserIds)
+                .order('created_at', { ascending: false }),
+            db.from('profiles').select('*').in('id', initialUserIds),
+        ]);
         // A failed read must never look like an empty journal: try again rather than showing nothing
         if (entriesError) throw new Error(`journal: ${entriesError.message}`);
 
@@ -552,13 +549,10 @@ const App: React.FC = () => {
              });
         }
         
+        // 3. And anyone they've added to a circle
         stage = 'profiles';
-        // 4. Fetch Profiles for ALL relevant users
-        const allProfileIds = [...new Set([...initialUserIds, ...extendedMemberIds])];
-        const { data: allProfiles } = await db
-            .from('profiles')
-            .select('*')
-            .in('id', allProfileIds);
+        const { data: addedProfiles }: any = extendedMemberIds.length ? await db.from('profiles').select('*').in('id', [...new Set(extendedMemberIds)]) : none;
+        const allProfiles: any[] = [...(closeProfiles ?? []), ...(addedProfiles ?? [])];
         
         // In the order you connected, so chapters never swap places between visits
         const connectedProfiles = connectedUserIds.map(id => allProfiles?.find((p: any) => String(p.id).toLowerCase() === id)).filter(Boolean) as any[];
@@ -690,12 +684,6 @@ const App: React.FC = () => {
         }
 
         stage = 'pending';
-        const { data: pendingRows } = await db
-            .from('partner_connections')
-            .select('*')
-            .eq('partner_id', sessionUser.id)
-            .eq('status', 'pending');
-        
         if (pendingRows && pendingRows.length > 0) {
             const inviterIds = pendingRows.map((r: any) => r.user_id);
             const { data: inviters } = await db.from('profiles').select('*').in('id', inviterIds);
@@ -818,7 +806,10 @@ const App: React.FC = () => {
         const primaryPartner = connectedProfiles.length > 0 ? connectedProfiles[0] : null;
         if (primaryPartner) setHasPartner(true);
         setPartnerId(primaryPartner?.id ? String(primaryPartner.id) : null);
-        const displayPartnerName = myProfile?.partner_name || primaryPartner?.full_name || undefined;
+        // Said on the first cards of an earlier visit, and not saved before the page was closed. Facts saved since then are newer.
+        let begun = heldBegun(sessionUser.id);
+        if (begun && relationshipFacts) begun = { ...begun, one: null, met: null };
+        const displayPartnerName = myProfile?.partner_name || begun?.name || primaryPartner?.full_name || undefined;
 
         // Parse user settings if available in profile (assuming we store them later, for now defaults)
         // Here we just use default, could expand profile table to store settings JSON
@@ -850,14 +841,14 @@ const App: React.FC = () => {
         
         // Belluh looks the way they left it: the shape saved on the account, on any device
         try {
-            const { data: st } = await db.from('agent_settings').select('shape').eq('user_id', sessionUser.id).maybeSingle();
             const here = belluh.savedHere();
-            if (st && 'shape' in st && st.shape) belluh.restore(st.shape as any);
-            else if (here) await db.from('agent_settings').upsert({ user_id: sessionUser.id, shape: here, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+            if (look?.shape) belluh.restore(look.shape as any);
+            else if (here) void db.from('agent_settings').upsert({ user_id: sessionUser.id, shape: here, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(() => {}, () => {});
             // (a Supabase query only runs once it's awaited or .then-ed)
             belluh.keepOnAccount(saved => { readAs(lastSession.current?.access_token ?? token).from('agent_settings').upsert({ user_id: sessionUser.id, shape: saved, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }).then(({ error }) => { if (error) trackEvent('shape_save_failed', { message: error.message.slice(0, 200) }); }); });
         } catch { /* the shape is a nicety: never hold up the journal */ }
 
+        if (begun) { const b = begun; if (b.line) setEntries(prev => [firstLine(b, sessionUser.id, myName || T.user), ...prev]); void saveBegun(sessionUser.id, b); }
         stage = 'done';
         setGuest(isGuest(sessionUser));
         setIsAuthenticated(true);
@@ -961,72 +952,52 @@ const App: React.FC = () => {
       if (guest && keep !== 'leaving') { setKeep('leaving'); return; }
       setKeep(null);
       try {
+        dropBegun(user.id);
         await supabase.auth.signOut();
       } finally {
         resetUserState();
       }
   };
 
-  const handleOnboardingComplete = async ({ me, name: partnerName, line: firstEntry, one, met }: Began) => {
+  // What they said on the first cards. Home has it at once; the server gets it right after, and this device holds it until it does.
+  const handleOnboardingComplete = async ({ me, name: partnerName, line, one, met }: Began) => {
+    const { data: { session } } = await supabase.auth.getSession(), who = session?.user;
     // Whatever happens below, onboarding is done: it never shows again for this person
-    try { if (user.id) localStorage.setItem(`belluh_onboarded:${user.id}`, '1'); } catch { /* storage blocked */ }
-    try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (!currentUser) return;
-      try { localStorage.setItem(`belluh_onboarded:${currentUser.id}`, '1'); } catch { /* storage blocked */ }
-
-      // 1. Their own name and what they call their partner: Bella and the other one go by these. Their own is from the front page or the card
-      //    that asked, when there was only an email to go by or nothing; else the one they came with (Google gives one, and makes no profile).
-      const mine = me && (!currentUser.email || user.name === currentUser.email.split('@')[0]) ? me : user.name && user.name !== T.user ? user.name : null;
-      if (partnerName || mine) {
-        const { error } = await supabase.from('profiles').upsert({ id: currentUser.id, ...(partnerName ? { partner_name: partnerName } : {}), ...(mine ? { full_name: mine } : {}) }, { onConflict: 'id' });
-        if (error) trackEvent('names_failed', { message: error.message.slice(0, 200) });
-      }
-
-      // 2. Insert Entry
-      const { data: entryData } = !firstEntry ? { data: null } : await supabase.from('journal_entries').insert([{
-          user_id: currentUser.id,
-          content: firstEntry,
-          type: 'Freeform', 
-          is_shared: false, 
-          is_favorite: false,
-          tags: ['onboarding', 'first_magic_moment', 'circle:c1'], 
-          date: new Date().toISOString()
-      }]).select().single();
-    
-      // 3. Update Local State
-      setUser(prev => ({ ...prev, name: mine ?? prev.name, partnerName: partnerName || prev.partnerName, hasCompletedOnboarding: true }));
-    
-      if (entryData) {
-          const newEntry: JournalEntry = {
-              id: entryData.id,
-              userId: currentUser.id,
-              authorName: mine ?? user.name,
-              authorAvatar: user.avatar,
-              content: firstEntry,
-              timestamp: new Date(entryData.created_at),
-              type: EntryType.Freeform,
-              mood: undefined,
-              prompt: undefined,
-              isPrivate: true,
-              circleId: 'c1',
-              likes: 0,
-              isLiked: false
-          };
-          setEntries(prev => [newEntry, ...prev]);
-      }
-      // 4. Day 1 and how they met, with their other dates
-      if (one || met) await saveDayOne(one, met);
-
-    } catch (err) {
-      console.error('Finishing onboarding', err);
-    } finally {
-      setIsOnboarding(false);
+    try { if (who?.id ?? user.id) localStorage.setItem(`belluh_onboarded:${who?.id ?? user.id}`, '1'); } catch { /* storage blocked */ }
+    if (who) {
+      // Their own name and what they call their partner: Bella and the other one go by these. Their own is from the front page or the card
+      // that asked, when there was only an email to go by or nothing; else the one they came with (Google gives one, and makes no profile).
+      const mine = me && (!who.email || user.name === who.email.split('@')[0]) ? me : user.name && user.name !== T.user ? user.name : null;
+      const begun: Begun = { me: mine, name: partnerName, line, one: one ? dateKey(one) : null, met, at: new Date().toISOString() };
+      setUser(prev => ({ ...prev, name: mine ?? prev.name, partnerName: partnerName || prev.partnerName, hasCompletedOnboarding: true, ...(one || met ? { relationshipFacts: withDayOne(prev.relationshipFacts, one, met) } : {}) }));
+      if (line) setEntries(prev => [firstLine(begun, who.id, mine ?? user.name), ...prev]);
+      holdBegun(who.id, begun); void saveBegun(who.id, begun);
     }
+    setIsOnboarding(false);
+  };
+  const firstLine = (b: Begun, id: string, name: string): JournalEntry => ({ id: FIRST_LINE, userId: id, authorName: name, authorAvatar: avatarFor(id), content: b.line, timestamp: new Date(b.at), type: EntryType.Freeform, isPrivate: true, circleId: 'c1', likes: 0, isLiked: false });
+  // One part after another, and each part let go of once the server has it
+  const saving = useRef(false);
+  const saveBegun = async (id: string, b: Begun) => {
+    if (saving.current) return;
+    saving.current = true;
+    let left = b; const done = (x: Partial<Begun>) => { left = { ...left, ...x }; holdBegun(id, left); }, failed = (part: string, message: string) => trackEvent('begun_failed', { part, message: message.slice(0, 200) });
+    try {
+      if (left.me || left.name) {
+        const { error } = await supabase.from('profiles').upsert({ id, ...(left.name ? { partner_name: left.name } : {}), ...(left.me ? { full_name: left.me } : {}) }, { onConflict: 'id' });
+        if (error) failed('names', error.message); else done({ me: null, name: '' });
+      }
+      if (left.line) {
+        const { data, error } = await supabase.from('journal_entries').insert([{ user_id: id, content: left.line, type: 'Freeform', is_shared: false, is_favorite: false, tags: ['onboarding', 'first_magic_moment', 'circle:c1'], date: left.at }]).select('id').single();
+        if (error) failed('line', error.message); else { done({ line: '' }); setEntries(prev => prev.map(e => (e.id === FIRST_LINE ? { ...e, id: data.id } : e))); }
+      }
+      if (left.one || left.met) { if (await saveDayOne(localDate(left.one), left.met)) done({ one: null, met: null }); else failed('day one', ''); }
+    } catch (err: any) { failed('all', String(err?.message ?? err)); } finally { saving.current = false; }
   };
 
   // The last of the first cards: now there's something to keep, so now there's an account. The same screen says so until Home is there.
   const completeRef = useRef(handleOnboardingComplete); completeRef.current = handleOnboardingComplete;
+  const startEarly = (me: string) => { setCards(true); void comeIn(me || null); };
   const finishStart = async (b: Began) => {
     setCards(true); trackEvent('one_tap_start');
     if (!(await comeIn(b.me || null))) {
@@ -1034,7 +1005,7 @@ const App: React.FC = () => {
       setTwo(twoFrom(b.me, b.name)); if (b.one) keepDayOne(`${b.one.getFullYear()}-${String(b.one.getMonth() + 1).padStart(2, '0')}-${String(b.one.getDate()).padStart(2, '0')}`);
       setForm(true); setCards(false); return;
     }
-    for (let i = 0; i < 100 && !hereRef.current; i++) await new Promise(r => setTimeout(r, 80));
+    for (let i = 0; i < 100 && !hereRef.current; i++) await new Promise(r => setTimeout(r, 40));
     await completeRef.current(b);
     setCards(false);
   };
@@ -1078,7 +1049,7 @@ const App: React.FC = () => {
           return;
       }
 
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const currentUser = await signedIn();
       if (!currentUser) return;
 
       const updatePayload: any = {
@@ -1094,7 +1065,7 @@ const App: React.FC = () => {
   };
 
   const handleCreateCircle = async (name: string) => {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const currentUser = await signedIn();
       if (!currentUser) return;
 
       const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6, '0');
@@ -1117,7 +1088,7 @@ const App: React.FC = () => {
   };
 
   const handleRenameCircle = async (circleId: string, newName: string) => {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const currentUser = await signedIn();
       if (!currentUser) return;
 
       const isCustom = user.circles.find(c => c.id === circleId && c.type === CircleType.Custom && !c.id.startsWith('c1') && !c.id.startsWith('partner_'));
@@ -1164,7 +1135,7 @@ const App: React.FC = () => {
   };
 
   const handleArchiveCircle = async (circleId: string) => {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const currentUser = await signedIn();
       if (!currentUser) return;
 
       const circle = user.circles.find(c => c.id === circleId);
@@ -1224,11 +1195,11 @@ const App: React.FC = () => {
               .eq('id', connectionId);
           if (error) throw error;
           showNotification(T.inviteAccepted, 'success');
-          const { data: { user } } = await supabase.auth.getUser();
+          const user = await signedIn();
           if (user) loadUserData(user);
       } catch (error) {
           showNotification(T.acceptFailed, 'error');
-          const { data: { user } } = await supabase.auth.getUser();
+          const user = await signedIn();
           if (user) loadUserData(user);
       }
   };
@@ -1251,7 +1222,7 @@ const App: React.FC = () => {
   // Saves what they ticked on the photo story: entries (each a pin on the map) and dates for Bella. The photos
   // themselves never reach this function; only captions, days and rounded coordinates do.
   const savePhotoStory = async (plan: { entries: any[]; occasions: any[] }): Promise<number> => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const currentUser = await signedIn();
     if (!currentUser) return 0;
     let saved = 0;
     if (plan.entries.length) {
@@ -1280,7 +1251,7 @@ const App: React.FC = () => {
   // that may be the partner's words as a pending approval. Which app it was is only in the entry's tags, and only when
   // they chose to name it; it is never sent to analytics.
   const saveHowWeMet = async (rows: import('./lib/datingImport').ChapterRows): Promise<boolean> => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const currentUser = await signedIn();
     if (!currentUser) return false;
     const { data, error } = await supabase.from('journal_entries').insert([{ ...rows.entry, user_id: currentUser.id }]).select('id, created_at, date, content, is_shared, tags').single();
     if (error || !data) { console.error('Saving how we met', error); return false; }
@@ -1301,7 +1272,7 @@ const App: React.FC = () => {
 
   /** Day 1 of the two of you, kept with your other dates (src/pages/Profile.tsx) and remembered each year. Whoever says it last is right: it goes in as the newest. */
   const saveDayOne = async (one: Date | null, met: string | null = null): Promise<boolean> => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const currentUser = await signedIn();
     if (!currentUser) return false;
     const factsText = withDayOne(user.relationshipFacts, one, met), circle = user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId;
     const { data: old } = await supabase.from('journal_entries').select('id').eq('user_id', currentUser.id).contains('tags', ['system_facts']);
@@ -1317,7 +1288,7 @@ const App: React.FC = () => {
   };
 
   const handleAddEntry = async (content: string, mood: Mood | undefined, type: EntryType, prompt?: string, isPrivate?: boolean, audioUrl?: string, mediaUrl?: string, where?: { lat: number; lng: number } | null) => {
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    const currentUser = await signedIn();
     if (!currentUser) return;
 
     // Store storage references (never links that expire); resolve them for display
@@ -1422,7 +1393,7 @@ const App: React.FC = () => {
   if (guideSlug) return <React.Suspense fallback={<div className="min-h-screen bg-[#fdf0e9]" />}><GuidePage slug={guideSlug} /></React.Suspense>;
   if (dealt) return (
     <>
-      <Onboarding key="start" onComplete={finishStart} me={isAuthenticated ? null : keptTwo()?.me ?? null} fresh={{ onBack: () => (window.history.state?.from === 'site' ? window.history.back() : setAuthView(lastPublicView.current)), onLogin: () => setAuthMode('login'), onLegal: type => setLegalModalOpen(type) }} />
+      <Onboarding key="start" onComplete={finishStart} me={isAuthenticated ? null : keptTwo()?.me ?? null} fresh={{ onBack: () => (window.history.state?.from === 'site' ? window.history.back() : setAuthView(lastPublicView.current)), onLogin: () => setAuthMode('login'), onLegal: type => setLegalModalOpen(type), onLast: startEarly }} />
       {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
     </>
   );

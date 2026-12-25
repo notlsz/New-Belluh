@@ -4,16 +4,20 @@
 import { supabase } from './supabaseClient';
 import { avatarFor } from './avatar';
 
-let going: Promise<boolean> | null = null;
+let going: Promise<boolean> | null = null, made: string | null = null;
+/** Did this page make that account a moment ago? Then there's nothing of theirs to fetch yet. True once: whoever asks reads it all the next time. */
+export function justMade(id: string): boolean { const yes = made === 'now' || made === id; made = null; return yes; }
 /** True once somebody is signed in here. Asked twice at once, it goes once. */
 export function comeIn(name?: string | null): Promise<boolean> {
   return (going ??= (async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (session) return true;
+    made = 'now';   // the app hears that they're in before this line does
     const { data, error } = await supabase.auth.signInAnonymously(name ? { options: { data: { full_name: name } } } : undefined);
-    if (error || !data.session || !data.user) { console.warn('one tap', error?.message); return false; }
-    // Their name is there before anything asks for it. One who was invited has none yet: joining gives them the one their partner uses.
-    if (name) await supabase.from('profiles').upsert({ id: data.user.id, full_name: name, avatar_url: avatarFor(data.user.id) }, { onConflict: 'id' });
+    if (error || !data.session || !data.user) { made = null; console.warn('one tap', error?.message); return false; }
+    // Their name is on the account itself already, so nothing waits for this row. One who was invited has none yet: joining gives them
+    // the one their partner uses.
+    if (name) void supabase.from('profiles').upsert({ id: data.user.id, full_name: name, avatar_url: avatarFor(data.user.id) }, { onConflict: 'id' }).then(({ error: e }) => { if (e) console.warn('one tap', e.message); });
     return true;
   })().catch(() => false).finally(() => { going = null; }));
 }

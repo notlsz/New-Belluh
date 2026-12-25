@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 
@@ -64,6 +65,15 @@ test('Bella answers them, for an evening’s talk an hour, and they can’t look
   // Guests together never use up more than a quarter: there's room left for everybody else
   const crowd = await tap(); let got = 0; for (let i = 0; i < 25; i++) if (await take(crowd.id)) got++; assert.ok(got <= 19, `${got}`);
   assert.equal((await anna.db.rpc('find_user_by_email', { p_email: zoe.email })).data, null, 'not with a tap'); assert.equal((await (await signedUp('Kim')).db.rpc('find_user_by_email', { p_email: zoe.email })).data, zoe.id, 'someone we can write to may');
+});
+
+test('Bella is told the day and the hour where they are, not London’s', async () => {
+  // One of these two is always on another date than the server
+  const day = z => new Intl.DateTimeFormat('en-CA', { timeZone: z }).format(new Date()), tz = ['Pacific/Kiritimati', 'Pacific/Pago_Pago'].find(z => day(z) !== day('UTC'));
+  const anna = await tap('Anna'); await must(anna.db.from('journal_entries').insert({ user_id: anna.id, content: 'Noodles on the fire escape', type: 'Freeform', is_shared: false, tags: ['circle:c1'], date: new Date().toISOString() }));
+  await anna.call({ action: 'chat', message: 'what day is it?', timezone: tz });
+  const told = fs.readFileSync(process.env.GEMINI_LOG, 'utf8').trim().split('\n').filter(l => l.includes('Noodles on the fire escape')).at(-1);
+  assert.ok(told.includes(`- ${day(tz)} (today) Anna (you)`), 'her line is from today'); assert.match(told, new RegExp(`Right now.{1,4}It's \\d+:\\d\\d.[AP]M on .{10,40}, where they are \\(${tz}\\)\\. In a tool, today is ${day(tz)} and tomorrow is `));
 });
 
 test('nobody is rung up for them, and nobody pays for what one browser holds', async () => {

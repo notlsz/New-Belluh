@@ -49,10 +49,12 @@ export function dayOf(iso: string, timeZone: string, now: Date = new Date()): st
   return `${isoDate(day)}${ago === 0 ? ' (today)' : ago === 1 ? ' (yesterday)' : ''}`;
 }
 
-/** "today", "tomorrow", "in 3 days": said back to her when she sets something, so a wrong day shows */
-export function howSoon(iso: string, timeZone: string, now: Date = new Date()): string {
-  const n = daysBetween(localDateParts(now, timeZone), localDateParts(new Date(iso), timeZone));
-  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
+/** "tomorrow at 6:00 PM", "Sunday at 5:00 PM": handed back to her when she sets something, so she says it the way people do and a wrong day shows */
+export function whenSaid(iso: string, timeZone: string, now: Date = new Date()): string {
+  const at = localDateParts(new Date(iso), timeZone), n = daysBetween(localDateParts(now, timeZone), at);
+  if (n < 0 || n > 6) return formatOption({ starts_at: iso }, timeZone);
+  const day = n === 0 ? (at.hour >= 17 ? 'tonight' : 'today') : n === 1 ? 'tomorrow' : new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(new Date(iso));
+  return `${day} at ${new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))}`;
 }
 
 /** "Thursday, December 24, 2026" */

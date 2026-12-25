@@ -1,12 +1,12 @@
 // Makes the link a couple's first partner sends the second: a one-time token from the server, the sender's first name,
 // and the sender's language, so the preview in the chat reads the way the two of them talk (src/lib/invite.ts).
-import { supabase } from '../lib/supabaseClient';
+import { signedIn, supabase } from '../lib/supabaseClient';
 import { inviteLink, senderName } from '../lib/invite';
 import { localeFor, type Country, type Lang } from '../i18n/locale';
 
 /** `evening`: the link asks them out, so the page says which day and what for */
 export async function makeInviteLink(lang: Lang, country: Country, evening = false): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await signedIn();
   if (!user) return null;
   const [{ data: token, error }, { data: profile }] = await Promise.all([
     supabase.rpc('create_partner_invite'),

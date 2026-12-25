@@ -2,7 +2,7 @@
 // Anything that reaches the partner (a plan to pick, a note, an answer) also goes to their phone if they've connected one.
 
 import {
-  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, theirWords, howSoon,
+  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, theirWords, whenSaid,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent } from './gemini.ts';
 import { db, addMessage, history, weekView, buildSystem, buildUsSystem, isGuest, loadCtx, type Ctx } from './agentdb.ts';
@@ -242,7 +242,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           if (!r) return { ok: false, error: 'Use a future local time as YYYY-MM-DDTHH:mm (within a year) and a short reminder.' };
           const { error } = await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at });
           if (error) return { ok: false, error: "Couldn't save the reminder." };
-          return { ok: true, when: `${formatOption({ starts_at: r.due_at }, ctx.timezone)}, ${howSoon(r.due_at, ctx.timezone)}`, note: 'Tell them briefly when you will remind them.' };
+          return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'Say when you will remind them, in a few words, the way a friend would.' };
         }
         case 'write_entry': {
           // Their journal holds their own words: the entry must come from what they just said, not from anything Belluh read

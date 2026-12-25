@@ -10,6 +10,9 @@ import Extras from './Extras';
 /** Takes the splash away once the app has drawn over it */
 const Ready: React.FC = () => { React.useEffect(() => { delete document.documentElement.dataset.boot; }, []); return null; };
 
+/** Its words, fetched ahead with it (site.tsx) */
+export const warm = (lang: Parameters<typeof loadWords>[0], country: Parameters<typeof loadWords>[1]) => loadWords(lang, country, ['front', 'app']);
+
 export async function startApp(el: HTMLElement): Promise<void> {
   const { lang, country } = reader();
   await loadWords(lang, country, ['front', 'app']);

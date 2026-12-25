@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabaseClient';
+import { signedIn, supabase } from '../lib/supabaseClient';
 import { nativePlatform } from '../lib/native/platform';
 
 // Notifications in this browser: a service worker shows them; the subscription is saved to the person's account.
@@ -42,7 +42,7 @@ export async function enablePush(): Promise<PushState> {
   const reg = await registration();
   await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.publicKey) as unknown as BufferSource });
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await signedIn();
   if (!user) throw new Error('Not signed in');
   // Same browser, new login: replace the old row (delete is allowed only on your own rows, so remove by endpoint first)
   await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
