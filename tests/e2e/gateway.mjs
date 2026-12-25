@@ -106,7 +106,7 @@ http.createServer((req, res) => {
       // No email: somebody coming in with one tap (Supabase's anonymous sign-in)
       if (!email) {
         const id = crypto.randomUUID(), now = Math.floor(Date.now() / 1000), user = { id, aud: 'authenticated', role: 'authenticated', email: '', is_anonymous: true, app_metadata: {}, user_metadata: data ?? {}, identities: [], created_at: new Date().toISOString() };
-        await rest('test_guest', { p_id: id });
+        await rest('test_guest', { p_id: id, p_data: data ?? {} });
         return res.end(JSON.stringify({ access_token: token({ sub: id, role: 'authenticated', aud: 'authenticated', is_anonymous: true, user_metadata: data ?? {}, exp: now + 3600 }), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'local', user }));
       }
       res.end(JSON.stringify({ id: crypto.randomUUID(), aud: 'authenticated', role: 'authenticated', email, identities: [], user_metadata: {}, app_metadata: {}, created_at: new Date().toISOString() }));

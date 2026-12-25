@@ -3,6 +3,9 @@
 These run Belluh against a local stand-in for Supabase, so the real database rules, API and server functions are exercised without touching production.
 
 - **Database:** Postgres 16 with `base.sql` (roles, auth, storage and Belluh's existing tables, including deliberately wide-open old policies) plus every migration in `supabase/migrations`.
+  `base.sql` has to look like the live database did before the migrations, columns included. It once had a `partner_name` in `profiles` that the live one
+  never had, so everything passed here while names were dropped there and joining from a link failed. When something fails on the live site and passes here,
+  compare `base.sql` with what the app gets back there first. A column the app needs is made by a migration (`add column if not exists`), never assumed.
 - **API:** PostgREST 12 (`db-anon-role anon`, JWT secret below), behind `gateway.mjs`, which plays Supabase's gateway (`/rest/v1`, `/auth/v1/user`, `/functions/v1/*`, a small in-memory `/storage/v1/object`, CORS).
 - **Server functions:** `belluh-agent`, `gemini-proxy` and `belluh-weekly` (with `CRON_SECRET=cron-test`) run in Deno via `fnwrap.ts` (`PORT`, `FN_PATH`), with `SUPABASE_URL=http://127.0.0.1:3000` and `GEMINI_API_BASE=http://127.0.0.1:3002`.
 - **AI:** `fake-gemini.mjs` gives scripted answers and logs every request to `$GEMINI_LOG`, so tests can check what Belluh sent.
@@ -26,7 +29,9 @@ Then `node acts.e2e.mjs <screenshot dir>` (before settings.e2e.mjs, which discon
 
 Seven walks in a browser make their own couples too (`people.mjs`), against the app on 4175, in any order: `deck.app.e2e.mjs <screenshot dir>` (Home as one deck a day, as both people: 20 checks), `dates.app.e2e.mjs <screenshot dir>` (the standing date from the first card to Duo: 55) `gifts.app.e2e.mjs <screenshot dir>` (a year given by a stranger, paid for, sent, opened, and on for both: 28), `onetap.app.e2e.mjs <screenshot dir>` (in with one tap, as both people: started, joined, kept, left, and when it can't be done: 32), `onboarding.e2e.mjs <screenshot dir>` (from the day counted and the two names typed on the front page to asking someone out: 19), `half.app.e2e.mjs <screenshot dir>` (Other Half with a camera made of a video: one phone, two phones on two continents, the friends' vote in Spain, Home, a page kept through signing up: 45; it needs the finished site, because the language of a link is decided in its head) and `rooms.app.e2e.mjs <screenshot dir>` (the talk with Bella, the one for the three of you, her ideas and goals, your page, Settings and what opens over it, the keepsakes: 29).
 
-`onetap.e2e.test.mjs` (needs psql) comes in the way the app does and checks what's different for a guest: the name they join with, how much Bella answers, nobody rung up or charged, and who's forgotten.
+`onetap.e2e.test.mjs` (needs psql) comes in the way the app does and checks what's different for a guest: the name they join with, how much Bella answers, nobody rung up or charged, who's forgotten, that whoever joins has a name however they came in, and that nobody can make themselves the owner or a paying customer.
+
+`live/two-people.mjs <address>` is the one walk meant for the live site: two people come in without a form, one joins the other, three messages to Bella with the time each took, and both accounts are deleted at the end. Run it once after every release; it makes real accounts, so not in a loop.
 
 Leave `PLAYWRIGHT` unset for `npm run test:e2e`: `people.mjs` opens a browser when it's there, and a test that needs none then never ends.
 

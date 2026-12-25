@@ -38,6 +38,24 @@ test('someone who joins with a tap is called what their partner calls them, unti
   await must(mia.db.rpc('accept_partner_invite', { p_token: await must((await signedUp('Ben', 'Bug')).db.rpc('create_partner_invite')) })); assert.equal((await must(service.from('profiles').select('full_name').eq('id', mia.id)))[0].full_name, 'Mia');
 });
 
+test('whoever joins has a name for the other one and for Bella, however they came in', async () => {
+  const join = async (inviter, meta) => { const id = crypto.randomUUID(), email = `new-${id.slice(0, 6)}@test.com`; sql(`insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${email}', '${JSON.stringify(meta)}')`); const db = client(jwt({ role: 'authenticated', sub: id, email })); await must(db.rpc('accept_partner_invite', { p_token: await must(inviter.db.rpc('create_partner_invite')) })); return (await must(db.from('profiles').select('full_name').eq('id', id)))[0].full_name; };
+  assert.equal(await join(await signedUp('Zoe', 'Bear'), { full_name: 'Leo Park' }), 'Leo Park', 'Google said it, and made no profile');
+  assert.equal(await join(await signedUp('Ann', 'Bear'), {}), 'Bear', 'nobody said it, so what they’re called here');
+  assert.equal(await join(await signedUp('Kay'), {}), null, 'nothing to go by is not a reason to keep them out');
+  // What was typed on the first cards reaches Bella
+  const anna = await tap('Anna'); await must(anna.db.from('profiles').upsert({ id: anna.id, partner_name: 'Tom', full_name: 'Anna' }, { onConflict: 'id' })); assert.equal((await anna.call({ action: 'history' })).partner_name, 'Tom');
+});
+
+test('nobody makes themselves the owner, or a paying customer', async () => {
+  const anna = await tap('Anna'), eve = createClient(URL_, jwt({ role: 'anon' }), { auth: { persistSession: false, autoRefreshToken: false } }), { data } = await eve.auth.signInAnonymously();
+  for (const x of [{ is_admin: true }, { is_premium: true }, { subscription_status: 'active' }, { stripe_customer_id: 'cus_1' }, { trial_ends_at: '2099-01-01' }, { tenant_id: anna.id }]) {
+    assert.ok((await anna.db.from('profiles').update(x).eq('id', anna.id)).error, `${Object.keys(x)} on their own row`); assert.ok((await eve.from('profiles').insert({ id: data.user.id, ...x })).error, `${Object.keys(x)} on a new one`);
+  }
+  assert.equal(sql(`select count(*) from profiles where is_admin or is_premium or subscription_status is not null`), '0');
+  await must(anna.db.from('profiles').update({ full_name: 'Anna B', avatar_url: 'x', partner_name: 'Tom' }).eq('id', anna.id)); assert.equal(sql(`select full_name from profiles where id = '${anna.id}'`), 'Anna B', 'what is theirs, they still write');
+});
+
 test('Bella answers them, for an evening’s talk an hour, and they can’t look up who has a Belluh', async () => {
   const anna = await tap('Anna'), said = await anna.call({ action: 'chat', message: 'how are we doing this week?' }); assert.ok(said.messages.at(-1).body.length > 0);
   const zoe = await signedUp('Zoe'), take = (id, n) => must(service.rpc('ai_take_call', { p_user: id, p_limit: 40, p_kind: 'test', p_global_limit: 200 }));

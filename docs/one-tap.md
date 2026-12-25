@@ -18,7 +18,8 @@ then the account is one this browser holds and nothing else opens. In the code t
 2. **The last card lets her in** (`finishStart` in `src/App.tsx`, `comeIn` in `src/lib/oneTap.ts`). Only now is there something to keep, so
    only now is an account made: nobody who looks at the first card and leaves is ever in the database.
 3. **He says yes.** The invitation is the question, so his tap on it is the answer: `sayYesTo` holds it for this page only, he comes in, and
-   `accept_partner_invite` connects them without asking again. He's called what she calls him (`partner_name`) until he says otherwise.
+   `accept_partner_invite` connects them without asking again. He's called what she calls him (`partner_name`) until he says otherwise;
+   somebody who came with Google goes by the name Google has, which nothing else would have saved.
    A link still works once. Someone who opens a used one is told, and starts one of their own.
 4. **They keep it** (`src/components/KeepIt.tsx`): Google, or a link to their email, on the same account, so nothing moves and nothing is lost.
    It's offered once right after the link has been sent, as a card in the deck every other day (`safe`), on their own page, on the
@@ -39,6 +40,9 @@ through the form too: it's worth money and shouldn't hang on one browser.
 - Someone who came in, left nothing and hasn't been back for 30 days is deleted (`sweep_guests`, from `belluh-nudges`). One line, one saved
   date, one word to Bella or a partner is enough to be kept.
 
+`supabase/migrations/20261225020000_names_kept.sql` also keeps everybody, guest or not, from writing the columns in `profiles` that say who
+runs the place and who has paid. A new column there that people write themselves needs its own grant, or saving it fails.
+
 ## The switches
 
 Three sign-in settings, set by the release (`scripts/sign-in-addresses.jq` in `.github/workflows/supabase-deploy.yml`): anonymous sign-ins on,
@@ -52,4 +56,6 @@ Safari forgets what a site keeps after seven days without a visit, and a guest w
 
 ## Checking it
 
-`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (32 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (4 scenarios).
+`tests/e2e/onetap.app.e2e.mjs` walks it in a browser as both people (32 checks), `tests/e2e/onetap.e2e.test.mjs` on the server (6 scenarios). After a release,
+`tests/e2e/live/two-people.mjs <address>` does it once on the live site and deletes both accounts. The first time it did, joining failed: the live
+database had no `partner_name`, which every test here took for granted (tests/e2e/README.md, "Database").
