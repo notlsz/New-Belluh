@@ -1,16 +1,13 @@
-// Bella's own turns, asked of the real quick model: what she says, which tools she reaches for, and how long it takes. The couple is made up.
+// Bella's own turns through the real code (chatWithTools), with the real models and pretend tools: what she does, what she says, how long
+// it takes from the message to the last word. The couple is made up.
 import { readFileSync } from 'node:fs';
-const KEY = process.env.GEMINI_API_KEY, API = 'https://generativelanguage.googleapis.com/v1beta'; if (!KEY) { console.log('no GEMINI_API_KEY'); process.exit(1); }
-const { pool, turns } = JSON.parse(readFileSync(new URL('./ai-check-turns.json', import.meta.url))), only = process.env.ONLY ? new RegExp(process.env.ONLY) : /./;
-const ask = async (m, body) => { const t = Date.now(); try { const r = await fetch(`${API}/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body), signal: AbortSignal.timeout(40_000) }), j = await r.json().catch(() => null); return { status: r.status, j, ms: Date.now() - t }; } catch (e) { return { status: e.name, j: null, ms: Date.now() - t }; } };
-const all = [];
-for (const t of turns.filter(x => only.test(x.say))) {
-  console.log(`\n>>> ${t.say}`);
-  for (const [name, m, think] of [['quick', 'gemini-3.5-flash-lite', null], ['its sister', 'gemini-3.1-flash-lite', null]]) {
-    const r = await ask(m, { systemInstruction: { parts: [{ text: pool[t.system] }] }, contents: t.contents, tools: JSON.parse(pool[t.tools]), ...(t.mode ? { toolConfig: t.mode } : {}), generationConfig: { ...t.gen, ...(think ? { thinkingConfig: { thinkingLevel: think } } : {}) } });
-    const ps = r.j?.candidates?.[0]?.content?.parts ?? [], said = ps.filter(p => p.text && !p.thought).map(p => p.text).join(''), did = ps.filter(p => p.functionCall).map(p => `${p.functionCall.name}(${JSON.stringify(p.functionCall.args)})`);
-    all.push([name, r.ms]); console.log(`[${name}] ${r.status} ${(r.ms / 1000).toFixed(1)}s ${r.j?.usageMetadata?.promptTokenCount ?? ''}+${r.j?.usageMetadata?.candidatesTokenCount ?? ''}+${r.j?.usageMetadata?.thoughtsTokenCount ?? 0} ${r.j?.error?.message?.slice(0, 160) ?? ''}`); for (const d of did) console.log(`   does ${d}`); if (said) console.log(`   says ${said.replace(/\n/g, '\n        ')}`);
-    await new Promise(ok => setTimeout(ok, 3600));
-  }
+globalThis.Deno = { env: { get: k => process.env[k] } }; if (!process.env.GEMINI_API_KEY) { console.log('no GEMINI_API_KEY'); process.exit(1); }
+const { chatWithTools } = await import('../supabase/functions/_shared/gemini.ts'), { pool, turns } = JSON.parse(readFileSync(new URL('./ai-check-turns.json', import.meta.url)));
+const NOTES = { write_entry: { saved: 'private, only them', note: 'Say in a few words that it is in their journal and who can see it.' }, remind_me: { note: 'Say when in a few words.' }, find_table: { note: 'Booking links are shown under your reply. Say in one line what you set up; they finish the booking with one tap. Never say it is booked.' }, find_spots: { spots: [{ name: 'Ramen Nagi', why: 'tonkotsu, Japantown' }, { name: 'Minato', why: 'quiet, old school' }], note: 'Shown under your reply. Say which one you would pick and why.' }, gift_ideas: { note: 'Products are shown under your reply. Say which you would pick.' }, draft_note_to_partner: { note: 'The draft is shown for them to approve. Say so in one short line.' }, find_research: { papers: [{ title: 'Maintaining long-distance relationships: a review', year: 2023, finding: 'Couples apart do as well as couples together when they know when they will next meet.' }], note: 'Answer from this in plain words.' }, find_experience: { note: 'Tickets are shown under your reply.' }, date_night: { now: 'Friday at 7: "Ramen, then the old bookshop", about $60 for both. They have not answered yet.', note: 'Say what is planned in one or two lines.' } };
+const times = [];
+for (const t of turns.filter(x => !/after the tool/.test(x.say))) {
+  const did = [], start = Date.now(), said = await chatWithTools({ system: pool[t.system], contents: structuredClone(t.contents), tools: JSON.parse(pool[t.tools])[0].functionDeclarations, runTool: async (name, args) => { did.push(`${name}(${JSON.stringify(args)})`); return { ok: true, ...(NOTES[name] ?? { note: 'Done. Say so in a few words.' }) }; } }), ms = Date.now() - start;
+  times.push(ms); console.log(`\n>>> ${t.say}\n${(ms / 1000).toFixed(1)}s`); for (const d of did) console.log(`   does ${d}`); console.log(`   says ${String(said).replace(/\n/g, '\n        ')}`);
+  await new Promise(ok => setTimeout(ok, 4200));
 }
-for (const n of new Set(all.map(x => x[0]))) { const v = all.filter(x => x[0] === n).map(x => x[1]).sort((a, b) => a - b); console.log(`${n}: middle ${(v[v.length >> 1] / 1000).toFixed(1)}s, slowest ${(v.at(-1) / 1000).toFixed(1)}s`); }
+times.sort((a, b) => a - b); console.log(`\nfrom the message to the last word: middle ${(times[times.length >> 1] / 1000).toFixed(1)}s, slowest ${(times.at(-1) / 1000).toFixed(1)}s`);
