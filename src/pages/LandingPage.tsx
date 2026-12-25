@@ -27,6 +27,7 @@ import BetterHalf from '../components/front/BetterHalf';
 import DaysAfter from '../components/front/DaysAfter';
 import HeroPhoto from '../components/front/HeroPhoto';
 import TwoHalves from '../components/front/TwoHalves';
+import DayZero from '../components/front/DayZero';
 import Names from '../components/front/Names';
 import Colors from '../components/front/Colors';
 import DayBar from '../components/front/DayBar';
@@ -87,6 +88,8 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
       <HeroPhoto onTake={take} onStart={start('hero')} />
 
       <TwoHalves onTake={take} />
+
+      <DayZero />
 
       <Names onStart={start('names')} />
 

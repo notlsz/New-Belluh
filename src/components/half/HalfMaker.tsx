@@ -1,5 +1,6 @@
 // Other Half, from the camera to the picture the two of them share (docs/other-half.md). One phone that's handed over, or
 // two phones and a link: either way nobody sees anything until both halves are in, and then both see it at once.
+import { addressHere } from '../../lib/address';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
@@ -133,7 +134,7 @@ const HalfMaker: React.FC<{ link?: { id: string; key: string } | null; /** On be
   const apart = !gap ? '' : gap.years ? f(T.years, { year: String(Math.max(+left!.at.slice(0, 4), +right!.at.slice(0, 4))) }) : gap.hours > 0 ? (gap.seconds <= 120 ? f(T.apartFar, { s: num(gap.seconds), h: hours }) : f(T.clocks, { h: hours })) : gap.seconds <= 120 ? f(T.apart, { s: num(gap.seconds) }) : '';
   const poster = useMemo<Poster | null>(() => (left && right ? {
     left: left.cut, right: right.cut, ends: Math.min(left.ends, right.ends), top: Math.min(left.top, right.top), pair: colors, title: K.better, names: [left.name, right.name], tells: [say(right.told), say(left.told)],
-    clocks: far ? [clock(left), clock(right)] : null, line: vote ? T.stake : apart || T.stake, foot: 'belluh.com/half', serif: serifHere(), cjk: ['ja', 'zh', 'ko'].includes(lang),
+    clocks: far ? [clock(left), clock(right)] : null, line: vote ? T.stake : apart || T.stake, foot: addressHere('/half'), serif: serifHere(), cjk: ['ja', 'zh', 'ko'].includes(lang),
   } : null), [left, right, colors, vote, T, lang, tag]);
   // Drawn ahead, so a press opens the share sheet at once (a phone only allows it right after the press)
   const [shot, setShot] = useState<Blob | null>(null), [film, setFilm] = useState<Blob | null>(null);
