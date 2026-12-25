@@ -20,6 +20,7 @@ create table if not exists public.asks (
 create index if not exists asks_created on public.asks (created_at);
 alter table public.asks enable row level security;
 revoke all on public.asks from anon, authenticated;
+grant select, insert, update, delete on public.asks to service_role; -- said out loud: a project may stop giving it by itself
 
 /* Two weeks to answer; a yes is kept until well after the evening, a no for two days, so whoever asked can see it */
 create or replace function public.ask_alive(a public.asks) returns boolean language sql stable set search_path = public as $$

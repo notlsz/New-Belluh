@@ -315,7 +315,7 @@ html:lang(ja) .hero-half, html:lang(zh) .hero-half { line-height: 1.16; letter-s
 .mac-pick { transition: transform .3s cubic-bezier(.34,1.56,.64,1); } .mac-pick:hover { transform: translateY(-3px) scale(1.06); } .mac-pick[aria-pressed='true'] { transform: translateY(-4px) scale(1.22); z-index: 1; } .mac-pick:active { transform: scale(.92); }
 /* What's far below the screen isn't drawn, or fetched, until it's near. Its box keeps its size meanwhile, so nothing under it moves; the big one's
    is wider than it looks, because a half that drops on comes from outside it */
-.mac-small { content-visibility: auto; } .mac-room { position: absolute; inset: -40% -8%; content-visibility: auto; } .mac-room > * { inset: calc(40% / 1.8) calc(8% / 1.16); }
+.mac-small { content-visibility: auto; } .mac-seen .mac-small, .mac-seen .mac-room { content-visibility: visible; } .mac-room { position: absolute; inset: -40% -8%; content-visibility: auto; } .mac-room > * { inset: calc(40% / 1.8) calc(8% / 1.16); }
 /* The strip a color is mixed on */
 .hue { -webkit-appearance: none; appearance: none; width: 100%; height: 3rem; border-radius: 9999px; background: var(--wheel); cursor: pointer; touch-action: pan-y; }
 .hue::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3rem; height: 3rem; border-radius: 9999px; border: 5px solid #fff; background: var(--thumb); box-shadow: 0 3px 10px rgba(15,23,42,.22); }

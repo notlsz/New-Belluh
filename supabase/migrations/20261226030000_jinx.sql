@@ -13,6 +13,7 @@ revoke all on public.jinx from anon, authenticated;
 drop policy if exists jinx_own on public.jinx;
 create policy jinx_own on public.jinx for select to authenticated using (user_id = auth.uid());
 grant select on public.jinx to authenticated;
+grant select, insert, update, delete on public.jinx to service_role;
 
 /* Where today's stands for whoever asks: their own picks, whether the other one has played, theirs once both have, and how many days in a row */
 create or replace function public.jinx_day(p_day date, p_partner uuid) returns jsonb language plpgsql stable security definer set search_path = public, auth as $$

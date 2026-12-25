@@ -61,5 +61,5 @@ Several taps between two looks are shown one at a time, so none is missed. The t
 
 ## After changing it
 
-`npm test`, `node --test tests/e2e/ask.e2e.test.mjs`, `tests/e2e/ask.app.e2e.mjs` (two browsers that don't know each other: 42 checks), and
+`npm test`, `node --test tests/e2e/ask.e2e.test.mjs`, `tests/e2e/ask.app.e2e.mjs` (two browsers that don't know each other: 44 checks), and
 the site walks `pages.mjs` and `flows.mjs`.

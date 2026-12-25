@@ -23,6 +23,12 @@ const Colors: React.FC<{ onStart: () => void }> = ({ onStart }) => {
     picked.current = [!!colorOf(a), !!colorOf(b)]; setWorn([colorOf(a) ? a! : FIRST[0], colorOf(b) ? b! : FIRST[1]]);
   }, []);
   useEffect(() => () => window.clearTimeout(later.current), []);
+  // Its pictures wait until the page is nearly there, and stay once they've come
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!box.current || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { e.target.classList.add('mac-seen'); io.disconnect(); } }, { rootMargin: '500px 0px' }); io.observe(box.current); return () => io.disconnect();
+  }, []);
   const pick = (key: string, at: At | null) => {
     const h = half, first = !picked.current[1] && h === 0; window.clearTimeout(later.current);
     splash(at, () => { setWorn(w => (h ? [w[0], key] : [key, w[1]])); if (at) setJump(j => ({ half: h, n: (j?.n ?? 0) + 1 })); });
@@ -36,7 +42,7 @@ const Colors: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const say = both ? T.two : picked.current[0] || half ? `${f(T.you, { color: nameOf(a) })} ${two ? f(T.theirs, { name: two.them }) : T.theirsNoName}` : T.sub;
   const name = (h: 0 | 1) => <button key={h} type="button" onClick={() => { window.clearTimeout(later.current); splash(null, () => setHalf(h)); }} aria-pressed={half === h} data-half={h} className={`color-name ${half === h ? 'is-on' : ''}`} style={{ ['--under' as any]: colorOf(worn[h])!.deep }}>{nameOf(worn[h])}</button>;
   return (
-    <section id="colors" data-testid="colors" className="page-x py-20 md:py-28 scroll-mt-0 overflow-hidden transition-[background-color] duration-500" style={{ background: on.bg }}>
+    <section ref={box} id="colors" data-testid="colors" className="page-x py-20 md:py-28 scroll-mt-0 overflow-hidden transition-[background-color] duration-500" style={{ background: on.bg }}>
       <div className="grid gap-x-16 xl:gap-x-24 lg:grid-cols-2 lg:items-center">
         <div className="min-w-0">
           <Title>{T.title}</Title>

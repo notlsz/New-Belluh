@@ -116,7 +116,7 @@ for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
 }
 
 // The app's shell keeps the general title and card (a shared guide's link shows them) and stays out of search results
-const shell = template.match(/<!--page-->([\s\S]*?)<!--\/page-->/)[1].trimEnd().replace(/^\n/, '') + '\n    <meta name="robots" content="noindex">';
+const shell = template.match(/<!--page-->([\s\S]*?)<!--\/page-->/)[1].trimEnd().replace(/^\n/, '').replaceAll('https://belluh.com', SITE) + '\n    <meta name="robots" content="noindex">';
 save('app.html', fillIn({ lang: 'en', meta: shell, attrs: ' data-boot="app"', links: preloads(needs('src/boot/app.tsx'), []) }));
 save('404.html', fillIn({ lang: 'en', meta: shell, links: preloads(needs('src/boot/site.tsx', 'src/pages/NotFound.tsx'), []) }));
 
