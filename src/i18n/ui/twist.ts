@@ -37,7 +37,7 @@ const t: UiTable<typeof en> = {
   zh: {
     title: '不表白，也能约到TA。', lead: '给你的crush发三个小问题，答完就是和你的一场约会。TA每点一下，你这边都看得到。',
     make: '做一个我的', play: '假装你是TA，来玩一次', yours: '现在轮到你了。',
-    hi: '{by}有三个问题想问你。', hiBody: '十秒就好。你选了什么，{by}看得到。', go: '开始', or: '还是', gut: '别想，凭感觉。',
+    hi: '{by}想问你，三个问题。', hiBody: '十秒就好。你选了什么，{by}看得到。', go: '开始', or: '还是', gut: '别想，凭感觉。',
     sum: '正在算结果', twist: '反转来了。', planned: '你刚刚安排好了一场约会。', withBy: '和{by}的。', live: '{by}现在正屏住呼吸看着。', then: '{a}，然后{b}',
     ask: '所以，去不去？', yes: '去', maybes: ['再想想', '太慢啦', '差一点', '就快了'], no: '谢谢，不了', another: '去，但换一天', which: '那哪天晚上好？',
     stillTitle: '你还在暗恋{name}吗？', stillBody: '三个小问题，变成一场约会。', stillYes: '约{name}出来',

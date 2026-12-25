@@ -33,10 +33,10 @@ const ColorBox: React.FC<{ value: string | null; onPick: (key: string, at: At | 
   const second = every ? { on: here === EVERY, art: <Mini color={null} className="!w-[4.6rem]" />, small: T.everyBody, big: T.every, go: (e: React.MouseEvent<HTMLElement>) => onPick(EVERY, middleOf(e.currentTarget)), id: EVERY } : { on: false, art: <Big e="🎲" size={52} now={false} />, small: '', big: T.surprise, go: surprise, id: 'surprise' };
   return (
     <div className={className} data-testid="color-box">
-      <div className="grid grid-cols-6 gap-x-1.5 gap-y-3 sm:gap-x-3 sm:gap-y-4 mac-far">
+      <div className="grid grid-cols-6 gap-x-1.5 gap-y-3 sm:gap-x-3 sm:gap-y-4">
         {COLORS.map(c => <button key={c.key} type="button" aria-label={nameOf(c.key)} title={nameOf(c.key)} aria-pressed={here === c.key} data-color={c.key} onClick={e => { window.clearTimeout(spin.current); onPick(c.key, middleOf(e.currentTarget)); }} className="mac-pick relative min-h-[2.75rem] flex items-center"><Mini color={c} /></button>)}
       </div>
-      <div className="!mt-3 grid grid-cols-2 gap-3 mac-far">
+      <div className="mt-6 grid grid-cols-2 gap-3">
         <button type="button" disabled={!month} aria-pressed={!!month && here === month.key} data-color="month" onClick={e => { window.clearTimeout(spin.current); if (month) onPick(month.key, middleOf(e.currentTarget)); }} className={tile(!!month && here === month.key)}>
           <span className="block w-[4.6rem] min-h-[3rem]">{month && <Mini color={month} />}</span>
           <span className="block min-w-0"><span className="block text-[14.5px] font-semibold leading-snug text-slate-700">{month && now ? f(T.month, { month: date(now, { month: 'long' }) }) : '\u00a0'}</span>

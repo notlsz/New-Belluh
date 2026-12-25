@@ -41,7 +41,7 @@ const Colors: React.FC<{ onStart: () => void }> = ({ onStart }) => {
         <div className="min-w-0">
           <Title>{T.title}</Title>
           <Lead className="mt-5 md:mt-6 max-w-xl text-slate-800">{T.front}</Lead>
-          <div className="mt-8 lg:mt-12 mx-auto lg:mx-0 w-[min(82vw,24rem)] lg:w-[min(100%,29rem)]"><div className="mac-far"><button type="button" onClick={() => setHalf(h => (h ? 0 : 1))} aria-label={T.title} tabIndex={-1} className="block w-full py-3 mac-hold"><Macaron top={colorOf(a)} bottom={colorOf(b)} jump={jump} /></button></div></div>
+          <div className="mt-8 lg:mt-12 mx-auto lg:mx-0 w-[min(82vw,24rem)] lg:w-[min(100%,29rem)]"><button type="button" onClick={() => setHalf(h => (h ? 0 : 1))} aria-label={T.title} tabIndex={-1} className="block w-full py-3 mac-hold"><Macaron top={colorOf(a)} bottom={colorOf(b)} jump={jump} /></button></div>
           <p className="mt-5 text-center lg:text-left font-display text-slate-900 text-[1.9rem] sm:text-[2.3rem] lg:text-[2.7rem] leading-[1.18]" data-testid="pair">{T.pair.split(/(\{[ab]\})/).map((x, i) => (x === '{a}' ? name(0) : x === '{b}' ? name(1) : <span key={`s${i}`}>{x}</span>))}</p>
           <p className="mt-2 min-h-[1.6rem] text-center lg:text-left text-[16.5px] font-semibold leading-snug" style={{ color: on.ink }} aria-live="polite">{say}</p>
         </div>

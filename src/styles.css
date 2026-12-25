@@ -313,8 +313,9 @@ html:lang(ja) .hero-half, html:lang(zh) .hero-half { line-height: 1.16; letter-s
 @keyframes mac-rise { 0% { transform: translateY(34%) rotate(6deg); } 55% { transform: translateY(-4%) scaleY(.94); } 78% { transform: translateY(1.5%) scaleY(1.02); } 100% { transform: none; } }
 @media (prefers-reduced-motion: no-preference) { .mac-top.mac-in { animation: mac-drop .62s cubic-bezier(.3,.7,.3,1) both; } .mac-bottom.mac-in { animation: mac-rise .62s cubic-bezier(.3,.7,.3,1) both; } }
 .mac-pick { transition: transform .3s cubic-bezier(.34,1.56,.64,1); } .mac-pick:hover { transform: translateY(-3px) scale(1.06); } .mac-pick[aria-pressed='true'] { transform: translateY(-4px) scale(1.22); z-index: 1; } .mac-pick:active { transform: scale(.92); }
-/* What's far below the screen isn't drawn, or fetched, until it's near (its edges are cut then, so it brings its own) */
-.mac-far { content-visibility: auto; padding: .75rem; margin: -.75rem; }
+/* What's far below the screen isn't drawn, or fetched, until it's near. Its box keeps its size meanwhile, so nothing under it moves; the big one's
+   is wider than it looks, because a half that drops on comes from outside it */
+.mac-small { content-visibility: auto; } .mac-room { position: absolute; inset: -40% -8%; content-visibility: auto; } .mac-room > * { inset: calc(40% / 1.8) calc(8% / 1.16); }
 /* The strip a color is mixed on */
 .hue { -webkit-appearance: none; appearance: none; width: 100%; height: 3rem; border-radius: 9999px; background: var(--wheel); cursor: pointer; touch-action: pan-y; }
 .hue::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3rem; height: 3rem; border-radius: 9999px; border: 5px solid #fff; background: var(--thumb); box-shadow: 0 3px 10px rgba(15,23,42,.22); }
@@ -328,7 +329,7 @@ html[data-splash]::view-transition-old(root), html[data-splash]::view-transition
 /* Plot Twist (src/components/ask, docs/plot-twist.md). It fills the box it's in, so everything is measured against that box */
 .quiz { position: absolute; inset: 0; container-type: size; overflow: hidden; color: #0f172a; font-family: Inter, sans-serif; user-select: none; -webkit-user-select: none; }
 .quiz-page { position: absolute; inset: 0; width: 100%; max-width: 33rem; margin-inline: auto; padding: max(1.4rem, env(safe-area-inset-top)) 1.4rem max(1.3rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; }
-.quiz-top { width: min(30cqh, 44cqw, 11rem); aspect-ratio: 1; margin-top: 4cqh; } .quiz-small { font-size: clamp(1rem, 4.6cqw, 1.25rem); line-height: 1.4; text-align: center; text-wrap: balance; color: #1e293b; }
+.quiz-top { width: min(30cqh, 44cqw, 11rem); aspect-ratio: 1; margin-top: 4cqh; } .quiz-small { font-size: clamp(1rem, 4.6cqw, 1.25rem); line-height: 1.4; text-align: center; text-wrap: balance; word-break: auto-phrase; color: #1e293b; }
 .quiz-two { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); transition: grid-template .34s cubic-bezier(.35,0,.15,1); }
 .quiz-two[data-pick='0'] { grid-template-rows: minmax(0, 1fr) minmax(0, 0fr); } .quiz-two[data-pick='1'] { grid-template-rows: minmax(0, 0fr) minmax(0, 1fr); }
 .quiz-half { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; } .quiz-half:focus-visible { outline: 4px solid #0f172a; outline-offset: -8px; }
