@@ -98,6 +98,7 @@ export function useDates(me: string, o: { tick?: number; joined?: boolean; onVie
       setPay('opening'); trackEvent('duo_checkout', { every });
       const r = await duo.checkout(every);
       if (r?.url) { window.location.assign(r.url); return; }
+      if (r?.error === 'keep') { setPay(null); window.dispatchEvent(new Event('belluh:keep')); return; }
       setPay(r?.already ? null : 'failed');
       if (r?.already) dates.view(me).then(v => { if (v) show(v); });
     },

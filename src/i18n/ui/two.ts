@@ -8,7 +8,7 @@ const en = {
   you: 'Your name', them: 'Their name', span: 'Day {a} to day {b}',
   stay: 'The names stay in this browser.',
   share: 'I put our names on something.', copied: 'Link copied. Send it to {name}.',
-  add: 'Add your names', on: 'That’s {date}.',
+  open: 'Open our Belluh', add: 'Add your names', on: 'That’s {date}.',
   line: 'Warmed my side of the bed and pretended it was an accident.',
 };
 const t: UiTable<typeof en> = {
@@ -19,7 +19,7 @@ const t: UiTable<typeof en> = {
     you: 'あなたの名前', them: '相手の名前', span: '{a}日目から{b}日目',
     stay: '名前は、このブラウザの中だけに残ります。',
     share: 'ふたりの名前、入れておいたよ。', copied: 'リンクをコピーしました。{name}さんに送ってください。',
-    add: '名前を入れる', on: 'それは、{date}。',
+    open: 'ふたりのBelluhを開く', add: '名前を入れる', on: 'それは、{date}。',
     line: '先に布団をあたためておいて、たまたまだよ、と言い張る人。',
   },
   ko: {
@@ -28,7 +28,7 @@ const t: UiTable<typeof en> = {
     you: '내 이름', them: '그 사람 이름', span: '{a}일째부터 {b}일째까지',
     stay: '이름은 이 브라우저에만 남아요.',
     share: '우리 이름 넣어 놨어.', copied: '링크를 복사했어요. {name}님에게 보내세요.',
-    add: '이름 넣기', on: '그날은 {date}.',
+    open: '우리 Belluh 열기', add: '이름 넣기', on: '그날은 {date}.',
     line: '내 자리를 먼저 데워 놓고는 우연이라고 우기는 사람.',
   },
   zh: {
@@ -37,7 +37,7 @@ const t: UiTable<typeof en> = {
     you: '你的名字', them: 'TA 的名字', span: '第 {a} 天到第 {b} 天',
     stay: '名字只留在这个浏览器里。',
     share: '我把我们俩的名字写上去了。', copied: '链接已复制，发给{name}吧。',
-    add: '写上名字', on: '那天是{date}。',
+    open: '打开我们的 Belluh', add: '写上名字', on: '那天是{date}。',
     line: '先把我那半边被窝捂热了，还说是碰巧。',
   },
   fr: {
@@ -46,7 +46,7 @@ const t: UiTable<typeof en> = {
     you: 'Ton prénom', them: 'Son prénom', span: 'Du jour {a} au {b}',
     stay: 'Les prénoms restent dans ce navigateur.',
     share: 'J’ai mis nos deux prénoms dessus.', copied: 'Lien copié. Envoie-le à {name}.',
-    add: 'Vos prénoms', on: 'Ce sera le {date}.',
+    open: 'Ouvrir notre Belluh', add: 'Vos prénoms', on: 'Ce sera le {date}.',
     line: 'Mon côté du lit était déjà chaud. Un accident, paraît-il.',
   },
   it: {
@@ -55,7 +55,7 @@ const t: UiTable<typeof en> = {
     you: 'Il tuo nome', them: 'Il suo nome', span: 'Dal giorno {a} al {b}',
     stay: 'I nomi restano in questo browser.',
     share: 'Ci ho messo i nostri nomi.', copied: 'Link copiato. Mandalo a {name}.',
-    add: 'I vostri nomi', on: 'Segnatevi la data: {date}.',
+    open: 'Apri il nostro Belluh', add: 'I vostri nomi', on: 'Segnatevi la data: {date}.',
     line: 'Mi ha scaldato il lato del letto e ha fatto finta che fosse un caso.',
   },
   de: {
@@ -64,7 +64,7 @@ const t: UiTable<typeof en> = {
     you: 'Dein Name', them: 'Name deiner Liebe', span: 'Tag {a} bis Tag {b}',
     stay: 'Die Namen bleiben in diesem Browser.',
     share: 'Ich hab unsere Namen draufgeschrieben.', copied: 'Link kopiert. Schick ihn an {name}.',
-    add: 'Eure Namen', on: 'Das ist der {date}.',
+    open: 'Unser Belluh öffnen', add: 'Eure Namen', on: 'Das ist der {date}.',
     line: 'Meine Bettseite war schon warm. Angeblich ein Versehen.',
   },
   es: {
@@ -73,7 +73,7 @@ const t: UiTable<typeof en> = {
     you: 'Tu nombre', them: 'Su nombre', span: 'Del día {a} al {b}',
     stay: 'Los nombres se quedan en este navegador.',
     share: 'He puesto nuestros nombres.', copied: 'Enlace copiado. Envíaselo a {name}.',
-    add: 'Vuestros nombres', on: 'Será el {date}.',
+    open: 'Abrir nuestro Belluh', add: 'Vuestros nombres', on: 'Será el {date}.',
     line: 'Calentó mi lado de la cama y fingió que era sin querer.',
   },
   'es-MX': {
@@ -88,7 +88,7 @@ const t: UiTable<typeof en> = {
     you: 'Seu nome', them: 'O nome do seu amor', span: 'Do dia {a} ao {b}',
     stay: 'Os nomes ficam só neste navegador.',
     share: 'Coloquei os nossos nomes.', copied: 'Link copiado. Manda pra {name}.',
-    add: 'Os nomes de vocês', on: 'Vai ser em {date}.',
+    open: 'Abrir o nosso Belluh', add: 'Os nomes de vocês', on: 'Vai ser em {date}.',
     line: 'Esquentou meu lado da cama e fingiu que foi sem querer.',
   },
   'pt-PT': {

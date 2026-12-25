@@ -87,7 +87,7 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
 
       <TwoHalves onTake={take} />
 
-      <Names />
+      <Names onStart={start('names')} />
 
       {/* From here down the page is about whoever put their names on it */}
       <WithNames two={two}>

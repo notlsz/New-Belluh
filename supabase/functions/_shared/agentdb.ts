@@ -51,6 +51,9 @@ export async function loadCtx(userId: string, timezone: string): Promise<Ctx> {
   };
 }
 
+/** Came in with one tap and hasn't given an email or a Google account yet (docs/one-tap.md) */
+export const isGuest = async (userId: string): Promise<boolean> => (await db.rpc('is_guest', { p_user: userId })).data === true;
+
 export interface WeekAction { id: string; action: string; why: string | null; week_start: string }
 
 /** This week's shared action for the person and their partner, with who has checked in. */

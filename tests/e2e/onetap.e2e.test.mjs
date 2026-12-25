@@ -1,0 +1,67 @@
+// End-to-end: somebody who came in with one tap (docs/one-tap.md), on the same local stand-in as api.e2e.test.mjs (README.md). They read
+// and write their own like anyone; this is what differs. Needs psql.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { createClient } from '@supabase/supabase-js';
+
+const URL_ = 'http://127.0.0.1:3000', SECRET = 'belluh-local-test-secret-0123456789abcdef';
+const jwt = claims => { const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), h = b({ alg: 'HS256', typ: 'JWT' }), p = b({ aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600, ...claims }); return `${h}.${p}.${crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')}`; };
+const client = token => createClient(URL_, jwt({ role: 'anon' }), { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: `Bearer ${token}` } } }), service = client(jwt({ role: 'service_role' }));
+const sql = q => execFileSync('psql', ['-q', '-t', '-A', '-d', process.env.PGDATABASE ?? 'belluh', '-c', q]).toString().trim();
+const must = async q => { const { data, error } = await q; assert.equal(error, null, error?.message); return data; };
+
+/** Comes in the way the app does it, through the sign-in itself */
+async function tap(name) {
+  const c = createClient(URL_, jwt({ role: 'anon' }), { auth: { persistSession: false, autoRefreshToken: false } }), { data, error } = await c.auth.signInAnonymously(name ? { options: { data: { full_name: name } } } : undefined);
+  assert.equal(error, null); assert.equal(data.user.is_anonymous, true);
+  if (name) await must(c.from('profiles').upsert({ id: data.user.id, full_name: name }, { onConflict: 'id' }));
+  return { id: data.user.id, db: c, call: async (body, fn = 'belluh-agent') => { const r = await c.functions.invoke(fn, { body: { timezone: 'America/Los_Angeles', ...body } }); return r.data ?? { status: r.error?.context?.status, ...(await r.error?.context?.json?.().catch(() => ({}))) }; } };
+}
+/** An account with an email, the way they were all made before */
+async function signedUp(name, partner = null) {
+  const id = crypto.randomUUID(), email = `${name.toLowerCase()}-${id.slice(0, 6)}@test.com`; sql(`insert into auth.users (id, email) values ('${id}', '${email}')`);
+  await must(service.from('profiles').upsert({ id, full_name: name, partner_name: partner })); return { id, email, db: client(jwt({ role: 'authenticated', sub: id, email })) };
+}
+
+test('someone who joins with a tap is called what their partner calls them, until they say otherwise', async () => {
+  const anna = await tap('Anna'); await must(anna.db.from('profiles').update({ partner_name: 'Tommy' }).eq('id', anna.id));
+  const tom = await tap(), token = await must(anna.db.rpc('create_partner_invite')); assert.equal(await must(tom.db.rpc('accept_partner_invite', { p_token: token })), anna.id);
+  assert.equal((await must(tom.db.from('profiles').select('full_name').eq('id', tom.id)))[0].full_name, 'Tommy');
+  assert.deepEqual((await must(anna.db.from('profiles').select('full_name').order('full_name'))).map(p => p.full_name), ['Anna', 'Tommy'], 'they see each other');
+  const eve = await tap(); assert.ok((await eve.db.rpc('accept_partner_invite', { p_token: token })).error, 'one link, one person');
+  assert.equal((await must(eve.db.from('journal_entries').select('id'))).length, 0);
+  // Somebody who has a name keeps it, whatever they're called elsewhere
+  const zoe = await signedUp('Zoe', 'Bear'), leo = await signedUp('Leo'), mia = await tap('Mia');
+  await must(leo.db.rpc('accept_partner_invite', { p_token: await must(zoe.db.rpc('create_partner_invite')) })); assert.equal((await must(service.from('profiles').select('full_name').eq('id', leo.id)))[0].full_name, 'Leo');
+  await must(mia.db.rpc('accept_partner_invite', { p_token: await must((await signedUp('Ben', 'Bug')).db.rpc('create_partner_invite')) })); assert.equal((await must(service.from('profiles').select('full_name').eq('id', mia.id)))[0].full_name, 'Mia');
+});
+
+test('Bella answers them, for an evening’s talk an hour, and they can’t look up who has a Belluh', async () => {
+  const anna = await tap('Anna'), said = await anna.call({ action: 'chat', message: 'how are we doing this week?' }); assert.ok(said.messages.at(-1).body.length > 0);
+  const zoe = await signedUp('Zoe'), take = (id, n) => must(service.rpc('ai_take_call', { p_user: id, p_limit: 40, p_kind: 'test', p_global_limit: 100 }));
+  for (let i = 0; i < 30; i++) assert.equal(await take(anna.id), true, `call ${i + 1}`);
+  assert.equal(await take(anna.id), false, 'thirty an hour, not forty'); for (let i = 0; i < 40; i++) assert.equal(await take(zoe.id), true);
+  // Guests together never use up more than half: there's room left for everybody else
+  const crowd = await tap(); let got = 0; for (let i = 0; i < 25; i++) if (await take(crowd.id)) got++; assert.ok(got <= 19, `${got}`);
+  assert.equal((await anna.db.rpc('find_user_by_email', { p_email: zoe.email })).data, null, 'not with a tap'); assert.equal((await (await signedUp('Kim')).db.rpc('find_user_by_email', { p_email: zoe.email })).data, zoe.id, 'someone we can write to may');
+});
+
+test('nobody is rung up for them, and nobody pays for what one browser holds', async () => {
+  const anna = await tap('Anna'), [b] = await must(service.from('bookings').insert({ user_id: anna.id, kind: 'table', title: 'Ramen', place: 'Ramen Taka', phone: '+14085550134', people: 2, starts_at: new Date(Date.now() + 3 * 864e5).toISOString(), status: 'prepared', call_status: 'ready' }).select('id'));
+  const r = await anna.call({ action: 'booking_call', booking_id: b.id }); assert.equal(r.called, false); assert.match(r.message.body, /email or a Google account/); assert.equal(sql(`select call_status from bookings where id = '${b.id}'`), 'ready');
+  const pay = await anna.call({ action: 'checkout', every: 'month' }, 'belluh-pay'); assert.equal(pay.status, 409); assert.equal(pay.error, 'keep');
+  sql(`select test_keep('${anna.id}', 'anna-${anna.id.slice(0, 6)}@test.com')`); assert.equal(sql(`select public.is_guest('${anna.id}')`), 'f', 'an email makes it an account like any other');
+});
+
+test('someone who came in, left nothing and never came back is forgotten; a single line is enough to be kept', async () => {
+  const [gone, wrote, back, asked, fresh] = await Promise.all([tap('Gone'), tap('Wrote'), tap('Back'), tap('Asked'), tap('Fresh')]), old = [gone, wrote, back, asked].map(x => `'${x.id}'`).join(', '), real = await signedUp('Real');
+  sql(`update auth.users set created_at = now() - interval '40 days' where id in (${old}, '${real.id}'); update auth.sessions set updated_at = now() - interval '35 days' where user_id in ('${gone.id}', '${wrote.id}', '${asked.id}')`);
+  await must(wrote.db.from('journal_entries').insert({ user_id: wrote.id, content: 'Noodles', type: 'Freeform', is_shared: false, tags: ['circle:c1'], date: new Date().toISOString() }));
+  await must(service.from('agent_messages').insert({ user_id: asked.id, role: 'user', body: 'hi' }));
+  const r = await fetch(`${URL_}/functions/v1/belluh-nudges?force=halves`, { method: 'POST', headers: { 'x-cron-secret': 'cron-test' } }).then(x => x.json()); assert.equal(r.guests_dropped, 1, JSON.stringify(r));
+  const left = sql(`select string_agg(id::text, ',') from auth.users where id in (${old}, '${fresh.id}', '${real.id}')`); assert.ok(!left.includes(gone.id)); for (const x of [wrote, back, asked, fresh, real]) assert.ok(left.includes(x.id));
+  assert.equal(sql(`select count(*) from profiles where id = '${gone.id}'`), '0');
+  for (const fn of ['sweep_guests', 'is_guest', 'ai_take_call']) assert.ok((await fresh.db.rpc(fn, fn === 'is_guest' ? { p_user: fresh.id } : fn === 'ai_take_call' ? { p_user: fresh.id, p_limit: 1 } : {})).error, `${fn} is for the server`);
+});

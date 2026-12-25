@@ -8,7 +8,11 @@ end $$;
 grant anon, authenticated, service_role to authenticator;
 create schema auth; create schema extensions; create schema storage;
 create extension pgcrypto schema extensions;
-create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), created_at timestamptz default now());
+create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz default now(), created_at timestamptz default now(), is_anonymous boolean not null default false, last_sign_in_at timestamptz);
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, created_at timestamptz default now(), updated_at timestamptz default now());
+-- What Supabase's sign-in does when somebody comes in with one tap, and when they give that account an email later (the gateway calls these)
+create function public.test_guest(p_id uuid) returns void language sql security definer as $$ insert into auth.users (id, email_confirmed_at, is_anonymous, last_sign_in_at) values (p_id, null, true, now()); insert into auth.sessions (user_id) values (p_id) $$;
+create function public.test_keep(p_id uuid, p_email text) returns void language sql security definer as $$ update auth.users set email = p_email, email_confirmed_at = now(), is_anonymous = false where id = p_id $$;
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid $$;
 create table storage.buckets (id text primary key, name text, public boolean);
@@ -16,6 +20,8 @@ create table storage.objects (id uuid primary key default gen_random_uuid(), buc
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
+revoke all on function public.test_guest(uuid), public.test_keep(uuid, text) from public;
+grant execute on function public.test_guest(uuid), public.test_keep(uuid, text) to service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

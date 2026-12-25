@@ -36,12 +36,15 @@ import { parseFactDate, ymdString } from '../../supabase/functions/_shared/facts
 import { dayNumber, dayOneOf, nextBigDay } from '../lib/deck';
 import deckUi from '../i18n/ui/deck';
 import inviteFirstUi from '../i18n/ui/inviteFirst';
+import oneTap from '../i18n/ui/oneTap';
 import { TONES } from '../lib/deck';
 import Page from '../components/deck/Sheet';
 import SettingCard, { PRESS, PRESS_QUIET } from '../components/SettingCard';
 
 interface ProfileProps {
   user: User;
+  /** Only this browser can open it so far (src/components/KeepIt.tsx) */
+  guest?: boolean;
   entries?: JournalEntry[]; 
   streak?: number;
   onLogout?: () => void;
@@ -78,11 +81,11 @@ const fromInput = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v)
 const fromStored = (v: unknown) => { const x = parseFactDate(v); return x ? new Date(x.y, x.m - 1, x.d) : NO_DATE(); };
 /** Next time a yearly date comes round (for birthdays and anniversaries). */
 const nextYearly = (d: Date) => { const now = new Date(); now.setHours(0,0,0,0); const n = new Date(now.getFullYear(), d.getMonth(), d.getDate()); if (n < now) n.setFullYear(now.getFullYear() + 1); return n; };
-const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite }) => {
+const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0, onLogout, onCircleChange, onCreateCircle, onArchiveCircle, onRenameCircle, onUpdateUser, onShowLegal, onViewArtifact, onShowToast, pendingInvites = [], onAcceptInvite, onDeclineInvite }) => {
   const { d: L, f: fill, date: fmtDate, num, tag, textApps, lang, country } = useI18n();
   const K = useUi(deckUi);
   const M = L.app.me;
-  const T = useUi(profile);
+  const T = useUi(profile), G = useUi(oneTap);
   const CL = useUi(clarityUi), I = useUi(inviteFirstUi);
   /** "4 years ago", "in 12 days", "2年前", "dans 12 jours": past dates count back, birthdays count to the next one. */
   const relative = (when: Date, mode: 'past' | 'future') => {
@@ -396,6 +399,18 @@ const Profile: React.FC<ProfileProps> = ({ user, entries = [], streak = 0, onLog
                           </div>
                       </div>
                   ))}
+              </div>
+          </div>
+      )}
+
+      {guest && (
+          <div className="max-w-4xl mx-auto px-5 md:px-6 mt-5" data-testid="me-keep">
+              <div className="rounded-[1.9rem] p-5 md:p-6 md:flex md:items-center md:gap-6" style={{ background: TONES.butter.bg }}>
+                  <div className="flex-1 min-w-0 flex items-start gap-4">
+                      <Emoji e="🗝️" size={44} className="shrink-0" />
+                      <div className="min-w-0"><h3 className="font-display text-[1.6rem] leading-[1.08] text-slate-900">{G.title}</h3><p className="mt-1.5 text-[16px] leading-[1.45] text-slate-700 [text-wrap:pretty]">{G.body}</p></div>
+                  </div>
+                  <button onClick={() => window.dispatchEvent(new Event('belluh:keep'))} className="deck-btn w-full md:w-auto md:px-9 mt-4 md:mt-0 bg-slate-900 text-white hover:bg-black">{G.cta}</button>
               </div>
           </div>
       )}

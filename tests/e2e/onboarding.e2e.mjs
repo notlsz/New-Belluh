@@ -14,7 +14,8 @@ const one = new Date(Date.now() - 411 * DAY), key = dateKey(one);
   await deck.focus(); for (let i = 0; i < 7; i++) { await v.keyboard.press('ArrowRight'); await v.waitForTimeout(620); }
   await v.locator('#which-day').fill(key);
   check('The last card on the front page says what day it is', await says(v.getByTestId('days'), 'Day 412', 5000)); await pic(v, '1-front');
-  await btn(v, 'Keep it going').click(); check('And signing up starts there', await says(v, 'Day 412', 9000) && await v.locator('#auth-email').count() === 1); await pic(v, '2-join');
+  await btn(v, 'Keep it going').click(); check('And the first cards start there, with no form', await seen(start(v)) && await v.locator('#auth-email').count() === 0); await pic(v, '2-join');
+  await v.getByRole('radio').first().click(); await v.waitForTimeout(1100); check('With that day on the second one', await says(card(v), 'Day 412'));
   await v.context().close();
 }
 
@@ -53,7 +54,7 @@ const other = await open(dan, { fresh: true }); check('Or on another device', aw
   const [zoe] = await people(['Zoe']), { data: { user: account } } = await service.auth.admin.getUserById(zoe.id).catch(() => ({ data: { user: null } })), mail = (account?.email ?? zoe.email ?? '').split('@')[0];
   await must(service.from('profiles').update({ partner_name: null, full_name: mail }).eq('id', zoe.id));
   const q = await open(zoe, { fresh: true, storage: { belluh_two: JSON.stringify({ me: 'Inès', them: 'Théo' }) } }); await seen(start(q)); await swipe(q, 'left'); await swipe(q, 'left');
-  check('The name they put on the front page is already there', await q.locator('#start-name').inputValue() === 'Théo'); await q.locator('#start-name').press('Enter'); await q.waitForTimeout(800); await start(q).getByRole('button', { name: 'Skip' }).last().click().catch(() => {});
+  check('The names they put on the front page aren’t asked for again', await q.locator('#start-line').isVisible() && await q.locator('#start-name').count() === 0 && await says(card(q), 'One small thing Théo did lately.')); await start(q).getByRole('button', { name: 'Skip' }).last().click().catch(() => {});
   await seen(first(q)); const [mine] = await must(service.from('profiles').select('full_name, partner_name').eq('id', zoe.id));
   check('And their own name takes the place of half an email address', mine.full_name === 'Inès' && mine.partner_name === 'Théo', JSON.stringify([mail, mine])); await q.context().close();
 }

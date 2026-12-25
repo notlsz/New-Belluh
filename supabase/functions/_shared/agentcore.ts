@@ -5,7 +5,7 @@ import {
   validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, theirWords,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent } from './gemini.ts';
-import { db, addMessage, history, weekView, buildSystem, buildUsSystem, loadCtx, type Ctx } from './agentdb.ts';
+import { db, addMessage, history, weekView, buildSystem, buildUsSystem, isGuest, loadCtx, type Ctx } from './agentdb.ts';
 import { pairOf } from './weekly.ts';
 import type { CheckinStatus } from './weekly.ts';
 import { validatePlan, formatOption, localDateOf, type PlanOption } from './plans.ts';
@@ -784,6 +784,8 @@ export async function placeCall(ctx: Ctx, bookingId: string): Promise<Result> {
   const say = async (text: string) => res({ booking: b, message: await addMessage(ctx.userId, 'belluh', text, { kind: 'booking_call', booking_id: bookingId }), called: false });
   if (b.status !== 'prepared' || (b.call_status && b.call_status !== 'ready')) return res({ booking: b, message: null, called: false });
   if (!callsOn() || !b.phone || !b.people || !b.starts_at) return say("I can't call this one, but the links under my message will get you there in a tap.");
+  // A restaurant's phone rings for people we can find again, never for anyone who tapped a button
+  if (await isGuest(ctx.userId)) return say("I'll ring them as soon as there's an email or a Google account behind your Belluh. You can add one under Me. Until then the links under my message get you there in a tap.");
   if (new Date(b.starts_at).getTime() < Date.now() + 45 * 60_000) return say(`That's too soon for me to call ahead. Give ${b.place ?? 'them'} a ring yourself: ${b.phone}.`);
   if (!okToCallNow(ctx.timezone)) return say(`It's outside restaurant hours right now, so I'd rather not ring ${b.place}. Tap Call for me again after 10 in the morning and I'll do it.`);
   const { count } = await db.from('bookings').select('id', { count: 'exact', head: true }).eq('user_id', ctx.userId).gte('called_at', new Date(Date.now() - 86_400_000).toISOString());

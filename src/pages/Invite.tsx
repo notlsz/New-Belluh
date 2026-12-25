@@ -9,15 +9,16 @@ import FirstPhoto from '../components/FirstPhoto';
 import Deck, { type DeckHandle, type DeckItem } from '../components/deck/Deck';
 import { Art } from '../components/deck/faces';
 import { Emoji } from '../lib/emoji3d';
-import { holdInvite, inviteIn, sayYes } from '../lib/invite';
+import { holdInvite, inviteIn, sayYes, sayYesTo } from '../lib/invite';
 import { eveningOf, type Evening } from '../lib/evening';
 import { stickerFor } from '../lib/sticker';
 import { TONES } from '../lib/deck';
 import { widest } from '../lib/ems';
+import { withSlots } from '../lib/withSlots';
 
 const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onGetStarted, onLogin }) => {
   const T = useUi(invitePage), H = useUi(hero);
-  const { f, tag } = useI18n();
+  const { f, tag, d, at } = useI18n();
   const [name, setName] = useState('');
   const [evening, setEvening] = useState<Evening | null>(null);
   const deck = useRef<DeckHandle>(null);
@@ -35,7 +36,7 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
   }, []);
   const facts: [string, string][] = [['✍️', T.write], ['🔒', name ? f(T.sees, { name }) : T.seesNoName], ['🗓️', T.bella]];
   const title = evening ? (name ? f(T.asksOut, { name }) : T.asksOutNoName) : name ? f(T.hello, { name }) : T.helloNoName;
-  const yes = { label: evening ? T.imIn : name ? f(T.join, { name }) : T.joinNoName, run: () => { if (evening) sayYes(); onGetStarted(); } };
+  const yes = { label: evening ? T.imIn : name ? f(T.join, { name }) : T.joinNoName, run: () => { const i = inviteIn(window.location.search); if (i) sayYesTo(i.token); if (evening) sayYes(); onGetStarted(); } };
   const wide = +widest([title]);
   const item: DeckItem = evening ? {
     id: 'evening', label: evening.title ?? evening.when, right: yes,
@@ -57,6 +58,9 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
     ),
   };
   const go = <button type="button" onClick={() => deck.current?.go('right')} className="deck-btn w-full bg-slate-900 text-white hover:bg-black lg:w-auto lg:min-w-[15rem] lg:px-10"><span className="truncate">{yes.label}</span></button>;
+  // A yes makes an account (docs/one-tap.md), so what that means is said beside it; it opens on its own, and the invitation stays
+  const legal = (page: string, text: string) => <a href={at(page)} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-slate-900">{text}</a>;
+  const small = <>{T.note} <span className="font-normal">{withSlots(T.agree, { terms: legal('/terms', d.footer.terms), privacy: legal('/privacy', d.footer.privacyPolicy) })}</span></>;
   const have = <button type="button" onClick={onLogin} className="h-12 text-[16px] font-semibold text-slate-900 hover:opacity-65">{T.have}</button>;
 
   return (
@@ -66,14 +70,14 @@ const Invite: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ o
         <h1 className="invite-hello hero-title font-display break-words [text-wrap:balance]" style={{ ['--ems' as any]: (wide > 9 ? wide * 0.6 : wide).toFixed(2) }}>{title}</h1>
         <p className={`${evening ? 'invite-hello hidden lg:block' : ''} mt-3 lg:mt-7 text-[16.5px] lg:text-[1.3rem] leading-[1.45] text-slate-800 max-w-[33rem] [text-wrap:pretty] [@media(max-width:1023px)_and_(max-height:759px)]:hidden`}>{T.sub}</p>
         <div className="invite-hello hidden lg:flex items-center gap-7 mt-10">{go}{have}</div>
-        <p className="hidden lg:block mt-5 text-[15px] font-semibold text-slate-700">{T.note}</p>
+        <p className="hidden lg:block mt-5 max-w-[33rem] text-[15px] font-semibold leading-snug text-slate-700">{small}</p>
       </div>
       <div className="flex-1 lg:flex-none flex flex-col w-full max-w-[33rem] mx-auto lg:max-w-none">
         <div className="invite-hello relative flex-1 lg:flex-none mt-5 lg:mt-0 mx-1 lg:mx-0 min-h-[19rem] max-h-[37rem] lg:h-[min(38.5rem,calc(100svh-10rem))]">
           <Deck ref={deck} items={[item]} loose hint className="absolute inset-0" />
         </div>
         <div className="invite-hello lg:hidden pt-6 flex flex-col">{go}{have}</div>
-        <p className="lg:hidden text-center text-[13.5px] leading-snug text-slate-700">{T.note}</p>
+        <p className="lg:hidden text-center text-[13px] leading-snug text-slate-700 [text-wrap:balance]">{small}</p>
         <p className="hidden lg:block mt-8 text-center text-[16px] font-semibold text-slate-800">{H.hint}</p>
       </div>
     </main>

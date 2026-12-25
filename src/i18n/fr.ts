@@ -15,7 +15,7 @@ const fr: Dict = {
   hero: {
     line1: 'La vie file.', line2: 'L’amour dérive.',
     sub: 'Les projets jamais faits. Les moments oubliés. Belluh, le journal à deux avec une IA, les garde pour vous deux.',
-    chipFree: 'Gratuit pour commencer', chipPrivate: 'Privé par défaut', chipText: 'Marche par message',
+    chipFree: 'Gratuit et sans compte', chipPrivate: 'Privé par défaut', chipText: 'Marche par message',
     cardBella: 'L’anniversaire de {partner} est dans 12 jours. Il a écrit que l’argentique lui manque. Je m’en occupe ?',
     planIt: 'Organise-le', notNow: 'Pas maintenant',
     cardPlanLabel: 'Pour toi et {partner}', cardPlanTitle: 'Ramen rue Sainte-Anne, puis les quais', cardPlanWhen: 'Vendredi 19 h, dans vos deux agendas',
@@ -201,7 +201,7 @@ const fr: Dict = {
       { q: 'Est-ce que l’autre peut lire mes entrées privées ?', a: 'Non. Chaque entrée est partagée ou privée, c’est toi qui choisis. L’autre ne voit jamais tes entrées privées, et Bella non plus quand elle lui parle.' },
       { q: 'On est déjà débordés. Ce n’est pas un truc de plus à suivre ?', a: 'C’est l’inverse. Une ligne par jour, ou rien du tout. Bella se souvient, organise et vous rappelle les choses, pour qu’aucun de vous deux n’ait à tout retenir.' },
       { q: 'Concrètement, Belluh fait quoi ?', a: 'Belluh retient ce qui compte pour vous deux, propose des sorties que l’autre accepte d’un geste, et prépare ce qu’il reste à finaliser en un geste : la table, le dîner livré, le cadeau, les fleurs, le trajet, les billets, le voyage de noces. Belluh te prévient avant les anniversaires, t’aide à trouver les mots pour un petit mot, et chaque dimanche vous donne une observation et une petite chose à essayer ensemble.' },
-      { q: 'Faut-il qu’on s’inscrive tous les deux ?', a: 'Belluh est fait pour deux, c’est donc mieux ensemble. Tu peux commencer seul ou seule et envoyer le lien à l’autre quand tu veux.' },
+      { q: 'Faut-il qu’on s’inscrive tous les deux ?', a: 'Non. L’un de vous commence d’un geste et envoie le lien, l’autre entre d’un geste aussi. Ajoutez Google ou un e-mail le jour où vous le voulez sur un autre téléphone.' },
       { q: 'Qui est Bella ?', a: 'Bella est l’IA de Belluh. Elle retient ce qui compte pour vous deux, propose des sorties qui vous font dire oui à tous les deux, et prépare la table, les fleurs et le cadeau, à payer en un geste. Elle n’achète jamais rien sans toi.' },
       { q: 'Belluh, c’est une petite amie ou un petit ami virtuel ?', a: 'Non. Bella ne drague pas et ne joue pas les partenaires. Elle travaille pour vous deux, et vous ramène l’un vers l’autre.' },
       { q: 'Je peux écrire à Bella par message ?', a: 'Oui. Connecte {apps} dans les Réglages en un geste, et écris à Bella comme tu lui parlerais dans l’app. La même Bella, la même mémoire.' },

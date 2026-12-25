@@ -28,7 +28,7 @@ export const toNames = (): void => {
 
 const FIELD = 'w-full h-[4.25rem] lg:h-[4.6rem] rounded-[1.6rem] bg-white px-6 font-display text-[1.75rem] lg:text-[2rem] leading-none text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-[3px] focus:ring-slate-900';
 
-const Names: React.FC = () => {
+const Names: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const W = useUi(table), K = useUi(deckUi), { d, f, num, at } = useI18n(), two = useTwo();
   const [me, setMe] = useState(''), [them, setThem] = useState(''), [copied, setCopied] = useState(false), counted = useRef(false);
   useEffect(() => { const t = openTwo(); if (t) { setMe(t.me); setThem(t.them); counted.current = true; } }, []);
@@ -58,7 +58,10 @@ const Names: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-4 max-w-[36rem]">{field('two-me', me, setMe, W.you, d.common.me)}{field('two-them', them, setThem, W.them, d.common.partner)}</div>
           {/* The button takes the note's place once there's somebody to send it to, and nothing moves */}
           <div className="mt-5 min-h-[3.625rem] flex flex-wrap items-center gap-x-5 gap-y-3" aria-live="polite">
-            {two && <button type="button" onClick={async () => setCopied(await sendTwo(two, at('/'), W.share))} className="deck-btn w-full sm:w-auto sm:px-8 bg-slate-900 text-white hover:bg-black" data-testid="two-send">{f(K.sendTo, { name: two.them })}</button>}
+            {two && <>
+              <button type="button" onClick={onStart} className="deck-btn w-full sm:w-auto sm:px-8 bg-slate-900 text-white hover:bg-black" data-testid="two-open">{W.open}</button>
+              <button type="button" onClick={async () => setCopied(await sendTwo(two, at('/'), W.share))} className="deck-btn w-full sm:w-auto sm:px-5 text-slate-900 hover:opacity-65" data-testid="two-send">{f(K.sendTo, { name: two.them })}</button>
+            </>}
             <p className="text-[15.5px] leading-snug text-slate-700">{copied && two ? f(W.copied, { name: two.them }) : W.stay}</p>
           </div>
         </div>

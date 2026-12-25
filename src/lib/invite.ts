@@ -43,6 +43,11 @@ const SAID_YES = 'belluh_im_in';
 export const sayYes = () => { try { localStorage.setItem(SAID_YES, '1'); } catch { /* storage blocked: they say it inside */ } };
 export const saidYes = (): boolean => { try { const y = localStorage.getItem(SAID_YES) === '1'; localStorage.removeItem(SAID_YES); return y; } catch { return false; } };
 
+/** The invitation they've said yes to just now, on this very page: they're connected as soon as they're in, and not asked twice */
+let yesTo: string | null = null;
+export const sayYesTo = (token: string) => { yesTo = token; };
+export const isYesTo = (token: string | null | undefined): boolean => !!token && token === yesTo;
+
 /** Where the confirmation email brings them back to: with the invite still in hand, whichever browser opens it */
 export const backWithInvite = (origin: string, invite: { token: string; from: string } | null): string =>
   invite ? `${origin}/?${new URLSearchParams({ invite: invite.token, ...(invite.from ? { from: invite.from } : {}) })}` : origin;
