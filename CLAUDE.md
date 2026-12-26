@@ -9,6 +9,12 @@ Any work on a market, a country, pricing, a language, a channel or growth starts
 - After shipping market work, run `node scripts/growth-status.mjs` (it regenerates what is shipped per market from the code), then add a line to the market's Log and to `docs/growth/CHANGELOG.md`.
 - Crisis lines in `supabase/functions/_shared/safety.ts` must be verified at the source before they are added. Never weaken the safety baseline or discreet mode for growth.
 
+## At home everywhere: read "Home" in docs/growth/global-decisions.md before anything new
+
+Everything new is made for each of the places in `HOMES` (`src/i18n/place.ts`: the 40 largest economies and every continent's largest), not translated into them: their words, what they'd bring to make up, names, first
+dates, apps, days, greeting, price and script, and what's never shown there. A place comes from the clock, a language from the browser. After it: `tests/place.test.ts`, and a look in at least six
+places' clocks and languages, one of them read from the right.
+
 ## The front door: read docs/front-door.md first
 
 The public pages are HTML written at build time, one address per language; the app loads only for signed-in people and

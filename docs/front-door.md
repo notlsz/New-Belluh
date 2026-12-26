@@ -44,7 +44,7 @@ of the old page back in the new look. **Ask him before anything on it is taken a
    moves: a few drops run down the glass and now and then a car's light passes over the rain (`rain.ts`, drawn with the photo's own
    pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
    Right under it, **the word nobody can say** (`SayIt.tsx`, docs/dont-say-it.md): somebody says it three times, blacked out, and owes more kisses each time. In the last two
-   weeks of December New Year's Eve comes up after it, and before the day of lovers that one (`Eve.tsx`); both are in the page and the calendar shows one before anything is
+   weeks of December "Happy New ████!" comes up after it, in the greeting of wherever the reader is, with the 51 places midnight gets to one after the other (`Eve.tsx`, `Hello.tsx`, docs/dont-say-it.md), and before the day of lovers that one; both are in the page and the calendar shows one before anything is
    drawn (`data-eve`, `src/boot/head.ts`). Then **you draw each other** (`DrawEach.tsx`, docs/draw-me.md): two real drawings in their frames, stroke by stroke as they were
    made, the plaques, and what each was sold for. The names on them are the page's own two.
 2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
@@ -93,6 +93,14 @@ the app's look changes.
 Starting needs no form: `src/pages/Onboarding.tsx` deals four cards (how you met, day 1, your names, one line), only the names have to
 be answered, and the last one opens Home. How that works, and how someone keeps it with Google or an email, is in docs/one-tap.md. The
 form (`src/pages/Auth.tsx`) is for logging in, for opening a gift, and for when the server can't. How Home works is in docs/deck.md.
+
+## A language is read, a place is lived in
+
+`useI18n()` gives both: `lang` and `country` (whose spelling and whose page it is), and `place`, the country the reader's clock is in (`src/i18n/place.ts`). Names, apps, what they text on, the city that's first in
+"It's tonight. You forgot.", a first date and the price go by `place`. The page is drawn for its own language's country first, and the reader's own place comes in once it's on screen, so the first drawing always
+matches the HTML; whatever `place` changes has to keep its size, or be out of sight. Everything in English outside the US and the Philippines is spelled the British way.
+
+`/word` and `/dare` have 17 languages more than the rest of the site (`OWN_LOCALES`): their pages are written by `scripts/prerender.mjs` like the others, and everything else in them links to English.
 
 ## Words
 
