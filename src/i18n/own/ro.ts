@@ -37,5 +37,17 @@ const w: OwnWords = {
     evePost: 'Postează', eveDone: 'Salvat', eveU: 'Am voie să-l spun abia la miezul nopții.', eveW: 'Nimeni pe lume nu are voie să-l spună.', eveN: 'Urmează: {place}',
     love: 'Pe 14 februarie nu ai voie să spui „te iubesc”.', loveB: 'Arată asta.', loveGo: 'Joacă cu cineva',
   },
+  kiss: {
+    name: 'Sărutul', docTitle: 'Cum arată sărutul vostru?', docLine: 'Câte un deget mare pe același telefon. Sărutați-vă. Ridicați când s-a terminat. Fiecare sărut își desenează propriul tablou.',
+    ask: ['Câte un deget mare. Apoi un sărut.', 'Câte un deget mare. Apoi o îmbrățișare.', 'Câte un deget mare. Apoi de mână.'], askB: 'Ridicați când s-a terminat. Desenează ce s-a întâmplat.',
+    next: 'Acum celălalt deget.', waits: 'Acum degetul tău, {name}.', go: ['Sărut.', 'Îmbrățișare.', 'De mână.'], shut: 'Ochii închiși. Ridicați când s-a terminat.', tap: 'A fost doar o atingere. Lăsați degetele acolo până se termină.',
+    keys: 'Fără ecran tactil? O persoană ține apăsat F, cealaltă J.', start: 'E greu de ținut? Atinge ca să începi', stop: 'Gata', acts: ['Un sărut', 'O îmbrățișare', 'De mână'], act: 'Ce o să fie?',
+    secs: '{n} secunde', nth: ['Sărutul nr. {n}', 'Îmbrățișarea nr. {n}', 'De mână, nr. {n}'], long: ['Ai clipit și ai ratat.', 'Salut și ție.', 'Începe să semene a ceva.', 'Așa da.', 'S-a răcit cafeaua.', 'S-au ars sarmalele.', 'Nu știam unde să ne uităm.'],
+    let: 'Primul deget ridicat: {name}.', both: 'Ați ridicat în aceeași clipă.', wait: '{name} a ajuns cu {n} secunde mai devreme.', moved: '{name} nu și-a găsit locul.', still: '{name} nici n-a clintit.', sides: ['cel din stânga', 'cel din dreapta'], whose: 'Ale cui erau degetele?', ph: ['Stânga', 'Dreapta'],
+    first: ['Primul sărut din {y}', 'Prima îmbrățișare din {y}', 'Prima dată de mână în {y}'], clip: 'Postează clipul', again: 'Încă o dată', text: ['Așa arată sărutul nostru. Al vostru?', 'Așa arată îmbrățișarea noastră. A voastră?', 'Așa arătăm de mână. Voi?'], yours: 'Al vostru cum arată?',
+    apart: 'Nu sunteți împreună acum?', tonight: 'Trimite pentru diseară', tonightText: 'Ține un deget liber diseară. Am nevoie de el.', copied: 'Copiat. Acum trimite.', asked: '{name} are nevoie de un deget de-al tău diseară.',
+    every: 'Mâine vă spun telefoanele când.', everyB: 'O dată pe zi, la o oră pe care n-o știe nimeni, amândouă telefoanele spun: acum. Vă căutați, puneți câte un deget mare pe același telefon, și acela e tabloul de azi. Toate atârnă într-un singur muzeu, al vostru.', keepAll: 'Păstrează-le pe toate',
+    rulesT: 'E nevoie de amândoi.', rules: ['Se ridică un deget și gata.', 'Fără cameră, fără cont. Tabloul se face pe telefonul ăsta și rămâne aici.', 'Fără clasament, și nu află nimeni.'], pay: 'Plătește', paid1: 'O datorie mai puțin.', paidN: 'Datorii plătite: {n}.',
+  },
 };
 export default w;

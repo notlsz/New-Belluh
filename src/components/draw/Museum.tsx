@@ -24,6 +24,13 @@ import { inView, roomAt, walkOf, type Hung, type Stop } from '../../lib/draw/wal
 import { museum } from '../../services/museum';
 import { belluhAgent } from '../../services/belluhAgent';
 import { trackEvent } from '../../services/analytics';
+import kissWords from '../../i18n/ui/kiss';
+import Print from '../kiss/Print';
+import KissLook from '../kiss/Look';
+import { useSaid } from '../kiss/said';
+import { tonesOf } from '../kiss/Ours';
+import { factsOf } from '../../lib/kiss/kiss';
+import { kisses, type Hung as OurKiss } from '../../services/kiss';
 
 const sizeNow = () => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440) * .824)));
 const wall = (room: string) => { const m = /^(\d{4})-(\d\d)$/.exec(room); return `var(--own, ${monthColor(m ? new Date(+m[1], +m[2] - 1, 1) : new Date()).bg})`; };
@@ -55,7 +62,9 @@ const Museum: React.FC<{
   useEffect(() => { if (!done && rows?.length && view.at + view.wide * 2.5 > wide) void load(oldest); }, [view.at, wide, done]);
   const theirs = now?.theirs ?? null, sealed = !!mine && !!theirs && theirs.price === null && !wasUnveiled(me.id, day), all = new Set((rows ?? []).map(r => `${r.day}${r.link ?? ''}${r.ofMe}`)).size;
   /** What they said hangs here as well */
-  const works = all + entries.filter(e => e.said).length;
+  const works = all + entries.filter(e => e.said || e.kiss).length;
+  // A kiss hangs the way it was made: whoever held the phone is on the left
+  const KW = useUi(kissWords), KS = useSaid(), tones = tonesOf(me, them), [kiss, setKiss] = useState<OurKiss | null>(null), sides = (k: OurKiss) => { const own = k.owner === me.id, n: [string, string] | null = names.them ? (own ? [names.me, names.them] : [names.them, names.me]) : null; return { tones: own ? tones : ([tones[1], tones[0]] as const), names: n }; };
   /** Nothing left to do here today but look */
   const settled = !!them && !!mine && !sealed;
   const roomFor = (r: Row) => (r.ofMe ? rooms.theirs : rooms.mine), when = (d: string) => date(new Date(`${d}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' }), long = (d: string) => date(new Date(`${d}T12:00:00`), { month: 'long', day: 'numeric', year: 'numeric' });
@@ -78,6 +87,7 @@ const Museum: React.FC<{
     if (s.kind === 'room') { const d = new Date(`${s.key}-15T12:00:00`); return <div key={s.key} className="museum-stop museum-door" style={{ left: s.x, width: s.w }}><h2 className={`${HEAD} text-[calc(var(--fw)*.24)]`}>{date(d, { month: 'long' })}</h2><p className="mt-2 text-[17px] font-semibold text-slate-800">{date(d, { year: 'numeric' })}</p></div>; }
     if (s.kind === 'work') return spot(s.key, s.x, s.w, first(s), work(s.row));
     if (s.kind === 'empty') return spot(s.key, s.x, s.w, '\u00a0', <div className="museum-work" data-testid="museum-empty"><Framed small color="#d6dbe2" paper="#ffffff" /><span className="museum-under">{T.missed}<span className="block font-medium text-slate-700">{s.who === 'me' ? T.missedMe : f(T.missedB, { name: names.them })}</span></span></div>);
+    if (s.kind === 'kiss' && s.hung.kiss) { const k = s.hung.kiss, x = sides(k), fact = factsOf(k.kiss)[0]; return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => setKiss(k)} className="museum-work" data-testid="museum-kiss" data-day={k.day} aria-label={`${KW.name}: ${KS.secs(k.kiss.ms)}`}><Framed small color={rooms[k.owner === me.id ? 'mine' : 'theirs'].frame} paper={x.tones[0].ground}><Print kiss={k.kiss} tones={x.tones} room={.93} className="absolute inset-0" /></Framed><span className="museum-under">{KS.secs(k.kiss.ms)}{(s.hung.times ?? 1) > 1 ? ` ×${num(s.hung.times!)}` : ''}{fact && <span className="block font-medium text-slate-700">{KS.fact(fact, x.names)}</span>}</span></button>); }
     if (s.kind === 'photo') return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-photo" data-testid="museum-photo"><span><img src={s.hung.photo!} alt="" loading="lazy" decoding="async" draggable={false} /></span>{s.hung.text && <span className="museum-under line-clamp-3">{lineOf(s.hung.text, 90)}</span>}</button>);
     if (s.kind === 'line' && s.hung.said) return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-said" data-testid="museum-said"><span className="font-display"><Quote text={s.hung.text} word={s.hung.said} /></span><span className="museum-said-by">{s.hung.who}<span className="block font-medium">{V.medium}{(s.hung.times ?? 1) > 1 ? ` ×${num(s.hung.times!)}` : ''}</span></span></button>);
     if (s.kind === 'line') return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-line" data-testid="museum-line"><span className="font-display">{f(T.quote, { q: lineOf(s.hung.text, 120) })}</span><span className="mt-3 block text-[15.5px] font-semibold">{s.hung.who}</span></button>);
@@ -103,6 +113,7 @@ const Museum: React.FC<{
         {!settled && <button type="button" onClick={() => onDraw()} className="deck-btn px-6 bg-slate-900 text-white hover:bg-black" data-testid="museum-go">{sealed ? T.unveil : them ? f(T.drawName, { name: names.them }) : names.them ? f(T.solo, { name: names.them }) : T.first}</button>}
         {all > 0 && <button type="button" onClick={() => void send()} disabled={making} className={settled ? 'deck-btn px-6 bg-slate-900 text-white hover:bg-black' : 'min-h-[3rem] px-3 text-left text-[16px] leading-tight font-semibold hover:opacity-65 disabled:opacity-60'} data-testid="museum-post">{making ? T.posting : note ?? T.postM}</button>}
       </div></div>
+      {kiss && <KissLook hung={kiss} {...sides(kiss)} onClose={() => setKiss(null)} onDown={() => { const k = kiss; setKiss(null); void kisses.down(k.id).then(ok => { if (ok) { trackEvent('kiss_down'); window.dispatchEvent(new Event('belluh:hung')); window.dispatchEvent(new Event('belluh:refresh')); } }); }} />}
       {look && <Look row={look} room={roomFor(look)} when={look.link ? long(look.day) : when(look.day)} onClose={() => setLook(null)} onBuy={i => void buy(i)} onDrop={() => void drop()} />}
     </section>
   );

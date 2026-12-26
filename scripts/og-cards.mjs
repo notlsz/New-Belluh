@@ -1,7 +1,7 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
 // the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
-// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md), word- and dare-<words>.jpg for Don't say it (docs/dont-say-it.md). They're committed, so the build doesn't draw them; run this after changing
+// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md), word- and dare-<words>.jpg for Don't say it (docs/dont-say-it.md), kiss-<words>.jpg for the kiss (docs/kiss.md). They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
@@ -9,6 +9,9 @@ import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packs } from './words.mjs';
+import { svgOf, seedOf, toneOf, RIDGE } from '../src/lib/kiss/print.ts';
+import { read } from '../src/lib/kiss/kiss.ts';
+import { roomOf } from '../src/lib/draw/day.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), out = join(root, 'public/og');
 const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
@@ -78,6 +81,11 @@ const draw = (lang, F) => page(lang, '#fde9a9', `<div class="w">${big(F.title, l
 const drawn = (lang, D) => page(lang, '#fbd5ea', `<div class="w">${big(cut(`${D.drawnTitle}${/[.。]$/.test(D.drawnTitle) ? '' : lang === 'ja' || lang === 'zh' ? '。' : '.'}`)[0], lang, CJK[lang] ? 88 : 108)}<p>${esc(D.drawnLine)}</p></div>${framed('#ff9dbb', '#fff7fb', '', 'right:72px;top:52px;width:420px', '#f0668f')}`, FRAME + SAY);
 const wall = (lang, D) => page(lang, '#fde9a9', `<div class="w"><h1 class="d fit" data-room="600" data-max="${CJK[lang] ? 96 : 116}">${[D.wall.me, D.wall.ten].map(x => `<span>${esc(x)}</span>`).join('')}</h1><p>${esc(D.wallLine)}</p></div>${framed('#ffcf5e', '#fffbef', '<span class="d" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:210px;opacity:.72">?</span>', 'right:72px;top:52px;width:420px')}`, FRAME + SAY);
 
+/** What 6.4 seconds look like, across the line between the two of them, and the question everybody has then */
+const KT = [toneOf(roomOf(null, true).frame), toneOf(roomOf(null, false).frame)], KISS = read('k1-4xs-001-7-9a7b-1112121-0101001'), KD = svgOf(KISS, seedOf(KISS), KT, 1, 1), SEAM = 808;
+const kiss = (lang, V) => { const tied = ['th', 'bn', 'hi', 'ar'].includes(lang), max = CJK[lang] ? 74 : tied ? 62 : 88; return page(lang, KT[0].ground, `<div style="position:absolute;left:${SEAM}px;top:0;right:0;bottom:0;background:${KT[1].ground}"></div>
+  <svg viewBox="${KD.box}" style="position:absolute;left:${SEAM - 330}px;top:-15px;width:660px;height:660px">${KD.sides.map(s => `<g style="mix-blend-mode:multiply" fill="none"><path d="${s.thumb}" fill="${s.ink}"/>${s.ridges.map(d => `<path d="${d}" stroke="#fff" stroke-width="${RIDGE}"/>`).join('')}${s.rings.map(d => `<path d="${d}" stroke="${s.ink}" stroke-width="${s.width}"/>`).join('')}</g>`).join('')}</svg>
+  <div class="k"><h1 class="d fit" data-room="430" data-max="${max}" data-lines="4" style="width:430px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.docTitle).replace('，', '，<br>')}</h1></div>`, '.k{position:absolute;left:58px;top:70px;bottom:0;width:430px;display:flex;flex-direction:column;justify-content:center;color:#0f172a} .b{left:58px!important;right:auto!important}'); };
 /** Don't say it: the curtain, and what a dare looks like before it's opened. The word is on neither. */
 const lips = (at, px, turn) => `<img src="${photo('public/emoji/big/1f48b.webp')}" style="position:absolute;${at};width:${px}px;transform:rotate(${turn}deg)">`;
 const word = (lang, V) => page(lang, '#0b0b0c', `<div class="w"><h1 class="d fit" data-room="620" data-max="${CJK[lang] ? 88 : 108}" data-lines="3" style="width:620px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.cover).replace('，', '，<br>')}</h1><p>${esc(V.coverB)}</p></div><img src="${photo('public/emoji/big/1f910.webp')}" style="position:absolute;right:64px;top:118px;width:400px;transform:rotate(8deg)">`, `body{color:#fff} ${SAY} .w p{color:rgba(255,255,255,.88)}`);
@@ -103,7 +111,7 @@ const browser = await chromium.launch(), tab = await browser.newPage({ viewport:
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)], [`word-${id}`, word(lang, all[`word/${id}`].ui.word)], [`dare-${id}`, dare(lang, all[`word/${id}`].ui.word)]]) {
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`kiss-${id}`, kiss(lang, all[`kiss/${id}`].ui.kiss)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)], [`word-${id}`, word(lang, all[`word/${id}`].ui.word)], [`dare-${id}`, dare(lang, all[`word/${id}`].ui.word)]]) {
     if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow
@@ -114,9 +122,9 @@ for (const id of ids) {
 }
 const { OWN_LOCALES } = await import('../src/i18n/locale.ts');
 for (const id of [...new Set(OWN_LOCALES.map(l => l.own))]) {
-  if ((only && !only.split(',').includes(id)) || (process.argv[3] && !['word', 'dare'].some(k => k.startsWith(process.argv[3])))) continue;
-  const V = { ...all['word/en'].ui.word, ...(await import(`../src/i18n/own/${id}.ts`)).default.word };
-  for (const [name, html] of [[`word-${id}`, ownWord(id, V)], [`dare-${id}`, ownDare(id, V, V.costs2[0][0])]]) {
+  if ((only && !only.split(',').includes(id)) || (process.argv[3] && !['word', 'dare', 'kiss'].some(k => k.startsWith(process.argv[3])))) continue;
+  const mine = (await import(`../src/i18n/own/${id}.ts`)).default, V = { ...all['word/en'].ui.word, ...mine.word };
+  for (const [name, html] of [[`word-${id}`, ownWord(id, V)], [`dare-${id}`, ownDare(id, V, V.costs2[0][0])], [`kiss-${id}`, own(kiss(id, mine.kiss), id)]]) {
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     await tab.evaluate(() => { const h = document.querySelector('.fit'); if (!h) return; let px = +h.dataset.max; const high = parseFloat(getComputedStyle(h).lineHeight) / parseFloat(getComputedStyle(h).fontSize), wide = () => h.scrollWidth > +h.dataset.room || h.offsetHeight > +h.dataset.lines * px * high * 1.08; h.style.fontSize = `${px}px`; while (px > 40 && wide()) h.style.fontSize = `${(px -= 2)}px`; });
     const file = join(out, `${name}.jpg`); await tab.screenshot({ path: file, type: 'jpeg', quality: 90 }); console.log(`${name}.jpg ${Math.round(statSync(file).size / 1024)} KB`);

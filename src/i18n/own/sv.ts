@@ -37,5 +37,17 @@ const w: OwnWords = {
     evePost: 'Lägg upp', eveDone: 'Sparat', eveU: 'Jag får inte säga det förrän vid midnatt.', eveW: 'Ingen i hela världen får säga det.', eveN: 'Näst på tur: {place}',
     love: 'Den 14 februari får du inte säga ”jag älskar dig”.', loveB: 'Visa det i stället.', loveGo: 'Spela med någon',
   },
+  kiss: {
+    name: 'Kyssen', docTitle: 'Hur ser er kyss ut?', docLine: 'En tumme var på samma telefon. Kyss varandra. Släpp när det är över. Varje kyss ritar sin egen bild.',
+    ask: ['En tumme var. Sen en kyss.', 'En tumme var. Sen en kram.', 'En tumme var. Sen hand i hand.'], askB: 'Släpp när det är över. Den ritar det som hände.',
+    next: 'Nu den andra tummen.', waits: 'Nu din tumme, {name}.', go: ['Kyss.', 'Kram.', 'Hand i hand.'], shut: 'Blunda. Släpp när det är över.', tap: 'Det där var bara ett tryck. Låt tummarna ligga kvar tills det är över.',
+    keys: 'Ingen pekskärm? En håller ner F, den andra J.', start: 'Svårt att hålla kvar? Tryck för att starta', stop: 'Det är över', acts: ['En kyss', 'En kram', 'Hand i hand'], act: 'Vad blir det?',
+    secs: '{n} sekunder', nth: ['Kyss nr {n}', 'Kram nr {n}', 'Hand i hand, nr {n}'], long: ['Blinka och du missar den.', 'Hej på dig också.', 'Det tar sig.', 'Där satt den.', 'Kaffet har kallnat.', 'Kanelbullarna är brända.', 'Vi visste inte vart vi skulle titta.'],
+    let: '{name} släppte först.', both: 'Ni släppte samtidigt.', wait: '{name} var på plats {n} sekunder före.', moved: '{name} kunde inte vara still.', still: '{name} rörde sig inte ur fläcken.', sides: ['Vänster tumme', 'Höger tumme'], whose: 'Vems tummar var det?', ph: ['Vänster', 'Höger'],
+    first: ['Första kyssen {y}', 'Första kramen {y}', 'Hand i hand för första gången {y}'], clip: 'Lägg upp klippet', again: 'En gång till', text: ['Så här ser vår kyss ut. Hur ser er ut?', 'Så här ser vår kram ut. Hur ser er ut?', 'Så här ser vi ut hand i hand. Och ni?'], yours: 'Hur ser er ut?',
+    apart: 'Inte på samma ställe just nu?', tonight: 'Skicka inför i kväll', tonightText: 'Håll en tumme ledig i kväll. Jag behöver den.', copied: 'Kopierat. Skicka det nu.', asked: '{name} behöver en av dina tummar i kväll.',
+    every: 'I morgon säger telefonerna när.', everyB: 'En gång om dagen, vid en tid som ingen vet, säger båda era telefoner: nu. Ni letar upp varandra, lägger en tumme var på samma telefon, och det är dagens bild. Alla hänger på ett museum, och det är ert.', keepAll: 'Spara alla',
+    rulesT: 'Det krävs två.', rules: ['En tumme lyfts, och det är över.', 'Ingen kamera, inget konto. Bilden görs på den här telefonen och stannar där.', 'Ingen topplista, och ingen får veta.'], pay: 'Betala', paid1: 'En skuld mindre.', paidN: '{n} skulder mindre.',
+  },
 };
 export default w;

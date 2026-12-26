@@ -37,5 +37,17 @@ const w: OwnWords = {
     evePost: 'Post het', eveDone: 'Opgeslagen', eveU: 'Ik mag het pas om middernacht zeggen.', eveW: 'Niemand ter wereld mag het zeggen.', eveN: 'Eerstvolgende: {place}',
     love: 'Op 14 februari mag je geen ‘ik hou van je’ zeggen.', loveB: 'Laat het merken.', loveGo: 'Speel met iemand',
   },
+  kiss: {
+    name: 'De kus', docTitle: 'Hoe ziet jullie kus eruit?', docLine: 'Allebei een duim op dezelfde telefoon. Kussen. Loslaten als het voorbij is. Elke kus tekent zijn eigen plaatje.',
+    ask: ['Allebei een duim. Dan kussen.', 'Allebei een duim. Dan knuffelen.', 'Allebei een duim. Dan hand in hand.'], askB: 'Loslaten als het voorbij is. Het tekent wat er gebeurde.',
+    next: 'Nu de andere duim.', waits: 'Nu de duim van {name}.', go: ['Kus.', 'Knuffel.', 'Hand in hand.'], shut: 'Ogen dicht. Loslaten als het voorbij is.', tap: 'Dat was een tikje. Laat je duimen liggen tot het voorbij is.',
+    keys: 'Geen touchscreen? De een houdt F ingedrukt, de ander J.', start: 'Lukt vasthouden niet? Tik om te starten', stop: 'Het is voorbij', acts: ['Een kus', 'Een knuffel', 'Hand in hand'], act: 'Wat wordt het?',
+    secs: '{n} seconden', nth: ['Kus nr. {n}', 'Knuffel nr. {n}', 'Hand in hand, nr. {n}'], long: ['Eén keer knipperen en je mist het.', 'Ook hallo.', 'Het begint ergens op te lijken.', 'Kijk, dat was er een.', 'De koffie is koud.', 'De aardappels zijn aangebrand.', 'We wisten niet waar we moesten kijken.'],
+    let: '{name} liet als eerste los.', both: 'Jullie lieten tegelijk los.', wait: 'De duim van {name} lag er {n} seconden eerder.', moved: '{name} kon niet stilzitten.', still: '{name} bewoog geen millimeter.', sides: ['De linkerduim', 'De rechterduim'], whose: 'Van wie waren die duimen?', ph: ['Links', 'Rechts'],
+    first: ['Eerste kus van {y}', 'Eerste knuffel van {y}', 'Voor het eerst hand in hand in {y}'], clip: 'Post het filmpje', again: 'Nog een keer', text: ['Zo ziet onze kus eruit. En die van jullie?', 'Zo ziet onze knuffel eruit. En die van jullie?', 'Zo zien wij eruit, hand in hand. En jullie?'], yours: 'Hoe ziet die van jullie eruit?',
+    apart: 'Nu even niet samen?', tonight: 'Stuur het voor vanavond', tonightText: 'Hou vanavond één duim vrij. Ik heb hem nodig.', copied: 'Gekopieerd. Nu nog versturen.', asked: '{name} heeft vanavond een duim van je nodig.',
+    every: 'Morgen zeggen jullie telefoons wanneer.', everyB: 'Eén keer per dag, op een moment dat niemand weet, zeggen jullie telefoons allebei: nu. Jullie zoeken elkaar op, leggen allebei een duim op dezelfde telefoon, en dat is het plaatje van vandaag. Ze hangen allemaal in één museum, en dat is van jullie.', keepAll: 'Bewaar ze allemaal',
+    rulesT: 'Het lukt alleen met z’n tweeën.', rules: ['Gaat er een duim omhoog, dan is het voorbij.', 'Geen camera, geen account. Het plaatje wordt op deze telefoon gemaakt en blijft daar.', 'Geen ranglijst, en niemand hoort ervan.'], pay: 'Betaal', paid1: 'Eén schuld minder.', paidN: '{n} schulden minder.',
+  },
 };
 export default w;

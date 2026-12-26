@@ -1,0 +1,42 @@
+// The kiss in Belluh, over whatever page they're on (docs/kiss.md): the same screen as belluh.com/kiss, in the colors the two of them wear and with their
+// names on it. What it drew hangs in the museum before they've opened their eyes.
+import React, { useEffect, useRef, useState } from 'react';
+import { useI18n, useUi } from '../../i18n';
+import words from '../../i18n/ui/kiss';
+import Stage from './Stage';
+import { usePost } from './usePost';
+import type { Kissing } from './useKiss';
+import { ACTS, type Act } from '../../lib/kiss/kiss';
+import { actAt } from '../../lib/kiss/where';
+import { keepAct, keptAct } from '../../lib/kiss/keep';
+import { toneOf } from '../../lib/kiss/print';
+import { roomsOf, type One } from '../../lib/draw/who';
+import { Emoji } from '../../lib/emoji3d';
+
+const Scan = React.lazy(() => import('./Scan'));
+
+export const tonesOf = (me: One, them: One | null) => { const r = roomsOf(me, them); return [toneOf(r.mine.frame), toneOf(r.theirs.frame)] as const; };
+export function useAct(): [Act, (a: Act) => void] { const { place, own } = useI18n(), [act, set] = useState<Act>(() => { const x = keptAct(); return ACTS.includes(x as Act) ? x as Act : actAt(place, own); }); return [act, a => { keepAct(a); set(a); }]; }
+
+const Ours: React.FC<{ me: One; them: One | null; theirName: string; kiss: Kissing; onClose: () => void; onMuseum?: () => void; /** The other one isn't in Belluh yet, and they're standing right here */ invite?: () => Promise<string | null> }> = ({ me, them, theirName, kiss, onClose, onMuseum, invite }) => {
+  const T = useUi(words), { f, num } = useI18n(), post = usePost(), [act, setAct] = useAct(), box = useRef<HTMLDivElement>(null), called = useRef(kiss.now), tones = tonesOf(me, them), names: [string, string] | null = theirName ? [me.name, them?.name ?? theirName] : null, i = ACTS.indexOf(act), { last, x } = kiss, year = kiss.day.slice(0, 4), [scan, setScan] = useState(false);
+  useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; box.current?.focus(); return () => { document.body.style.overflow = was; }; }, []);
+  useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (document.querySelector('[data-testid="scan"]')) setScan(false); else onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, []);
+  const nth = last?.nth ?? 0, over = nth > 1 ? f(T.nth[i], { n: num(nth) }) : undefined, left = x?.owed ?? { me: 0, them: 0 };
+  /** What's still owed, under each name: a picture and a number, so it needs no words */
+  const owes = (n: number) => (n > 0 ? <span className="kiss-owes"><Emoji e="💋" size="1.5em" now /><b>×{num(n)}</b></span> : null);
+  return (
+    <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.name} data-app data-testid="kiss-day" className="fixed inset-0 z-[125] font-sans text-slate-900 focus:outline-none">
+      <Stage className="is-over" h1={false} onClose={onClose} tones={tones} names={names} act={act} onAct={setAct} onDone={kiss.done} head={called.current ? T.now : undefined} sub={called.current ? T.nowB : undefined} tags={[owes(left.me), owes(left.them)]}>
+        {(k, again) => <>
+          <p className="text-[1.0625rem] font-medium leading-snug" data-testid="kiss-hung">{last?.paid ? <span className="block">{f(last.paid === 1 ? T.paid1 : T.paidN, { n: num(last.paid) })}</span> : null}{over ? `${over}. ` : ''}{T.hung}</p>
+          {invite && <button type="button" onClick={() => setScan(true)} className="deck-btn w-full bg-slate-900 text-white hover:bg-black" data-testid="kiss-both">{T.too}</button>}
+          <div className="grid w-full grid-cols-2 gap-2.5"><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over: kiss.day.slice(5) === '01-01' && (x?.today.length ?? 0) <= 1 ? f(T.first[i], { y: year }) : over })} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="post">{post.busy ? T.posting : post.note ?? T.post}</button><button type="button" onClick={onClose} className={`deck-btn ${invite ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid="kiss-done">{T.done}</button></div>
+          <div className="flex flex-wrap justify-center gap-x-6"><button type="button" onClick={again} className="word-link" data-testid="again">{T.again}</button><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over, clip: true })} className="word-link" data-testid="clip">{T.clip}</button>{onMuseum && <button type="button" onClick={onMuseum} className="word-link" data-testid="kiss-museum">{T.see}</button>}</div>
+        </>}
+      </Stage>
+      {scan && invite && <React.Suspense fallback={null}><Scan invite={invite} bg={tones[0].ground} onClose={() => setScan(false)} /></React.Suspense>}
+    </div>
+  );
+};
+export default Ours;

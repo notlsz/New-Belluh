@@ -18,11 +18,11 @@ const SPAIN: Country[] = ['ES', 'GB', 'FR', 'IT', 'PT', 'CH'];
 /** Which set of words a reader gets: their language, or their country's way of writing it */
 export const wordsId = (lang: Lang, country: Country): 'es-MX' | 'pt-PT' | Lang => (lang === 'es' && !SPAIN.includes(country) ? 'es-MX' : lang === 'pt' && country === 'PT' ? 'pt-PT' : lang);
 
-/** Languages the word of the day is played in though the rest of Belluh isn't written in them yet (docs/dont-say-it.md, src/i18n/own): /nl/word and /nl/dare
+/** Languages the word of the day is played in though the rest of Belluh isn't written in them yet (docs/dont-say-it.md, src/i18n/own): /nl/word, /nl/dare and /nl/kiss
  *  are there, /nl/about isn't. A link somebody sends has to open in the language the two of them speak; what's behind it can wait. */
 export const OWNS = ['nl', 'tr', 'pl', 'id', 'ms', 'vi', 'th', 'ar', 'he', 'sv', 'nb', 'da', 'ro', 'hi', 'bn', 'zh-TW', 'zh-HK'] as const;
 export type Own = typeof OWNS[number];
-export const OWN_PAGES = ['/word', '/dare'];
+export const OWN_PAGES = ['/word', '/dare', '/kiss'];
 /** The first of a reader's languages that we have anything in: null when that's one all of Belluh is in */
 export function ownOf(languages: readonly string[]): Own | null {
   for (const l of languages) {

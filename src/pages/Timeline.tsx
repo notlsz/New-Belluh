@@ -23,6 +23,7 @@ import { dateKey } from '../lib/deck';
 import { ground } from '../lib/deck';
 import { useDrawing } from '../components/draw/useDrawing';
 import { useSaid } from '../components/word/useSaid';
+import { useHung } from '../components/kiss/useHung';
 import type { One } from '../lib/draw/who';
 import { calm } from '../lib/useSeen';
 
@@ -234,8 +235,8 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   };
 
   // The museum (docs/draw-me.md): the drawings, and everything here that both of them can see, hung along one wall
-  const said = useSaid(museum?.me ?? null, museum?.them ?? null, tick), [lines, setLines] = useState<string | null>(null);
-  const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? [...said, ...entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() }))] : []), [entries, said, museum, currentUserId]);
+  const said = useSaid(museum?.me ?? null, museum?.them ?? null, tick), kissed = useHung(museum?.me ?? null, museum?.them ?? null, tick), [lines, setLines] = useState<string | null>(null);
+  const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? [...said, ...kissed.wall, ...entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() }))] : []), [entries, said, kissed, museum, currentUserId]);
   useEffect(() => { if (drawNow && museum?.them) { drawing.setOpen(drawing.day); onDrawn?.(); } }, [drawNow, !!museum?.them]);
   const toEntry = (id: string) => (id.startsWith('said:') ? setLines(id.slice(5)) : document.getElementById(`entry-${id}`)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }));
   return (

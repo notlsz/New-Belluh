@@ -7,7 +7,7 @@ export type JinxQ = { kind: 'eat'; two: [Eat, Eat] } | { kind: 'after'; two: [Af
 /** How many "who" questions there are in every language (src/i18n/ui/jinx.ts) */
 export const WHO = 45, FIVE = 5;
 /** What each of them may know about a day */
-export interface JinxDay { mine: JinxPick[] | null; /** The other one has played */ played: boolean; /** Theirs, once both have */ theirs: JinxPick[] | null; /** Days in a row, both */ run: number }
+export interface JinxDay { mine: JinxPick[] | null; /** The other one has played */ played: boolean; /** Theirs, once both have */ theirs: JinxPick[] | null; /** Days in a row, both */ run: number; /** Who said "jinx" first, once it's open: the other one owes a kiss (docs/kiss.md) */ called: 'me' | 'them' | null }
 
 const dayNo = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000), mod = (n: number, m: number) => ((n % m) + m) % m;
 /** Every pair of a list once, in an order that jumps about, before any comes again */
@@ -30,4 +30,4 @@ export const firstOf = (me: string, them: string): boolean => me.toLowerCase() <
 /** The day before, on the same calendar */
 export const dayBefore = (day: string): string => new Date(Date.parse(`${day}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 const picksOf = (x: unknown): JinxPick[] | null => (Array.isArray(x) && x.length === FIVE && x.every(v => v === 0 || v === 1) ? (x as JinxPick[]) : null);
-export const jinxFrom = (x: any): JinxDay => ({ mine: picksOf(x?.mine), played: x?.played === true, theirs: picksOf(x?.theirs), run: Number.isInteger(x?.run) ? x.run : 0 });
+export const jinxFrom = (x: any): JinxDay => ({ mine: picksOf(x?.mine), played: x?.played === true, theirs: picksOf(x?.theirs), run: Number.isInteger(x?.run) ? x.run : 0, called: x?.called === 'me' || x?.called === 'them' ? x.called : null });

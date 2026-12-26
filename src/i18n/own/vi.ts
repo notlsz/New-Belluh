@@ -36,5 +36,17 @@ const w: OwnWords = {
     evePost: 'Đăng', eveDone: 'Đã lưu', eveU: 'Đến nửa đêm mình mới được nói.', eveW: 'Không ai trên đời được nói.', eveN: 'Tiếp theo: {place}',
     love: 'Ngày 14 tháng 2, cấm nói “yêu”.', loveB: 'Cứ thể hiện thôi.', loveGo: 'Chơi với ai đó',
   },
+  kiss: {
+    name: 'Nụ hôn', docTitle: 'Nụ hôn của hai bạn trông thế nào?', docLine: 'Một chiếc điện thoại, mỗi người một ngón cái. Hôn nhau. Xong thì thả tay. Mỗi nụ hôn vẽ một bức tranh riêng.',
+    ask: ['Mỗi người một ngón cái. Rồi hôn.', 'Mỗi người một ngón cái. Rồi ôm.', 'Mỗi người một ngón cái. Rồi nắm tay.'], askB: 'Xong thì thả tay. Khoảnh khắc vừa rồi sẽ thành tranh.',
+    next: 'Còn một ngón cái nữa.', waits: 'Còn ngón cái của {name}.', go: ['Hôn.', 'Ôm.', 'Nắm tay.'], shut: 'Nhắm mắt lại. Xong thì thả tay.', tap: 'Vừa rồi chỉ là chạm nhẹ. Cứ giữ ngón cái cho đến khi xong.',
+    keys: 'Không có màn hình cảm ứng? Một người giữ phím F, người kia giữ J.', start: 'Khó giữ tay? Chạm để bắt đầu', stop: 'Xong rồi', acts: ['Hôn', 'Ôm', 'Nắm tay'], act: 'Lần này là gì?',
+    secs: '{n} giây', nth: ['Nụ hôn thứ {n}', 'Cái ôm thứ {n}', 'Lần nắm tay thứ {n}'], long: ['Chớp mắt là hết.', 'Chào bạn nhé.', 'Bắt đầu có gì đó rồi.', 'Thế này mới gọi là.', 'Cà phê tan hết đá rồi.', 'Phở trương hết rồi.', 'Bọn mình không biết nhìn đi đâu.'],
+    let: '{name} thả tay trước.', both: 'Hai bạn thả tay cùng lúc.', wait: 'Ngón cái của {name} đã chờ {n} giây.', moved: '{name} không đứng yên được.', still: '{name} không nhúc nhích chút nào.', sides: ['Ngón cái bên trái', 'Ngón cái bên phải'], whose: 'Ngón cái của ai đây?', ph: ['Trái', 'Phải'],
+    first: ['Nụ hôn đầu tiên của {y}', 'Cái ôm đầu tiên của {y}', 'Lần nắm tay đầu tiên của {y}'], clip: 'Đăng video', again: 'Lần nữa', text: ['Nụ hôn của bọn mình trông thế này. Còn hai bạn?', 'Cái ôm của bọn mình trông thế này. Còn hai bạn?', 'Bọn mình nắm tay trông thế này. Còn hai bạn?'], yours: 'Của hai bạn trông thế nào?',
+    apart: 'Giờ không ở cạnh nhau?', tonight: 'Gửi cho tối nay', tonightText: 'Tối nay để dành một ngón cái nhé. Có việc cần.', copied: 'Đã sao chép. Gửi đi thôi.', asked: 'Tối nay {name} cần một ngón cái của bạn.',
+    every: 'Ngày mai, điện thoại sẽ báo lúc nào.', everyB: 'Mỗi ngày một lần, vào lúc không ai biết trước, cả hai điện thoại cùng nói: bây giờ. Hai bạn tìm nhau, mỗi người đặt một ngón cái lên cùng một chiếc điện thoại, và đó là bức tranh hôm nay. Tất cả được treo trong một bảo tàng, của riêng hai bạn.', keepAll: 'Giữ lại tất cả',
+    rulesT: 'Phải có đủ hai người.', rules: ['Một ngón cái nhấc lên là kết thúc.', 'Không cần camera, không cần tài khoản. Tranh được vẽ trên điện thoại này và ở lại đây.', 'Không xếp hạng, và không ai được báo.'], pay: 'Trả nợ', paid1: 'Trả xong một món.', paidN: 'Trả xong {n} món.',
+  },
 };
 export default w;

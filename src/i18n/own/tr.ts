@@ -36,5 +36,17 @@ const w: OwnWords = {
     evePost: 'Paylaş', eveDone: 'Kaydedildi', eveU: 'Gece yarısına kadar söyleyemem.', eveW: 'Dünyada kimse söyleyemiyor.', eveN: 'Sırada: {place}',
     love: '14 Şubat’ta “seni seviyorum” demek yok.', loveB: 'Göster.', loveGo: 'Biriyle oyna',
   },
+  kiss: {
+    name: 'Öpücük', docTitle: 'Sizin öpücüğünüz neye benziyor?', docLine: 'Aynı telefona birer başparmak. Öpüşün. Bitince bırakın. Her öpücük kendi resmini çizer.',
+    ask: ['Birer başparmak. Sonra öpücük.', 'Birer başparmak. Sonra sarılma.', 'Birer başparmak. Sonra el ele.'], askB: 'Bitince bırakın. Olanı çizer.',
+    next: 'Şimdi öbür başparmak.', waits: 'Sıra sende, {name}. Bir başparmak.', go: ['Öpücük.', 'Sarılın.', 'El ele.'], shut: 'Gözler kapalı. Bitince bırakın.', tap: 'Bu sadece bir dokunuştu. Bitene kadar başparmaklar orada kalsın.',
+    keys: 'Dokunmatik ekran yok mu? Biriniz F, öbürünüz J tuşunu basılı tutsun.', start: 'Basılı tutmak zor mu? Dokun, başlasın', stop: 'Bitti', acts: ['Öpücük', 'Sarılma', 'El ele'], act: 'Hangisi olsun?',
+    secs: '{n} saniye', nth: ['{n}. öpücük', '{n}. sarılma', '{n}. kez el ele'], long: ['Göz açıp kapayana kadar bitti.', 'Sana da merhaba.', 'Isınmaya başladı.', 'İşte bu.', 'Çay soğudu.', 'Yemeğin altı tuttu.', 'Nereye bakacağımızı bilemedik.'],
+    let: 'İlk bırakan: {name}.', both: 'Aynı anda bıraktınız.', wait: '{name} {n} saniye erken geldi.', moved: '{name} yerinde duramadı.', still: '{name} kılını bile kıpırdatmadı.', sides: ['sol başparmak', 'sağ başparmak'], whose: 'Bu başparmaklar kimin?', ph: ['Sol', 'Sağ'],
+    first: ['{y} yılının ilk öpücüğü', '{y} yılının ilk sarılması', '{y} yılında ilk kez el ele'], clip: 'Videoyu paylaş', again: 'Bir daha', text: ['Bizim öpücüğümüz böyle. Sizinki nasıl?', 'Bizim sarılmamız böyle. Sizinki nasıl?', 'Biz el ele böyleyiz. Ya siz?'], yours: 'Sizinki neye benziyor?',
+    apart: 'Şu an yan yana değil misiniz?', tonight: 'Bu akşam için gönder', tonightText: 'Bu akşam bir başparmağını boş tut. Lazım olacak.', copied: 'Kopyalandı. Şimdi gönder.', asked: '{name} bu akşam senden bir başparmak istiyor.',
+    every: 'Yarın, zamanını telefonlarınız söyler.', everyB: 'Günde bir kez, kimsenin bilmediği bir saatte, iki telefon da aynı şeyi söyler: şimdi. Birbirinizi bulur, aynı telefona birer başparmak koyarsınız. Günün resmi bu. Hepsi tek bir müzede asılı durur, o da sizin.', keepAll: 'Hepsini sakla',
+    rulesT: 'İki kişi olmadan olmaz.', rules: ['Başparmaklardan biri kalkınca biter.', 'Kamera yok, hesap yok. Resim bu telefonda yapılır ve burada kalır.', 'Sıralama yok, kimseye haber de gitmez.'], pay: 'Öde', paid1: 'Bir borç silindi.', paidN: '{n} borç silindi.',
+  },
 };
 export default w;

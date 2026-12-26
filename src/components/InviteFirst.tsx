@@ -22,6 +22,12 @@ import Phrased from './Phrased';
 import { dateKey, dayNumber, dayOneOf, ground } from '../lib/deck';
 import { heldOwes } from '../lib/half/keep';
 import { trackEvent } from '../services/analytics';
+import kissUi from '../i18n/ui/kiss';
+import KissFace from './kiss/KissFace';
+import { tonesOf, useAct } from './kiss/Ours';
+import { useKiss } from './kiss/useKiss';
+import { useSaid } from './kiss/said';
+import { ACTS } from '../lib/kiss/kiss';
 import { offerWays } from '../lib/passOn';
 import { whenText } from '../../supabase/functions/_shared/datewords';
 import DateNight from './dates/DateNight';
@@ -55,14 +61,16 @@ interface Props {
   onDraw?: () => void;
   /** One word neither can say until midnight (docs/dont-say-it.md): whoever opens the link is playing, and in here with one more tap */
   onWord?: () => void;
+  /** They came from a phone that said "now" (?tab=kiss) */
+  openKiss?: boolean;
   color?: string | null;
 }
-const Museum = React.lazy(() => import('./draw/Museum'));
+const Museum = React.lazy(() => import('./draw/Museum')), KissDay = React.lazy(() => import('./kiss/Ours'));
 const CARD_EMOJI = ['📖', '💬', '✨'], NOTHING: never[] = [];
 
-const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, onWord, color = null }) => {
+const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, onWord, openKiss, color = null }) => {
   const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi), X = useUi(drawUi), Y = useUi(wordUi);
-  const { f, num, tag, lang, country } = useI18n();
+  const { f, num, tag, lang, country } = useI18n(), KI = useUi(kissUi), S = useSaid();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
   const [link, setLink] = useState<string | null>(null);
@@ -71,6 +79,11 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   useEffect(() => { const on = () => setTick(n => n + 1); window.addEventListener('belluh:refresh', on); return () => window.removeEventListener('belluh:refresh', on); }, []);
   // Null once the server has answered without one: it has no dates to plan yet, and then it's the link alone
   const d = useDates(me.id), view = d.view, night = view?.night ?? null, none = d.known && !view;
+
+  // The one who isn't in Belluh yet may well be in the room: two thumbs on this phone, and there's something of theirs in it (docs/kiss.md)
+  const one = { id: me.id, name: me.name.split(' ')[0], color }, kiss = useKiss(me.id, null, tick), [act] = useAct(), i = ACTS.indexOf(act), tones = tonesOf(one, null), [later, setLater] = useState(() => { try { return sessionStorage.getItem('belluh_kiss_later') === '1'; } catch { return false; } }), ask = kiss.known && !!kiss.x && !kiss.x.n && !later;
+  useEffect(() => { if (openKiss) kiss.setOpen(true); }, []);
+  const hung = kiss.x?.today.length ? [...kiss.x.today].sort((a, b) => b.kiss.ms - a.kiss.ms)[0] : null;
 
   const send = async () => {
     setState('making');
@@ -99,6 +112,10 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
     else item = { id: `${night.id}:${night.title}`, label: night.title, open: () => setSheet('evening'), left: other, face: <EveningFace night={night} them={null} name={name} status={D.soloSees} />, right: { label: d.asked === 'making' ? D.making : name ? f(D.send, { name }) : D.sendNoName, stay: true, run: () => void d.askOut() } };
   } else if (view ? !view.setup : fresh && !d.known) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view && view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
 
+  // First of all, the two of them: before a date is asked for, and as the day's picture once it's been
+  if (ask && !night) item = { id: 'kiss', label: KI.ctaOne[i], open: () => kiss.setOpen(true), face: <KissFace tones={tones} names={name ? [one.name, name] : null} act={act} head={name ? f(KI.here, { name }) : KI.hereOne} />, left: { label: KI.later, run: () => { setLater(true); try { sessionStorage.setItem('belluh_kiss_later', '1'); } catch { /* asked again next time */ } } }, right: { label: name ? f(KI.cta[i], { name }) : KI.ctaOne[i], stay: true, run: () => kiss.setOpen(true) } };
+
+  const heading = ask && !night && name ? `${one.name} & ${name}` : none ? T.title : title;
   const link2 = 'min-h-[2.75rem] py-1.5 inline-flex items-center gap-2.5 text-left text-[16px] font-semibold leading-snug text-slate-900 hover:opacity-70';
   return (
     <main className="min-h-[100dvh] transition-[background-color] duration-500" style={{ background: ground(night ? 'sky' : 'rose') }} data-testid="invite-first">
@@ -115,7 +132,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
               <div className="mt-3.5 grid grid-cols-2 gap-2"><button onClick={() => onDeclineInvite?.(inv.id)} className="h-12 rounded-full bg-slate-100 text-[15px] font-semibold text-slate-800 hover:bg-slate-200">{T.decline}</button><button onClick={() => onAcceptInvite?.(inv.id)} className="h-12 rounded-full bg-slate-900 text-white text-[15px] font-semibold hover:bg-black">{T.accept}</button></div>
             </div>
           ))}
-          <div className="mt-3 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.5rem,13vw,3.3rem),calc(100cqw/var(--word,6)))] lg:text-[length:min(clamp(4rem,7vw,6.4rem),calc(100cqw/var(--word,6)))] leading-[1] lg:leading-[.96] !tracking-[-0.03em] [text-wrap:balance]" style={{ ['--word' as any]: widest(phrases(none ? T.title : title)) }}><Phrased text={none ? T.title : title} /></h1></div>
+          <div className="mt-3 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.5rem,13vw,3.3rem),calc(100cqw/var(--word,6)))] lg:text-[length:min(clamp(4rem,7vw,6.4rem),calc(100cqw/var(--word,6)))] leading-[1] lg:leading-[.96] !tracking-[-0.03em] [text-wrap:balance]" style={{ ['--word' as any]: widest(phrases(heading)) }}><Phrased text={heading} whole={[one.name, name]} /></h1></div>
           {none && <p className="mt-5 text-[18px] leading-relaxed text-slate-700 [text-wrap:pretty]">{name ? f(T.sub, { name }) : T.subNoName}</p>}
           <div className="hidden lg:block mt-9">{links()}</div>
         </div>
@@ -150,6 +167,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
         </div>
       </section>
 
+      {kiss.open && <React.Suspense fallback={null}><KissDay me={one} them={null} theirName={name} kiss={kiss} onClose={() => kiss.setOpen(false)} invite={() => makeInviteLink(lang, country)} /></React.Suspense>}
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name || '…'} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg="#fdeaf5" onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={null} theirName={name || null} onWrite={p => { setSheet(null); onWrite(p); }} d={d} tight /></Sheet>}
     </main>
@@ -159,6 +177,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   function links() {
     return (
       <div className="flex flex-col items-start gap-1">
+        <button onClick={() => kiss.setOpen(true)} className={`${link2} !items-start`} data-testid="invite-kiss"><Emoji e="💋" size={24} className="mt-0.5" /><span>{name ? f(KI.cta[i], { name }) : KI.ctaOne[i]}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{hung ? S.secs(hung.kiss.ms) : KI.todayB}</span></span></button>
         {onWord && <button onClick={onWord} className={`${link2} !items-start`} data-testid="invite-word"><Emoji e="🤐" size={24} className="mt-0.5" /><span>{name ? f(Y.dare, { name }) : Y.play}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{Y.cover}</span></span></button>}
         {onDraw && <button onClick={onDraw} className={`${link2} !items-start`} data-testid="invite-draw"><Emoji e="✏️" size={24} className="mt-0.5" /><span>{name ? f(X.solo, { name }) : X.drawOne}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{X.soloB}</span></span></button>}
         <button onClick={send} disabled={state === 'making'} className={`${link2} disabled:opacity-60`}><Emoji e="💌" size={24} />{name ? f(T.send, { name }) : T.sendNoName}</button>

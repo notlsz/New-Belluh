@@ -37,5 +37,17 @@ const w: OwnWords = {
     evePost: 'Wrzuć to', eveDone: 'Zapisane', eveU: 'Do północy nie wolno mi tego powiedzieć.', eveW: 'Nikt na świecie nie może tego powiedzieć.', eveN: 'Teraz kolej na: {place}',
     love: '14 lutego nie wolno powiedzieć „kocham cię”.', loveB: 'Pokaż to.', loveGo: 'Zagraj z kimś',
   },
+  kiss: {
+    name: 'Całus', docTitle: 'Jak wygląda wasz pocałunek?', docLine: 'Po jednym kciuku na tym samym telefonie. Całujcie się. Puśćcie, kiedy się skończy. Każdy pocałunek rysuje własny obrazek.',
+    ask: ['Po jednym kciuku. I całus.', 'Po jednym kciuku. I przytulenie.', 'Po jednym kciuku. I za rękę.'], askB: 'Puśćcie, kiedy się skończy. Narysuje to, co się stało.',
+    next: 'Jeszcze drugi kciuk.', waits: '{name}, brakuje twojego kciuka.', go: ['Całus.', 'Przytulas.', 'Za rękę.'], shut: 'Oczy zamknięte. Puśćcie, kiedy się skończy.', tap: 'To było tylko dotknięcie. Zostawcie kciuki do samego końca.',
+    keys: 'Bez ekranu dotykowego? Jedna osoba trzyma F, druga J.', start: 'Nie da się trzymać? Dotknij, żeby zacząć', stop: 'Koniec', acts: ['Całus', 'Przytulenie', 'Za rękę'], act: 'Co to będzie?',
+    secs: '{n} sekundy', nth: ['Całus nr {n}', 'Przytulenie nr {n}', 'Za rękę, nr {n}'], long: ['Mrugnięcie i po wszystkim.', 'Cześć, cześć.', 'Coś się dzieje.', 'No i to się liczy.', 'Herbata wystygła.', 'Pierogi się rozgotowały.', 'Nie było wiadomo, gdzie patrzeć.'],
+    let: 'Kto puścił pierwszy? {name}.', both: 'Puściliście w tej samej chwili.', wait: '{name}: kciuk na miejscu {n} s wcześniej.', moved: '{name}: ani chwili spokoju.', still: '{name}: ani drgnięcia.', sides: ['Lewy kciuk', 'Prawy kciuk'], whose: 'Czyje to były kciuki?', ph: ['Lewy', 'Prawy'],
+    first: ['Pierwszy całus w {y}', 'Pierwsze przytulenie w {y}', 'Pierwszy raz za rękę w {y}'], clip: 'Wrzuć filmik', again: 'Jeszcze raz', text: ['Tak wygląda nasz pocałunek. A wasz?', 'Tak wygląda nasze przytulenie. A wasze?', 'Tak wyglądamy za rękę. A wy?'], yours: 'A jak wygląda wasz?',
+    apart: 'Nie jesteście teraz razem?', tonight: 'Wyślij na dziś wieczór', tonightText: 'Zostaw dziś wieczorem jeden kciuk wolny. Będzie potrzebny.', copied: 'Skopiowane. Teraz wyślij.', asked: '{name} potrzebuje dziś wieczorem twojego kciuka.',
+    every: 'Jutro telefony powiedzą wam, kiedy.', everyB: 'Raz dziennie, o porze, której nikt nie zna, oba telefony mówią: teraz. Szukacie się, kładziecie po jednym kciuku na tym samym telefonie i to jest dzisiejszy obrazek. Wszystkie wiszą w jednym muzeum, waszym.', keepAll: 'Zachowaj wszystkie',
+    rulesT: 'Do tego trzeba dwojga.', rules: ['Kciuk w górę i koniec.', 'Bez kamery, bez konta. Obrazek powstaje na tym telefonie i na nim zostaje.', 'Bez rankingów i nikt się nie dowie.'], pay: 'Spłać', paid1: 'Jeden dług mniej.', paidN: 'Spłacone długi: {n}.',
+  },
 };
 export default w;

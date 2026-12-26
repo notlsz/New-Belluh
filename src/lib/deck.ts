@@ -69,6 +69,12 @@ export const period = (n: number, now = new Date()) => Math.floor(dayIndex(now) 
 
 // ---------- What's in today's deck ----------
 
+/** One thing a day that both of them do and neither sees until they have: the portrait, the five picks, the question, in turn, the same for both. The word runs all
+ *  day beside it, the kiss is at the end of it, and what isn't today's can still be played from there (docs/kiss.md, "One day"). */
+export type Round = 'draw' | 'jinx' | 'question';
+export const ROUNDS: readonly Round[] = ['draw', 'jinx', 'question'];
+export const roundOf = (now = new Date()): Round => ROUNDS[dayIndex(now) % ROUNDS.length];
+
 /** What's been swiped: `has` is anything to leave out now, `today` is what went today, in order */
 export interface Seen { has: (id: string) => boolean; today: readonly string[] }
 export const LINES_A_DAY = 3;
@@ -112,15 +118,18 @@ export function memoryOf<T extends DeckEntry>(entries: T[], now = new Date()): T
 
 /** Enough for two minutes. What asks something of you comes first, what only looks back comes last. */
 export const DECK_MAX = 6;
-export type CardKind = 'word' | 'draw' | 'drawme' | 'drawn' | 'color' | 'jinx' | 'jinxed' | 'crush' | 'safe' | 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'halfnews' | 'half' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
-// The word of the day is dealt first: from the moment both have seen it, it counts. A drawing of theirs that's waiting under its cloth comes before
+export type CardKind = 'kiss' | 'word' | 'draw' | 'drawme' | 'drawn' | 'color' | 'jinx' | 'jinxed' | 'crush' | 'safe' | 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'halfnews' | 'half' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
+// When both phones have just said "now", that's before anything. The word of the day is dealt first: from the moment both have seen it, it counts. A drawing of theirs that's waiting under its cloth comes before
 // everything else; the one nobody has begun comes after the evening.
-const ORDER: CardKind[] = ['word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'jinxed', 'loved', 'line', 'both', 'question', 'jinx', 'safe', 'half', 'dayone', 'color', 'crush', 'bella', 'week', 'story', 'memory'];
+const ORDER: CardKind[] = ['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'jinxed', 'loved', 'line', 'both', 'question', 'jinx', 'safe', 'half', 'dayone', 'color', 'crush', 'bella', 'week', 'story', 'memory'];
 export interface Card { id: string; kind: CardKind; tone: Tone }
-const TONE: Record<CardKind, Tone> = { word: 'butter', draw: 'rose', drawme: 'rose', drawn: 'rose', color: 'peach', jinx: 'lilac', jinxed: 'butter', crush: 'mint', safe: 'butter', reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', halfnews: 'butter', half: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
-export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, 'has'>): Card[] {
-  const rank = (k: CardKind) => ORDER.indexOf(k);
-  return has.filter(c => !seen.has(c.id)).map((c, i) => ({ ...c, i })).sort((a, b) => rank(a.kind) - rank(b.kind) || a.i - b.i).slice(0, DECK_MAX).map(({ id, kind }) => ({ id, kind, tone: TONE[kind] }));
+const TONE: Record<CardKind, Tone> = { kiss: 'rose', word: 'butter', draw: 'rose', drawme: 'rose', drawn: 'rose', color: 'peach', jinx: 'lilac', jinxed: 'butter', crush: 'mint', safe: 'butter', reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', halfnews: 'butter', half: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
+/** These come whatever else there was today: somebody's waiting for an answer, or it's only now */
+const COMES: ReadonlySet<CardKind> = new Set(['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'plan']);
+/** Six a day and no more, the ones that are done included, so the day really does end; what there's no room for comes tomorrow */
+export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, 'has' | 'today'>): Card[] {
+  const rank = (k: CardKind) => ORDER.indexOf(k); let room = DECK_MAX - seen.today.filter(id => id.includes(':')).length;
+  return has.filter(c => !seen.has(c.id)).map((c, i) => ({ ...c, i })).sort((a, b) => rank(a.kind) - rank(b.kind) || a.i - b.i).filter(c => COMES.has(c.kind) || room-- > 0).slice(0, DECK_MAX).map(({ id, kind }) => ({ id, kind, tone: TONE[kind] }));
 }
 
 // ---------- Remembering what's been dealt with ----------

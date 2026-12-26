@@ -82,7 +82,7 @@ test('The memory is the same for both of you all day, today\'s date in another y
 test('A deck is six cards at most, what asks something first and what looks back last, and a card dealt with is gone', () => {
   const kinds: CardKind[] = ['memory', 'week', 'question', 'line', 'line', 'line', 'evening', 'day', 'plan'], cards = kinds.map((kind, i) => ({ kind, id: `${kind}:${i}` })), d = deckOf(cards, none);
   assert.equal(d.length, DECK_MAX); assert.deepEqual(d.map(c => c.kind), ['day', 'evening', 'plan', 'line', 'line', 'line']); assert.deepEqual(d.slice(3).map(c => c.id), ['line:3', 'line:4', 'line:5'], 'in the order they came');
-  assert.deepEqual(deckOf(cards, seen('day:7', 'evening:6', 'plan:8')).map(c => c.kind), ['line', 'line', 'line', 'question', 'week', 'memory']);
+  assert.deepEqual(deckOf(cards, seen('day:7', 'evening:6', 'plan:8')).map(c => c.kind), ['line', 'line', 'line'], 'three are gone, three to come: what there’s no room for comes tomorrow');
   assert.deepEqual(deckOf([...cards, { kind: 'reply', id: 'reply:x' }], none)[0].id, 'reply:x', 'what Bella just answered comes before anything else'); assert.equal(deckOf([], none).length, 0);
   // Keeping it (docs/one-tap.md) never pushes in front of the two of them, and comes before what only looks nice
   assert.deepEqual(deckOf([{ kind: 'half', id: 'half:1' }, { kind: 'safe', id: 'safe:1' }, { kind: 'question', id: 'question:1' }], none).map(c => c.kind), ['question', 'safe', 'half']); for (const c of d) assert.ok(TONES[c.tone]);
