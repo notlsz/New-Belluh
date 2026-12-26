@@ -10,7 +10,7 @@ import Title, { Lead } from '../components/front/Title';
 import Phrased from '../components/Phrased';
 import Stage, { type At } from '../components/kiss/Stage';
 import { usePost } from '../components/kiss/usePost';
-import { useSongLine } from '../components/kiss/SongLine';
+import { TwoLines, useSongLine } from '../components/kiss/SongLine';
 import { useKept } from '../components/kiss/useKept';
 import { chordsIn, LONG } from '../lib/kiss/song';
 import { kissIn, type Sent } from '../lib/kiss/link';
@@ -55,10 +55,10 @@ const Kiss: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onG
         nav={own ? <a href="/" className="word-mark" aria-label="Belluh"><span className="font-display">Belluh</span></a> : <SiteNav clear onHome={() => go('/')} onLogin={onLogin} onGetStarted={onGetStarted} />}
         low={<p className="kiss-long">{eve ? T.eve : T.rules[0]}</p>}>
         {(k, again, played, hear) => { const c = played.from + chordsIn(k.ms), out = { kiss: k, played, tones, names: known, day, over }; return <>
-          <p className="text-[1.0625rem] font-medium leading-snug [text-wrap:balance]" data-testid="kiss-song">{c >= LONG ? line.whole(songs.length || 1) : `${line.long(c)} ${line.more(c) ?? ''}`}</p>
+          <p className="text-[1.0625rem] font-medium leading-snug [text-wrap:balance]" data-testid="kiss-song">{c >= LONG ? line.whole(songs.length || 1) : <TwoLines long={line.long(c)} next={line.more(c)} />}</p>
           <div className="grid w-full grid-cols-2 gap-2.5" dir="ltr" role="group" aria-label={T.whose}>{([0, 1] as const).map(s => <input key={s} value={names[s]} onChange={e => name(s, e.target.value)} maxLength={24} placeholder={T.sides[s]} aria-label={T.sides[s]} autoComplete="off" enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="kiss-field font-display" data-testid={`name-${s}`} />)}</div>
           <div className="grid w-full grid-cols-2 gap-2.5"><button type="button" onClick={again} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="again">{T.again}</button><button type="button" disabled={!!post.busy} onClick={() => void post.go(out)} className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="post">{post.label}</button></div>
-          <div className="flex flex-wrap justify-center gap-x-6">{hear}<button type="button" disabled={!!post.busy} onClick={() => void post.go(out, 'link')} className="word-link" data-testid="kiss-send">{T.send}</button><button type="button" onClick={start} className="word-link" data-testid="keep-all">{T.keepAll}</button></div>
+          <div className="flex flex-wrap justify-center gap-x-5">{hear}<button type="button" disabled={!!post.busy} onClick={() => void post.go(out, 'link')} className="word-link" data-testid="kiss-send">{T.send}</button><button type="button" onClick={start} className="word-link" data-testid="keep-all">{T.keepAll}</button></div>
         </>; }}
       </Stage>
       {at !== 'on' && <>

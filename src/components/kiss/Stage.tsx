@@ -26,6 +26,8 @@ const AT = .51, ROOM = .64, FULL = .94, wide = (b: HTMLElement) => b.querySelect
 const AHEAD = .24;
 /** Between the picture and what's said about it */
 const GAP = 8;
+/** With less room than this for the picture, something gives way */
+const SMALL = 168;
 
 const Stage: React.FC<{
   nav?: React.ReactNode; onClose?: () => void; tones: readonly [Tone, Tone]; /** Whose thumb is left and whose is right, once it's known */ names: readonly [string, string] | null; /** Under each name: what they owe */ tags?: readonly [React.ReactNode, React.ReactNode]; act: Act; onAct?: (a: Act) => void;
@@ -44,7 +46,7 @@ const Stage: React.FC<{
   /** Where it's drawn once there's something said about it above and below: the picture gives way, never the words */
   const fit = useRef<{ at: number; tall: number } | null>(null);
   const fits = () => {
-    const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'), down = b?.querySelector<HTMLElement>('.kiss-low'); if (!b || !up || !down) return null; const w = b.clientWidth, h = b.clientHeight, top = up.offsetTop + Math.max(0, ...Array.from(up.children, c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)) + GAP, room = Math.max(120, down.offsetTop - GAP - top), tall = Math.min(tallOf(b), room / h), half = Math.min((w * FULL) / 1.32, h * tall) / 2;
+    const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'), down = b?.querySelector<HTMLElement>('.kiss-low'); if (!b || !up || !down) return null; const w = b.clientWidth, h = b.clientHeight, top = up.offsetTop + Math.max(0, ...Array.from(up.children, c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)) + GAP, room = Math.max(96, down.offsetTop - GAP - top), tall = Math.min(tallOf(b), room / h), half = Math.min((w * FULL) / 1.32, h * tall) / 2;
     return { at: Math.max(top + half, Math.min(top + room - half, h * AT)) / h, tall };
   };
   const draw = useCallback((k: Kiss, t: number, b = 0, lights = -1) => { const s = sheet(), seed = seedOf(k); if (s) paint(s.x, k, seed, { w: s.w, h: s.h, at: fit.current?.at ?? AT, room: ROOM, full: FULL, tall: fit.current?.tall ?? s.tall, tones: lights >= 0 && !calm() ? tonesAt(lights, look.current, seed) : look.current }, t, { beat: b }); }, []);
@@ -90,11 +92,18 @@ const Stage: React.FC<{
     const up = (e: KeyboardEvent) => { const s = key(e); if (s === null) return; hold.current.lift(-10 - s, performance.now()); if (at === 'on') ask(); see(); };
     const stop = (e: Event) => e.preventDefault(); window.addEventListener('keydown', down); window.addEventListener('keyup', up); b.addEventListener('gesturestart', stop); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); b.removeEventListener('gesturestart', stop); };
   });
+  /** On a small phone something has to go: first the line that's only there for the fun of it, then what their song gets next, then the site's own bar. Never the picture, and never a button. */
+  const [tight, setTight] = useState(0), asking = shy && at === 'ready'; useLayoutEffect(() => { setTight(0); }, [at, asking, act]);
+  useLayoutEffect(() => {
+    const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'), low = b?.querySelector<HTMLElement>('.kiss-low'); if (!b || !up || !low || tight > 2) return;
+    if (at === 'ready' && !asking && b.clientHeight * AT + wide(b) * .41 > low.offsetTop - GAP) { if (!tight) setTight(1); return; }
+    if (at === 'done') { const top = up.offsetTop + Math.max(0, ...Array.from(up.children, c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)); if (low.offsetTop - top < (tight < 2 ? SMALL : SMALL * .75)) setTight(tight + 1); }
+  }, [at, asking, act, tight, res, names?.[0], names?.[1]]);
   useLayoutEffect(() => {
     const b = box.current; if (!b || !res) { fit.current = null; return; } let id = 0; const still = () => { if (!tape.current) draw(res, res.ms / 1000); };
     const go = (soft: boolean) => { const to = fits(); if (!to) return; cancelAnimationFrame(id); const was = fit.current ?? { at: AT, tall: tallOf(b) }, t0 = performance.now(); if (!soft || calm() || (Math.abs(was.at - to.at) < .004 && Math.abs(was.tall - to.tall) < .004)) { fit.current = to; still(); return; } const step = () => { const p = Math.min(1, (performance.now() - t0) / 420), e = 1 - (1 - p) ** 3; fit.current = { at: was.at + (to.at - was.at) * e, tall: was.tall + (to.tall - was.tall) * e }; still(); if (p < 1) id = requestAnimationFrame(step); }; step(); };
     go(true); let first = true; const ro = new ResizeObserver(() => { if (first) { first = false; return; } go(false); }); for (const e of [b, b.querySelector('.kiss-low')]) if (e) ro.observe(e); return () => { cancelAnimationFrame(id); ro.disconnect(); };
-  }, [res, draw, tones[0].ink, tones[1].ink]);
+  }, [res, draw, tight, tones[0].ink, tones[1].ink]);
   // Somebody rang, or switched to another app: it ended there
   useEffect(() => { const away = () => { if (!document.hidden) return; quiet(); if (hold.current.phase === 'both') { hold.current.stop(performance.now()); ask(); } }; document.addEventListener('visibilitychange', away); return () => { document.removeEventListener('visibilitychange', away); cancelAnimationFrame(run.current); }; }, []);
   const again = () => { quiet(); wake(); setRes(null); setThere(null); setShort(false); tapped.current = false; go('ready'); };
@@ -104,13 +113,13 @@ const Stage: React.FC<{
   const facts = res ? factsOf(res) : [], H = h1 ? 'h1' : 'h2', i = ACTS.indexOf(act), left = there === 0 ? 1 : 0, asks = shy && at === 'ready';
   const hearIt = <button type="button" onClick={hear} className="word-link" data-testid="hear" aria-pressed={playing}>{playing ? T.hush0 : T.hear}</button>;
   return (
-    <section ref={box} className={`kiss ${className}`} data-testid="kiss" data-at={at} data-shy={asks || undefined} data-sent={sent === 'no' ? undefined : sent} style={{ ['--a' as any]: tones[0].ground, ['--b' as any]: tones[1].ground }} onContextMenu={e => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); }}>
+    <section ref={box} className={`kiss ${className}`} data-testid="kiss" data-at={at} data-shy={asks || undefined} data-tight={tight || undefined} data-sent={sent === 'no' ? undefined : sent} style={{ ['--a' as any]: tones[0].ground, ['--b' as any]: tones[1].ground }} onContextMenu={e => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); }}>
       <Heart tones={tones} there={there} />
       <canvas ref={cv} className="kiss-paper" aria-hidden="true" />
       <div className="kiss-zone" onPointerDown={press} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift} data-testid="kiss-zone" />
       {nav && <div className="kiss-nav">{nav}</div>}{onClose && at !== 'on' && <button type="button" onClick={onClose} aria-label={T.close} className="word-close" data-testid="kiss-close"><X size={23} /></button>}
       <div className="kiss-top" aria-live="polite">
-        {at === 'done' && res ? <><H className={`${BIG} kiss-secs`} data-testid="kiss-secs">{S.secs(res.ms)}</H>{facts[0] && <p className={`${BIG} kiss-fact`} data-testid="kiss-fact"><Phrased text={S.fact(facts[0], names)} whole={names ? [...names] : []} /></p>}<p className="kiss-long" data-testid="kiss-long">{note ?? (facts[1] && names?.every(Boolean) ? S.fact(facts[1], names) : T.long[band(res.ms) - 1])}</p></>
+        {at === 'done' && res ? <><H className={`${BIG} kiss-secs`} data-testid="kiss-secs">{S.secs(res.ms)}</H>{facts[0] && <p className={`${BIG} kiss-fact`} data-testid="kiss-fact"><Phrased text={S.fact(facts[0], names)} whole={names ? [...names] : []} /></p>}<p className={note ? 'kiss-long' : 'kiss-long is-fun'} data-testid="kiss-long">{note ?? (facts[1] && names?.every(Boolean) ? S.fact(facts[1], names) : T.long[band(res.ms) - 1])}</p></>
           : at === 'on' ? <><p className={`${BIG} kiss-go`}>{T.go[i]}</p><p ref={count} className="kiss-count font-display" aria-hidden="true" data-testid="kiss-count">{'\u00a0'}</p></>
           : asks && sent !== 'no' ? <><p ref={count} className="kiss-count font-display is-alone" aria-hidden="true">{'\u00a0'}</p>{sent === 'over' && <p className={`${BIG} kiss-fact`}>{T.yours}</p>}</>
           : asks ? <><H className={`${BIG} kiss-ask`}>{first.head}</H>{first.sub && <p className="kiss-sub">{first.sub}</p>}</>

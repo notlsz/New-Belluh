@@ -7,7 +7,7 @@ import Stage from './Stage';
 import Bell, { useBell } from './Bell';
 import { useFound } from './said';
 import { usePost } from './usePost';
-import { useSongLine } from './SongLine';
+import { TwoLines, useSongLine } from './SongLine';
 import { useSong } from './useSong';
 import { chordsIn, LONG } from '../../lib/kiss/song';
 import type { Kissing } from './useKiss';
@@ -39,11 +39,11 @@ const Ours: React.FC<{ me: One; them: One | null; theirName: string; kiss: Kissi
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.name} data-app data-testid="kiss-day" className="fixed inset-0 z-[125] font-sans text-slate-900 focus:outline-none">
       <Stage className="is-over" h1={false} onClose={onClose} tones={tones} names={names} act={act} onAct={setAct} note={span ?? found} score={song.score} first={{ now: !mayHear(), head: called.current ? T.now : T.open[i], sub: called.current ? T.nowB : T.openB, go: T.openGo }} onDone={k => { did.current = true; song.add(k); kiss.done(k); }} head={called.current ? T.now : undefined} sub={called.current ? T.nowB : undefined} tags={[owes(left.me), owes(left.them)]}>
         {(k, again, played, hear) => { const c = played.from + chordsIn(k.ms), out = { kiss: k, played, tones, names, day: kiss.day, over: span ?? (kiss.day.slice(5) === '01-01' && (x?.today.length ?? 0) <= 1 ? f(T.first[i], { y: year }) : found ?? over) }; return <>
-          <p className="text-[1.0625rem] font-medium leading-snug" data-testid="kiss-song">{last?.paid ? <span className="block" data-testid="kiss-paid">{f(last.paid === 1 ? T.paid1 : T.paidN, { n: num(last.paid) })}</span> : null}{c >= LONG ? line.whole(Math.max(1, song.songs.length)) : `${line.long(c)} ${line.more(c) ?? ''}`}</p>
+          <p className="text-[1.0625rem] font-medium leading-snug" data-testid="kiss-song">{last?.paid ? <span className="block" data-testid="kiss-paid">{f(last.paid === 1 ? T.paid1 : T.paidN, { n: num(last.paid) })}</span> : null}{c >= LONG ? line.whole(Math.max(1, song.songs.length)) : <TwoLines long={line.long(c)} next={line.more(c)} />}</p>
           {invite && <button type="button" onClick={() => setScan(true)} className="deck-btn w-full bg-slate-900 text-white hover:bg-black" data-testid="kiss-both">{T.too}</button>}
           {/* The first one has nothing before it to be heard with. From the second on, what they'd want to know is how it goes together. */}
           <div className="grid w-full grid-cols-2 gap-2.5">{many ? <button type="button" onClick={() => setSinging(true)} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="kiss-ours">{T.playOurs}</button> : <button type="button" onClick={again} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="again">{T.again}</button>}<button type="button" disabled={!!post.busy} onClick={() => void post.go(out)} className={`deck-btn ${invite ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid="post">{post.label}</button></div>
-          <div className="flex flex-wrap justify-center gap-x-6">{hear}<button type="button" disabled={!!post.busy} onClick={() => void post.go(out, 'link')} className="word-link" data-testid="kiss-send">{T.send}</button>{many && <button type="button" onClick={again} className="word-link" data-testid="again">{T.again}</button>}</div>
+          <div className="flex flex-wrap justify-center gap-x-5">{hear}<button type="button" disabled={!!post.busy} onClick={() => void post.go(out, 'link')} className="word-link" data-testid="kiss-send">{T.send}</button>{many && <button type="button" onClick={again} className="word-link" data-testid="again">{T.again}</button>}</div>
         </>; }}
       </Stage>
       {singing && song.now && <React.Suspense fallback={null}><Song song={song} title={names ? `${names[0]} & ${names[1]}` : me.name} sides={id => (song.mine(id) ? tones : [tones[1], tones[0]])} onClose={() => setSinging(false)} /></React.Suspense>}

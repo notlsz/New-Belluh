@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
 import { BIG } from './said';
-import { useSongLine } from './SongLine';
+import { TwoLines, useSongLine } from './SongLine';
 import type { Singing } from './useSong';
 import { paint, seedOf, type Tone } from '../../lib/kiss/print';
 import { beatOf, lit } from '../../lib/kiss/light';
@@ -47,7 +47,7 @@ const Song: React.FC<{ song: Singing; /** The two colors, whoever's phone it was
         <div className="kiss-top"><h2 ref={clock} className={`${BIG} kiss-secs tabular-nums`} data-testid="song-clock">0:00</h2><p className="song-when" aria-live="polite">{state === 'over' ? (one.done ? line.whole(one.n) : T.stops) : when}</p></div>
         <div className="kiss-low">
           <div className="song-strokes" role="group" aria-label={name}>{whole.current.marks.map((x, k) => <button key={k} type="button" onClick={() => play(x.t)} aria-label={date(new Date(x.sung.at), { month: 'long', day: 'numeric' })} data-on={k <= i || undefined} style={{ ['--h' as any]: (.16 + .84 * Math.sqrt(x.sung.kiss.ms / most)).toFixed(3), ['--ink' as any]: sides(x.sung.id)[0].ink, flexGrow: Math.max(1, Math.sqrt(x.secs)) }} />)}</div>
-          <p className="text-[1.0625rem] font-semibold leading-snug [text-wrap:balance]" data-testid="song-line">{one.done ? name : `${line.long(one.chords)} ${line.more(one.chords) ?? ''}`}</p>
+          <p className="text-[1.0625rem] font-semibold leading-snug [text-wrap:balance]" data-testid="song-line">{one.done ? name : <TwoLines long={line.long(one.chords)} next={line.more(one.chords)} />}</p>
           <div className="grid w-full grid-cols-2 gap-2.5"><button type="button" disabled={!!busy} onClick={() => void post()} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="song-post">{busy || note || T.post}</button>{state === 'over' && next ? <button type="button" onClick={next.run} className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="song-next">{next.say}</button> : <button type="button" onClick={() => { if (state === 'on') { stop(); setState('off'); } else play(state === 'over' ? 0 : m?.t ?? 0); }} className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="song-play">{state === 'on' ? T.hush0 : T.play}</button>}</div>
           {song.songs.length > 1 && <div className="flex flex-wrap justify-center gap-x-6">{song.songs.map((x, k) => (k === n ? null : <button key={k} type="button" onClick={() => setN(k)} className="word-link">{f(T.ourSong, { n: num(x.n) })}</button>)).slice(-4)}{state === 'over' && next && <button type="button" onClick={() => play(0)} className="word-link">{T.hear}</button>}</div>}
           {song.songs.length === 1 && state === 'over' && next && <button type="button" onClick={() => play(0)} className="word-link" data-testid="song-again">{T.hear}</button>}
