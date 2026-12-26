@@ -245,7 +245,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
        {lines && museum?.them && <React.Suspense fallback={null}><SaidLines me={museum.me} them={museum.them} at={lines} onClose={() => setLines(null)} /></React.Suspense>}
        {museum && !isConstellation && !isArchived && <React.Suspense fallback={<div className="h-[42rem]" style={{ background: ground('rose') }} />}>
           <Museum onKiss={museum.them ? () => kissing.setOpen(true) : undefined} me={museum.me} them={museum.them} theirName={museum.theirName} entries={hung} day={drawing.day} now={drawing.today} tick={tick} onDraw={d => (museum.them ? drawing.setOpen(d ?? drawing.day) : onDrawThem?.())} onEntry={toEntry} />
-          {kissing.open && museum.them && <KissDay me={museum.me} them={museum.them} theirName={museum.them.name} kiss={kissing} onClose={() => kissing.setOpen(false)} onMuseum={() => kissing.setOpen(false)} />}
+          {kissing.open && museum.them && <KissDay me={museum.me} them={museum.them} theirName={museum.them.name} kiss={kissing} onClose={() => kissing.setOpen(false)} />}
           {drawing.open && museum.them && <Daily key={drawing.open} me={museum.me} them={museum.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.open === drawing.late ? drawing.before : null} onState={x => drawing.put(drawing.open!, x)} onClose={() => { drawing.setOpen(null); setTick(t => t + 1); }} />}
        </React.Suspense>}
        <div className={museum && !isConstellation && !isArchived ? 'relative -mt-8 rounded-t-[2.4rem] bg-white' : ''}><div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">

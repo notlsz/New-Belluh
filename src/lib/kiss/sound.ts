@@ -1,6 +1,6 @@
 // Plays what a kiss sounds like (docs/kiss-song.md), out of the phone while it's happening or into a file for whoever posts it. The notes come from song.ts; what they're played on is
 // recorded: an upright piano, a harp, cellos, violas, violins and bells from VSCO 2 Community Edition (CC0), cut and tuned by scripts/kiss-sounds.py. The drums and the twelve voices are made there too.
-import { BANK } from './bank.ts';
+import { BANK, BANK_V } from './bank.ts';
 import { awake, ears, wake } from './ear.ts';
 import type { Inst, Note } from './song.ts';
 
@@ -16,7 +16,7 @@ type Files = [AudioBuffer | null, AudioBuffer | null]; const files: Files = [nul
 const tick = (b: AudioBuffer): number => { const d = b.getChannelData(0); let most = 0; const n = Math.min(d.length, Math.round(b.sampleRate * .16)); for (let i = 0; i < n; i++) most = Math.max(most, Math.abs(d[i])); for (let i = 0; i < n; i++) if (Math.abs(d[i]) > most * .4) return i / b.sampleRate; return .03; };
 /** The two files, once: the piano and the harp are the smaller one, and enough to begin with */
 export function fetchBank(): Promise<boolean> {
-  return (coming ??= (async () => { const C = (window as any).OfflineAudioContext ?? (window as any).webkitOfflineAudioContext, c: OfflineAudioContext = new C(1, 1, RATE); const get = async (i: 0 | 1) => { const r = await fetch(`/sounds/kiss-${i + 1}.mp3`); if (!r.ok) throw new Error(String(r.status)); const b = await c.decodeAudioData(await r.arrayBuffer()); skew[i] = tick(b); files[i] = b; }; await get(0); await get(1); return true; })().catch(() => { coming = null; return false; }));
+  return (coming ??= (async () => { const C = (window as any).OfflineAudioContext ?? (window as any).webkitOfflineAudioContext, c: OfflineAudioContext = new C(1, 1, RATE); const get = async (i: 0 | 1) => { const r = await fetch(`/sounds/kiss-${i + 1}.mp3?${BANK_V}`); if (!r.ok) throw new Error(String(r.status)); const b = await c.decodeAudioData(await r.arrayBuffer()); skew[i] = tick(b); files[i] = b; }; await get(0); await get(1); return true; })().catch(() => { coming = null; return false; }));
 }
 export const ready = (): boolean => !!files[0];
 
@@ -67,12 +67,15 @@ export const roomHere = (): Room | null => { const c = ears(); return c ? (room?
 export const nowHere = (): number => ears()?.currentTime ?? 0;
 /** Both files are here and the phone is awake: what's asked for now is heard now */
 export const heard = (): boolean => awake() && ready();
-/** A score, from its beginning. Call it from a tap. Gives back how to stop it and how far it's got. */
+/** A score, from its beginning. Call it from a tap. Gives back how to stop it and how far it's got. One thing is heard at a time: whatever was playing stops, and so does this once nobody's
+ *  looking at the page. `over` is told whether it got to its end. */
 export interface Playing { stop: () => void; /** Seconds into it, 0 until it's really begun */ at: () => number }
-export function playAll(notes: readonly Note[], secs: number, over?: () => void): Playing | null {
-  const c = wake(); if (!c) return null; void fetchBank(); const r = roomHere()!, all = [...notes].sort((a, b) => a.t - b.t); let i = 0, t0 = 0, id = 0, off = false;
-  const go = () => { if (off) return; if (!files[0] || !files[1] || c.state !== 'running') { id = window.setTimeout(go, 50); return; } if (!t0) t0 = c.currentTime + .08; const till = c.currentTime + .55; while (i < all.length && t0 + all[i].t < till) { r.play(all[i], Math.max(c.currentTime, t0 + all[i].t)); i++; } if (c.currentTime - t0 >= secs) { off = true; over?.(); return; } id = window.setTimeout(go, 90); }; go();
-  return { stop: () => { if (off) return; off = true; clearTimeout(id); r.hush(c.currentTime, .35); }, at: () => (t0 ? Math.max(0, c.currentTime - t0) : 0) };
+let other: (() => void) | null = null;
+export function playAll(notes: readonly Note[], secs: number, over?: (ended: boolean) => void): Playing | null {
+  const c = wake(); if (!c) return null; other?.(); void fetchBank(); const r = roomHere()!, all = [...notes].sort((a, b) => a.t - b.t); let i = 0, t0 = 0, id = 0, off = false;
+  const stop = () => { if (off) return; off = true; clearTimeout(id); r.hush(c.currentTime, .35); document.removeEventListener('visibilitychange', away); if (other === give) other = null; }, give = () => { if (off) return; stop(); over?.(false); }, away = () => { if (document.hidden) give(); }; other = give; document.addEventListener('visibilitychange', away);
+  const go = () => { if (off) return; if (!files[0] || !files[1] || c.state !== 'running') { id = window.setTimeout(go, 50); return; } if (!t0) t0 = c.currentTime + .08; const till = c.currentTime + .55; while (i < all.length && t0 + all[i].t < till) { r.play(all[i], Math.max(c.currentTime, t0 + all[i].t)); i++; } if (c.currentTime - t0 >= secs) { stop(); over?.(true); return; } id = window.setTimeout(go, 90); }; go();
+  return { stop, at: () => (t0 ? Math.max(0, c.currentTime - t0) : 0) };
 }
 /** The same, into memory, faster than it's played */
 export async function record(notes: readonly Note[], secs: number, rate = 48_000): Promise<AudioBuffer | null> {

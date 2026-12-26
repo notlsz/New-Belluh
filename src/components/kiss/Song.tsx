@@ -29,7 +29,7 @@ const Song: React.FC<{ song: Singing; /** The two colors, whoever's phone it was
   };
   const shown = useRef(0), stop = () => { tape.current?.stop(); tape.current = null; cancelAnimationFrame(id.current); };
   const play = (from: number) => {
-    stop(); const W = whole.current, off = Math.max(0, from), end = W.marks[W.marks.length - 1].t + W.marks[W.marks.length - 1].secs, tp = playAll(W.notes.filter(x => x.t >= off - .01).map(x => ({ ...x, t: Math.max(0, x.t - off) })), W.secs - off, () => { tape.current = null; setState('over'); }); if (!tp) return; tape.current = tp; setState('on');
+    stop(); const W = whole.current, off = Math.max(0, from), end = W.marks[W.marks.length - 1].t + W.marks[W.marks.length - 1].secs, tp = playAll(W.notes.filter(x => x.t >= off - .01).map(x => ({ ...x, t: Math.max(0, x.t - off) })), W.secs - off, ended => { tape.current = null; setState(ended ? 'over' : 'off'); }); if (!tp) return; tape.current = tp; setState('on');
     const show = () => { if (tape.current !== tp) return; const s = off + tp.at(); draw(Math.min(s, end), s < end); id.current = requestAnimationFrame(show); }; show();
   };
   useEffect(() => { whole.current = wholeOf(one); made.current = null; setNote(null); shown.current = 0; setI(0); play(0); trackEvent('song_played', { kisses: one.sung.length, s: Math.round(one.chords * CHORD), n: one.n }); return stop; }, [n]);

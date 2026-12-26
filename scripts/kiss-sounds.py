@@ -2,7 +2,7 @@
 # Studios (CC0, https://github.com/sgossner/VSCO-2-CE); the drums and the voices are made here. Needs numpy, scipy and ffmpeg, and that library's folder:
 #   python3 scripts/kiss-sounds.py /path/to/VSCO-2-CE
 # writes public/sounds/kiss-1.mp3 (the piano and the harp, which come first), kiss-2.mp3 (everybody else) and src/lib/kiss/bank.ts, which says where in them each note is.
-import subprocess, tempfile, wave, numpy as np, os, sys
+import hashlib, subprocess, tempfile, wave, numpy as np, os, sys
 if len(sys.argv) < 2: sys.exit('where is VSCO-2-CE?')
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 from scipy.signal import butter, sosfiltfilt, sosfilt
@@ -77,4 +77,5 @@ for f,keys in enumerate(order,1):
     y=np.concatenate(y); tmp=os.path.join(tempfile.mkdtemp(),f'{f}.wav'); w=wave.open(tmp,'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes()); w.close()
     mp3=f'{ROOT}/public/sounds/kiss-{f}.mp3'; os.makedirs(os.path.dirname(mp3),exist_ok=True); subprocess.run(['ffmpeg','-v','error','-y','-i',tmp,'-c:a','libmp3lame','-b:a','72k','-ac','1',mp3],check=True); print(f, f'{len(y)/R:.1f}s', os.path.getsize(mp3))
 js=lambda v: '['+', '.join(str(x) if isinstance(x,int) else repr(float(x)) for x in v)+']'
-open(f'{ROOT}/src/lib/kiss/bank.ts','w').write('// Where each recording is in public/sounds/kiss-1.mp3 and kiss-2.mp3: which file, from which second, how long, and which note it is. Made by scripts/kiss-sounds.py.\nexport const BANK: Record<string, readonly [file: 1 | 2, at: number, long: number, midi?: number]> = {'+', '.join(f'{k}:{js(v)}' for k,v in idx.items())+'};\n'); print(len(idx),'recordings')
+V8=hashlib.md5(b''.join(open(f'{ROOT}/public/sounds/kiss-{f}.mp3','rb').read() for f in (1,2))).hexdigest()[:8]
+open(f'{ROOT}/src/lib/kiss/bank.ts','w').write('// Where each recording is in public/sounds/kiss-1.mp3 and kiss-2.mp3: which file, from which second, how long, and which note it is. Made by scripts/kiss-sounds.py.\nexport const BANK: Record<string, readonly [file: 1 | 2, at: number, long: number, midi?: number]> = {'+', '.join(f'{k}:{js(v)}' for k,v in idx.items())+'};\n/** Changes with the files, so a phone can keep them for good (vercel.json) */\nexport const BANK_V = \''+V8+'\';\n'); print(len(idx),'recordings')

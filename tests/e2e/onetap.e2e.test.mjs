@@ -14,8 +14,8 @@ const sql = q => execFileSync('psql', ['-q', '-t', '-A', '-d', process.env.PGDAT
 const must = async q => { const { data, error } = await q; assert.equal(error, null, error?.message); return data; };
 
 /** Comes in the way the app does it, through the sign-in itself */
-async function tap(name) {
-  const c = createClient(URL_, jwt({ role: 'anon' }), { auth: { persistSession: false, autoRefreshToken: false } }), { data, error } = await c.auth.signInAnonymously(name ? { options: { data: { full_name: name } } } : undefined);
+async function tap(name, more = {}) {
+  const c = createClient(URL_, jwt({ role: 'anon' }), { auth: { persistSession: false, autoRefreshToken: false } }), { data, error } = await c.auth.signInAnonymously(name ? { options: { data: { full_name: name, ...more } } } : undefined);
   assert.equal(error, null); assert.equal(data.user.is_anonymous, true);
   if (name) await must(c.from('profiles').upsert({ id: data.user.id, full_name: name }, { onConflict: 'id' }));
   return { id: data.user.id, db: c, call: async (body, fn = 'belluh-agent') => { const r = await c.functions.invoke(fn, { body: { timezone: 'America/Los_Angeles', ...body } }); return r.data ?? { status: r.error?.context?.status, ...(await r.error?.context?.json?.().catch(() => ({}))) }; } };
@@ -108,4 +108,13 @@ test('someone who came in, left nothing and never came back is forgotten; a sing
   const left = sql(`select string_agg(id::text, ',') from auth.users where id in (${old}, '${fresh.id}', '${real.id}')`); assert.ok(!left.includes(gone.id)); for (const x of [wrote, back, asked, fresh, real]) assert.ok(left.includes(x.id));
   assert.equal(sql(`select count(*) from profiles where id = '${gone.id}'`), '0');
   for (const fn of ['sweep_guests', 'is_guest', 'ai_take_call']) assert.ok((await fresh.db.rpc(fn, fn === 'is_guest' ? { p_user: fresh.id } : fn === 'ai_take_call' ? { p_user: fresh.id, p_limit: 1 } : {})).error, `${fn} is for the server`);
+});
+
+test('whoever tries it out gets “Now.” when they like, nobody else does, and a day later the two of them are gone (docs/try.md)', async () => {
+  const day = new Date().toISOString().slice(0, 10), two = async more => { const a = await tap('Maya', more), b = await tap('Dan', more); await must(b.db.rpc('accept_partner_invite', { p_token: await must(a.db.rpc('create_partner_invite')) })); return [a, b]; };
+  const [[maya, dan], [ana, leo], alone] = await Promise.all([two({ trying: true }), two({}), tap('Eve', { trying: true })]), now = (x, y) => x.db.rpc('try_now', { p_day: day, p_partner: y.id }).then(r => r.data), called = async (x, y) => (await must(x.db.rpc('kiss_day', { p_day: day, p_partner: y.id }))).call;
+  assert.equal(await called(maya, dan), null); assert.equal(await now(maya, dan), true); for (const [x, y] of [[maya, dan], [dan, maya]]) assert.ok(Math.abs(await called(x, y) - Date.now()) < 20_000, 'on both of their phones'); assert.equal(await now(dan, maya), true, 'and again');
+  assert.equal(await now(ana, leo), false, 'two who are really here wait for theirs'); assert.equal(await called(ana, leo), null); assert.equal(await now(alone, dan), false, 'and nobody calls somebody they aren’t with'); assert.ok((await maya.db.rpc('is_trying', { p_user: dan.id })).error, 'who’s trying is for the server');
+  await must(maya.db.from('journal_entries').insert({ user_id: maya.id, content: 'Soup', type: 'Freeform', is_shared: true, tags: ['circle:c1'], date: new Date().toISOString() })); const ids = [maya, dan, ana, leo, alone].map(x => `'${x.id}'`).join(', '); sql(`update auth.users set created_at = now() - interval '26 hours' where id in (${ids}) and id <> '${alone.id}'`);
+  await fetch(`${URL_}/functions/v1/belluh-nudges?force=halves`, { method: 'POST', headers: { 'x-cron-secret': 'cron-test' } }); const left = sql(`select string_agg(id::text, ',') from auth.users where id in (${ids})`); for (const x of [maya, dan]) assert.ok(!left.includes(x.id), 'also with something written'); for (const x of [ana, leo, alone]) assert.ok(left.includes(x.id)); assert.equal(sql(`select count(*) from journal_entries where user_id = '${maya.id}'`), '0');
 });

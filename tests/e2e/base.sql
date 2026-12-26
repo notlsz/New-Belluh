@@ -13,6 +13,7 @@ create table auth.sessions (id uuid primary key default gen_random_uuid(), user_
 -- What Supabase's sign-in does when somebody comes in with one tap, and when they give that account an email later (the gateway calls these)
 create function public.test_guest(p_id uuid, p_data jsonb default '{}') returns void language sql security definer as $$ insert into auth.users (id, email_confirmed_at, is_anonymous, last_sign_in_at, raw_user_meta_data) values (p_id, null, true, now(), p_data); insert into auth.sessions (user_id) values (p_id) $$;
 create function public.test_keep(p_id uuid, p_email text) returns void language sql security definer as $$ update auth.users set email = p_email, email_confirmed_at = now(), is_anonymous = false where id = p_id $$;
+create function public.test_drop(p_id uuid) returns void language sql security definer as $$ delete from auth.users where id = p_id $$;
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub'))::uuid $$;
 create table storage.buckets (id text primary key, name text, public boolean);
@@ -20,8 +21,8 @@ create table storage.objects (id uuid primary key default gen_random_uuid(), buc
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
-revoke all on function public.test_guest(uuid, jsonb), public.test_keep(uuid, text) from public;
-grant execute on function public.test_guest(uuid, jsonb), public.test_keep(uuid, text) to service_role;
+revoke all on function public.test_guest(uuid, jsonb), public.test_keep(uuid, text), public.test_drop(uuid) from public;
+grant execute on function public.test_guest(uuid, jsonb), public.test_keep(uuid, text), public.test_drop(uuid) to service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;

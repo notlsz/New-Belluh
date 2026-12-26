@@ -96,11 +96,11 @@ function play(T: Tune, w: With): Note[] {
   const sing = stage === 'touch' ? .52 : stage === 'quiet' ? .62 : loud ? .6 : .56; for (const [at, long, m] of tune) {
     const n = key + 12 + m, held = stage === 'build' ? Math.min(long + 1.5, 7.1 - at) : long + 1.5; add('p', at, held, n, sing * (at === 0 ? 1.05 : at % 2 ? .82 : .92), .2);
     if (stage === 'rise' || stage === 'build') { if (long >= 3) add('g', at, 4, n + 12, .3, .35); }
-    if (loud) { add('v', at, long + .6, n, .74, .12, .03); add('v', at, long + .6, n - 12, .36, -.25, .03); if (long >= 2) add('g', at, 5, n + 12 > 98 ? n : n + 12, .4, .35); if (stage === 'lift' && n + 12 <= 96) add('p', at, long + 1, n + 12, .34, .3); }
+    if (loud) { add('v', at, long + .6, n, .74, .12, .03); add('v', at, long + .6, n - 12, .36, -.25, .03); if (long >= 2) add('g', at, 5, n + 12 > 98 ? n : n + 12, .4, .35); if (stage === 'lift' && n + 12 <= 92) add('p', at, long + 1, n + 12, .34, .3); }
     if (stage === 'quiet') add('c', at, long + .8, n - 12, .5, -.15, .05);
   }
   // The harp comes up behind them, and just before the sixth second it runs
-  if (stage === 'warm' || stage === 'rise' || loud) { const up = [open[1], open[2], open[3], open[4], ...open.slice(1, 5).map(x => x + 12)], v = stage === 'warm' ? .26 : .33; for (let k = 0; k < 8; k++) add('h', k, 5, Math.min(91, up[loud ? [0, 2, 4, 6, 7, 5, 3, 1][k] : k]), v * (k % 2 ? .8 : 1), .45 - k * .05); }
+  if (stage === 'warm' || stage === 'rise' || loud) { const up = [open[1], open[2], open[3], open[4], ...open.slice(1, 5).map(x => x + 12)].map(x => (x < 47 ? x + 12 : x)), v = stage === 'warm' ? .26 : .33; for (let k = 0; k < 8; k++) add('h', k, 5, Math.min(91, up[loud ? [0, 2, 4, 6, 7, 5, 3, 1][k] : k]), v * (k % 2 ? .8 : 1), .45 - k * .05); }
   if (stage === 'build') { const run = Array.from({ length: 36 }, (_, k) => key + k).filter(m => SEVEN.has(mod(m - key, 12))).slice(3, 17); run.forEach((m, k) => add('h', 2.8 + (k * 4.4) / run.length, 3, m, .2 + .38 * (k / run.length), -.4 + .8 * (k / run.length))); }
   // Bows
   if (stage !== 'touch' && stage !== 'quiet') { const v = stage === 'warm' ? .34 : stage === 'rise' ? .42 : stage === 'build' ? .6 : .56; add('c', 0, stage === 'build' ? 7.1 : 8.6, root, v, -.25, stage === 'warm' ? .5 : .12); if (loud) add('c', 0, 8.6, root + 12, .26, -.3, .12); }
@@ -130,7 +130,7 @@ export const touchOf = (T: Tune, side: 0 | 1, from: number): Note[] => { const c
 /** The first thumb is up. It stops where it is, on a chord that isn't the end, and that's left standing in the room. `grand`: everybody was in. */
 export function tailOf(T: Tune, at: number, pos: number, up: number, grand: boolean): Note[] {
   const ch = CH[ROUNDS[T.round][mod(pos, 8)]].map(x => x + T.key + up), root = near(ch[0], 41), rest = [root, near(ch[2], 53), near(ch[1], 60), near(ch[2], 65), near(ch[3], 70), near(ch[0], 77)], out: Note[] = rest.map((m, k) => ({ t: at + k * .055, d: 3, i: 'p', m, v: k ? .4 : .55, pan: -.3 + k * .12 }));
-  rest.slice(2).forEach((m, k) => out.push({ t: at + .12 + k * .1, d: 2.4, i: 'h', m: m + 12, v: .34, pan: .4 - k * .15 })); out.push({ t: at + .55, d: 2, i: 'g', m: near(ch[1], 88), v: .3, pan: .3 }, { t: at, d: 1.7, i: 'c', m: root, v: .36, a: .05, pan: -.25 }); if (grand) for (const m of rest.slice(1, 4)) out.push({ t: at, d: 1.9, i: 'o', m: m + (m < 55 ? 12 : 0), v: .36, a: .05 });
+  rest.slice(2).forEach((m, k) => out.push({ t: at + .12 + k * .1, d: 2.4, i: 'h', m: m > 78 ? m : m + 12, v: .34, pan: .4 - k * .15 })); out.push({ t: at + .55, d: 2, i: 'g', m: near(ch[1], 88), v: .3, pan: .3 }, { t: at, d: 1.7, i: 'c', m: root, v: .36, a: .05, pan: -.25 }); if (grand) for (const m of rest.slice(1, 4)) out.push({ t: at, d: 1.9, i: 'o', m: m + (m < 55 ? 12 : 0), v: .36, a: .05 });
   return out;
 }
 /** Chords in a kiss, as the song counts them: a second and a half each, and never none */
@@ -164,7 +164,7 @@ export function nextOf(chords: number): { part: Part; secs: number } | null { le
 export const PARTS: readonly Part[] = ['verse', 'chorus', 'second', 'again', 'bridge', 'last', 'end'];
 export const minutes = (secs: number): string => { const s = Math.round(secs); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export interface Sung { kiss: Kiss; at: number; place?: string | null; id?: string }
+export interface Sung { kiss: Kiss; at: number; place?: string | null; id?: string; /** Whose phone it was */ owner?: string }
 export interface Song { /** The how manieth */ n: number; sung: Sung[]; /** So far */ chords: number; done: boolean; tune: Tune }
 /** Their kisses, oldest first, as the songs they make: a new one begins with the first kiss after the last one was finished */
 export function songsOf(all: readonly Sung[], place?: string | null): Song[] {

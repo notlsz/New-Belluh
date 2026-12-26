@@ -29,6 +29,12 @@ test('What isn’t one isn’t kept', async () => {
   const at = Date.now() - 3 * 86_400_000; await keep(sam, maya, 4, { at, day: plus(TODAY, -3) }); await keep(sam, maya, 5, { at: Date.now() + 9 * 86_400_000 }); const { data } = await sam.db.rpc('kisses_all', { p_partner: maya.id, p_before: null, p_n: 10 }); assert.equal(data.length, 2); assert.ok(Math.abs(data[1].at - at) < 5); assert.ok(data[0].at <= Date.now() + 5000);
 });
 
+test('It keeps which country it was in, which is how their song goes there, and nothing that isn’t one', async () => {
+  const [sam, maya] = await couple(['Sam', 'Maya'], [], false, false), put = async place => { const id = crypto.randomUUID(), r = await sam.db.rpc('kiss_keep', { p_id: id, p_day: TODAY, p_tz: LA, p_at: Date.now(), p_line: line(6), p_ms: 6000, p_act: 0, p_partner: maya.id, ...(place === undefined ? {} : { p_place: place }) }); assert.ifError(r.error); return id; };
+  for (const [said, kept] of [['JP', 'JP'], ['jp', null], ['Japan', null], ["J'", null], ['', null], [null, null], [undefined, null]]) { const id = await put(said), hers = (await see(maya, sam)).today.find(k => k.id === id); assert.equal(hers.place, kept, `${said}`); }
+  const { data } = await maya.db.rpc('kisses_all', { p_partner: sam.id, p_before: null, p_n: 50 }); assert.equal(data.length, 7); assert.equal(data.filter(k => k.place === 'JP').length, 1, 'and it comes along with all of them, so the song is the same on her phone');
+});
+
 test('Every second pays one back on both sides, the oldest first, and never more than there is', async () => {
   const [sam, maya] = await couple(['Sam', 'Maya'], [], false, false); slip(sam, 4); slip(maya, 1); assert.deepEqual((await see(sam, maya)).owed, { me: 4, them: 1 }); assert.deepEqual((await see(maya, sam)).owed, { me: 1, them: 4 });
   const { data } = await keep(sam, maya, 3.2); assert.equal(data.paid, 4, 'three of his and the one of hers'); assert.deepEqual(data.owed, { me: 1, them: 0 }); assert.equal(data.today[0].paid, 4); assert.equal(sql(`select count(*) from slips where owner = '${sam.id}' and plea = 2`), '3'); assert.equal(sql(`select extract(minute from (select at from slips where owner = '${sam.id}' and coalesce(plea, 0) = 0) - (select min(at) from slips where owner = '${sam.id}'))::int`), '3', 'the last one is still open');
