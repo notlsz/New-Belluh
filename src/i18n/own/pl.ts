@@ -3,7 +3,7 @@ import type { OwnWords } from '../ownWords';
 
 const w: OwnWords = {
   foot: ['Prywatność', 'Regulamin'],
-  consent: { title: 'Twoje wybory dotyczące prywatności', bannerText: 'Małe pliki pamiętają, że to ty. Za twoją zgodą zapamiętają też ustawienia i pokażą nam, co pomaga. Bez reklam.', manageChoices: 'Zmień ustawienia', rejectAll: 'Odrzuć wszystkie', acceptAll: 'Akceptuj wszystkie' },
+  consent: { title: 'Twoje wybory dotyczące prywatności', bannerText: 'Małe pliki pamiętają, że to ty. Za twoją zgodą zapamiętają też ustawienia i pokażą nam, co pomaga. Bez reklam.', manageChoices: 'Zmień ustawienia', rejectAll: 'Odrzuć', acceptAll: 'Akceptuj' },
   word: {
     name: 'Kto powie, ten płaci', docTitle: 'Jest słowo, którego dziś nie wolno powiedzieć.', docLine: 'Widzisz je, więc grasz. Do północy.',
     dareTitle: 'Założę się, że nie wytrzymasz do północy.', dareLine: 'Jest jedno słowo, którego nie wolno powiedzieć. Otwierasz, więc grasz.',
