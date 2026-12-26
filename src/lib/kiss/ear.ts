@@ -14,4 +14,6 @@ export const ears = (): AudioContext | null => ctx;
 /** How many screens may still want to be heard. Once it's none, whatever else was playing on this phone may go on. */
 let here = 0, leaving = 0;
 export const stay = (): void => { here++; window.clearTimeout(leaving); };
-export function leave(): void { here = Math.max(0, here - 1); window.clearTimeout(leaving); leaving = window.setTimeout(() => { if (here) return; asked = false; try { if (ctx?.state === 'running') void ctx.suspend().catch(() => {}); } catch { /* it stops by itself */ } }, 1500); }
+export function leave(): void { here = Math.max(0, here - 1); window.clearTimeout(leaving); leaving = window.setTimeout(() => { if (here) return; asked = false; try { if (ctx?.state === 'running') void ctx.suspend().then(quiet, quiet); } catch { /* it stops by itself */ } }, 1500); }
+/** An iPhone had stopped whatever else was playing on it. This tells it that we're done, so that can go on. */
+function quiet(): void { try { const n = navigator as any; if (n.audioSession && !here) n.audioSession.type = 'auto'; } catch { /* not an iPhone, or not a new one */ } }

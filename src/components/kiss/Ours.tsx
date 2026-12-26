@@ -26,6 +26,8 @@ export function useAct(): [Act, (a: Act) => void] { const { place, own } = useI1
 
 const Ours: React.FC<{ me: One; them: One | null; theirName: string; kiss: Kissing; onClose: () => void; /** The other one isn't in Belluh yet, and they're standing right here */ invite?: () => Promise<string | null> }> = ({ me, them, theirName, kiss, onClose: close, invite }) => {
   const T = useUi(words), { f, num } = useI18n(), post = usePost(), line = useSongLine(), song = useSong(me.id, them?.id ?? null), [act, setAct] = useAct(), box = useRef<HTMLDivElement>(null), called = useRef(kiss.now), tones = tonesOf(me, them), names: [string, string] | null = theirName ? [me.name, them?.name ?? theirName] : null, i = ACTS.indexOf(act), { last, x } = kiss, year = kiss.day.slice(0, 4), [scan, setScan] = useState(false), [singing, setSinging] = useState(false), many = (song.now?.sung.length ?? 0) > 1;
+  // Whoever comes from a notification is here before the server has said that it's now
+  if (kiss.now) called.current = true;
   // The kiss is over, and the next one is at a moment nobody knows: may the phone say so? Then back to where they were.
   const bell = useBell(!!them), did = useRef(false), [after, setAfter] = useState<{ go: () => void } | null>(null), leave = (go: () => void) => { if (did.current && bell.ask) { bell.seen(); setAfter({ go }); } else go(); }, onClose = () => leave(close);
   useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; box.current?.focus(); return () => { document.body.style.overflow = was; }; }, []);
