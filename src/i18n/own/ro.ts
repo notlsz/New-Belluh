@@ -20,7 +20,7 @@ const w: OwnWords = {
     copied: 'Copiat. Trimite, {name} așteaptă.', copiedAll: 'Copiat. Lipește în grup.', failed: 'N-a mers. Mai încearcă.',
     said: '{name} l-a spus!', waits: '{name} încă n-a deschis.', again: 'Trimite din nou', from: '{name} l-a văzut. De acum se pune.', notYet: '{name} încă n-a văzut cuvântul de azi. După aceea se pune.',
     what: 'Ce a spus {name}?', whatMe: 'Ce ai spus?', word: 'Cuvânt cu cuvânt', keep: 'Păstrează', skip: 'Sari peste', undo: 'Anulează',
-    caught: 'Prins în flagrant.', heard: '{name} a auzit, {time}.', fair: 'Recunosc', not: 'Asta nu se pune', owes: '{name} → {other}', owe: '{name} primește {cost} de la tine.', oweAll: 'Te costă {cost}.', none: 'Încă nu i-a scăpat nimănui.', paid: 'Plătit? Atinge unul.', today: 'Azi, cuvânt cu cuvânt',
+    caught: 'Te-am prins!', heard: '{name} a auzit, {time}.', fair: 'Recunosc', not: 'Asta nu se pune', owes: '{name} → {other}', owe: '{name} primește {cost} de la tine.', oweAll: 'Te costă {cost}.', none: 'Încă nu i-a scăpat nimănui.', paid: 'Plătit? Atinge unul.', today: 'Azi, cuvânt cu cuvânt',
     bring: 'Mai adu pe cineva', big: 'Ecran mare', scan: 'Scanează și joacă', leave: 'Ieși', end: 'Încheie jocul', sure: 'Mai atinge o dată, ca să fie sigur', theirs: '{name} nu are voie să spună:',
     free: 'E miezul nopții. Spune-l.', r0: '{name} nu l-a spus deloc.', r1: '{name} l-a spus o dată.', rN: '{name} l-a spus de {n} ori.', next: 'Următorul cuvânt', newYear: 'La mulți ani!',
     keepT: 'Păstrați tot ce vă spuneți.', keepB: 'Fiecare scăpare, cuvânt cu cuvânt, și un cuvânt nou în fiecare zi.', keepGo: 'Începe Belluh-ul nostru',

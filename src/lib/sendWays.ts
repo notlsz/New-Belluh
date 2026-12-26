@@ -1,6 +1,6 @@
 // Where a phone's share sheet is missing (a computer, the browser inside Instagram or TikTok) a link is copied, and for a few seconds the apps people there
 // text on are one tap away, with the words already in them. The names are the apps' own, so there's nothing to translate. What's offered goes by where
-// somebody is, the most used first (docs/growth/global-decisions.md). Pure up to `offer`, so it's tested (tests/sendways.test.ts).
+// somebody is, the most used first (docs/growth/global-decisions.md). Pure up to `offer`, so it’s tested (tests/place.test.ts).
 import { placeHere } from '../i18n/place.ts';
 
 type App = 'W' | 'L' | 'T' | 'M' | 'V' | 'S';

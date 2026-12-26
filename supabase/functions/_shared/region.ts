@@ -200,7 +200,10 @@ export const KITS: Record<string, Kit> = {
       ride: [['Uber there', uber], ['Directions', transit]],
     },
     apps: 'Google Maps and restaurant sites for tables, Talabat and Deliveroo for delivery, Careem and Uber for rides, Amazon.ae and noon for gifts.',
-    culture: `- Public displays of affection can break the law; keep gestures private. Alcohol only in licensed venues. During Ramadan, plan around iftar and avoid eating in public by day.
+    culture: `- How love is said: generously and in private: a gift, a beautiful dinner, a night away; "habibi" and "habibti" among those who speak Arabic. Most couples here come from somewhere else (South Asia, the Arab world, the Philippines, Europe), so ask which customs they keep.
+- Public displays of affection can break the law, and the law is harsh on some couples: keep gestures private, never suggest anything that could expose them, and follow how they describe themselves.
+- Alcohol only in licensed venues, and only if they ask for it. During Ramadan, plan around iftar and avoid eating in public by day.
+- For half the year evenings are for the outside (November to March): the corniche, a dhow, the desert. In summer everything happens indoors.
 - Weekends are Saturday and Sunday (Friday afternoon is quiet). Tip around 10 percent if no service charge.`,
   },
   FR: {

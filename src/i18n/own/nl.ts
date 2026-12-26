@@ -10,7 +10,7 @@ const w: OwnWords = {
     cover: 'Er is een woord dat je vandaag niet mag zeggen.', coverB: 'Zodra je het gezien hebt, speel je mee. Tot middernacht.', show: 'Laat het woord zien',
     bets: '{name} wedt dat jij het niet volhoudt tot middernacht.', betsB: 'Er is één woord dat je niet mag zeggen. Ontglipt het je, dan krijgt {name} {cost}.',
     all: '{name} zegt dat niemand hier het volhoudt tot middernacht.', allB: 'Er is één woord dat niemand mag zeggen. Ontglipt het je, dan kost dat {cost}.', yourName: 'Je naam', in: 'Ik doe mee',
-    soon: 'Het begint op {date}.', soonB: 'Je plek is bezet. Het woord komt die dag.',
+    soon: 'Het begint op {date}.', soonB: 'Je plek staat klaar. Het woord komt die dag.',
     until: 'Tot middernacht niet zeggen', bait: 'Lokaas', seen: 'Je hebt het gezien. Je speelt mee.', over: 'Nog {t}',
     play: 'Speel met iemand', mine: 'Ik zei het', soFar: 'Vandaag al {n} keer', world: 'Vandaag wereldwijd {n} keer gezegd', post: 'Post het', open: 'Jij en {name}', openAll: 'Jullie tafel',
     who: 'Met wie speel je?', one: 'Met één persoon', many: 'Met z’n allen', them: 'De ander', price: 'Eén keer kost',

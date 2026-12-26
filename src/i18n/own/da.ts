@@ -12,7 +12,7 @@ const w: OwnWords = {
     all: '{name} siger, at ingen her holder til midnat.', allB: 'Der er ét ord, ingen må sige. Ryger det ud, skylder man {cost}.', yourName: 'Dit navn', in: 'Jeg er med',
     soon: 'Det starter {date}.', soonB: 'Din plads er klar. Ordet kommer den dag.',
     until: 'Indtil midnat må du ikke sige', bait: 'Lokkemad', seen: 'Du har set det. Du er med.', over: '{t} endnu',
-    play: 'Spil med nogen', mine: 'Jeg sagde det', soFar: '{n} indtil nu i dag', world: 'Sagt {n} gange i dag, i hele verden', post: 'Slå det op', open: 'Dig og {name}', openAll: 'Jeres bord',
+    play: 'Spil med nogen', mine: 'Jeg sagde det', soFar: '{n} indtil nu i dag', world: 'Sagt {n} gange i dag, i hele verden', post: 'Læg det op', open: 'Dig og {name}', openAll: 'Jeres bord',
     who: 'Hvem spiller du med?', one: 'Én person', many: 'Alle sammen', them: 'Den andens navn', price: 'Ryger det ud, koster det',
     costs2: [['💋', 'et kys'], ['☕', 'en kaffe'], ['🍽️', 'opvasken'], ['🥐', 'en snegl fra bageren']], costsN: [['🎤', 'en sang'], ['🪙', 'en tier'], ['💪', 'ti armbøjninger'], ['🧹', 'oprydningen']],
     dare: 'Udfordr {name}', dareAll: 'Lav linket', phone: 'Vi har én telefon', when: 'Hvilken aften?', start: 'Start', add: 'Tilføj et navn',
@@ -34,7 +34,7 @@ const w: OwnWords = {
   front: {
     title: 'Sig det ikke.', lead: 'Ét ord om dagen, som ingen må sige. Ryger det ud foran den, du elsker, skylder du et kys. Til midnat.', go: 'Vis mig ordet', says: ['”{x}.”', '”Nej, helt ærligt, {x}.”', '”Jeg sagde jo {x}!”'],
     eve: 'Nytårsaften må ingen sige ”år” før midnat.', eveB: 'Hele festen scanner én kode. Ryger det ud, synger man. Klokken tolv råber alle det.', eveGo: 'Dæk vores bord',
-    evePost: 'Slå det op', eveDone: 'Gemt', eveU: 'Jeg må først sige det ved midnat.', eveW: 'Ingen i hele verden må sige det.', eveN: 'Næste: {place}',
+    evePost: 'Læg det op', eveDone: 'Gemt', eveU: 'Jeg må først sige det ved midnat.', eveW: 'Ingen i hele verden må sige det.', eveN: 'Næste: {place}',
     love: 'Den 14. februar må du ikke sige ”jeg elsker dig”.', loveB: 'Vis det i stedet.', loveGo: 'Spil med nogen',
   },
 };
