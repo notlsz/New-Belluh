@@ -63,7 +63,7 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
 {
   const [sam] = await people(['Sam']);
   const p = await open(sam), first = p.getByTestId('invite-first');
-  check('Alone, the date is how you ask them', await says(first, 'Ask Maya out.'));
+  await btn(p, 'Not right now').click(); check('Alone, the date is how you ask them', await says(first, 'Ask Maya out.'));
   await btn(p, 'Plan our first date').click(); await p.getByRole('dialog').getByLabel('Where you go out').fill(SF);
   await p.getByRole('dialog').getByRole('button', { name: 'Plan our first date' }).click();
   await says(card(p), 'Ramen, then the long way home'); await btn(p, 'Ask Maya').click();

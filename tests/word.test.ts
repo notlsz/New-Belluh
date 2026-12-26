@@ -91,7 +91,7 @@ test('kisses fall, lie still, and stay on their side', () => {
 });
 test('a phone that’s only lying there hardly asks the server anything', () => { assert.ok(nextLook(0, false) < 5000); assert.ok(nextLook(600_000, false) >= 15_000); assert.ok(nextLook(7_200_000, false) >= 40_000); assert.equal(nextLook(7_200_000, true), 3000); });
 test('in Belluh it’s dealt first, and what they said hangs in the museum', () => {
-  const d = deckOf([{ kind: 'question', id: 'q' }, { kind: 'drawn', id: 'd' }, { kind: 'word', id: 'word:2026-12-26' }, { kind: 'reply', id: 'r' }], { has: () => false }); assert.equal(d[0].kind, 'word');
+  const d = deckOf([{ kind: 'question', id: 'q' }, { kind: 'drawn', id: 'd' }, { kind: 'word', id: 'word:2026-12-26' }, { kind: 'reply', id: 'r' }], { has: () => false, today: [] }); assert.equal(d[0].kind, 'word');
   const { stops } = walkOf([], [{ id: 'said:2026-12-26', day: '2026-12-26', text: 'I’m fine', photo: null, who: 'Sam', at: 1, said: 'fine', times: 3 }], '2026-12-27', 270, 0, true); assert.equal(stops.filter(s => s.kind === 'line').length, 1);
 });
 test('every language has every word of it, with the same places to fill in', () => {

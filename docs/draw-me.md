@@ -38,7 +38,7 @@ in one museum, paid for in kisses: that's the part we didn't find anywhere.
 
 ## Inside: one a day
 
-- On Home it's one of the first things dealt: "Today's portrait", "Maya has drawn you", "It's ready", or "Now it's Maya's turn" (`src/components/deck/DrawFace.tsx`).
+- On Home it's every third day's round (docs/deck.md), and on the others it's under the last card. What the other one drew is always dealt first: "Today's portrait", "Maya has drawn you", "It's ready", or "Now it's Maya's turn" (`src/components/deck/DrawFace.tsx`).
 - **What's drawn** is the same for both and different every day: 40 titles (`prompts` in `src/i18n/ui/draw.ts`), the first of them only their name. Whoever
   draws first decides which it is, in case the two live a day apart.
 - **Three days in seven have a catch,** never the first: the ink can't be seen, the pen may touch the paper once, five seconds, a broom, or the paper
@@ -46,7 +46,7 @@ in one museum, paid for in kisses: that's the part we didn't find anywhere.
 - **The plaque's last line is true.** It's picked from how it was drawn (what took longest, a long pause, where on the paper it is), never made up and
   never by a model (`noteOf` in `src/lib/draw/ink.ts`). It's about the drawing and the hand, never about somebody's looks.
 - **The museum** is the tab that used to be Story, and its top part: one wall that's walked along sideways, newest first, a room for each month, a frame for
-  every drawing, and the empty frame of a day only one of them came (`Museum.tsx`, `src/lib/draw/walk.ts`). Everything the page had before is under it:
+  every drawing, and the empty frame of a day only one of them came (`Museum.tsx`, `src/lib/draw/walk.ts`). The first frame by the door is today's kiss (docs/kiss.md); today's two drawings hang beside it on the day that's theirs, and on any day one of them has drawn. Everything the page had before is under it:
   the days, the map, the vault, the rest. Nothing was taken away.
 - **Each has a room in the color they wear** (docs/colors.md), rose and blue until they've picked, and never two that look the same.
 - **What's written from the plus** is shown hanging for two seconds before the page goes; private, it hangs under a cloth only its owner lifts.

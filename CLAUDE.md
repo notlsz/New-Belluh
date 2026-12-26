@@ -22,11 +22,17 @@ for links that need it. A new public page goes in `src/site/routes.ts` and `src/
 page uses goes in `GROUPS` in `scripts/words.mjs`; an address of the app needs a rewrite in `vercel.json`. The first
 drawing in the browser must match the HTML. After changing a public page run the checks listed there, in every language.
 
+## One thing: the kiss. Read docs/kiss.md first
+
+Once a day both phones say "Now.", the two put a thumb each on one phone and kiss, and Belluh times and draws it. Everything else is a reason to owe one, the place it happens or the wall it hangs on: before adding
+anything daily, say which of the three it is, and if it's none of them, don't add it. It takes both all the way through, no camera, no streak, "Not tonight" isn't told, a lock screen says "Now." and never what for, and nothing goes
+out where one may be afraid of the other. Where a kiss isn't talked about it's a hand or a hug (`src/lib/kiss/where.ts`). After changing any of it: `npm test`, `tests/e2e/kiss.e2e.test.mjs`, and the walk `tests/e2e/kiss.app.e2e.mjs`.
+
 ## Home is one deck a day: read docs/deck.md first
 
 Home, the front page, signing up and the invitation are all worked by the swipe people met with, and share one look: one
 solid color a screen, the big voice (`.font-display`), 3D emoji, no borders, lines or gradients. What's in the day's deck
-is decided in `src/lib/deck.ts`. After changing any of it: `npm test` and `tests/e2e/deck.app.e2e.mjs`.
+is decided in `src/lib/deck.ts`: six cards a day in all, one round a day in turn (portrait, five picks, question), and the kiss last. After changing any of it: `npm test` and `tests/e2e/deck.app.e2e.mjs`.
 
 ## In with one tap: read docs/one-tap.md
 
@@ -51,7 +57,7 @@ After changing any of it: `npm test`, `tests/e2e/draw.e2e.test.mjs`, and the wal
 
 ## Don't say it: read docs/dont-say-it.md
 
-One word a day neither of the two can say, played by link, on one phone, at a whole table and in Belluh, where it's Home's first card and what the journal is made of. No word is ever one somebody
+One word a day neither of the two can say, played by link, on one phone, at a whole table and in Belluh, where it's Home's first card and what the journal is made of. What it costs is paid with a kiss (docs/kiss.md). No word is ever one somebody
 needs to be safe (`NEVER` in `src/lib/word/day.ts`), nothing we write says the day's word itself, whoever said it decides whether it counts, and a phone's lock screen never
 hears the word or the line. After changing any of it: `npm test`, `tests/e2e/word.e2e.test.mjs`, and the walk `word` in `tests/e2e/word.app.e2e.mjs`.
 

@@ -22,7 +22,8 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
   - **Gift ideas:** one to three, from things your partner said they love or wished for, each a link to buy.
   - **Your words in your journal:** text it how last night went and say "journal this"; it saves your own words as a private entry (only your words: anything you didn't say is refused).
 - **The museum's word** (docs/draw-me.md) isn't hers: "Maya has drawn you", "It's ready", "Maya bought it", and at eight in the evening that a frame
-  is still empty. A notification only, never a text, once each, between eight and ten, in words written by hand (`_shared/drawwords.ts`, `drawtell.ts`).
+  is still empty, to two who aren't told "Now." that day. A notification only, never a text, once each, between eight and ten, in words written by hand (`_shared/drawwords.ts`, `drawtell.ts`).
+- **"Now."** (docs/kiss.md) isn't hers: once a day, on both phones at once, one word and whom to find (`_shared/kisscall.ts`, `kisswords.ts`). On a day one of them told her about a fight, it doesn't go out.
 - **Comes to you.** A job runs every 5 minutes (`belluh-nudges`) and, in the daytime, Belluh reaches out on its own, each at most once:
 - **The word of the day's word** (docs/dont-say-it.md) isn't hers either: "Maya caught you", "Maya has seen today's word", and at eight in the morning "Today's word is out", only
   to two who've been playing. Never the word, never what was said (`_shared/wordpush.ts`, `wordtell.ts`).

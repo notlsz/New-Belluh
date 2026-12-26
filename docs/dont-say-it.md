@@ -17,7 +17,7 @@ each other for it, and kept: that's the part we didn't find anywhere (searched 2
   has the word blacked out, because saying it would cost something. Nobody has to be asked to spread it.
 - **It happens in the room.** The phone comes out for two seconds, when somebody slips. The rest is two people listening to each other all day.
 - **The words are the ones love hides behind.** "Fine", "nothing", "whatever", "busy", "on my way". On a day without "fine" they have to say how they are.
-- **Losing is a kiss.** Whoever wants one can just say it.
+- **Losing is a kiss.** Whoever wants one can just say it. And it's paid like one: "Pay up" on the board, one phone, two thumbs, a second for each (docs/kiss.md). In Belluh the kiss of the day pays for them too.
 - **Everyone has the same one.** It's something to talk about with people who aren't in the room, like the day's puzzle.
 
 ## The day
