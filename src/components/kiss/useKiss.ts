@@ -20,7 +20,7 @@ export function useKiss(me: string, them: string | null, tick: number): Kissing 
   useEffect(() => { if (!them) return; const t = window.setInterval(() => { if (!document.hidden) { void kisses.day(day, them).then(put); bump(n => n + 1); } }, 45_000); return () => clearInterval(t); }, [day, them]);
   const d = of === day ? x : null, now = !!d?.call && Date.now() + skew.current - d.call < NOW && !d.today.some(k => k.at >= d.call!) && !shown(`call:${day}`);
   const done = (k: Kiss) => {
-    const at = Date.now(), it = { id: newId(), at, day, line: write(k) }, h: Hung = { ...it, kiss: k, late: null, paid: 0, owner: me }; keep(it); keepShown(`call:${day}`); trackEvent('kiss_done', { s: Math.floor(k.ms / 1000), act: k.act, from: 'app', called: now });
+    const at = Date.now(), it = { id: newId(), at, day, line: write(k) }, h: Hung = { ...it, kiss: k, late: now && d?.call ? Math.max(0, Math.round((at + skew.current - d.call) / 1000)) : null, paid: 0, owner: me }; keep(it); keepShown(`call:${day}`); trackEvent('kiss_done', { s: Math.floor(k.ms / 1000), act: k.act, from: 'app', called: now });
     setLast({ hung: h, paid: null, nth: (d?.n ?? 0) + 1 }); setX(o => (o && of === day ? { ...o, n: o.n + 1, best: Math.max(o.best, k.ms), today: [h, ...o.today] } : o));
     // It's on this phone already; the museum gets it now, or as soon as there's a connection
     void kisses.keep(it, them).then(async r => { if (!r) return; const { drop } = await import('../../lib/kiss/keep'); drop([it.id]); put(r); setLast(l => (l?.hung.id === it.id ? { hung: r.today.find(t => t.id === it.id) ?? l.hung, paid: r.paid, nth: r.n } : l)); window.dispatchEvent(new Event('belluh:hung')); if (r.paid) window.dispatchEvent(new Event('belluh:refresh')); });

@@ -32,7 +32,7 @@ timed and drawn. Don't claim nobody has ever put two thumbs on a screen.
 1. **Reasons.** Somebody says the word; somebody calls "Jinx!" first; somebody buys their portrait for a kiss. Each is one owed.
 2. **"Now."** The phone may say so because it's asked for right after a kiss (`Bell.tsx`), not in Settings, where nobody looks: one question, once in three days at most, and a line under the last card until it's on. Or whenever they like: the last card of every day is the kiss, and "Pay up" is on the word's board.
 3. **Two thumbs.** One on each half. The first one up ends it.
-4. **What came of it.** The seconds, who let go first, one more true thing (who had to wait, whose thumb wouldn't keep still), and the picture. Every second paid one back, on both sides, the oldest first.
+4. **What came of it.** The seconds, who let go first, one more true thing (after a "Now.", how long it took them to find each other; else who had to wait, whose thumb wouldn't keep still), and the picture. Every second paid one back, on both sides, the oldest first.
 5. **It hangs in the museum,** one a day (of several, the longest), first on the wall: until there's been one today, the frame by the door is the waiting heart. One can be posted as a picture or a clip that draws itself, and the whole
    wall as one picture with the seconds under each.
 
@@ -57,7 +57,7 @@ The seed is fixed when the second thumb comes down, so the drawing that grows is
 3. **Nothing's lost by not answering.** No streak, no list of who kisses most, nobody else is told. After five evenings without an answer it's once a week.
 4. **"Not tonight" is one tap,** and the other one isn't told that it was said.
 5. **Never where one of them may be afraid of the other** (`eitherMayBeUnsafe`): nothing goes out, and neither of them is told that it didn't. The day one of them tells Bella about a fight has no moment either (`notToday`).
-6. **A lock screen says "Now." and whom to find, never what for:** no kiss, nothing about the two of them. Discreet by itself.
+6. **A lock screen says "Now." and whom to find, never what for:** no kiss, nothing about the two of them. In the 22 markets with discreet mode not even whom (`_shared/lockscreen.ts`).
 7. **Awake, together, and only if they've asked to be told things:** 17:30 to 21:30, from 10:30 on weekends, 23:55 on New Year's Eve, only when both clocks say the same time. Two who are apart are told about the empty frame instead: an evening has one call.
 8. **It never says anything about how somebody kisses.** Seconds, who let go, who waited, who moved. No grade, no word like "passionate".
 9. **Not only a kiss.** A hug and holding hands are a tap away for anyone, anywhere.

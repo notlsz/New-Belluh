@@ -5,6 +5,7 @@ import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
 import Stage from './Stage';
 import Bell, { useBell } from './Bell';
+import { useFound } from './said';
 import { usePost } from './usePost';
 import type { Kissing } from './useKiss';
 import { ACTS, yearsOf, type Act } from '../../lib/kiss/kiss';
@@ -25,17 +26,17 @@ const Ours: React.FC<{ me: One; them: One | null; theirName: string; kiss: Kissi
   const bell = useBell(!!them), did = useRef(false), [after, setAfter] = useState<{ go: () => void } | null>(null), leave = (go: () => void) => { if (did.current && bell.ask) { bell.seen(); setAfter({ go }); } else go(); }, onClose = () => leave(close), onMuseum = toMuseum && (() => leave(toMuseum));
   useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; box.current?.focus(); return () => { document.body.style.overflow = was; }; }, []);
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (document.querySelector('[data-testid="scan"]')) setScan(false); else onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); });
-  const nth = last?.nth ?? 0, years = last && yearsOf(last.hung.at, last.hung.kiss.ms), span = years ? f(T.span, { a: String(years[0]), b: String(years[1]) }) : null, over = nth > 1 ? f(T.nth[i], { n: num(nth) }) : undefined, left = x?.owed ?? { me: 0, them: 0 };
+  const nth = last?.nth ?? 0, years = last && yearsOf(last.hung.at, last.hung.kiss.ms), span = years ? f(T.span, { a: String(years[0]), b: String(years[1]) }) : null, found = useFound()(last?.hung.late), over = nth > 1 ? f(T.nth[i], { n: num(nth) }) : undefined, left = x?.owed ?? { me: 0, them: 0 };
   /** What's still owed, under each name: a picture and a number, so it needs no words */
   const owes = (n: number) => (n > 0 ? <span className="kiss-owes"><Emoji e="💋" size="1.5em" now /><b>×{num(n)}</b></span> : null);
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.name} data-app data-testid="kiss-day" className="fixed inset-0 z-[125] font-sans text-slate-900 focus:outline-none">
-      <Stage className="is-over" h1={false} onClose={onClose} tones={tones} names={names} act={act} onAct={setAct} note={span} onDone={k => { did.current = true; kiss.done(k); }} head={called.current ? T.now : undefined} sub={called.current ? T.nowB : undefined} tags={[owes(left.me), owes(left.them)]}>
+      <Stage className="is-over" h1={false} onClose={onClose} tones={tones} names={names} act={act} onAct={setAct} note={span ?? found} onDone={k => { did.current = true; kiss.done(k); }} head={called.current ? T.now : undefined} sub={called.current ? T.nowB : undefined} tags={[owes(left.me), owes(left.them)]}>
         {(k, again) => <>
           <p className="text-[1.0625rem] font-medium leading-snug" data-testid="kiss-hung">{last?.paid ? <span className="block">{f(last.paid === 1 ? T.paid1 : T.paidN, { n: num(last.paid) })}</span> : null}{over ? `${over}. ` : ''}{T.hung}</p>
           {invite && <button type="button" onClick={() => setScan(true)} className="deck-btn w-full bg-slate-900 text-white hover:bg-black" data-testid="kiss-both">{T.too}</button>}
-          <div className="grid w-full grid-cols-2 gap-2.5"><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over: span ? span : kiss.day.slice(5) === '01-01' && (x?.today.length ?? 0) <= 1 ? f(T.first[i], { y: year }) : over })} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="post">{post.busy ? T.posting : post.note ?? T.post}</button><button type="button" onClick={onClose} className={`deck-btn ${invite ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid="kiss-done">{T.done}</button></div>
-          <div className="flex flex-wrap justify-center gap-x-6"><button type="button" onClick={again} className="word-link" data-testid="again">{T.again}</button><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over: span ?? over, clip: true })} className="word-link" data-testid="clip">{T.clip}</button>{onMuseum && <button type="button" onClick={onMuseum} className="word-link" data-testid="kiss-museum">{T.see}</button>}</div>
+          <div className="grid w-full grid-cols-2 gap-2.5"><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over: span ? span : kiss.day.slice(5) === '01-01' && (x?.today.length ?? 0) <= 1 ? f(T.first[i], { y: year }) : found ?? over })} className="deck-btn bg-white text-slate-900 hover:bg-slate-50" data-testid="post">{post.busy ? T.posting : post.note ?? T.post}</button><button type="button" onClick={onClose} className={`deck-btn ${invite ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid="kiss-done">{T.done}</button></div>
+          <div className="flex flex-wrap justify-center gap-x-6"><button type="button" onClick={again} className="word-link" data-testid="again">{T.again}</button><button type="button" disabled={post.busy} onClick={() => void post.go({ kiss: k, tones, names, day: kiss.day, over: span ?? found ?? over, clip: true })} className="word-link" data-testid="clip">{T.clip}</button>{onMuseum && <button type="button" onClick={onMuseum} className="word-link" data-testid="kiss-museum">{T.see}</button>}</div>
         </>}
       </Stage>
       {after && bell.state && <Bell tones={tones} name={them?.name ?? ''} state={bell.state} onState={bell.set} onClose={() => { const g = after.go; setAfter(null); g(); }} />}

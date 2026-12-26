@@ -117,7 +117,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   // First of all, the two of them: before a date is asked for, and as the day's picture once it's been
   if (ask && !night) item = { id: 'kiss', label: KI.ctaOne[i], open: () => kiss.setOpen(true), face: <KissFace tones={tones} names={name ? [one.name, name] : null} act={act} head={name ? f(KI.here, { name }) : KI.hereOne} />, left: { label: KI.later, run: () => { setLater(true); try { sessionStorage.setItem('belluh_kiss_later', '1'); } catch { /* asked again next time */ } } }, right: { label: name ? f(KI.cta[i], { name }) : KI.ctaOne[i], stay: true, run: () => kiss.setOpen(true) } };
 
-  const heading = ask && !night && name ? `${one.name} & ${name}` : none ? T.title : title;
+  const heading = (ask || !(kiss.known || fresh)) && !night && name ? `${one.name} & ${name}` : none ? T.title : title;
   const link2 = 'min-h-[2.75rem] py-1.5 inline-flex items-center gap-2.5 text-left text-[16px] font-semibold leading-snug text-slate-900 hover:opacity-70';
   return (
     <main className="min-h-[100dvh] transition-[background-color] duration-500" style={{ background: ground(night ? 'sky' : 'rose') }} data-testid="invite-first">

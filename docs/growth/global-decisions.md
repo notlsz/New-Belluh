@@ -127,7 +127,7 @@ The product stays fully inclusive everywhere; what changes is exposure. In these
 
 | Risk | Default in criminalising markets |
 |---|---|
-| Lock-screen outing | Neutral notification previews ("You have a new note"), with no partner name, pronoun or content |
+| Lock-screen outing | Neutral notification previews ("You have a new note"), with no partner name, pronoun or content. **Built 2026-12-26, for every push** (`_shared/lockscreen.ts`): by where they live or where their clock is |
 | Bella on a shared or inspected phone | Bella's channel messages are neutral and contain no intimate content; a "Bella goes quiet" code word pauses outbound messages |
 | Device inspection | App lock (PIN or biometric) and an optional neutral icon and name |
 | Data seizure or subpoena | No sexual-orientation field stored in plaintext; partner gender not required; journal encrypted; minimal log retention; no in-country storage unless the law compels it† |

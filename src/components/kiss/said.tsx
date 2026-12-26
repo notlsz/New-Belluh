@@ -8,6 +8,9 @@ import type { Fact, Side } from '../../lib/kiss/kiss';
 export const BIG = 'font-display font-normal leading-[1.02] [text-wrap:balance] [html:lang(ja)_&]:leading-[1.16] [html:lang(zh)_&]:leading-[1.16] [html:lang(ko)_&]:leading-[1.16]';
 
 /** What's true about it, as said under it */
+/** How long it took the two of them to find each other once both phones had said "now": in seconds up to two minutes, then in minutes. After an hour it wasn't that anymore. */
+export function useFound(): (late: number | null | undefined) => string | null { const T = useUi(words), { f, num } = useI18n(); return late => (late == null || late >= 3600 ? null : late < 120 ? f(T.found[0], { n: num(Math.max(2, late)) }) : f(T.found[1], { n: num(Math.round(late / 60)) })); }
+
 export function useSaid(): { secs: (ms: number) => string; count: (s: number) => string; fact: (x: Fact, names: readonly [string, string] | null) => string } {
   const T = useUi(words), { f, tag } = useI18n(), one = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), who = (s: Side, n: readonly [string, string] | null) => n?.[s] || T.sides[s], down = (ms: number) => Math.floor(ms / 100) / 10;
   return { secs: ms => f(T.secs, { n: one.format(down(ms)) }), count: s => one.format(down(s * 1000)), // A thumb nobody has put a name to isn't Mr or Ms anybody

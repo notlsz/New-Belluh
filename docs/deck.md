@@ -8,7 +8,7 @@ one card at a time, to the right for yes. The difference is that this deck ends,
 
 `src/pages/Today.tsx` draws it; what's in it and in which order is decided in `src/lib/deck.ts` (pure, `tests/deck.test.ts`).
 
-- **Six cards a day, and then it's over** (`DECK_MAX`, counted with the ones already swiped), three of them the other one's lines. Only what somebody is waiting on comes on top of that (`COMES`): "Now.", the word, an
+- **Six cards a day, and then it's over** (`DECK_MAX`, counted with the ones already swiped), three of them the other one's lines. What somebody is waiting on is always among them, and comes even after the sixth (`COMES`): "Now.", the word, an
   evening to say yes to, their drawing under its cloth, both answers, a reminder of Bella's.
 - **One round a day.** The portrait, the five picks and the question take turns (`roundOf`), the same one for both. The other two are under the last card for whoever wants them. Until 2026-12-26 a day could ask for all three. What asks something of them comes first (how last night was,
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.

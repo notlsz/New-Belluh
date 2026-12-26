@@ -4,7 +4,7 @@ import type front from './ui/wordFront';
 import type kiss from './ui/kiss';
 
 /** What only the app says, which isn't in these languages, and what the game's words say already */
-type Not = 'now' | 'nowB' | 'today' | 'todayB' | 'cta' | 'ctaOne' | 'hung' | 'see' | 'down' | 'sure' | 'hush' | 'here' | 'hereOne' | 'later' | 'too' | 'scan' | 'scanB' | 'sendIt' | 'six' | 'study' | 'ring' | 'ringB' | 'rings' | 'ringsB' | 'post' | 'posting' | 'saved' | 'done' | 'close' | 'keep';
+type Not = 'now' | 'nowB' | 'today' | 'todayB' | 'cta' | 'ctaOne' | 'hung' | 'see' | 'down' | 'sure' | 'hush' | 'here' | 'hereOne' | 'later' | 'too' | 'scan' | 'scanB' | 'sendIt' | 'six' | 'study' | 'found' | 'ring' | 'ringB' | 'rings' | 'ringsB' | 'post' | 'posting' | 'saved' | 'done' | 'close' | 'keep';
 /** The kiss (docs/kiss.md) on a page of its own, and where a game is paid */
 export type KissWords = Omit<typeof kiss.en, Not>;
 

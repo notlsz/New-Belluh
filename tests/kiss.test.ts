@@ -18,6 +18,9 @@ import wordUi from '../src/i18n/ui/word.ts';
 import { pickUi } from '../src/i18n/ui.ts';
 import { HOMES } from '../src/i18n/place.ts';
 import { KISS_CALL } from '../supabase/functions/_shared/kisswords.ts';
+import { DISCREET, DISCREET_ZONES, NEUTRAL, onLock } from '../supabase/functions/_shared/lockscreen.ts';
+import { DISCREET_DEFAULT } from '../src/lib/discreet.ts';
+import { placeIn } from '../src/i18n/place.ts';
 import { kissLine } from '../supabase/functions/_shared/kisses.ts';
 
 const K = (x: Partial<Kiss> = {}): Kiss => ({ ms: 6400, act: 'kiss', first: 0, wait: 800, let: 1, at: [[1, -2], [0, 3]], shake: [[1, 1, 2, 1, 0, 3, 1], [1, 0, 1, 1, 0, 1, 1]], ...x });
@@ -103,6 +106,11 @@ test('Bella knows the numbers, whose thumb it was, and when to say nothing', () 
   const names = { a: 'Sam', b: 'Maya' }, row = (owner: string, day: string, ms: number, let_: 0 | 1 | null, act: Kiss['act'] = 'kiss') => ({ owner, day, ms, line: write(K({ ms, let: let_, act })) }), today = row('a', '2027-02-10', 6400, 1), long = row('b', '2027-02-09', 14_300, 0, 'hug');
   const t = kissLine([today, long], 23, long, [{ name: 'Sam', n: 3 }, { name: 'Maya', n: 0 }], names, '2027-02-10')!; assert.match(t, /23 so far/); assert.match(t, /Today: 6\.4 seconds, Maya let go first\./); assert.match(t, /The longest: 14\.3 seconds \(a hug\), Maya let go first, on 2027-02-09/, 'the left thumb is whoever held the phone'); assert.match(t, /Still owed[^.]*: Sam 3\./); assert.match(t, /Never grade it, never tell them to/);
   assert.match(kissLine([row('a', '2027-02-08', 2000, null)], 1, null, [], names, '2027-02-10')!, /None yet today/); assert.equal(kissLine([], 0, null, [], names, '2027-02-10'), null);
+});
+test('Where a name on a lock screen can put somebody in danger, there is none', () => {
+  assert.deepEqual([...DISCREET].sort(), [...DISCREET_DEFAULT].sort(), 'the same places as in the app'); const m = { title: 'Maya has drawn you.', body: 'Maya', url: '/?tab=draw', tag: 'draw-drew' };
+  for (const who of [{ country: 'NG' }, { country: 'ae' }, { country: null, timezone: 'Africa/Lagos' }, { country: 'FR', timezone: 'Asia/Dubai' }]) { const x = onLock(m, { lang: 'fr-FR', ...who }); assert.equal(x.title, 'Belluh'); assert.equal(x.body, NEUTRAL.fr); assert.equal(x.url, m.url, 'and it still opens where it is'); } assert.deepEqual(onLock({ title: 'Now.', body: 'Find Maya. One phone, two thumbs.', tag: 'kiss' }, { country: 'KE' }), { title: 'Now.', body: '', tag: 'kiss' });
+  assert.deepEqual(onLock(m, { country: 'FR', timezone: 'Europe/Paris' }), m); assert.deepEqual(onLock(m, null), m); for (const z of DISCREET_ZONES) { const p = placeIn(z); if (p) assert.ok(DISCREET.has(p), `${z} is in ${p}`); }
 });
 test('A kiss pays for a kiss: where a slip costs something else, it’s left alone', () => {
   const sql = readFileSync(new URL('../supabase/migrations/20261229010000_kisses.sql', import.meta.url), 'utf8'), not = /s\.lang not in \(([^)]+)\)/.exec(sql)![1].match(/[\w-]+/g)!.sort(), first = (list: string, own: any) => costsOf(list, own, true)[0][0];

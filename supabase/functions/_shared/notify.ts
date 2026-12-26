@@ -10,6 +10,7 @@ import { sendLine, lineUser } from './line.ts';
 import { sendLinq } from './linq.ts';
 import { sendPush } from './webpush.ts';
 import { vapidKeys, PUSH_SUBJECT, PUSH_EXTRA_HOSTS } from './pushkeys.ts';
+import { onLock } from './lockscreen.ts';
 import { apnsConfig, fcmAccount, sendApns, sendFcm } from './nativepush.ts';
 
 // WhatsApp only allows free-form messages within 24 hours of the person's last message; after that, an approved template
@@ -18,9 +19,10 @@ const TEMPLATE_LANG = Deno.env.get('WHATSAPP_TEMPLATE_LANGUAGE') ?? 'en_US';
 const WINDOW_MS = 23.5 * 3600 * 1000;
 
 /** Pushes to every browser and every phone with the app where the person turned notifications on; forgets the ones
- *  that unsubscribed or uninstalled. Returns how many got it. */
+ *  that unsubscribed or uninstalled. Returns how many got it. Where a lock screen can put somebody in danger, it says only that there's something new (lockscreen.ts). */
 export async function pushTo(userId: string, message: { title: string; body: string; url?: string; tag?: string }): Promise<number> {
   let ok = 0;
+  { const { data: who, error } = await db.from('agent_settings').select('country, timezone, lang').eq('user_id', userId).maybeSingle(); message = onLock(message, error ? { country: 'AE' } : who); } // can't tell where they are: say nothing
   try {
     const { data: subs } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId).limit(10);
     if (subs?.length) {
