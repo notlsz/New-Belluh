@@ -176,7 +176,7 @@ const t: UiTable<typeof en> = {
     soon: 'Es geht am {date} los.', soonB: 'Dein Platz ist sicher. Das Wort kommt an dem Tag.',
     until: 'Bis Mitternacht nicht sagen', bait: 'Köder', seen: 'Du hast es gesehen. Du spielst mit.', over: 'Noch {t}',
     play: 'Mit jemandem spielen', mine: 'Ich hab’s gesagt', soFar: 'Heute schon {n}-mal', world: 'Heute weltweit {n}-mal gesagt', post: 'Posten', open: 'Du und {name}', openAll: 'Euer Tisch',
-    who: 'Mit wem spielst du?', one: 'Mit einer Person', many: 'Mit allen', them: 'Name der anderen Person', price: 'Rutscht’s raus, kostet das',
+    who: 'Mit wem spielst du?', one: 'Mit einer Person', many: 'Mit allen', them: 'Und wer noch?', price: 'Rutscht’s raus, kostet das',
     costs2: [['💋', 'einen Kuss'], ['☕', 'einen Kaffee'], ['🍽️', 'den Abwasch'], ['🥐', 'frische Brötchen']], costsN: [['🎤', 'ein Lied'], ['🪙', 'eine Münze'], ['💪', 'zehn Liegestütze'], ['🧹', 'das Aufräumen']],
     dare: '{name} herausfordern', dareAll: 'Link erstellen', phone: 'Wir haben nur ein Handy', when: 'Welcher Abend?', start: 'Los', add: 'Name dazu',
     text: 'Wetten, du sagst vor Mitternacht ein ganz bestimmtes Wort? Rutscht’s raus, schuldest du mir {cost}.', textAll: 'Es gibt ein Wort, das bis Mitternacht niemand sagen darf. Aufmachen heißt mitspielen.',

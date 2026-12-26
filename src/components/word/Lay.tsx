@@ -60,7 +60,7 @@ const Lay: React.FC<{ /** Has today's word been seen here */ looked: boolean; /*
         </div>
       ) : (
         <div className="lay-form"><h1 className="lay-ask font-display"><Phrased text={T.who} /></h1>
-          <div className={`grid gap-2.5 ${two ? 'grid-cols-2' : ''}`}>
+          <div className={`grid gap-2.5 items-end ${two ? 'grid-cols-2' : ''}`}>
             <label className="min-w-0"><span className="word-label">{T.yourName}</span><input value={me} onChange={e => setMe(e.target.value)} maxLength={24} autoComplete="given-name" className={field} data-testid="lay-me" /></label>
             {two && <label className="min-w-0"><span className="word-label">{T.them}</span><input value={them} onChange={e => setThem(e.target.value)} maxLength={24} autoComplete="off" className={field} data-testid="lay-them" /></label>}
           </div>

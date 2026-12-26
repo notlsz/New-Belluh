@@ -14,6 +14,7 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import photoUi from '../i18n/ui/photoStory';
 import twistUi from '../i18n/ui/twist';
 import drawUi from '../i18n/ui/draw';
+import wordUi from '../i18n/ui/word';
 import { Emoji } from '../lib/emoji3d';
 import { widest } from '../lib/ems';
 import { phrases } from '../lib/phrases';
@@ -51,13 +52,15 @@ interface Props {
   onHalf?: () => void;
   /** Ten seconds each (docs/draw-me.md): drawing back is all it takes to be in here too */
   onDraw?: () => void;
+  /** One word neither can say until midnight (docs/dont-say-it.md): whoever opens the link is playing, and in here with one more tap */
+  onWord?: () => void;
   color?: string | null;
 }
 const Museum = React.lazy(() => import('./draw/Museum'));
 const CARD_EMOJI = ['📖', '💬', '✨'], NOTHING: never[] = [];
 
-const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, color = null }) => {
-  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi), X = useUi(drawUi);
+const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, onWord, color = null }) => {
+  const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi), X = useUi(drawUi), Y = useUi(wordUi);
   const { f, num, tag, lang, country } = useI18n();
   const name = partnerName?.trim().split(/\s+/)[0] || '', day = dayNumber(dayOneOf(facts)), deck = useRef<DeckHandle>(null);
   const [state, setState] = useState<'idle' | 'making' | 'copied' | 'shared' | 'error'>('idle');
@@ -155,6 +158,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   function links() {
     return (
       <div className="flex flex-col items-start gap-1">
+        {onWord && <button onClick={onWord} className={`${link2} !items-start`} data-testid="invite-word"><Emoji e="🤐" size={24} className="mt-0.5" /><span>{name ? f(Y.dare, { name }) : Y.play}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{Y.cover}</span></span></button>}
         {onDraw && <button onClick={onDraw} className={`${link2} !items-start`} data-testid="invite-draw"><Emoji e="✏️" size={24} className="mt-0.5" /><span>{name ? f(X.solo, { name }) : X.drawOne}<span className="block mt-0.5 text-[15px] font-medium text-slate-700 [text-wrap:balance]">{X.soloB}</span></span></button>}
         <button onClick={send} disabled={state === 'making'} className={`${link2} disabled:opacity-60`}><Emoji e="💌" size={24} />{name ? f(T.send, { name }) : T.sendNoName}</button>
         {status && <p aria-live="polite" className="pb-2 text-[14.5px] leading-snug text-slate-700">{status}</p>}

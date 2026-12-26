@@ -7,7 +7,7 @@ import { dropSat } from '../../lib/word/keep';
 import { cardFrom, lineFrom, pleaFrom, PLEAS, seatFrom, type Card, type Plea, type Raw, type Table } from '../../lib/word/table';
 
 export interface Acts {
-  look: () => Promise<boolean>; /** The number it was given, 'early' when they haven't seen the word, null when it didn't get through */ slip: (who: number) => Promise<string | 'early' | null>;
+  look: () => Promise<boolean>; /** The number it was given, 'early' when they haven't seen the word, null when it didn't get through */ slip: (who: number, banned?: string) => Promise<string | 'early' | null>;
   quote: (k: string, line: string) => Promise<boolean>; plea: (k: string, p: Plea) => Promise<boolean>; /** Out of the game, or out with somebody */ rise?: (n: number) => Promise<boolean>; /** On one phone: somebody else sits down */ add?: (name: string) => void;
 }
 export interface Store { /** Tells one game's memory from another's */ id: string; table: Table | null; state: 'opening' | 'on' | 'gone' | 'broken'; now: () => number; acts: Acts; again: () => void; /** Ask now, not in a few seconds */ fresh?: () => void; card?: Card | null; invite?: string | null; /** Seats that somebody sits in: whoever was asked has one before they come */ taken?: number }

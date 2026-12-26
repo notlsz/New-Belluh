@@ -18,7 +18,7 @@ let busy = false;
 export async function bringHeld(x: { solo: boolean; invite: () => Promise<string | null> }): Promise<{ token: string | null; name: string } | null> {
   const h = held(); if (!h || busy) return null; busy = true;
   try {
-    const [{ ours }, { loadList }, { wordOf }] = await Promise.all([import('../../services/word'), import('../../components/word/Game'), import('./day')]), list = await loadList(h.list);
+    const [{ ours }, { loadList }, { wordOf }] = await Promise.all([import('../../services/word'), import('./list'), import('./day')]), list = await loadList(h.list);
     if (h.slips.length && !(await ours.bring(h.id, h.slips.map(s => ({ ...s, lang: h.list, word: wordOf(list, s.day)[0] }))))) return null; dropHeld();
     const s = satAt(h.id); if (!x.solo || !h.key || !s) return { token: null, name: h.them }; const t = await token((await words.see(h.id, null)).data?.table?.invite, h.key); if (!t) void leaveWayIn(h.id, h.key, s.mine, x.invite); return { token: t, name: h.them };
   } finally { busy = false; }

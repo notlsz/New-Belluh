@@ -57,7 +57,7 @@ test('Only people and links that need the app load it', () => {
 test('A gift is for whoever holds its link: opened on the site, never in a search, and never by the app on its own', () => {
   const at = (path: string, o: Partial<Parameters<typeof wantsApp>[0]> = {}) => wantsApp({ path, search: `?g=${'a'.repeat(20)}`, hash: '', signedIn: false, ...o });
   assert.ok(!at('/gift')); assert.ok(!at('/gift', { signedIn: true }), 'a couple who are signed in unwrap it like anyone'); assert.ok(at('/signup'));
-  assert.deepEqual(PERSONAL, ['/invite', '/gift', '/vote', '/quiz', '/drawn', '/wall']); for (const p of PERSONAL) assert.ok(isPublic(p)); assert.ok(isPublic('/give'));
+  assert.deepEqual(PERSONAL, ['/invite', '/gift', '/vote', '/quiz', '/drawn', '/wall', '/dare']); for (const p of PERSONAL) assert.ok(isPublic(p)); assert.ok(isPublic('/give'));
   const code = 'abcdefghjkmnpqrstuvw'; assert.equal(giftIn(`?g=${code}&s=cs_test_12345678`), code); assert.equal(paidIn(`?g=${code}&s=cs_test_12345678`), 'cs_test_12345678');
   for (const no of ['', '?g=', '?g=abc', `?g=${code}x`, '?g=<script>', `?g=${'A'.repeat(20)}`]) assert.equal(giftIn(no), null, no); assert.equal(paidIn(`?g=${code}`), null); assert.equal(paidIn('?s=../x'), null);
   assert.equal(giftToOpen(null, undefined, 7, 'nope', code, 'bcdefghjkmnpqrstuvwx'), code);

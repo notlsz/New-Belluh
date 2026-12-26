@@ -83,6 +83,8 @@ export const belluhAgent = {
       ...(extras.screenshot ? { screenshot: extras.screenshot } : {}), ...(extras.gaps ? { gaps: extras.gaps } : {}), ...(extras.device ? { device: extras.device } : {}) }),
   /** Today's drawing hangs, or theirs was bought: the other one's phone is told, once (docs/draw-me.md) */
   drew: (day: string, what: 'drew' | 'bought' = 'drew') => call<{ told: boolean }>({ action: 'drew', day, what }),
+  /** Don't say it: the other one's phone hears that they were caught (which one), or that this one has looked at today's word. Never the word. */
+  word: (what: 'caught' | 'looked', id: string) => call<{ told: boolean }>({ action: 'word', what, id }),
   react: (entryId: string) => call<{ message: AgentMessage | null }>({ action: 'react', entry_id: entryId }),
   sendNote: (draftId: string, text?: string) => call<{ ok: boolean }>({ action: 'send_note', draft_id: draftId, text }),
   discardNote: (draftId: string) => call<{ ok: boolean }>({ action: 'discard_note', draft_id: draftId }),

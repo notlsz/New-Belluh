@@ -8,7 +8,7 @@ import { dayIn, isDay } from './day.ts';
 export type Plea = 'fair' | 'not' | 'paid';
 export const PLEAS: readonly Plea[] = ['fair', 'not', 'paid'];
 export interface Seat { n: number; name: string; /** When they last looked at a word, in ms */ looked: number | null; /** Said by whoever knows better than this clock: theirs is another day (src/components/word/useOurs.ts) */ on?: boolean }
-export interface Slip { k: string; day: string; /** Whose mouth it came out of */ who: number; /** Who heard it; the same one, if they owned up */ by: number; quote: string; plea: Plea | null; at: number }
+export interface Slip { k: string; day: string; /** Whose mouth it came out of */ who: number; /** Who heard it; the same one, if they owned up */ by: number; quote: string; plea: Plea | null; at: number; /** In Belluh each has the word of their own day and language, or one that was banned for them */ word?: string }
 export interface Table {
   two: boolean; /** Which language's words it's played with (src/lib/word/lists) */ list: string; /** Whose midnight */ tz: string; /** The first day it counts */ from: string;
   /** What a slip costs: a place in the list of its kind (src/i18n/ui/word.ts, costs) */ cost: number; seats: Seat[]; slips: Slip[]; me: number; own: boolean;

@@ -10,26 +10,24 @@ import { Emoji } from '../../lib/emoji3d';
 import type { Seat, Slip } from '../../lib/word/table';
 
 /** One of the two: what they can't say, and what they owe */
-export interface Side { seat: Seat; color: string; word: string; /** Banned for them alone, by the other one */ ban?: string | null; /** Everything that's still to be paid */ owed: Slip[]; /** The last thing they were caught with today */ last: Slip | null }
+export interface Side { seat: Seat; color: string; word: string; /** Banned for them alone, by the other one */ ban?: string | null; /** Everything that's still to be paid */ owed: Slip[]; /** The last thing they were caught with today */ last: Slip | null; lastWord?: string }
 
 export const Two: React.FC<{
-  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** Instead of an empty side of theirs */ note: React.ReactNode; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
-  onSlip: (who: number) => void; onOpen: (k: string) => void;
-}> = ({ me, them, line, bait, pic, pop, note, children, foot, onSlip, onOpen }) => {
+  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
+  /** `banned`: it wasn't the day's word but the one that's banned for them */ onSlip: (who: number, banned?: string) => void; onOpen: (k: string) => void;
+}> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, children, foot, onSlip, onOpen }) => {
   const T = useUi(words), { f } = useI18n();
-  const side = (s: Side, mine: boolean) => (
+  const side = (s: Side, mine: boolean) => { const say = mine ? told : wait || !s.owed.length ? note : null, full = s.owed.length > 0 || !!s.last?.quote; return (
     <section key={s.seat.n} className="two-side" data-testid={mine ? 'side-me' : 'side-them'} data-owed={s.owed.length} aria-label={s.seat.name}>
       <h2 className="two-name font-display">{s.seat.name}</h2>
       {/* Another day or another language where they are, or one of their own that's been banned: then they can't say something else */}
-      {(s.ban || (!mine && s.word !== me.word)) && <p className="two-own">{!mine && s.word !== me.word && <>{f(T.theirs, { name: s.seat.name })} <mark>{s.word}</mark></>}{s.ban && <mark data-testid="banned-word">{s.ban}</mark>}</p>}
-      <div className="two-heap">
-        <HeapView ids={s.owed.map(x => x.k)} pic={pic} label={`${s.seat.name}: ${s.owed.length}`} onTap={onOpen} />
-        {!s.owed.length && <div className="two-note">{mine ? null : note}</div>}
-        {s.last?.quote && <p className="two-last"><Quote text={s.last.quote} word={s.word} /></p>}
-      </div>
+      {(s.ban || (!mine && s.word !== me.word)) && <p className="two-own">{!mine && s.word !== me.word && <span className="block">{f(T.theirs, { name: s.seat.name })} <mark>{s.word}</mark></span>}{s.ban && <button type="button" onClick={() => onSlip(s.seat.n, s.ban!)} aria-label={`${mine ? T.mine : f(T.said, { name: s.seat.name })} ${s.ban}`} data-testid="banned-word"><mark>{s.ban}</mark></button>}</p>}
+      {say && full && <div className="two-note is-top">{say}</div>}
+      {s.last?.quote && !(say && full) && <p className="two-last"><Quote text={s.last.quote} word={s.lastWord ?? s.word} /></p>}
+      <div className="two-heap"><HeapView ids={s.owed.map(x => x.k)} pic={pic} label={`${s.seat.name}: ${s.owed.length}`} onTap={onOpen} />{say && !full && <div className="two-note">{say}</div>}</div>
       <button type="button" onClick={() => onSlip(s.seat.n)} className={`deck-btn w-full ${mine ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid={mine ? 'i-said' : 'they-said'}>{mine ? T.mine : f(T.said, { name: s.seat.name })}</button>
     </section>
-  );
+  ); };
   return (
     <div className="two" data-testid="two" style={{ background: `linear-gradient(90deg, ${me.color} 50%, ${them.color} 50%)` }}>
       <div className="two-top"><Top word={me.word} line={line} bait={bait} pop={pop}>{children}</Top></div>

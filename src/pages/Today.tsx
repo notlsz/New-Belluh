@@ -27,6 +27,9 @@ import { useDrawing } from '../components/draw/useDrawing';
 import { commissionOf } from '../lib/draw/day';
 import { roomsOf, wasUnveiled, type One } from '../lib/draw/who';
 import DrawFace from '../components/deck/DrawFace';
+import wordUi from '../i18n/ui/word';
+import { useOurs } from '../components/word/useOurs';
+import WordFace, { WordBar } from '../components/deck/WordFace';
 import { useColorName } from '../components/ColorBox';
 import { stickerFor } from '../lib/sticker';
 import { isNative } from '../lib/native/platform';
@@ -56,7 +59,7 @@ import { heldOwes, holdOwes, waiting as halvesOut } from '../lib/half/keep';
 import SeasonFace from '../components/deck/SeasonFace';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
-const Daily = React.lazy(() => import('../components/draw/Daily'));
+const Daily = React.lazy(() => import('../components/draw/Daily')), WordDay = React.lazy(() => import('../components/word/Day'));
 
 interface Props {
   /** Only this browser can open it so far (src/components/KeepIt.tsx) */
@@ -83,8 +86,8 @@ interface Props {
   /** Whose picks yours are held against (docs/jinx.md) */
   themId: string | null;
   onColor: (key: string, at: At | null) => void;
-  /** They came to draw, from the word on their phone (?tab=draw) */
-  draw?: boolean;
+  /** They came to draw, from the word on their phone (?tab=draw), or for today's word (?tab=word) */
+  draw?: boolean; word?: boolean;
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
   reply?: string | null;
@@ -94,7 +97,7 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, draw, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, draw, word, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
   const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), J = useUi(jinxUi), TW = useUi(twistUi), colorName = useColorName();
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
@@ -139,8 +142,11 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   // The day's drawing, and yesterday's when both of them hung it and nobody here has looked (docs/draw-me.md)
   const X = useUi(drawUi), who = useMemo<{ me: One; them: One | null }>(() => ({ me: { id: me.id, name: me.name.split(' ')[0], color: colors.mine }, them: them && themId ? { id: themId, name: (them.name || partnerName || '').trim().split(/\s+/)[0] || dict.common.partner, color: colors.theirs } : null }), [me.id, me.name, colors.mine, them?.name, themId, partnerName, colors.theirs]), drawing = useDrawing(who.me, who.them, tick, now), rooms = roomsOf(who.me, who.them);
   useEffect(() => { if (draw && who.them) drawing.setOpen(drawing.day); }, [draw, !!who.them]);
+  // The word nobody can say today (docs/dont-say-it.md)
+  const V = useUi(wordUi), said = useOurs(who.me, who.them, tick, now);
+  useEffect(() => { if (word && who.them) said.setOpen(true); }, [word, !!who.them]);
   // Nothing is dealt until the evening is known, so the first card never changes under a thumb
-  const known = d.known && drawing.known, [ready, setReady] = useState(known);
+  const known = d.known && drawing.known && said.known, [ready, setReady] = useState(known);
   useEffect(() => { if (known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [known]);
 
   const [seen, setSeen] = useState(() => readSeen(me.id));
@@ -179,6 +185,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const few = entries.filter(e => e.userId === me.id).length < 3;
   const drawnDay = drawing.today?.mine && drawing.today.theirs ? (wasUnveiled(me.id, drawing.day) ? null : drawing.day) : drawing.late;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
+    said.today && !said.today.mine && { kind: 'word', id: `word:${said.day}` },
     drawnDay && { kind: 'drawn', id: `drawn:${drawnDay}` },
     drawing.today && !drawing.today.mine && { kind: drawing.today.played ? 'drawme' : 'draw', id: `${drawing.today.played ? 'drawme' : 'draw'}:${drawing.day}` },
     reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
@@ -239,6 +246,11 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
   const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
     const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
+    if (kind === 'word' && said.today) {
+      // What yesterday came to is on it, for whoever hasn't looked since
+      const eve = said.today.slips.filter(s => s.day < said.day && s.plea !== 'not'), n = [eve.filter(s => s.me).length, eve.filter(s => !s.me).length], line = (who: string, x: number) => f(x === 1 ? V.r1 : V.rN, { name: who, n: num(x) }), open = { label: V.show, stay: true, run: () => said.setOpen(true) };
+      return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={said.today.theirs ? f(V.from, { name }) : f(V.cardB, { name })} label={n[1] ? line(name, n[1]) : n[0] ? line(who.me.name, n[0]) : undefined} />, left: later, right: open };
+    }
     if (kind === 'reply' && reply) return { id, tone, label: 'Bella', open: () => onReply(true), face: <BellaFace label="Bella" body={reply} />, left: { label: T.gotIt, run: () => { gone(id); onReply(false); } }, right: { label: T.talk, stay: true, run: () => onReply(true) } };
     if (kind === 'day' && day) return { id, tone, label: f(T.day, { n: num(day) }), face: <BigDayFace day={f(T.day, { n: num(day) })} since={f(T.since, { date: longDate(dayOne!) })} faces={them ? [me, them] : [me]} />, left: next, right: { label: T.writeDown, run: () => { gone(id); onCompose(f(T.day, { n: num(day) })); } } };
     if (kind === 'after' && view?.after) { const p = view.after; return { id, tone, label: C.howWas, face: <PlainFace art={[stickerFor(p.title)]} tone={tone} label={p.title} title={C.howWas} body={C.onlyBella} />, left: { label: C.notUs, run: () => void feel(id, p, 'not_us') }, right: { label: C.loved, run: () => void feel(id, p, 'loved') }, third: { label: C.fine, run: () => void feel(id, p, 'fine') } }; }
@@ -327,6 +339,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const [on, setOn] = useState<string | null>(null);
   useEffect(() => { if (moment) setOn(moment.id); }, [moment?.id]);
 
+  // Once it's been seen, or put off, today's word is at the top of Home until midnight
+  const todays = said.today?.slips.filter(s => s.day === said.day && s.plea !== 'not') ?? [], bar = said.today && (said.today.mine || seen.has(`word:${said.day}`)) ? { word: said.today.mine ? said.entry?.[0] ?? null : null, n: [todays.filter(s => s.me).length, todays.filter(s => !s.me).length] as [number, number], onOpen: () => said.setOpen(true) } : null;
   const dayLine = day ? f(T.day, { n: num(day) }) : null, go = (w: 'left' | 'right') => deck.current?.go(w);
   const names = [me.name.split(' ')[0], them ? name : ''], headline = dayLine ?? (them ? names.join(' & ') : names[0]), wider = /[\u3040-\u9fff\uac00-\ud7af]/.test(headline) ? 1.1 : 1.03;
   const ending = done ? (soon ? (soon.days === 1 ? f(T.soonOne, { n: num(soon.day) }) : f(T.soon, { n: num(soon.day), d: num(soon.days) })) : null) : null;
@@ -335,15 +349,17 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     <div className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10 xl:gap-20 lg:pl-14 xl:pl-20 lg:pr-24 xl:pr-28 transition-[background-color] duration-500" style={{ background: floor }} data-testid="today">
       <header className="relative w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0 lg:self-center">
         <div className="flex items-center justify-between h-[46px] pr-[58px] lg:pr-0">
-          <button type="button" onClick={() => { setOne(dayOne ? dateKey(dayOne) : ''); setSheet('dayone'); }} aria-label={dayLine ?? T.oneTitle} className="flex items-center">
+          <button type="button" onClick={() => { setOne(dayOne ? dateKey(dayOne) : ''); setSheet('dayone'); }} aria-label={dayLine ?? T.oneTitle} className="flex shrink-0 items-center">
             {[me, ...(them ? [them] : [])].map((p, i) => <img key={i} src={p.avatar} alt="" className="w-[42px] h-[42px] lg:w-14 lg:h-14 rounded-full object-cover bg-white ring-[3px] ring-white" style={{ marginLeft: i ? -10 : 0, zIndex: 2 - i }} />)}
           </button>
-          <button type="button" onClick={() => setSheet('tickets')} aria-label={T.tickets} title={T.tickets} className="relative w-11 h-11 flex items-center justify-center lg:hidden">
+          {bar && <WordBar {...bar} className="lg:hidden mx-2.5 flex-1 max-w-[13rem]" />}
+          <button type="button" onClick={() => setSheet('tickets')} aria-label={T.tickets} title={T.tickets} className="relative shrink-0 w-11 h-11 flex items-center justify-center lg:hidden">
             <Big e="🎟️" size={36} />{stubs.length > 0 && <span className="absolute top-0.5 right-0 w-2.5 h-2.5 rounded-full bg-slate-900 ring-2" style={{ ['--tw-ring-color' as any]: floor }} />}
           </button>
         </div>
         {/* On one line when that leaves it large enough: what's under it needs the room. On a wide screen as large as its longest word allows. */}
         <div className="mt-2 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.4rem,13.2vw,3.25rem),max(2.1rem,calc((min(100vw,33rem)-3rem)/var(--w,6))))] lg:text-[length:min(clamp(4rem,8.2vw,7.6rem),calc(100cqw/var(--word,4)))] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]" style={{ ['--w' as any]: (ems(headline) * wider).toFixed(2), ['--word' as any]: (Math.max(...phrases(headline, names).map((x, i, all) => ems(x.trim()) + (/^&/.test(all[i + 1]?.trim() ?? '') ? 1 : 0))) * wider).toFixed(2) }}><Phrased text={headline} whole={names} /></h1></div>
+        {bar && <WordBar {...bar} className="max-lg:!hidden mt-7 !h-[3.4rem] !px-6 max-w-full" />}
         <div className="hidden lg:block mt-9 max-w-[26rem]">
           {strip ?? <p className="text-[19px] leading-relaxed text-slate-700 [text-wrap:pretty]">{view?.setup?.paused ? D.paused : view?.setup && !night ? (view.count ? D.next : D.searching) : T.noTickets}</p>}
           <div className="mt-5 flex items-center gap-6 text-[16px] font-semibold text-slate-900">
@@ -384,6 +400,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
         {approvals && <div className="mt-4 empty:hidden">{approvals}</div>}
       </section>
 
+      {said.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115] bg-[#0b0b0c]" />}><WordDay me={who.me} them={who.them} ours={said} onClose={() => said.setOpen(false)} /></React.Suspense>}
       {drawing.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115]" style={{ background: rooms.mine.bg }} />}><Daily key={drawing.open} me={who.me} them={who.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.before} onState={x => drawing.put(drawing.open!, x)} onClose={() => drawing.setOpen(null)} onMuseum={() => { drawing.setOpen(null); onStory(); }} /></React.Suspense>}
       {jinxOpen && them && themId && <Jinx me={{ ...me, name: me.name.split(' ')[0], color: colors.mine }} them={{ id: themId, name, avatar: them.avatar, color: colors.theirs }} day={jinxOpen} now={jinxOpen === jinxDay ? five.today : five.before} say={say} onClose={() => setJinxOpen(null)}
         onState={x => { setFive(v => (jinxOpen === jinxDay ? { ...v, today: x } : { ...v, before: x })); if (x.theirs) gone(`jinxed:${jinxOpen}`); }} />}
