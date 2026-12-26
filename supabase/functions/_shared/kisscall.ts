@@ -5,6 +5,7 @@ import { db } from './agentdb.ts';
 import { notify } from './notify.ts';
 import { kissCall } from './kisswords.ts';
 import { eitherMayBeUnsafe } from './unsafe.ts';
+import { localDateParts } from './occasions.ts';
 
 interface Due { a: string; b: string; day: string }
 const first = (s: unknown): string => String(s ?? '').trim().split(/\s+/)[0] ?? '';
@@ -27,4 +28,10 @@ export async function callThem(at?: string): Promise<number> {
     }));
   }
   return n;
+}
+
+/** One of them has just told Bella about a fight: nothing tells the two of them to kiss today, and the other one isn't told why. Making up is theirs to begin. */
+export async function notToday(me: string, them: string | null, tz: string | null): Promise<void> {
+  if (!them) return; const d = localDateParts(new Date(), tz ?? 'America/New_York'), [a, b] = [me, them].sort();
+  const { error } = await db.from('kiss_calls').upsert({ a, b, day: `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`, at: new Date().toISOString(), hush: true }, { onConflict: 'a,b,day' }); if (error) console.error('kiss hush', error.message.slice(0, 120));
 }

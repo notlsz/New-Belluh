@@ -14,8 +14,8 @@ import { began, beat, over, wake } from '../../lib/kiss/beat';
 import { calm } from '../../lib/useSeen';
 
 export type At = 'ready' | 'one' | 'on' | 'done';
-/** Where the heart stands and how large it gets. The first two are in styles.css as well (.kiss). */
-const AT = .51, ROOM = .64, FULL = .94, tallOf = (w: number, h: number) => (w > h ? .54 : .37);
+/** Where the heart stands and how large it gets: it begins just as wide as the one that waited, which styles.css gives its size (--hw), and grows from there */
+const AT = .51, ROOM = .64, FULL = .94, wide = (b: HTMLElement) => b.querySelector('.kiss-heart')?.getBoundingClientRect().width || b.clientWidth * ROOM, tallOf = (b: HTMLElement) => (wide(b) * (FULL / ROOM)) / (1.32 * (b.clientHeight || 1));
 
 const Stage: React.FC<{
   nav?: React.ReactNode; onClose?: () => void; tones: readonly [Tone, Tone]; /** Whose thumb is left and whose is right, once it's known */ names: readonly [string, string] | null; /** Under each name: what they owe */ tags?: readonly [React.ReactNode, React.ReactNode]; act: Act; onAct?: (a: Act) => void;
@@ -26,8 +26,8 @@ const Stage: React.FC<{
   const [at, setAt] = useState<At>('ready'), [there, setThere] = useState<Side | null>(null), [short, setShort] = useState(false), [res, setRes] = useState<Kiss | null>(null), tapped = useRef(false), look = useRef(tones); look.current = tones;
   const go = (a: At) => { setAt(a); onAt?.(a); };
   /** The canvas is as large as the screen it's on, and as sharp as is worth it */
-  const sheet = () => { const c = cv.current, b = box.current; if (!c || !b) return null; const w = b.clientWidth, h = b.clientHeight, k = Math.min(2.5, window.devicePixelRatio || 1); if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const x = c.getContext('2d')!; x.setTransform(k, 0, 0, k, 0, 0); return { x, w, h }; };
-  const draw = useCallback((k: Kiss, t: number, b = 0) => { const s = sheet(); if (s) paint(s.x, k, seedOf(k), { w: s.w, h: s.h, at: AT, room: ROOM, full: FULL, tall: tallOf(s.w, s.h), tones: look.current }, t, { beat: b }); }, []);
+  const sheet = () => { const c = cv.current, b = box.current; if (!c || !b) return null; const w = b.clientWidth, h = b.clientHeight, k = Math.min(2.5, window.devicePixelRatio || 1); if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const x = c.getContext('2d')!; x.setTransform(k, 0, 0, k, 0, 0); return { x, w, h, tall: tallOf(b) }; };
+  const draw = useCallback((k: Kiss, t: number, b = 0) => { const s = sheet(); if (s) paint(s.x, k, seedOf(k), { w: s.w, h: s.h, at: AT, room: ROOM, full: FULL, tall: s.tall, tones: look.current }, t, { beat: b }); }, []);
   const frame = useCallback(() => {
     const h = hold.current, now = performance.now(), phase = h.tick(now);
     if (phase === 'both') { const k = h.sofar(now), s = k.ms / 1000, n = Math.floor(s); if (n > sec.current) { sec.current = n; beat(); } draw(k, s, calm() || n < 1 ? 0 : Math.exp(-(s - n) * 7)); if (count.current) count.current.textContent = s >= 1 ? S.count(s) : '\u00a0'; run.current = requestAnimationFrame(frame); return; }
@@ -36,7 +36,7 @@ const Stage: React.FC<{
   const ask = () => { cancelAnimationFrame(run.current); run.current = requestAnimationFrame(frame); };
   /** What just came down or went up */
   const see = () => { const h = hold.current; if (h.phase === 'both' && at !== 'on') { sec.current = 0; setShort(false); began(); try { void (navigator as any).wakeLock?.request('screen').catch(() => {}); } catch { /* it stays on while it's touched */ } go('on'); ask(); } else if (h.phase === 'one') { setThere(h.alone); if (at !== 'one') go('one'); } else if (h.phase === 'none' && at === 'one') { setThere(null); go('ready'); } };
-  const unit = () => { const b = box.current; return b ? Math.min(b.clientWidth * ROOM, b.clientHeight * (b.clientWidth > b.clientHeight ? .48 : .33)) * .42 : 90; };
+  const unit = () => { const b = box.current; return b ? wide(b) * .42 : 90; };
   const press = (e: React.PointerEvent) => { if (at === 'done' || (e.pointerType === 'mouse' && e.button !== 0)) return; const b = box.current!.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; e.preventDefault(); hold.current.act = act; hold.current.unit = unit(); if (!hold.current.press(e.pointerId, x < b.width / 2 ? 0 : 1, x, y, performance.now())) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone already */ } see(); };
   const move = (e: React.PointerEvent) => { const b = box.current!.getBoundingClientRect(); hold.current.move(e.pointerId, e.clientX - b.left, e.clientY - b.top, performance.now()); };
   const lift = (e: React.PointerEvent) => { wake(); hold.current.lift(e.pointerId, performance.now()); if (at === 'on') ask(); see(); };

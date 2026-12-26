@@ -18,15 +18,16 @@ create table if not exists public.kiss_calls (
   primary key (a, b, day), check (a < b)
 );
 create index if not exists kiss_calls_due on public.kiss_calls (at) where told_at is null;
--- A drawing that was bought for a kiss, and a jinx that was called first, are owed like a slip is
-alter table public.drawings add column if not exists paid_at timestamptz;
+-- A drawing that was bought for a kiss, and a jinx that was called first, are owed like a slip is. The drawing's is a table of its own: the museum reads
+-- drawings with all their columns by name (20261227020000_museum.sql), and one more would break it.
+create table if not exists public.kiss_paid (artist uuid not null references auth.users(id) on delete cascade, day date not null, at timestamptz not null default now(), primary key (artist, day));
 alter table public.jinx add column if not exists called_at timestamptz, add column if not exists paid_at timestamptz;
 
-alter table public.kisses enable row level security; alter table public.kiss_calls enable row level security;
-revoke all on public.kisses, public.kiss_calls from anon, authenticated;
+alter table public.kisses enable row level security; alter table public.kiss_calls enable row level security; alter table public.kiss_paid enable row level security;
+revoke all on public.kisses, public.kiss_calls, public.kiss_paid from anon, authenticated;
 -- Everyone's own copy of their data has their own rows in it (src/components/YourData.tsx); everything else goes through the functions
 drop policy if exists kisses_own on public.kisses; create policy kisses_own on public.kisses for select to authenticated using (owner = auth.uid());
-grant select on public.kisses to authenticated; grant select, insert, update, delete on public.kisses, public.kiss_calls to service_role;
+grant select on public.kisses to authenticated; grant select, insert, update, delete on public.kisses, public.kiss_calls, public.kiss_paid to service_role;
 
 create or replace function public.kiss_json(k public.kisses) returns jsonb language sql immutable set search_path = public as $$
   select jsonb_build_object('id', k.id, 'day', k.day, 'at', word_ms(k.at), 'line', k.line, 'late', k.late, 'paid', k.paid, 'owner', k.owner);
@@ -35,7 +36,7 @@ $$;
    slip costs is a coffee and not a kiss where these words are from (src/lib/word/where.ts): that isn't paid like this. */
 create or replace function public.kiss_owed(p_me uuid, p_them uuid) returns table (who uuid, kind text, ref text, at timestamptz) language sql stable security definer set search_path = public, auth as $$
   select case when s.mine then s.owner when s.owner = p_me then p_them else p_me end, 'slip', s.id::text, s.at from slips_of(p_me, p_them) s where coalesce(s.plea, 0) = 0 and s.lang not in ('ar', 'bn', 'hi', 'id', 'ms', 'en-IN')
-  union all select case when d.user_id = p_me then p_them else p_me end, 'draw', d.user_id || '/' || d.day, d.sold_at from drawings d where d.user_id in (p_me, p_them) and d.slot = 'day' and d.price = 0 and d.sold_at is not null and d.paid_at is null and not d.down
+  union all select case when d.user_id = p_me then p_them else p_me end, 'draw', d.user_id || '/' || d.day, d.sold_at from drawings d where d.user_id in (p_me, p_them) and d.slot = 'day' and d.price = 0 and d.sold_at is not null and not d.down and not exists (select 1 from kiss_paid p where p.artist = d.user_id and p.day = d.day and p.at >= d.sold_at)
   union all select case when j.user_id = p_me then p_them else p_me end, 'jinx', j.user_id || '/' || j.day, j.called_at from jinx j where j.user_id in (p_me, p_them) and j.called_at is not null and j.paid_at is null;
 $$;
 
@@ -64,7 +65,7 @@ begin
   if n > 0 and v_them is not null and v_at > now() - interval '1 day' then
     for r in select * from (select o.*, row_number() over (partition by o.who order by o.at) k from kiss_owed(v_me, v_them) o) q where q.k <= greatest(1, p_ms / 1000) loop
       if r.kind = 'slip' then update slips set plea = 2 where id in (select slip_same(r.ref::uuid, v_me));
-      elsif r.kind = 'draw' then update drawings set paid_at = now() where user_id = split_part(r.ref, '/', 1)::uuid and day = split_part(r.ref, '/', 2)::date and slot = 'day';
+      elsif r.kind = 'draw' then insert into kiss_paid (artist, day) values (split_part(r.ref, '/', 1)::uuid, split_part(r.ref, '/', 2)::date) on conflict (artist, day) do update set at = now();
       else update jinx set paid_at = now() where user_id = split_part(r.ref, '/', 1)::uuid and day = split_part(r.ref, '/', 2)::date; end if; v_paid := v_paid + 1;
     end loop;
     update kisses set paid = v_paid where id = p_id;
