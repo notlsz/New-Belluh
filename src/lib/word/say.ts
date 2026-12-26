@@ -4,10 +4,16 @@ export const SQUARE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Somebody types a straight apostrophe or none; what they said is the same */
 const loose = (w: string) => [...w.normalize('NFC')].map(c => (/[’'`´]/.test(c) ? "[’'`´]?" : /\s/.test(c) ? '\\s+' : esc(c))).join('');
+/** Thai is written without spaces too, though its letters aren't square */
+const JOINED = /[\u0e00-\u0e7f]/, whole = (w: string) => SQUARE.test(w) || JOINED.test(w);
+/** "And", "the", "in" and "to" are written onto the front of a word in Arabic and in Hebrew: they said it all the same */
+const front = (w: string): string => (/[\u0600-\u06ff]/.test(w) ? '(?:[وف]?[بلك]?(?:ال|ل)?)' : /[\u0590-\u05ff]/.test(w) ? '(?:[והבלמשכ]{0,3})' : '');
+/** How long an ending may be: "stressful" is a form of "stress", a button isn't one of "but" */
+const ending = (w: string): number => (w.length > 5 ? 4 : w.length > 3 ? 2 : 0);
 /** Where the word is in what they said. In languages with spaces only as a word of its own, or with an ending on it. */
 export function finds(quote: string, word: string): [number, number][] {
-  const w = word.trim(); if (!w) return []; const re = SQUARE.test(w) ? new RegExp(loose(w), 'giu') : new RegExp(`(?<![\\p{L}\\p{M}])${loose(w)}`, 'giu');
-  return [...quote.normalize('NFC').matchAll(re)].filter(m => m[0].length > 0).map(m => { const from = m.index!; let to = from + m[0].length; if (!SQUARE.test(w)) { const more = /^[\p{L}\p{M}]*/u.exec(quote.slice(to))![0]; if (more.length > (w.length > 3 ? 2 : 0)) return null; to += more.length; } return [from, to] as [number, number]; }).filter((x): x is [number, number] => !!x);
+  const w = word.trim(), all = whole(w); if (!w) return []; const re = all ? new RegExp(loose(w), 'giu') : new RegExp(`(?<![\\p{L}\\p{M}])${front(w)}${loose(w)}`, 'giu');
+  return [...quote.normalize('NFC').matchAll(re)].filter(m => m[0].length > 0).map(m => { const from = m.index!; let to = from + m[0].length; if (!all) { const more = /^[\p{L}\p{M}]*/u.exec(quote.slice(to))![0]; if (more.length > ending(w)) return null; to += more.length; } return [from, to] as [number, number]; }).filter((x): x is [number, number] => !!x);
 }
 /** What they said in pieces, and which of them are the word */
 export function pieces(quote: string, word: string): { text: string; hot: boolean }[] {
@@ -16,7 +22,7 @@ export function pieces(quote: string, word: string): { text: string; hot: boolea
   if (at < quote.length) out.push({ text: quote.slice(at), hot: false }); return out;
 }
 /** As many black boxes as it has letters: it's a hint, and it's all anybody gets */
-export const blocks = (word: string): string => [...word.trim()].map(c => (/\s/.test(c) ? ' ' : '█')).join('').replace(/█{13,}/g, '█'.repeat(12));
+export const blocks = (word: string): string => [...word.trim()].map(c => (/\s/.test(c) ? ' ' : /\p{M}/u.test(c) ? '' : '█')).join('').replace(/█{13,}/g, '█'.repeat(12));
 /** What they said, with the word blacked out */
 export const hush = (quote: string, word: string): string => pieces(quote, word).map(p => (p.hot ? blocks(p.text) : p.text)).join('');
 /** The day as text, for any chat: a line each, and what they owe as pictures. It says how it went and never about what. */

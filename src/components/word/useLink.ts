@@ -36,7 +36,7 @@ export function useLink(id: string, key: string, mine: string | null, seat: numb
   const table = useMemo<Table | null>(() => {
     const x = raw.current; if (!x) return null; const m = opened.current, card = cardFrom(m.get(x.card)); if (!card) return null; const got = new Set(x.slips.map(s => String(s.k)));
     const seats = x.seats.map(s => ({ n: s.n, name: seatFrom(m.get(s.name)) || '?', looked: s.looked })); if (x.two && seats.length < 2 && card.m) seats.push({ n: 2, name: card.m, looked: null }); local.current = local.current.filter(l => !got.has(l.k));
-    return { two: x.two, list: x.lang, tz: x.tz, from: x.day, cost: card.c, seats, me, own, slips: [...x.slips.map(s => ({ k: String(s.k), day: s.day, who: s.who, by: s.by, quote: lineFrom(m.get(s.quote ?? '')), plea: pleaFrom(s.plea), at: s.at })), ...local.current.map(l => ({ k: l.k, day: l.day, who: l.who, by: me, quote: l.quote, plea: null, at: l.at }))] };
+    return { two: x.two, list: x.lang, tz: x.tz, from: x.day, cost: card.c, price: card.p ?? null, seats, me, own, slips: [...x.slips.map(s => ({ k: String(s.k), day: s.day, who: s.who, by: s.by, quote: lineFrom(m.get(s.quote ?? '')), plea: pleaFrom(s.plea), at: s.at })), ...local.current.map(l => ({ k: l.k, day: l.day, who: l.who, by: me, quote: l.quote, plea: null, at: l.at }))] };
   }, [n, me, own]);
   /** A slip that's still on its way has a made-up number; whoever writes on it waits for the real one */
   const real = async (k: string): Promise<number | null> => { const l = local.current.find(x => x.k === k), r = l ? await l.real : k; return r && /^\d+$/.test(r) ? Number(r) : null; };

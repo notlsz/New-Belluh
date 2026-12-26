@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useUi } from '../i18n';
+import { useI18n, useUi } from '../i18n';
+import { ownWords } from '../i18n/own';
 import strings from '../i18n/ui/privacyCenter';
 import { splitPath } from '../i18n/locale';
 import { hasChosen, inGdprRegion, setConsent, openPrivacyCenter, CONSENT_EVENT } from '../lib/consent';
@@ -16,7 +17,7 @@ const notYet = () => { const { page } = splitPath(window.location.pathname); ret
  * Hides for good once a choice is saved here, in the center, or on the account. No and yes are the same size.
  */
 const ConsentBanner: React.FC = () => {
-  const T = useUi(strings);
+  const { own } = useI18n(), T = { ...useUi(strings), ...(own ? ownWords(own)?.consent : null) };
   const [show, setShow] = useState(false);
 
   useEffect(() => {

@@ -2,6 +2,7 @@
 // Drawn on this phone, nothing is uploaded, and the word isn't in it anywhere, not even in the file's name.
 import { emojiKey } from '../emoji3d';
 import { phrases } from '../phrases.ts';
+import { linesIn, type Greeting } from './greetings.ts';
 import { Heap } from './heap.ts';
 import { SQUARE } from './say.ts';
 
@@ -31,6 +32,29 @@ export async function picture(p: Print): Promise<Blob | null> {
     const top = Math.max(y + 20, H * .44), low = 1716, h = new Heap(W - 60, low - top); let s = 20261226; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; h.put(Array.from({ length: Math.min(60, p.n) }, (_, i) => String(i)), rnd); h.settle(900);
     if (pic) for (const b of h.balls) { const d = b.r * 2.16; c.save(); c.translate(30 + b.x, top + b.y); c.rotate(b.a); c.drawImage(pic, -d / 2, -d / 2, d, d); c.restore(); }
     c.fillStyle = '#0f172a'; c.textAlign = 'center'; c.font = "400 62px 'Belluh Display', Georgia, serif"; try { (c as any).letterSpacing = '-1.5px'; } catch { /* same */ } c.fillText('Belluh', W / 2, 1812); c.font = '600 34px Inter, sans-serif'; try { (c as any).letterSpacing = '0px'; } catch { /* same */ } c.fillText(p.foot, W / 2, 1868, W - 160);
+    return await new Promise(done => cv.toBlob(done, 'image/jpeg', .93));
+  } catch { return null; }
+}
+/** "Happy New ████!", the size of a story: the greeting as large as it goes, the word under its bar, and when it may be said */
+export async function hello(p: { g: Greeting; free: boolean; under: string; bg: string; foot: string; face: string; serif: string }): Promise<Blob | null> {
+  try {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.fillStyle = p.bg; c.fillRect(0, 0, W, H);
+    const rtl = /^(ar|he)/.test(p.g.tag), square = SQUARE.test(p.g.text.join('')), all = p.g.text.join(''), weight = square ? 700 : 400, dry = /^(ar|id|ms|bn|tr)/.test(p.g.tag), pics = p.free ? ['🎉', dry ? '🌟' : '🥂', '✨', dry ? '🎉' : '💋'] : ['🤐', dry ? '✨' : '🥂', '🎉', '🤐'];
+    const [drawn] = await Promise.all([Promise.all(pics.map(e => image(`/emoji/big/${emojiKey(e)}.webp`))), document.fonts.load(`${weight} 100px ${p.face}`, all).catch(() => {}), document.fonts.load(`${weight} 60px ${p.serif}`, p.under + 'Belluh').catch(() => {}), document.fonts.load('600 40px Inter', p.foot).catch(() => {})]);
+    const lines = linesIn(p.g).map(l => ({ ...l, text: l.bits.map(b => b[0]).join('') })), tied = /[\u0600-\u06ff\u0900-\u0eff]/.test(all), face = (px: number, f = p.face) => { c.font = `${weight} ${px}px ${f}`; try { (c as any).letterSpacing = square || tied || rtl ? '0px' : `${-.026 * px}px`; } catch { /* a little wider */ } };
+    face(100); const px = Math.min(square ? 270 : tied ? 250 : 330, (W - 150) / Math.max(...lines.map(l => c.measureText(l.text).width + 6)) * 100), tall = square ? 1.22 : tied ? 1.42 : 1.09; c.textBaseline = 'alphabetic'; if (rtl) c.direction = 'rtl'; c.textAlign = 'left';
+    // A piece at a time, from the side it's read from
+    const put = (t: string, x: number, y: number) => { const long = c.measureText(t).width; c.textAlign = rtl ? 'right' : 'left'; c.fillText(t, rtl ? W - x : x, y); return long; };
+    face(px); let y = 215 + px * (square ? .96 : tied ? 1.05 : .8);
+    for (const l of lines) {
+      c.fillStyle = '#0b0b0c'; if (p.free) put(l.text, 75, y); else { let x = 75; for (const [t, word] of l.bits) { const m = c.measureText(t); if (!word) { x += put(t, x, y); continue; } const up = m.actualBoundingBoxAscent + px * .035, down = Math.max(px * .03, m.actualBoundingBoxDescent + px * .05); c.beginPath(); c.roundRect(rtl ? W - x - m.width : x, y - up, m.width, up + down, px * .06); c.fill(); x += m.width + px * .045; } }
+      y += px * tall;
+    }
+    // When it may be said, on as many lines as it needs
+    const small = 74, room = W - 150, parts = phrases(p.under); face(small, p.serif); c.fillStyle = '#0f172a'; let line = '', rows: string[] = []; for (const x of parts) { if (line && c.measureText((line + x).trim()).width > room) { rows.push(line.trim()); line = x; } else line += x; } rows.push(line.trim()); y += px * (square ? .2 : tied ? .42 : .24) - px * tall + small * 1.35; if (!p.free) for (const r of rows) { put(r, 79, y); y += small * (square || tied ? 1.36 : 1.12); }
+    const top = Math.max(y + 10, H * .44), low = 1716, h = new Heap(W - 60, low - top); let s = 20261231; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; h.put(Array.from({ length: 26 }, (_, i) => String(i)), rnd); h.settle(900);
+    h.balls.forEach((b, i) => { const im = drawn[i % drawn.length]; if (!im) return; const d = b.r * 2.16; c.save(); c.translate(30 + b.x, top + b.y); c.rotate(b.a); c.drawImage(im, -d / 2, -d / 2, d, d); c.restore(); });
+    c.fillStyle = '#0f172a'; c.direction = 'ltr'; c.textAlign = 'center'; c.font = "400 62px 'Belluh Display', Georgia, serif"; try { (c as any).letterSpacing = '-1.5px'; } catch { /* same */ } c.fillText('Belluh', W / 2, 1812); c.font = '600 34px Inter, sans-serif'; try { (c as any).letterSpacing = '0px'; } catch { /* same */ } c.fillText(p.foot, W / 2, 1868, W - 160);
     return await new Promise(done => cv.toBlob(done, 'image/jpeg', .93));
   } catch { return null; }
 }

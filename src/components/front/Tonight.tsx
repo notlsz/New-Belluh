@@ -9,6 +9,7 @@ import { Emoji } from '../../lib/emoji3d';
 import { TONES } from '../../lib/deck';
 import { calm } from '../../lib/useSeen';
 import { useTwo } from '../../lib/two';
+import type { Scene } from '../../i18n/cities';
 
 type SceneKey = keyof ReturnType<typeof useI18n>['d']['scenes'];
 const ART: Record<string, string> = { table: '🍽️', flowers: '💐', note: '💌', ride: '🚗', train: '🚆', gift: '🎁', place: '📍', money: '💳', skip: '🚫' };
@@ -33,13 +34,16 @@ export function citiesFor(country: Country, lang: string): SceneKey[] {
   }
 }
 
+/** Places the dictionaries have a city of. Everybody else's is fetched once it's known where they are (src/i18n/cities.ts). */
+const WRITTEN = new Set(['US', 'GB', 'CA', 'AU', 'JP', 'FR', 'IT', 'BR', 'CN', 'CH', 'ES', 'MX', 'PT']);
 const STEP_MS = 1000, FIRST_MS = 900, OVER = 10_000;
 const doneAt = (s: { steps: unknown[] }) => FIRST_MS + s.steps.length * STEP_MS + 300;
 const clock = (ms: number) => `0:${String(Math.min(59, Math.floor(ms / 1000))).padStart(2, '0')}`;
 
 const Tonight: React.FC = () => {
-  const { d, lang, country, f } = useI18n(), W = d.atWork;
-  const scenes = citiesFor(country, lang).map(k => d.scenes[k]);
+  const { d, lang, country, place, f } = useI18n(), W = d.atWork, [home, setHome] = useState<Scene | null>(null);
+  useEffect(() => { if (WRITTEN.has(place)) { setHome(null); return; } let off = false; void import('../../i18n/cities').then(m => { if (!off) setHome(m.CITIES[lang]?.[place] ?? null); }).catch(() => {}); return () => { off = true; }; }, [place, lang]);
+  const far = citiesFor(country, lang).map(k => d.scenes[k]), scenes = home ? [home, ...far.filter(x => x.city !== home.city).slice(0, 3)] : far;
   const [scene, setScene] = useState(0);
   const [t, setT] = useState(0);            // ms since this scene started
   const [started, setStarted] = useState(false);

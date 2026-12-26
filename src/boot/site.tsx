@@ -17,14 +17,14 @@ export async function startSite(el: HTMLElement): Promise<void> {
   const openApp = () => {
     document.documentElement.dataset.boot = 'app'; // the splash, until the app has drawn
     // Someone who starts from the Japanese page carries on in Japanese
-    if (prefixed && canStore('preferences')) { try { localStorage.setItem('belluh_lang', locale.lang); } catch { /* storage off */ } }
+    if (prefixed && !locale.own && canStore('preferences')) { try { localStorage.setItem('belluh_lang', locale.lang); } catch { /* storage off */ } }
     void import('./app').then(m => { root.unmount(); extras.unmount(); return m.startApp(el); }).catch(() => window.location.reload());
   };
   // No Suspense around the page: React takes over what's inside one in a second pass, and anything that changes in
   // between (the reader's country) makes it draw the whole page once more for nothing. Everything here is loaded.
   const tree = <Boundary><I18nProvider locale={locale}><Site first={first} locale={locale} onApp={openApp} /></I18nProvider></Boundary>;
   // The HTML is this very page in this very language: React takes it over where it stands. Anything else is drawn new.
-  if (el.dataset.page === `${wordsId(locale.lang, locale.country)}:${page}` && el.firstElementChild) {
+  if (el.dataset.page === `${locale.own ?? wordsId(locale.lang, locale.country)}:${page}` && el.firstElementChild) {
     firstDraw.on = true;
     // A page that isn't what the build drew is drawn again from nothing: slower, and always a mistake in a component's
     // first drawing (src/lib/firstDraw.ts). The check of every page (docs/front-door.md) fails on this message.

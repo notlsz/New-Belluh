@@ -49,11 +49,31 @@ export const NEVER = [
   'nein', 'hör auf', 'hilfe', 'halt an', 'aufhören', 'lass mich', 'tut weh', 'polizei', 'ja', 'ich will nicht', 'ich hab angst', 'stopp', 'nicht jetzt', 'heute nicht', 'fass mich nicht an',
   'para', 'ayuda', 'socorro', 'suéltame', 'déjame', 'me duele', 'policía', 'sí', 'no quiero', 'tengo miedo', 'auxilio', 'para ya', 'ya basta', 'ahora no', 'hoy no', 'no me toques',
   'não', 'para', 'pare', 'ajuda', 'me solta', 'me larga', 'larga-me', 'dói', 'polícia', 'sim', 'não quero', 'tenho medo', 'para com isso', 'agora não', 'hoje não', 'não me toca', 'não me toques',
+  // The languages only the game is played in (src/i18n/own)
+  'nee', 'hou op', 'laat me los', 'laat me', 'pijn', 'politie', 'ik wil niet', 'ik ben bang', 'niet nu', 'vanavond niet', 'raak me niet aan', 'genoeg', 'help me',
+  'hayır', 'hayir', 'dur', 'yapma', 'yeter', 'imdat', 'yardım', 'yardim', 'acıyor', 'polis', 'bırak', 'bırak beni', 'evet', 'korkuyorum', 'istemiyorum', 'şimdi olmaz', 'bu gece olmaz', 'dokunma', 'dokunma bana',
+  'nie', 'przestań', 'pomocy', 'pomóż mi', 'boli', 'to boli', 'policja', 'puść mnie', 'zostaw mnie', 'tak', 'boję się', 'nie chcę', 'nie teraz', 'nie dzisiaj', 'nie dotykaj mnie', 'dość',
+  'tidak', 'nggak', 'gak', 'jangan', 'berhenti', 'tolong', 'sakit', 'polisi', 'polis', 'lepaskan', 'takut', 'ya', 'iya', 'cukup', 'nggak mau', 'jangan sekarang', 'jangan sentuh', 'tak', 'tak nak', 'taknak', 'jangan pegang',
+  'không', 'đừng', 'dừng lại', 'cứu', 'cứu tôi', 'giúp với', 'đau', 'đau quá', 'công an', 'cảnh sát', 'buông ra', 'sợ', 'sợ quá', 'không muốn', 'thôi đi', 'để tôi yên', 'đừng chạm vào',
+  'ไม่', 'หยุด', 'ช่วยด้วย', 'ช่วย', 'เจ็บ', 'ตำรวจ', 'ปล่อย', 'กลัว', 'อย่า', 'ไม่เอา', 'ไม่อยาก', 'พอแล้ว', 'อย่ามาแตะ', 'ใช่',
+  'لا', 'توقف', 'توقفي', 'خلاص', 'بس', 'كفى', 'النجدة', 'ساعدني', 'ساعدوني', 'يوجعني', 'الشرطة', 'اتركني', 'سيبني', 'نعم', 'خائف', 'خائفة', 'خايف', 'خايفة', 'لا أريد', 'مش عايز', 'مش عايزة', 'ما أبي', 'ليس الآن', 'لا تلمسني',
+  'לא', 'די', 'תפסיק', 'תפסיקי', 'הצילו', 'עזרה', 'כואב', 'כואב לי', 'משטרה', 'עזוב אותי', 'עזבי אותי', 'כן', 'מפחד', 'מפחדת', 'לא רוצה', 'לא עכשיו', 'אל תיגע בי', 'אל תיגעי בי',
+  'nej', 'sluta', 'hjälp', 'det gör ont', 'släpp mig', 'låt bli', 'rädd', 'jag vill inte', 'inte nu', 'inte i kväll', 'rör mig inte',
+  'nei', 'slutt', 'hjelp', 'det gjør vondt', 'vondt', 'politi', 'slipp meg', 'la være', 'redd', 'jeg vil ikke', 'ikke nå', 'ikke i kveld', 'ikke rør meg',
+  'hold op', 'hjælp', 'det gør ondt', 'ondt', 'slip mig', 'lad være', 'lad mig være', 'bange', 'ikke nu', 'ikke i aften', 'rør mig ikke',
+  'nu', 'oprește-te', 'ajutor', 'ajută-mă', 'doare', 'mă doare', 'poliția', 'poliție', 'lasă-mă', 'dă-mi drumul', 'da', 'mi-e frică', 'nu vreau', 'nu acum', 'nu în seara asta', 'nu mă atinge', 'ajunge',
+  'नहीं', 'मत', 'बस', 'बस करो', 'रुको', 'रुक जाओ', 'बचाओ', 'मदद', 'मदद करो', 'छोड़ो', 'छोड़ दो', 'दर्द', 'पुलिस', 'हाँ', 'डर', 'डर लग रहा है', 'नहीं चाहिए', 'अभी नहीं', 'आज नहीं', 'मत छुओ',
+  'না', 'থামো', 'বাঁচাও', 'সাহায্য', 'সাহায্য করো', 'ছাড়ো', 'ছেড়ে দাও', 'ব্যথা', 'লাগছে', 'পুলিশ', 'হ্যাঁ', 'ভয়', 'ভয় লাগছে', 'চাই না', 'এখন না', 'আজ না', 'ছুঁয়ো না',
+  '別', '幫我', '報警', '放開', '別碰我', '不行', '唔好', '唔要', '唔得', '停手', '好痛', '我驚', '唔好掂我', '放手', 'hindi', 'ayaw', 'ayoko', 'tama na', 'tulong', 'masakit', 'pulis', 'bitawan mo ako', 'oo', 'takot ako', 'huwag', 'wag',
 ];
-const plain = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[’'`´]/g, '’').replace(/[.,!?¿¡。、！？…"“”„«»「」]/g, '').replace(/\s+/g, ' ').trim();
+const plain = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[’'`´]/g, '’').replace(/[.,!?¿¡。、！？…"“”„«»「」؟،؛״׃।]/g, '').replace(/\s+/g, ' ').trim();
 const SAFE = new Set(NEVER.map(plain));
 /** Needed on their own, and part of half of what people say: "no worries" may be banned, "no" may not. The others may not be anywhere in it. */
-const ALONE = new Set(['no', 'nope', 'yes', 'dont', 'don’t', 'enough', 'leave', 'いや', '嫌', 'はい', 'いいえ', '不', '别', '停', '疼', '痛', 'non', 'oui', 'aide', 'basta', 'sì', 'ja', 'nein', 'para', 'sí', 'não', 'pare', 'sim'].map(plain));
-const INSIDE = [...SAFE].filter(w => !ALONE.has(w)), JOINED = /[\u3040-\u30ff\u3400-\u9fff]/;
-/** One that has to stay sayable: it's one of those, or it has one in it. Japanese and Chinese don't put a space between words. */
-export const needed = (word: string): boolean => { const w = plain(word); return SAFE.has(w) || INSIDE.some(x => (JOINED.test(x) ? w.includes(x) : ` ${w} `.includes(` ${x} `))); };
+const ALONE = new Set(['no', 'nope', 'yes', 'dont', 'don’t', 'enough', 'leave', 'いや', '嫌', 'はい', 'いいえ', '不', '别', '停', '疼', '痛', 'non', 'oui', 'aide', 'basta', 'sì', 'ja', 'nein', 'para', 'sí', 'não', 'pare', 'sim',
+  'nee', 'pijn', 'genoeg', 'hayır', 'hayir', 'dur', 'yeter', 'evet', 'polis', 'nie', 'tak', 'boli', 'dość', 'tidak', 'nggak', 'gak', 'sakit', 'ya', 'iya', 'cukup', 'không', 'đau', 'sợ', 'ไม่', 'ช่วย', 'อย่า', 'ใช่', 'กลัว', 'ปล่อย', 'لا', 'بس', 'نعم', 'לא', 'די', 'כן', 'nej', 'nei', 'slutt', 'vondt', 'redd', 'rädd', 'ondt', 'bange', 'nu', 'da', 'ajunge',
+  'नहीं', 'मत', 'बस', 'हाँ', 'डर', 'না', 'হ্যাঁ', 'লাগছে', '別', '不行', '唔好', '唔要', '唔得', 'hindi', 'oo', 'wag'].map(plain));
+const INSIDE = [...SAFE].filter(w => !ALONE.has(w)), JOINED = /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]/;
+/** Fine in a language, though it's one of those in another: "nie" is "never" in German and "no" in Polish, "tak" is "thanks" in Danish and "yes" in Polish */
+const FINE: Record<string, string[]> = { de: ['nie', 'da', 'nu'], da: ['tak', 'nu', 'da'], nb: ['da'], sv: ['nu'], nl: ['nu', 'da'], es: ['ya', 'da'], fr: ['nu'], it: ['da', 'nu'], pt: ['da', 'nu'], en: ['ya', 'da', 'nu', 'tak'], tr: ['da', 'nu'] };
+/** One that has to stay sayable: it's one of those, or it has one in it. Japanese, Chinese and Thai don't put a space between words. `list`: whose words they play with. */
+export const needed = (word: string, list = ''): boolean => { const w = plain(word); if (FINE[list.split('-')[0]]?.includes(w)) return false; return SAFE.has(w) || INSIDE.some(x => (JOINED.test(x) ? w.includes(x) : ` ${w} `.includes(` ${x} `))); };

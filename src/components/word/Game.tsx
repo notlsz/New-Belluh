@@ -10,7 +10,8 @@ import Curtain from './Curtain';
 import Over, { newYear } from './Over';
 import { Stripes, stripeOf, Two, type Side } from './Board';
 import { Clock, Last, Top } from './Said';
-import { Ask, BIG, Caught, DARK, One, Quote, useHour, WHITE } from './Slips';
+import { Ask, BIG, Caught, DARK, One, Quote, useHour, useSep, WHITE } from './Slips';
+import { useHome } from './useHome';
 import { usePost } from './usePost';
 import type { Store } from './useLink';
 import { buzz } from '../../lib/buzz';
@@ -31,10 +32,10 @@ export interface GameProps {
   /** Somebody who isn't at the table yet: what's on the curtain, and what happens when it's pulled */ intro?: { title: string; whole?: string[]; body: string; /** Has to say who they are */ ask?: boolean; go: string; onIn: (name: string) => void } | null;
 }
 const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, colors, own, extra, note, mine, onLines, intro }) => {
-  const T = useUi(words), { f, date } = useI18n(), hour = useHour(), post = usePost(), t = store.table!, list = useList(t.list), [, tick] = useState(0), again = () => tick(n => n + 1), acts = store.acts;
+  const T = useUi(words), { f, date } = useI18n(), { costOf } = useHome(T), hour = useHour(), sep = useSep(), post = usePost(), t = store.table!, list = useList(t.list), [, tick] = useState(0), again = () => tick(n => n + 1), acts = store.acts;
   const [pop, setPop] = useState(false), [ask, setAsk] = useState<{ k: Promise<string | 'early' | null>; who: number } | null>(null), [one, setOne] = useState<string | null>(null), [sheet, setSheet] = useState(false), [big, setBig] = useState(false), [say, setSay] = useState<string | null>(null), [name, setName] = useState(''), [sure, setSure] = useState(false), last = useRef<string | null>(null);
   const day = dayNow(t, store.now()), me = seatOf(t, t.me), them = t.two ? otherOf(t) : undefined, looked = !!day && inOn(me, day, t.tz), prev = day ? lastDay(t, day) : null, past = prev && !shown(`over:${store.id}:${prev}`) ? prev : null, end = endOf(day ?? plus(t.from, -1), t.tz), entry: Entry | null = day && list ? wordOf(list, day) : null;
-  const here = store.id === 'here', cost = (t.two ? T.costs2 : T.costsN)[t.cost] ?? T.costs2[0], pic = cost[0], names = apart(t.seats.map(s => s.name)), called = (n: number) => names[t.seats.findIndex(s => s.n === n)] ?? '?';
+  const here = store.id === 'here', cost = costOf(t), pic = cost[0], names = apart(t.seats.map(s => s.name)), called = (n: number) => names[t.seats.findIndex(s => s.n === n)] ?? '?';
   // Nobody has to reload at midnight
   useEffect(() => { const left = end - store.now(); if (left > 0 && left < 2 ** 31) { const x = window.setTimeout(again, left + 60); return () => clearTimeout(x); } }, [end]);
   useEffect(() => { if (!say) return; const x = window.setTimeout(() => setSay(null), 5200); return () => clearTimeout(x); }, [say]);
@@ -88,7 +89,7 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
       {owing && <One slip={owing} word={wordOfSlip(owing)} who={called(owing.who)} by={called(owing.by)} tz={t.tz} pic={pic} owes={T.owe && t.two ? f(T.owes, { name: called(owing.who), other: called(t.seats.find(s => s.n !== owing.who)?.n ?? 0) }) : ''} bg={sideColor(owing.who)} mine={owing.who === t.me || here} heard={owing.by === t.me} onPaid={() => { setOne(null); void acts.plea(owing.k, 'paid'); }} onNot={() => { setOne(null); void acts.plea(owing.k, 'not'); }} onClose={() => setOne(null)} />}
       {sheet && <div role="dialog" aria-modal="true" aria-label={T.today} data-app data-testid="sheet" className="word-over is-scroll" style={{ background: colorOf(day) }}><button type="button" onClick={() => { setSheet(false); setSure(false); }} aria-label={T.close} className="word-close"><X size={23} /></button>
         <div className="word-sheet"><h2 className={`${BIG} text-[clamp(2.2rem,10vw,3.8rem)]`}>{todays.length ? T.today : T.none}</h2>
-          <ul className="word-lines">{[...todays].reverse().map(s => <li key={s.k}><button type="button" onClick={() => { setSheet(false); setOne(s.k); }} data-testid="line-of-day"><span className="font-display"><Quote text={s.quote} word={wordOfSlip(s)} /></span><span className="word-who">{called(s.who)}, {hour(s.at, t.tz)}{s.plea === 'paid' ? `, ${T.settled}` : ''}</span></button></li>)}</ul>
+          <ul className="word-lines">{[...todays].reverse().map(s => <li key={s.k}><button type="button" onClick={() => { setSheet(false); setOne(s.k); }} data-testid="line-of-day"><span className="font-display"><Quote text={s.quote} word={wordOfSlip(s)} /></span><span className="word-who">{called(s.who)}{sep}{hour(s.at, t.tz)}{s.plea === 'paid' ? `${sep}${T.settled}` : ''}</span></button></li>)}</ul>
           {t.two && <h3 className="mt-10 font-display text-[1.7rem]">{T.rulesT}</h3>}<ul className={`word-rules ${t.two ? '' : '!mt-10'}`}>{(t.two ? T.rules : T.rules.slice(0, 3)).map(r => <li key={r}>{r}</li>)}</ul>
           {keep && t.two && <div className="mt-11"><h3 className="font-display text-[1.7rem] leading-[1.1]">{T.keepT}</h3><p className="mt-2 text-[17px] leading-snug">{T.keepB}</p><button type="button" onClick={keep.onKeep} className={`${DARK} mt-4`} data-testid="sheet-keep">{T.keepGo}</button></div>}
           <div className="mt-8 grid gap-2.5">{onBring && <button type="button" onClick={() => void bring()} className={WHITE} data-testid="sheet-bring">{t.two ? T.again : T.bring}</button>}{mark && <button type="button" onClick={() => go('/word#new')} className={WHITE} data-testid="sheet-play">{T.play}</button>}{acts.rise && <button type="button" onClick={() => void leave()} className="h-12 px-4 text-[15.5px] font-semibold hover:opacity-65" data-testid="leave">{sure ? T.sure : t.own ? T.end : T.leave}</button>}</div></div></div>}

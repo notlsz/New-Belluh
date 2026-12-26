@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
-import { wordsId } from '../../i18n/locale';
+import { useHome } from './useHome';
 import words from '../../i18n/ui/word';
 import Curtain from './Curtain';
 import Phrased from '../Phrased';
@@ -29,7 +29,7 @@ const Alone: React.FC<{
   /** The site's own bar, on the page */ nav?: React.ReactNode; onClose?: () => void; want: Want; onWant: (w: Want) => void; onGame?: (on: boolean) => void; onGround?: (bg: string) => void; onStart: () => void;
   /** In Belluh already: who the two are, and how the other one gets in behind the link */ inside?: { me: string; them: string; invite: () => Promise<string | null> };
 }> = ({ nav, onClose, want, onWant, onGame, onGround, onStart, inside }) => {
-  const T = useUi(words), { f, num, lang, country } = useI18n(), id = wordsId(lang, country), post = usePost(), list = useList(id);
+  const T = useUi(words), { f, num } = useI18n(), { list: id } = useHome(T), post = usePost(), list = useList(id);
   // What day it is isn't known until this runs in somebody's browser: the page arrives with the curtain down
   const [day, setDay] = useState<string | null>(null), [me, setMe] = useState<Mine | null>(null), [pop, setPop] = useState(false), [world, setWorld] = useState<number | null>(null), [out, setOut] = useState<Sat[]>([]), [phone, setPhone] = useState(false), [open, setOpen] = useState<Sat | 'here' | null>(null), [note, setNote] = useState<string | null>(null);
   const look = () => { const d = dayIn(zone()); setDay(d); setMe(alone(d)); setOut(sat()); setPhone(!!here()); };

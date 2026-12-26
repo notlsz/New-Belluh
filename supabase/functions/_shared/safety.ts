@@ -65,6 +65,8 @@ const LINES: Record<string, string> = {
   CZ: 'Pokud myslíš na to, že si vezmeš život, zavolej na Linku první psychické pomoci 116 123, zdarma a nonstop. V akutním ohrožení volej 155 nebo 112.',
   ZA: 'If you are thinking about ending your life, please call the SADAG Suicide Crisis Helpline on 0800 567 567, free, any time. If you are in danger right now, call 112 or 10111.',
   GR: 'Αν σκέφτεσαι να βάλεις τέλος στη ζωή σου, κάλεσε τη Γραμμή Παρέμβασης για την Αυτοκτονία στο 1018, όλο το 24ωρο. Σε άμεσο κίνδυνο, κάλεσε το 112.',
+  PH: 'If you are thinking about ending your life, please call the NCMH Crisis Hotline on 1553, or 0919-057-1553 or 0917-899-8727 from a mobile, any time. If you are in danger right now, call 911.', // ncmh.gov.ph/contact-us, read 2026-12-26
+  PE: 'Si estás pensando en quitarte la vida, llama gratis a la Línea 113, opción 5, las 24 horas. Si estás en peligro ahora, llama al 106.', // gob.pe/555, read 2026-12-26
   CO: 'Si estás pensando en quitarte la vida, llama a la Línea 106, gratis y las 24 horas. Si estás en peligro ahora, llama al 123.',
   HU: 'Ha azon gondolkodsz, hogy véget vetsz az életednek, hívd a Lelki Elsősegély Telefonszolgálatot a 116-123 számon, ingyenesen, éjjel-nappal. Közvetlen veszélyben hívd a 112-t.',
   RO: 'Dacă te gândești să-ți iei viața, sună gratuit la Telefonul Verde Antisuicid, 0800 801 200. Dacă ești în pericol acum, sună la 112.',

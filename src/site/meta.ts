@@ -36,13 +36,14 @@ export function brief(s: string, max = 158): string {
 const plain = (s: string, links: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_m, k) => links[k] ?? '');
 
 export function metaFor(page: string, { d, ui }: Words): Meta {
+  // First, because the game has pages in languages that have none of the words below (src/i18n/own)
+  if (page === '/word') { const A = ui(word); return { title: A.docTitle, description: A.docLine }; }
+  if (page === '/dare') { const A = ui(word); return { title: A.dareTitle, description: A.dareLine }; }
   const home = ui(siteMeta);
   if (page === '/') return { title: home.title, description: home.description };
   if (page === '/inside') return { title: named(d.nav.inside), description: brief(d.hero.sub) };
   if (page === '/half') { const H = ui(half); return { title: H.docTitle, description: H.docLine }; }
   if (page === '/vote') { const H = ui(half); return { title: H.voteTitle, description: H.voteLine }; }
-  if (page === '/word') { const A = ui(word); return { title: A.docTitle, description: A.docLine }; }
-  if (page === '/dare') { const A = ui(word); return { title: A.dareTitle, description: A.dareLine }; }
   if (page === '/draw') { const A = ui(draw); return { title: A.docTitle, description: A.docLine }; }
   if (page === '/drawn') { const A = ui(draw); return { title: A.drawnTitle, description: A.drawnLine }; }
   if (page === '/wall') { const A = ui(draw); return { title: A.wallTitle, description: A.wallLine }; }

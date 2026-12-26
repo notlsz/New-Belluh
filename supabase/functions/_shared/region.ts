@@ -128,10 +128,10 @@ export const KITS: Record<string, Kit> = {
     links: {
       table: [['Find it on OpenRice', site('openrice.com')], ['See it on Google Maps', gmaps]],
       buy: [['Find it on HKTVmall', site('hktvmall.com')], ['Compare prices', shopping]],
-      food: [['Find it on foodpanda', site('foodpanda.hk')], ['Find it on Deliveroo', site('deliveroo.hk')]],
+      food: [['Find it on foodpanda', site('foodpanda.hk')], ['Find it on OpenRice', site('openrice.com')]],
       ride: [['Uber there', uber], ['MTR directions', transit]],
     },
-    apps: 'OpenRice for tables, foodpanda and Deliveroo for delivery, the MTR, taxis and Uber for getting around, HKTVmall for gifts, WhatsApp for messages.',
+    apps: 'OpenRice for tables, foodpanda and Keeta for delivery (Deliveroo has left), the MTR, taxis and Uber for getting around, HKTVmall for gifts, WhatsApp for messages.',
     culture: `- Valentine's Day is big (flower stands everywhere, dinners booked out), as are Christmas Eve, Qixi and anniversaries.
 - Avoid clocks, umbrellas and fours as gifts, as in mainland China. A 10 percent service charge is usually on the bill.`,
   },
@@ -224,12 +224,12 @@ export const KITS: Record<string, Kit> = {
   DE: {
     name: 'Germany', money: '60 €', searchIn: 'German', maps: 'google',
     links: {
-      table: [['Book on OpenTable', 'https://www.opentable.de/s?term={q}'], ['Find it on Quandoo', site('quandoo.de')], ['See it on Google Maps', gmaps]],
+      table: [['Book on OpenTable', 'https://www.opentable.de/s?term={q}'], ['See it on Google Maps', gmaps]],
       buy: [['Buy it on Amazon.de', 'https://www.amazon.de/s?k={q}'], ['Find it on OTTO', 'https://www.otto.de/suche/{q}/']],
       food: [['Find it on Lieferando', site('lieferando.de')], ['Order on Uber Eats', uberEats]],
       ride: [['Transit directions', transit], ['Uber there', uber]],
     },
-    apps: 'OpenTable and Quandoo for tables, Lieferando and Wolt for delivery, public transport and FREENOW or Uber for rides, Amazon.de and OTTO for gifts.',
+    apps: 'OpenTable and restaurant sites for tables (Quandoo has closed), Lieferando, Wolt and Uber Eats for delivery, public transport and FREENOW or Uber for rides, Amazon.de and OTTO for gifts.',
     culture: `- Valentinstag is modest; anniversaries (Jahrestag) and birthdays matter more. Never wish someone happy birthday early; it's bad luck.
 - Be on time. Round up or tip 5 to 10 percent, said aloud when paying. Many shops close Sundays, so order gifts in time.
 - Avoid chrysanthemums, lilies and white carnations (funerals); give flowers in odd numbers.`,
@@ -349,7 +349,7 @@ export const KITS: Record<string, Kit> = {
       groceries: [['Add it at Woolworths', 'https://www.woolworths.com.au/shop/search/products?searchTerm={q}']],
       ride: [['Uber there', uber], ['Transit directions', transit]],
     },
-    apps: 'OpenTable for tables, Uber Eats, DoorDash and Menulog for delivery, Uber and DiDi for rides, Amazon.com.au for gifts.',
+    apps: 'OpenTable for tables, Uber Eats and DoorDash for delivery (Menulog has closed), Uber and DiDi for rides, Amazon.com.au for gifts.',
     culture: `- How love is said: casual and genuine; showing off or being too earnest gets gently mocked. Mateship and humour run through relationships.
 - Life is outdoors: the beach, a barbecue, a coastal walk, a winery weekend. Seasons are flipped: Christmas is summer.
 - Long distances between cities mean planning travel; many couples have family overseas.
@@ -528,14 +528,14 @@ export const KITS: Record<string, Kit> = {
   AT: {
     name: 'Austria', money: '70 €', searchIn: 'German', maps: 'google',
     links: {
-      table: [['Find it on Quandoo', site('quandoo.at')], ['Find it on TheFork', site('thefork.at')], ['See it on Google Maps', gmaps]],
+      table: [['Find it on TheFork', site('thefork.at')], ['See it on Google Maps', gmaps]],
       buy: [['Buy it on Amazon.de', 'https://www.amazon.de/s?k={q}'], ['Compare on Geizhals', site('geizhals.at')]],
       flowers: [['Send flowers with Fleurop', site('fleurop.at')], ['Florists near you', 'https://www.google.com/maps/search/?api=1&query=blumen+{q}']],
       food: [['Find it on Lieferando', site('lieferando.at')], ['Find it on foodora', site('foodora.at')], ['Order on Uber Eats', uberEats]],
       groceries: [['Find it at BILLA', site('billa.at')]],
       ride: [['Transit directions', transit], ['Uber there', uber]],
     },
-    apps: 'Quandoo, TheFork and a phone call for tables, Lieferando, foodora and Uber Eats for delivery, public transport, ÖBB trains and Uber or Bolt for getting around, Amazon.de and Geizhals for gifts, Fleurop for flowers, Jochen Schweizer and mydays for experiences, WhatsApp for messages.',
+    apps: 'TheFork and a phone call for tables (Quandoo has closed), Lieferando, foodora and Wolt for delivery, public transport, ÖBB trains and Uber or Bolt for getting around, Amazon.de and Geizhals for gifts, Fleurop for flowers, Jochen Schweizer and mydays for experiences, WhatsApp for messages.',
     culture: `- How love is said: charmingly, with a little formality and a lot of Gemütlichkeit. "Ich liebe dich" is sincere; Viennese Schmäh (dry, teasing humour) is affection.
 - The classics: an afternoon in a Kaffeehaus, a Heuriger among the vineyards, the opera, a hike and a mountain hut. Ball season (January and February) makes a glamorous couples' night.
 - Punctuality and planning matter: book tables ahead and be on time. Shops close on Sundays, so get gifts in time.
@@ -701,11 +701,11 @@ export const KITS: Record<string, Kit> = {
       table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+p%C3%B6yt%C3%A4varaus']],
       buy: [['Find it at Verkkokauppa.com', site('verkkokauppa.com')], ['Compare prices', shopping]],
       flowers: [['Send flowers with Interflora', site('interflora.fi')], ['Florists near you', 'https://www.google.com/maps/search/?api=1&query=kukkakauppa+{q}']],
-      food: [['Find it on Wolt', site('wolt.com')], ['Find it on Foodora', site('foodora.fi')]],
+      food: [['Find it on Wolt', site('wolt.com')]],
       groceries: [['Find it at S-kaupat', site('s-kaupat.fi')], ['Find it at K-Ruoka', site('k-ruoka.fi')]],
       ride: [['Transit directions', transit], ['Uber there', uber]],
     },
-    apps: 'Restaurant sites and Google Maps for tables, Wolt and Foodora for delivery, HSL and VR trains, Bolt and Uber for getting around, Verkkokauppa.com and Gigantti for gifts, S-kaupat and K-Ruoka for groceries, MobilePay to pay each other back, WhatsApp for messages.',
+    apps: 'Restaurant sites and Google Maps for tables, Wolt for delivery (Foodora has left), HSL and VR trains, Bolt and Uber for getting around, Verkkokauppa.com and Gigantti for gifts, S-kaupat and K-Ruoka for groceries, MobilePay to pay each other back, WhatsApp for messages.',
     culture: `- How love is said: rarely in words, and it means a lot when it is. "Rakastan sinua" is not said lightly; silence together is comfortable, and actions (fixing, showing up, being reliable) speak.
 - Sauna, the summer cottage (mökki), lakes and forests are the backdrop for time together; long dark winters make cosy evenings in precious.
 - Equality is the norm: splitting costs and chores is ordinary.
@@ -834,11 +834,11 @@ export const KITS: Record<string, Kit> = {
       table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+rezervare']],
       buy: [['Find it on eMAG', site('emag.ro')], ['Compare prices', shopping]],
       flowers: [['Florists near you', 'https://www.google.com/maps/search/?api=1&query=florarie+{q}'], ['Flower delivery', 'https://www.google.com/search?q={q}+livrare+flori']],
-      food: [['Find it on Glovo', site('glovoapp.com')], ['Find it on Tazz', site('tazz.ro')], ['Order on Uber Eats', uberEats]],
+      food: [['Find it on Glovo', site('glovoapp.com')], ['Find it on Wolt', site('wolt.com')]],
       groceries: [['Find it on Glovo', site('glovoapp.com')]],
       ride: [['Uber there', uber], ['Directions', transit]],
     },
-    apps: 'Google Maps and a phone call for tables, Glovo, Tazz, Bolt Food and Uber Eats for delivery, Uber and Bolt for rides, eMAG for gifts, Revolut and bank transfers to pay each other back, WhatsApp and Messenger for messages.',
+    apps: 'Google Maps and a phone call for tables, Glovo, Wolt (it took over Tazz) and Bolt Food for delivery, Uber and Bolt for rides, eMAG for gifts, Revolut and bank transfers to pay each other back, WhatsApp and Messenger for messages.',
     culture: `- How love is said: romantically and out loud. "Te iubesc", flowers and thoughtful gestures are appreciated, and couples spend a lot of time with friends and family.
 - Romania has its own lovers' day: Dragobete (Feb 24). On Mărțișor (Mar 1) men give women a small charm on a red-and-white string, worn through March; Women's Day (Mar 8) follows.
 - Name days (onomastica) are celebrated, especially on big saints' days (Sf. Ion, Sf. Maria, Sf. Nicolae).
@@ -885,6 +885,101 @@ export const KITS: Record<string, Kit> = {
 - Tip (baksheesh) about 10 to 15 percent, even when a service charge is on the bill.
 - Flowers, chocolates and perfume land well; gold (the shabka) marks an engagement.`,
   },
+  PH: {
+    name: 'the Philippines', money: '₱1,500', searchIn: 'English', maps: 'google',
+    links: {
+      table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+reservation']],
+      buy: [['Buy it on Shopee', 'https://shopee.ph/search?keyword={q}'], ['Buy it on Lazada', 'https://www.lazada.com.ph/catalog/?q={q}']],
+      flowers: [['Order flowers on Shopee', 'https://shopee.ph/search?keyword={q}+flowers'], ['Florists near you', 'https://www.google.com/maps/search/?api=1&query=flower+shop+{q}']],
+      food: [['Find it on GrabFood', site('food.grab.com')], ['Find it on foodpanda', site('foodpanda.ph')]],
+      groceries: [['Buy it on Lazada', 'https://www.lazada.com.ph/catalog/?q={q}']],
+      ride: [['Directions', transit]],
+    },
+    apps: 'Google Maps, Facebook pages and Messenger for tables, GrabFood and foodpanda for delivery, Grab, JoyRide and Angkas for rides (Uber is not there), Shopee and Lazada for gifts, GCash and Maya to pay, Messenger and Viber for messages.',
+    culture: `- How love is said: sweetly and out loud: "mahal kita", "ingat" (take care), pet names (love, mahal, babe), and teasing that everybody joins in on (kilig is the word for butterflies).
+- Couples mark the monthsary, the same date every month, as well as the anniversary; a cake or a message is enough.
+- Family is at the heart of it: meeting the parents, courtship (ligaw) and Sunday lunch matter. There's no divorce for most people, so never joke about it.
+- In Taglish or English, whichever they write: warm, playful, po and opo when elders are involved.
+- Big days: Valentine's Day (Feb 14, huge, with mass weddings), monthsaries, birthdays, and Christmas, which begins in September and peaks at Noche Buena on Dec 24.
+- Traffic decides everything in Metro Manila: plan early dinners, or late ones, and leave long before.
+- A 10 percent service charge is often on the bill; otherwise tip about 10 percent.`,
+  },
+  PE: {
+    name: 'Peru', money: 'S/ 180', searchIn: 'Spanish', maps: 'google',
+    links: {
+      table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+reserva']],
+      buy: [['Buy it on Mercado Libre', 'https://listado.mercadolibre.com.pe/{qd}'], ['Find it at Falabella', site('falabella.com.pe')]],
+      flowers: [['Order flowers on Rappi', site('rappi.com.pe')], ['Florists near you', 'https://www.google.com/maps/search/?api=1&query=florer%C3%ADa+{q}']],
+      food: [['Find it on Rappi', site('rappi.com.pe')], ['Find it on PedidosYa', site('pedidosya.com.pe')]],
+      groceries: [['Find it on Rappi', site('rappi.com.pe')]],
+      ride: [['Uber there', uber], ['Directions', transit]],
+    },
+    apps: 'Google Maps, Instagram and WhatsApp for tables, Rappi and PedidosYa for delivery, Uber, Cabify and DiDi for rides (apps rather than hailing a taxi), Falabella and Mercado Libre for gifts, Yape and Plin to pay each other, WhatsApp for everything.',
+    culture: `- How love is said: affectionately and with diminutives: "te quiero" and "te amo", amorcito, mi vida; a surprise and a song are appreciated.
+- Food is the love language: a Sunday ceviche (lunch, never dinner), an anticucho after dark, a table everybody talks about later.
+- Family is close: many live with their parents until they marry, and Sunday lunch is with the family.
+- In Peruvian Spanish: tú, warm and courteous, Peruvian words (chévere, bacán, al toque); never Spain forms.
+- Big days: Día de San Valentín (Feb 14, for friends too), Día de la Madre (second Sunday of May), Día del Padre (third Sunday of June), Fiestas Patrias (Jul 28 and 29), Christmas Eve at midnight, and New Year's Eve in yellow.
+- Tip about 10 percent if service isn't on the bill.
+- Flowers, chocolates and a handwritten letter land well.`,
+  },
+  BD: {
+    name: 'Bangladesh', money: '৳2,500', searchIn: 'Bengali or English', maps: 'google',
+    links: {
+      table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+reservation']],
+      buy: [['Buy it on Daraz', 'https://www.daraz.com.bd/catalog/?q={q}'], ['Compare prices', shopping]],
+      flowers: [['Florists near you', 'https://www.google.com/maps/search/?api=1&query=flower+shop+{q}'], ['Order flowers on Daraz', 'https://www.daraz.com.bd/catalog/?q={q}+flowers']],
+      food: [['Find it on foodpanda', site('foodpanda.com.bd')]],
+      groceries: [['Find it on Chaldal', site('chaldal.com')]],
+      ride: [['Uber there', uber], ['Directions', transit]],
+    },
+    apps: 'Google Maps and a phone call for tables, foodpanda for delivery, Pathao and Uber for rides, Chaldal for groceries, Daraz for gifts, bKash and Nagad to pay, WhatsApp and Messenger for messages.',
+    culture: `- How love is said: tenderly and mostly in private: poetry, songs, a saree or a panjabi chosen for each other, tea together. Romance usually centers on engagement and marriage.
+- Public norms are conservative: never suggest public displays or anything that could expose them, and follow how they describe themselves.
+- Families are closely involved in weddings and big decisions; gifts for parents matter.
+- In Bengali (tumi unless they use apni) or English, whichever they write: warm and a little poetic. Choose halal places and skip alcohol unless they ask.
+- Big days: Pohela Falgun and Valentine's Day (both around Feb 14, yellow sarees and flowers), Pohela Boishakh (Apr 14, red and white), anniversaries, and Eid with the family (dates move each year).
+- Weekends are Friday and Saturday. Dhaka's traffic decides the evening: plan early and leave early.
+- Tip about 5 to 10 percent where no service charge is on the bill.`,
+  },
+  NG: {
+    name: 'Nigeria', money: '₦50,000', searchIn: 'English', maps: 'google',
+    links: {
+      table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+reservation']],
+      buy: [['Buy it on Jumia', 'https://www.jumia.com.ng/catalog/?q={q}'], ['Find it on Konga', site('konga.com')]],
+      flowers: [['Florists near you', 'https://www.google.com/maps/search/?api=1&query=florist+{q}'], ['Flower delivery', 'https://www.google.com/search?q={q}+flower+delivery']],
+      food: [['Find it on Chowdeck', site('chowdeck.com')], ['Find it on Glovo', site('glovoapp.com')]],
+      groceries: [['Find it on Glovo', site('glovoapp.com')]],
+      ride: [['Uber there', uber], ['Directions', transit]],
+    },
+    apps: 'Google Maps, Instagram and WhatsApp for tables, Chowdeck and Glovo for delivery, Bolt, Uber and inDrive for rides (apps rather than hailing at night), Jumia and Konga for gifts, bank transfers, OPay and PalmPay to pay, WhatsApp for everything.',
+    culture: `- How love is said: boldly, with humour and generosity: surprises, a cake with a message, shoutouts, dressing up for each other. Food made for someone is love.
+- Family and faith are central for most couples; introductions and the traditional wedding are major steps, and customs differ between Yoruba, Igbo, Hausa and many others, so ask which they keep.
+- Public norms are conservative, and the law is harsh on some couples: never suggest anything that could expose them, and follow how they describe themselves.
+- In Nigerian English (light Pidgin if they use it): warm, lively, respectful to elders.
+- Big days: Valentine's Day (Feb 14, big in the cities), birthdays, anniversaries, Independence Day (Oct 1), Detty December (concerts and parties through New Year's Eve), Easter and Eid.
+- Traffic decides the evening in Lagos: leave early, and plan the way home by app.
+- Tip about 5 to 10 percent where no service charge is on the bill.`,
+  },
+  KE: {
+    name: 'Kenya', money: 'KSh 4,000', searchIn: 'English', maps: 'google',
+    links: {
+      table: [['See it on Google Maps', gmaps], ['Find it on Google', 'https://www.google.com/search?q={q}+reservation']],
+      buy: [['Buy it on Jumia', 'https://www.jumia.co.ke/catalog/?q={q}'], ['Compare prices', shopping]],
+      flowers: [['Florists near you', 'https://www.google.com/maps/search/?api=1&query=florist+{q}'], ['Flower delivery', 'https://www.google.com/search?q={q}+flower+delivery']],
+      food: [['Find it on Glovo', site('glovoapp.com')], ['Order on Uber Eats', uberEats]],
+      groceries: [['Find it on Glovo', site('glovoapp.com')]],
+      ride: [['Uber there', uber], ['Directions', transit]],
+    },
+    apps: 'Google Maps and WhatsApp for tables, Glovo and Uber Eats for delivery, Bolt, Uber and Little for rides, Jumia for gifts, M-Pesa to pay for nearly everything, WhatsApp for messages.',
+    culture: `- How love is said: warmly and lightly, often in a mix of English, Swahili and Sheng ("nakupenda", mpenzi, babe), and by showing up.
+- Family and faith matter to many; ruracio (the dowry visit) brings two families together, and customs differ between communities, so ask which they keep.
+- Public norms are conservative, and the law is harsh on some couples: never suggest anything that could expose them, and follow how they describe themselves.
+- The classics: nyama choma with friends, a road trip to Naivasha or Nanyuki, a walk in Karura Forest, a weekend at the coast.
+- Big days: Valentine's Day (Feb 14; Kenya grows a large share of Europe's roses), birthdays, anniversaries, Mashujaa Day (Oct 20), Jamhuri Day (Dec 12), Christmas upcountry with the family.
+- Roses are local and good value; pay with M-Pesa. Tip about 10 percent where no service charge is on the bill.
+- In Kenyan English: friendly, relaxed, plain.`,
+  },
 };
 
 const TZ: Record<string, string> = {
@@ -902,6 +997,7 @@ const TZ: Record<string, string> = {
   'Asia/Ho_Chi_Minh': 'VN', 'Asia/Saigon': 'VN', 'Europe/Helsinki': 'FI', 'America/Santiago': 'CL', 'America/Punta_Arenas': 'CL', 'Pacific/Easter': 'CL', 'Chile/Continental': 'CL',
   'Europe/Prague': 'CZ', 'Africa/Johannesburg': 'ZA', 'Europe/Athens': 'GR', 'America/Bogota': 'CO', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO',
   'Asia/Almaty': 'KZ', 'Asia/Qyzylorda': 'KZ', 'Asia/Aqtobe': 'KZ', 'Asia/Aqtau': 'KZ', 'Asia/Atyrau': 'KZ', 'Asia/Oral': 'KZ', 'Asia/Qostanay': 'KZ', 'Africa/Cairo': 'EG', 'Egypt': 'EG',
+  'Asia/Manila': 'PH', 'America/Lima': 'PE', 'Asia/Dhaka': 'BD', 'Asia/Dacca': 'BD', 'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE',
 };
 
 /** The country their time zone points to: Asia/Tokyo is Japan, America/Chicago the US. Null when it can't tell. */

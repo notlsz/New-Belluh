@@ -2,7 +2,7 @@
 // decisions that would otherwise show as a flash: a signed-in couple gets the app's splash instead of the landing page,
 // a visitor gets the page in their own language, and an invitation waits for the sender's name (a gift, for whoever just
 // paid for it, to be looked up).
-import { detect, localeFor, pathIn, splitPath, LOCALES, type Lang } from '../i18n/locale';
+import { detect, localeFor, ownOf, pathIn, splitPath, LOCALES, OWN_LOCALES, OWN_PAGES, type Lang } from '../i18n/locale';
 import { hasSession, PERSONAL, wantsApp } from '../site/routes';
 
 (() => {
@@ -15,14 +15,16 @@ import { hasSession, PERSONAL, wantsApp } from '../site/routes';
   if ((to === '/invite' && q.get('from')) || paid) html.dataset.named = '';
   // The two nights the word of the day was made for, while they're coming up (docs/dont-say-it.md): New Year's Eve, and the day of lovers, in Brazil in June
   const now = new Date(), day = (now.getMonth() + 1) * 100 + now.getDate(), lovers = locale.lang === 'pt' && locale.country !== 'PT' ? 612 : 214;
-  if (day >= 1218 && day <= 1231) html.dataset.eve = 'ny'; else if (day >= lovers - 11 && day <= lovers) html.dataset.eve = 'love';
+  if ((day >= 1218 && day <= 1231) || day === 101) html.dataset.eve = 'ny'; /* on January 1 it may be said, and half the world is still waiting */ else if (day >= lovers - 11 && day <= lovers) html.dataset.eve = 'love';
   let want = locale;
   // An address with a language in it was chosen, except on a link from someone else: that opens in the reader's language,
   // not the sender's
   if ((!prefixed || (PERSONAL.includes(to) && !paid) || (to === '/half' && l.hash.length > 30)) && !q.has('lang')) {
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { /* none */ }
-    const found = detect(navigator.languages?.length ? navigator.languages : [navigator.language || 'en'], tz);
-    want = localeFor(LOCALES.some(x => x.lang === saved) ? saved as Lang : found.lang, found.country);
+    const all = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'], found = detect(all, tz), chose = LOCALES.some(x => x.lang === saved);
+    want = localeFor(chose ? saved as Lang : found.lang, found.country);
+    // The word of the day is played in more languages than the rest of the site is written in
+    const own = !chose && OWN_PAGES.includes(to) && ownOf(all); if (own) want = OWN_LOCALES.find(x => x.own === own)!;
   }
   if (want !== locale || to !== page) l.replace(pathIn(to, want) + l.search + l.hash);
 })();

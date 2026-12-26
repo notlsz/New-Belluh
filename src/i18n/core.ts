@@ -14,7 +14,7 @@ import ko from './ko.ts';
 
 import { isCommonwealth, respell, wordsId, type Lang, type Country } from './locale.ts';
 
-export { LANGS, TEXT_APPS, detect, localeTag, fill, type Lang, type Country } from './locale.ts';
+export { LANGS, detect, localeTag, fill, type Lang, type Country } from './locale.ts';
 export { localQuestion } from './daily.ts';
 
 const DICTS: Record<Lang, Dict> = { en, ja, fr, it, pt, zh, de, es, ko };

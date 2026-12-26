@@ -2,7 +2,7 @@
 // you wrote, a question for you both, a day come round again. It ends, and then it says so. What's in it and what order is
 // decided in src/lib/deck.ts; the cards are drawn in src/components/deck.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useI18n, useUi, localQuestion } from '../i18n';
+import { InOwn, useI18n, useUi, localQuestion } from '../i18n';
 import words from '../i18n/ui/deck';
 import card from '../i18n/ui/dateCard';
 import datesUi from '../i18n/ui/dates';
@@ -407,7 +407,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
         {approvals && <div className="mt-4 empty:hidden">{approvals}</div>}
       </section>
 
-      {said.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115] bg-[#0b0b0c]" />}><WordDay me={who.me} them={who.them} ours={said} onClose={() => said.setOpen(false)} /></React.Suspense>}
+      {said.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115] bg-[#0b0b0c]" />}><InOwn><WordDay me={who.me} them={who.them} ours={said} onClose={() => said.setOpen(false)} /></InOwn></React.Suspense>}
       {drawing.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115]" style={{ background: rooms.mine.bg }} />}><Daily key={drawing.open} me={who.me} them={who.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.before} onState={x => drawing.put(drawing.open!, x)} onClose={() => drawing.setOpen(null)} onMuseum={() => { drawing.setOpen(null); onStory(); }} /></React.Suspense>}
       {jinxOpen && them && themId && <Jinx me={{ ...me, name: me.name.split(' ')[0], color: colors.mine }} them={{ id: themId, name, avatar: them.avatar, color: colors.theirs }} day={jinxOpen} now={jinxOpen === jinxDay ? five.today : five.before} say={say} onClose={() => setJinxOpen(null)}
         onState={x => { setFive(v => (jinxOpen === jinxDay ? { ...v, today: x } : { ...v, before: x })); if (x.theirs) gone(`jinxed:${jinxOpen}`); }} />}

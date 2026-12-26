@@ -12,10 +12,10 @@ test('Country: what they told Bella, else their time zone, else the US', () => {
   assert.equal(countryOfTimeZone('America/Indiana/Indianapolis'), 'US');
   assert.equal(countryOfTimeZone('America/Toronto'), 'CA');
   assert.equal(countryOfTimeZone('Australia/Sydney'), 'AU');
-  assert.equal(countryOfTimeZone('Africa/Lagos'), null);
+  assert.equal(countryOfTimeZone('Africa/Accra'), null);
   assert.equal(countryOf('JP', 'America/New_York'), 'JP', 'what they said wins over the clock');
   assert.equal(countryOf(null, 'Asia/Seoul'), 'KR');
-  assert.equal(countryOf('ZZ', 'Africa/Lagos'), 'US');
+  assert.equal(countryOf('ZZ', 'Africa/Accra'), 'US');
   assert.equal(countryCode('Tokyo'), 'JP');
   assert.equal(countryCode('south korea'), 'KR');
   assert.equal(countryCode('gb'), 'GB');
@@ -38,7 +38,7 @@ test('Second wave: local stores, the right days and no public gestures where tha
   assert.deepEqual(co.on, { y: 2026, m: 9, d: 19 }, 'third Saturday of September');
   assert.equal(loveDaysSoon('CZ', { y: 2026, m: 4, d: 25 }, 10)[0].name, 'První máj');
   assert.match(regionBrief('FI', null, null), /Friend's Day/);
-  for (const c of ['SA', 'EG', 'MY', 'ID', 'KZ']) assert.match(KITS[c].culture, /could expose them/, c);
+  for (const c of ['SA', 'EG', 'MY', 'ID', 'KZ', 'BD', 'NG', 'KE']) assert.match(KITS[c].culture, /could expose them/, c);
 });
 
 test('Every country kit is complete: stores people there use, money, customs', () => {

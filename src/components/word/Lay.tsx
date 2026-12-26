@@ -16,7 +16,7 @@ import { dayIn, zone } from '../../lib/word/day';
 import { keepHere, keepSat, type Sat } from '../../lib/word/keep';
 import type { Table } from '../../lib/word/table';
 import { trackEvent } from '../../services/analytics';
-import { wordsId } from '../../i18n/locale';
+import { useHome } from './useHome';
 
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const makeId = (n: number): string => { let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) if (b < 248 && s.length < n) s += LETTERS[b % 31]; return s; };
@@ -29,16 +29,16 @@ export async function passOn(text: string, url: string): Promise<'shared' | 'cop
 export const eveFrom = (today: string): string | null => { const y = today.slice(0, 4), eve = `${y}-12-31`; return today < eve && today >= `${y}-12-01` ? eve : null; };
 
 const Lay: React.FC<{ /** Has today's word been seen here */ looked: boolean; /** Straight to a whole table, on New Year's Eve */ eve?: boolean; /** Names that are known, from inside Belluh */ who?: { me: string; them: string }; bg: string; onDone: (s: Sat | 'here', note: string | null) => void; onClose: () => void }> = ({ looked, eve, who, bg, onDone, onClose }) => {
-  const T = useUi(words), { f, lang, country, at, date } = useI18n(), list = wordsId(lang, country), today = dayIn(zone()), night = eveFrom(today);
+  const T = useUi(words), { f, at, date } = useI18n(), { list, costs: pricesOf } = useHome(T), today = dayIn(zone()), night = eveFrom(today);
   const [kind, setKind] = useState<'two' | 'many' | null>(eve ? 'many' : who?.them ? 'two' : null), [me, setMe] = useState(who?.me ?? ''), [them, setThem] = useState(who?.them ?? ''), [cost, setCost] = useState(0), [day, setDay] = useState(eve && night ? night : today), [note, setNote] = useState<string | null>(null), [busy, setBusy] = useState(false), box = useRef<HTMLDivElement>(null);
   useEffect(() => { if (who) return; const t = keptTwo(); if (t) { setMe(m => m || t.me); setThem(x => x || t.them); } }, []);
   useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; box.current?.focus(); const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => { document.body.style.overflow = was; window.removeEventListener('keydown', key); }; }, []);
-  const two = kind === 'two', a = nameFrom(me), b = two ? nameFrom(them) : '', ok = !!a && (!two || !!b), costs = two ? T.costs2 : T.costsN, price = costs[cost] ?? costs[0];
+  const two = kind === 'two', a = nameFrom(me), b = two ? nameFrom(them) : '', ok = !!a && (!two || !!b), costs = pricesOf(two), price = costs[cost] ?? costs[0];
   // Everything about it is made here and left with the server while the share sheet is still opening
   const ready = useRef<{ of: string; id: string; key: string; mine: string; made: Promise<boolean> } | null>(null);
   const prepare = () => {
     if (!ok) return null; const of = [a, b, cost, day, kind].join('|'); if (ready.current?.of === of) return ready.current; const old = ready.current; if (old) void old.made.then(x => { if (x) void server.rise(old.id, old.mine, 1); });
-    const id = makeId(12), mine = makeId(32), key = newKey(), made = (async () => { const [card, name] = await Promise.all([seal({ a, ...(b ? { m: b } : {}), c: cost }, key, 'card'), seal({ n: a }, key, 'seat')]); for (let i = 0; i < 3; i++) { const r = await server.lay({ id, mine, two, card, name, lang: list, tz: zone(), day, looked: looked && day === today }); if (r.data?.rev) return true; if (r.data?.many || (r.status >= 400 && r.status < 500 && i)) return false; await new Promise(q => setTimeout(q, 500 * (i + 1))); } return false; })();
+    const id = makeId(12), mine = makeId(32), key = newKey(), made = (async () => { const [card, name] = await Promise.all([seal({ a, ...(b ? { m: b } : {}), c: cost, p: price }, key, 'card'), seal({ n: a }, key, 'seat')]); for (let i = 0; i < 3; i++) { const r = await server.lay({ id, mine, two, card, name, lang: list, tz: zone(), day, looked: looked && day === today }); if (r.data?.rev) return true; if (r.data?.many || (r.status >= 400 && r.status < 500 && i)) return false; await new Promise(q => setTimeout(q, 500 * (i + 1))); } return false; })();
     ready.current = { of, id, key, mine, made }; return ready.current;
   };
   const send = async () => {
@@ -47,16 +47,16 @@ const Lay: React.FC<{ /** Has today's word been seen here */ looked: boolean; /*
     if (two) setTwo({ me: a, them: b }); const s = { id: r.id, key: r.key, mine: r.mine, own: true, two, me: a, them: b }; keepSat(s); trackEvent('word_laid', { two, cost, later: day !== today }); onDone({ ...s, at: Date.now() }, how === 'shared' ? null : how === 'copied' ? (two ? f(T.copied, { name: b }) : T.copiedAll) : how);
   };
   const alone = () => {
-    if (!ok) return; const now = looked ? Date.now() : null, t: Table = { two, list, tz: zone(), from: day, cost, seats: [{ n: 1, name: a, looked: now }, ...(two ? [{ n: 2, name: b, looked: now }] : [])], slips: [], me: 1, own: true };
+    if (!ok) return; const now = looked ? Date.now() : null, t: Table = { two, list, tz: zone(), from: day, cost, price, seats: [{ n: 1, name: a, looked: now }, ...(two ? [{ n: 2, name: b, looked: now }] : [])], slips: [], me: 1, own: true };
     if (two) setTwo({ me: a, them: b }); keepHere(t); trackEvent('word_here', { two }); onDone('here', null);
   };
   const field = 'word-field font-display', chip = (on: boolean) => `word-chip ${on ? 'is-on' : ''}`;
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.who} data-app data-testid="lay" data-kind={kind ?? ''} className="fixed inset-0 z-[120] font-sans text-slate-900 focus:outline-none overflow-y-auto overflow-x-hidden [word-break:auto-phrase]" style={{ background: bg }}>
-      <button type="button" onClick={onClose} aria-label={T.close} className="fixed z-20 top-2 right-2 w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>
+      <button type="button" onClick={onClose} aria-label={T.close} className="fixed z-20 top-2 end-2 w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>
       {!kind ? (
         <div className="lay-kinds"><h1 className="lay-ask font-display"><Phrased text={T.who} /></h1>
-          {([['two', '💋', T.one, '#ffa9c8'], ['many', '🎤', T.many, '#ffd35c']] as const).map(([k, e, say, c]) => <button key={k} type="button" onClick={() => { setKind(k); setCost(0); }} className="lay-kind" style={{ background: c }} data-testid={`lay-${k}`}><Big e={k === 'two' ? T.costs2[0][0] : e} className="lay-pic" /><span className="font-display">{say}</span></button>)}
+          {([['two', '💋', T.one, '#ffa9c8'], ['many', '🎤', T.many, '#ffd35c']] as const).map(([k, e, say, c]) => <button key={k} type="button" onClick={() => { setKind(k); setCost(0); }} className="lay-kind" style={{ background: c }} data-testid={`lay-${k}`}><Big e={k === 'two' ? pricesOf(true)[0][0] : e} className="lay-pic" /><span className="font-display">{say}</span></button>)}
         </div>
       ) : (
         <div className="lay-form"><h1 className="lay-ask font-display"><Phrased text={T.who} /></h1>

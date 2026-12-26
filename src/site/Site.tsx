@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 import { dictOf, uiOf, loadWords } from '../i18n/words';
+import { loadOwn, ownTable } from '../i18n/own';
 import { splitPath, type Locale } from '../i18n/locale';
 import { drawRest } from '../lib/drawRest';
 import { firstDraw } from '../lib/firstDraw';
@@ -18,7 +19,8 @@ export type Shown = { page: string; View: View };
 /** A page with what it needs to be drawn: its code and its words */
 export async function openPage(address: string, locale: Locale): Promise<Shown> {
   const page = tidy(address), route = routeFor(page);
-  const [m] = await Promise.all([route.load(), loadWords(locale.lang, locale.country, ['front', ...route.words])]);
+  // One of the game's own languages needs its own words and nothing of the site's
+  const [m] = await Promise.all([route.load(), locale.own ? loadOwn(locale.own) : loadWords(locale.lang, locale.country, ['front', ...route.words])]);
   return { page, View: m.default };
 }
 
@@ -45,7 +47,7 @@ const Site: React.FC<{ first: Shown; locale: Locale; onApp: () => void }> = ({ f
   }, [locale, now.page, onApp]);
   useEffect(() => {
     if (now === first) return;
-    document.title = metaFor(now.page, { d: dictOf(lang, country), ui: t => uiOf(t, lang, country) }).title;
+    const own = locale.own; document.title = metaFor(now.page, { get d() { return dictOf(lang, country); }, ui: t => (own && ownTable(t, own)) || uiOf(t, lang, country) }).title;
     const part = window.location.hash.slice(1);
     // "/inside#stories" opens at that part, as soon as it's drawn, with everything above it at its real height
     if (!part) return;

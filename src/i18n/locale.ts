@@ -18,9 +18,23 @@ const SPAIN: Country[] = ['ES', 'GB', 'FR', 'IT', 'PT', 'CH'];
 /** Which set of words a reader gets: their language, or their country's way of writing it */
 export const wordsId = (lang: Lang, country: Country): 'es-MX' | 'pt-PT' | Lang => (lang === 'es' && !SPAIN.includes(country) ? 'es-MX' : lang === 'pt' && country === 'PT' ? 'pt-PT' : lang);
 
+/** Languages the word of the day is played in though the rest of Belluh isn't written in them yet (docs/dont-say-it.md, src/i18n/own): /nl/word and /nl/dare
+ *  are there, /nl/about isn't. A link somebody sends has to open in the language the two of them speak; what's behind it can wait. */
+export const OWNS = ['nl', 'tr', 'pl', 'id', 'ms', 'vi', 'th', 'ar', 'he', 'sv', 'nb', 'da', 'ro', 'hi', 'bn', 'zh-TW', 'zh-HK'] as const;
+export type Own = typeof OWNS[number];
+export const OWN_PAGES = ['/word', '/dare'];
+/** The first of a reader's languages that we have anything in: null when that's one all of Belluh is in */
+export function ownOf(languages: readonly string[]): Own | null {
+  for (const l of languages) {
+    const [base, ...more] = l.toLowerCase().split('-'), id = ({ no: 'nb', nn: 'nb', iw: 'he', in: 'id' } as Record<string, string>)[base] ?? base;
+    if (base === 'zh') return more.some(x => x === 'hk' || x === 'mo') ? 'zh-HK' : more.some(x => x === 'tw' || x === 'hant') ? 'zh-TW' : null;
+    if (LANGS.some(x => x.id === base)) return null; if ((OWNS as readonly string[]).includes(id)) return id as Own;
+  } return null;
+}
+
 /** The public pages have one address per language, so each can be found, shared and read before any script runs.
  *  `country` is who the page is written for until the reader's own is known; `hreflang` is what search engines call it. */
-export type Locale = { prefix: string; lang: Lang; country: Country; hreflang: string; og: string };
+export type Locale = { prefix: string; lang: Lang; country: Country; hreflang: string; og: string; own?: Own };
 // Search engines send any Spanish reader outside Spain to the page written for the Americas
 export const LOCALES: Locale[] = [
   { prefix: '', lang: 'en', country: 'US', hreflang: 'en', og: 'en_US' },
@@ -35,18 +49,20 @@ export const LOCALES: Locale[] = [
   { prefix: '/pt', lang: 'pt', country: 'BR', hreflang: 'pt', og: 'pt_BR' },
   { prefix: '/pt-pt', lang: 'pt', country: 'PT', hreflang: 'pt-PT', og: 'pt_PT' },
 ];
+const own = (id: Own): Locale => ({ prefix: `/${id.toLowerCase()}`, lang: 'en', country: 'OTHER', hreflang: id, og: id.replace('-', '_'), own: id });
+export const OWN_LOCALES: Locale[] = OWNS.map(own);
 /** The address a reader's language lives at */
 export const localeFor = (lang: Lang, country: Country): Locale =>
   LOCALES.find(l => l.lang === lang && wordsId(l.lang, l.country) === wordsId(lang, country)) ?? LOCALES[0];
 /** "/ja/about" is the page /about in Japanese; an address without a language is English */
 export function splitPath(pathname: string): { locale: Locale; page: string; prefixed: boolean } {
   const m = /^(\/[a-z]{2}(?:-[a-z]{2})?)(\/.*)?$/i.exec(pathname);
-  const locale = m && LOCALES.find(l => l.prefix && l.prefix === m[1].toLowerCase());
+  const of = (all: Locale[]) => m && all.find(l => l.prefix && l.prefix === m[1].toLowerCase()), locale = of(LOCALES) || (m && OWN_PAGES.includes((m[2] ?? '').replace(/\.html$|\/+$/, '')) ? of(OWN_LOCALES) : null);
   const page = (locale ? m![2] || '/' : pathname).replace(/\/index\.html$/, '/').replace(/(.)\/+$/, '$1') || '/';
   return { locale: locale || LOCALES[0], page, prefixed: !!locale };
 }
 /** The same page in a language: ('/about', ja) is /ja/about, ('/', ja) is /ja/ */
-export const pathIn = (page: string, locale: Locale): string => `${locale.prefix}${page}` || '/';
+export const pathIn = (page: string, locale: Locale): string => (locale.own && !OWN_PAGES.includes(page.split('#')[0]) ? page : `${locale.prefix}${page}`) || '/';
 
 const TZ_COUNTRY: [RegExp, Country][] = [
   [/^Europe\/Madrid$|^Atlantic\/Canary$|^Africa\/Ceuta$/, 'ES'], [/^Europe\/Lisbon$|^Atlantic\/(Madeira|Azores)$/, 'PT'],
@@ -82,13 +98,6 @@ export function localeTag(lang: Lang, country: Country): string {
   const tag = `${lang}-${c}`;
   try { return Intl.DateTimeFormat.supportedLocalesOf([tag]).length ? tag : fallback[lang]; } catch { return fallback[lang]; }
 }
-
-// Who texts on what: the apps named on the page, most used there first
-export const TEXT_APPS: Partial<Record<Country, string>> = {
-  GB: 'WhatsApp, iMessage or SMS', CA: 'iMessage, WhatsApp or SMS', AU: 'iMessage, WhatsApp or SMS', JP: 'LINE, iMessage or WhatsApp', FR: 'WhatsApp, iMessage or SMS',
-  IT: 'WhatsApp, iMessage or SMS', BR: 'WhatsApp, iMessage or SMS', CN: 'iMessage or SMS', CH: 'WhatsApp, iMessage or SMS',
-  KR: 'SMS, iMessage or WhatsApp', ES: 'WhatsApp, iMessage or SMS', MX: 'WhatsApp, iMessage or SMS', PT: 'WhatsApp, iMessage or SMS',
-};
 
 // British, Australian and Canadian English spell some words differently
 const COMMONWEALTH: [RegExp, string][] = [[/\bfavorite/g, 'favourite'], [/\bFavorite/g, 'Favourite'], [/\bcolor/g, 'colour'], [/\bcenter/g, 'centre'], [/\bpersonalized/g, 'personalised'], [/\borganiz/g, 'organis']];
