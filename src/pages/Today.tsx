@@ -30,6 +30,7 @@ import DrawFace from '../components/deck/DrawFace';
 import wordUi from '../i18n/ui/word';
 import { useOurs } from '../components/word/useOurs';
 import WordFace, { WordBar } from '../components/deck/WordFace';
+import { alone, keepOff, putOff } from '../lib/word/keep';
 import { useColorName } from '../components/ColorBox';
 import { stickerFor } from '../lib/sticker';
 import { isNative } from '../lib/native/platform';
@@ -94,6 +95,8 @@ interface Props {
   onReply: (talk: boolean) => void;
   say: (text: string, type?: 'success' | 'error') => void;
 }
+/** What somebody came for opens once, not again every time they're back on this screen */
+const came = { draw: false, word: false };
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
@@ -141,10 +144,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   }, [themId, !!them, jinxDay, tick]);
   // The day's drawing, and yesterday's when both of them hung it and nobody here has looked (docs/draw-me.md)
   const X = useUi(drawUi), who = useMemo<{ me: One; them: One | null }>(() => ({ me: { id: me.id, name: me.name.split(' ')[0], color: colors.mine }, them: them && themId ? { id: themId, name: (them.name || partnerName || '').trim().split(/\s+/)[0] || dict.common.partner, color: colors.theirs } : null }), [me.id, me.name, colors.mine, them?.name, themId, partnerName, colors.theirs]), drawing = useDrawing(who.me, who.them, tick, now), rooms = roomsOf(who.me, who.them);
-  useEffect(() => { if (draw && who.them) drawing.setOpen(drawing.day); }, [draw, !!who.them]);
+  useEffect(() => { if (draw && who.them && !came.draw) { came.draw = true; drawing.setOpen(drawing.day); } }, [draw, !!who.them]);
   // The word nobody can say today (docs/dont-say-it.md)
-  const V = useUi(wordUi), said = useOurs(who.me, who.them, tick, now);
-  useEffect(() => { if (word && who.them) said.setOpen(true); }, [word, !!who.them]);
+  const V = useUi(wordUi), said = useOurs(who.me, who.them, tick);
+  useEffect(() => { if (word && who.them && !came.word) { came.word = true; said.setOpen(true); } }, [word, !!who.them]);
+  // Put off for days, it isn't dealt every day any more: once a week, and whenever the other one is playing
+  const wanted = putOff() < 4 || !!said.today?.theirs || period(1, now) % 7 === 0; useEffect(() => { if (said.today?.mine && putOff()) keepOff(null); }, [!!said.today?.mine]);
   // Nothing is dealt until the evening is known, so the first card never changes under a thumb
   const known = d.known && drawing.known && said.known, [ready, setReady] = useState(known);
   useEffect(() => { if (known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [known]);
@@ -185,7 +190,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const few = entries.filter(e => e.userId === me.id).length < 3;
   const drawnDay = drawing.today?.mine && drawing.today.theirs ? (wasUnveiled(me.id, drawing.day) ? null : drawing.day) : drawing.late;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
-    said.today && !said.today.mine && { kind: 'word', id: `word:${said.day}` },
+    said.today && !said.today.mine && wanted && { kind: 'word', id: `word:${said.day}` },
+    solo && wanted && !alone(said.day) && { kind: 'word', id: `word:${said.day}` },
     drawnDay && { kind: 'drawn', id: `drawn:${drawnDay}` },
     drawing.today && !drawing.today.mine && { kind: drawing.today.played ? 'drawme' : 'draw', id: `${drawing.today.played ? 'drawme' : 'draw'}:${drawing.day}` },
     reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
@@ -246,10 +252,11 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
   const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
     const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
+    if (kind === 'word' && solo) { const open = { label: V.show, stay: true, run: () => window.dispatchEvent(new Event('belluh:word')) }; return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={named ? f(V.cardB, { name }) : V.coverB} />, left: { label: T.later, run: () => { keepOff(said.day); gone(id); } }, right: open }; }
     if (kind === 'word' && said.today) {
       // What yesterday came to is on it, for whoever hasn't looked since
       const eve = said.today.slips.filter(s => s.day < said.day && s.plea !== 'not'), n = [eve.filter(s => s.me).length, eve.filter(s => !s.me).length], line = (who: string, x: number) => f(x === 1 ? V.r1 : V.rN, { name: who, n: num(x) }), open = { label: V.show, stay: true, run: () => said.setOpen(true) };
-      return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={said.today.theirs ? f(V.from, { name }) : f(V.cardB, { name })} label={n[1] ? line(name, n[1]) : n[0] ? line(who.me.name, n[0]) : undefined} />, left: later, right: open };
+      return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={said.today.theirs ? f(V.from, { name }) : f(V.cardB, { name })} label={n[1] ? line(name, n[1]) : n[0] ? line(who.me.name, n[0]) : undefined} />, left: { label: T.later, run: () => { keepOff(said.day); gone(id); } }, right: open };
     }
     if (kind === 'reply' && reply) return { id, tone, label: 'Bella', open: () => onReply(true), face: <BellaFace label="Bella" body={reply} />, left: { label: T.gotIt, run: () => { gone(id); onReply(false); } }, right: { label: T.talk, stay: true, run: () => onReply(true) } };
     if (kind === 'day' && day) return { id, tone, label: f(T.day, { n: num(day) }), face: <BigDayFace day={f(T.day, { n: num(day) })} since={f(T.since, { date: longDate(dayOne!) })} faces={them ? [me, them] : [me]} />, left: next, right: { label: T.writeDown, run: () => { gone(id); onCompose(f(T.day, { n: num(day) })); } } };
@@ -340,7 +347,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   useEffect(() => { if (moment) setOn(moment.id); }, [moment?.id]);
 
   // Once it's been seen, or put off, today's word is at the top of Home until midnight
-  const todays = said.today?.slips.filter(s => s.day === said.day && s.plea !== 'not') ?? [], bar = said.today && (said.today.mine || seen.has(`word:${said.day}`)) ? { word: said.today.mine ? said.entry?.[0] ?? null : null, n: [todays.filter(s => s.me).length, todays.filter(s => !s.me).length] as [number, number], onOpen: () => said.setOpen(true) } : null;
+  const todays = said.today?.slips.filter(s => s.day === said.day && s.plea !== 'not') ?? [], bar = said.today && (said.today.mine || !wanted || seen.has(`word:${said.day}`)) ? { word: said.today.mine ? said.entry?.[0] ?? null : null, n: [todays.filter(s => s.me).length, todays.filter(s => !s.me).length] as [number, number], onOpen: () => said.setOpen(true) } : null;
   const dayLine = day ? f(T.day, { n: num(day) }) : null, go = (w: 'left' | 'right') => deck.current?.go(w);
   const names = [me.name.split(' ')[0], them ? name : ''], headline = dayLine ?? (them ? names.join(' & ') : names[0]), wider = /[\u3040-\u9fff\uac00-\ud7af]/.test(headline) ? 1.1 : 1.03;
   const ending = done ? (soon ? (soon.days === 1 ? f(T.soonOne, { n: num(soon.day) }) : f(T.soon, { n: num(soon.day), d: num(soon.days) })) : null) : null;

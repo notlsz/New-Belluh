@@ -10,12 +10,14 @@ import Extras from './Extras';
 /** Takes the splash away once the app has drawn over it */
 const Ready: React.FC = () => { React.useEffect(() => { delete document.documentElement.dataset.boot; }, []); return null; };
 
+/** What Home reads: the app's own words, and those of the drawing and the word of the day, which belong to their public pages */
+const WORDS = ['front', 'app', 'draw', 'word'];
 /** Its words, fetched ahead with it (site.tsx) */
-export const warm = (lang: Parameters<typeof loadWords>[0], country: Parameters<typeof loadWords>[1]) => loadWords(lang, country, ['front', 'app']);
+export const warm = (lang: Parameters<typeof loadWords>[0], country: Parameters<typeof loadWords>[1]) => loadWords(lang, country, WORDS);
 
 export async function startApp(el: HTMLElement): Promise<void> {
   const { lang, country } = reader();
-  await loadWords(lang, country, ['front', 'app']);
+  await loadWords(lang, country, WORDS);
   createRoot(el).render(
     <React.StrictMode>
       <Boundary>

@@ -34,3 +34,8 @@ export interface Held { id: string; /** What opens the link, so the way in can b
 export const hold = (h: Held) => write(HELD, h);
 export const held = (): Held | null => { const h = read(HELD); return h && typeof h.id === 'string' && typeof h.me === 'string' && typeof h.them === 'string' && Array.isArray(h.slips) ? h : null; };
 export const dropHeld = () => write(HELD, null);
+
+const OFF = 'belluh_word_off';
+/** How many days in a row a couple has put the card off: after a few it isn't dealt every day any more, unless the other one plays */
+export const putOff = (): number => { const x = read(OFF); return Array.isArray(x) ? x.length : 0; };
+export const keepOff = (day: string | null) => { const x = read(OFF), all: string[] = Array.isArray(x) ? x : []; write(OFF, day === null ? null : [day, ...all.filter(d => d !== day)].slice(0, 30)); };

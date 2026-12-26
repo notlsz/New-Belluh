@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useUi } from '../i18n';
 import words from '../i18n/ui/word';
 import front from '../i18n/ui/wordFront';
+import SiteFooter from '../components/SiteFooter';
 import SiteNav from '../components/SiteNav';
 import Title, { Lead } from '../components/front/Title';
 import Eve from '../components/front/Eve';
@@ -23,6 +24,7 @@ const Word: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onG
         <Eve onSet={() => { trackEvent('word_eve'); setWant('eve'); }} onPlay={() => setWant('lay')} />
         <section className="page-x py-20 md:py-28 bg-white"><div className="grid gap-10 lg:grid-cols-2 lg:gap-20"><div><Title>{F.title}</Title><Lead className="mt-5 max-w-xl text-slate-700">{F.lead}</Lead><button type="button" onClick={start} className="deck-btn mt-8 px-10 bg-slate-900 text-white hover:bg-black">{T.keepGo}</button></div>
           <div><h2 className="font-display text-[1.9rem] leading-none">{T.rulesT}</h2><ul className="word-rules mt-5">{T.rules.map(r => <li key={r}>{r}</li>)}</ul></div></div></section>
+        <div className="far"><SiteFooter onTop={() => go('/')} onSection={id => go(['pricing', 'faq'].includes(id) ? `/#${id}` : `/inside#${id}`)} onGetStarted={onGetStarted} onLogin={onLogin} /></div>
       </>}
     </main>
   );

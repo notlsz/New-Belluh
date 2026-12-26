@@ -13,9 +13,9 @@ import type { Seat, Slip } from '../../lib/word/table';
 export interface Side { seat: Seat; color: string; word: string; /** Banned for them alone, by the other one */ ban?: string | null; /** Everything that's still to be paid */ owed: Slip[]; /** The last thing they were caught with today */ last: Slip | null; lastWord?: string }
 
 export const Two: React.FC<{
-  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
+  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** One phone for both of them: nobody holding it is "I" */ both?: boolean; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
   /** `banned`: it wasn't the day's word but the one that's banned for them */ onSlip: (who: number, banned?: string) => void; onOpen: (k: string) => void;
-}> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, children, foot, onSlip, onOpen }) => {
+}> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, both, children, foot, onSlip, onOpen }) => {
   const T = useUi(words), { f } = useI18n();
   const side = (s: Side, mine: boolean) => { const say = mine ? told : wait || !s.owed.length ? note : null, full = s.owed.length > 0 || !!s.last?.quote; return (
     <section key={s.seat.n} className="two-side" data-testid={mine ? 'side-me' : 'side-them'} data-owed={s.owed.length} aria-label={s.seat.name}>
@@ -25,7 +25,7 @@ export const Two: React.FC<{
       {say && full && <div className="two-note is-top">{say}</div>}
       {s.last?.quote && !(say && full) && <p className="two-last"><Quote text={s.last.quote} word={s.lastWord ?? s.word} /></p>}
       <div className="two-heap"><HeapView ids={s.owed.map(x => x.k)} pic={pic} label={`${s.seat.name}: ${s.owed.length}`} onTap={onOpen} />{say && !full && <div className="two-note">{say}</div>}</div>
-      <button type="button" onClick={() => onSlip(s.seat.n)} className={`deck-btn w-full ${mine ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid={mine ? 'i-said' : 'they-said'}>{mine ? T.mine : f(T.said, { name: s.seat.name })}</button>
+      <button type="button" onClick={() => onSlip(s.seat.n)} className={`deck-btn w-full ${mine ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid={mine ? 'i-said' : 'they-said'}>{mine && !both ? T.mine : f(T.said, { name: s.seat.name })}</button>
     </section>
   ); };
   return (

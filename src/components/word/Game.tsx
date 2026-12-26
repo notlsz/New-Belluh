@@ -7,9 +7,9 @@ import words from '../../i18n/ui/word';
 import Phrased from '../Phrased';
 import DragonflyMark from '../DragonflyMark';
 import Curtain from './Curtain';
-import Over from './Over';
+import Over, { newYear } from './Over';
 import { Stripes, stripeOf, Two, type Side } from './Board';
-import { Clock, Top } from './Said';
+import { Clock, Last, Top } from './Said';
 import { Ask, BIG, Caught, DARK, One, Quote, useHour, WHITE } from './Slips';
 import { usePost } from './usePost';
 import type { Store } from './useLink';
@@ -45,7 +45,9 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
     const seat = seatOf(t, who); if (!day || !seat) return; if (!here && !inOn(seat, day, t.tz)) { setSay(f(seat.looked ? T.notYet : T.waits, { name: seat.name })); return; }
     buzz([12, 30, 22]); trackEvent('word_said', { two: t.two, self: who === t.me }); const k = acts.slip(who, banned); setAsk({ k, who }); void k.then(r => { if (r && r !== 'early') { last.current = r; return; } setAsk(null); setSay(r === 'early' ? f(T.notYet, { name: seat.name }) : T.failed); });
   };
-  const kept = async (line: string | null) => { const a = ask; setAsk(null); if (!a || !line) return; const k = await a.k; if (k && k !== 'early') void acts.quote(k, line); };
+  /** Said once: what a tap on one of them is for */
+  const tip = () => { if (t.two && !shown('tip:paid')) { keepShown('tip:paid'); window.setTimeout(() => setSay(T.paid), 900); } };
+  const kept = async (line: string | null) => { const a = ask; setAsk(null); tip(); if (!a || !line) return; const k = await a.k; if (k && k !== 'early') void acts.quote(k, line); };
   const undo = async () => { const a = ask; setAsk(null); const k = a ? await a.k : null; if (k && k !== 'early') void acts.plea(k, 'not'); };
   const bring = async () => { if (!onBring) return; const n = await onBring(); if (n) setSay(n); };
   /** The word it was about: a day's, or the one that was banned */
@@ -72,7 +74,7 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
   const status = <>{extra}<Clock end={end} now={store.now} onOver={again} className="word-clock" /></>;
   return (
     <div className="word-room is-board" style={{ background: t.two ? undefined : colorOf(day) }} data-testid="game" data-at={looked ? 'on' : 'curtain'} data-day={day}>
-      {t.two && me && theirs ? <Two me={sideOf(me)} them={sideOf(theirs)} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pic={pic} pop={pop} foot={foot} mine={mine} wait={!seated} onSlip={slip} onOpen={setOne}
+      {t.two && me && theirs ? <Two me={sideOf(me)} them={sideOf(theirs)} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pic={pic} pop={pop} foot={foot} mine={mine} wait={!seated} both={here} onSlip={slip} onOpen={setOne}
         note={note ?? (seated ? <p>{f(T.from, { name: theirs.name })}</p> : <><p>{f(theirs.looked ? T.notYet : T.waits, { name: theirs.name })}</p>{onBring && <button type="button" onClick={() => void bring()} data-testid="resend">{T.again}</button>}</>)}>{status}</Two> : (
         <div className="many" data-testid="many"><Top word={entry[0]} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pop={pop}>{status}</Top>
           <p className="many-tap">{T.tapWho}</p><div className="many-rows"><Stripes rows={ranked(t, day).map(r => ({ ...r, seat: { ...r.seat, name: called(r.seat.n) } }))} me={t.me} pic={pic} bg={colorOf(day)} onTap={slip} late={s => !here && !inOn(s, day, t.tz)} /></div>
@@ -90,6 +92,7 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
           {t.two && <h3 className="mt-10 font-display text-[1.7rem]">{T.rulesT}</h3>}<ul className={`word-rules ${t.two ? '' : '!mt-10'}`}>{(t.two ? T.rules : T.rules.slice(0, 3)).map(r => <li key={r}>{r}</li>)}</ul>
           {keep && t.two && <div className="mt-11"><h3 className="font-display text-[1.7rem] leading-[1.1]">{T.keepT}</h3><p className="mt-2 text-[17px] leading-snug">{T.keepB}</p><button type="button" onClick={keep.onKeep} className={`${DARK} mt-4`} data-testid="sheet-keep">{T.keepGo}</button></div>}
           <div className="mt-8 grid gap-2.5">{onBring && <button type="button" onClick={() => void bring()} className={WHITE} data-testid="sheet-bring">{t.two ? T.again : T.bring}</button>}{mark && <button type="button" onClick={() => go('/word#new')} className={WHITE} data-testid="sheet-play">{T.play}</button>}{acts.rise && <button type="button" onClick={() => void leave()} className="h-12 px-4 text-[15.5px] font-semibold hover:opacity-65" data-testid="leave">{sure ? T.sure : t.own ? T.end : T.leave}</button>}</div></div></div>}
+      {newYear(day) && looked && !big && <Last end={end} now={store.now} />}
       {screen}
       <span className="sr-only" aria-live="polite">{ranked(t, day).map(r => `${called(r.seat.n)} ${r.n}`).join(', ')}</span>
     </div>

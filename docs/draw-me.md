@@ -85,3 +85,5 @@ in one museum, paid for in kisses: that's the part we didn't find anywhere.
 `npm test`, `node --test tests/e2e/draw.e2e.test.mjs` for the server, and with the local stand-in up `tests/e2e/draw.app.e2e.mjs` (a link from one phone to
 another, the museum, a day in it) and `tests/e2e/wall.app.e2e.mjs` (a wall, one phone for two, the invitation, the plus). After changing the plaque or
 a title, look at it in German and Japanese at 375 by 667: the longest and the one that breaks differently.
+
+Between the drawings hangs what the two of them were caught saying, a black piece a day (docs/dont-say-it.md); the museum counts those as well.

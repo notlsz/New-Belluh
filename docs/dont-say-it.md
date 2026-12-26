@@ -30,6 +30,8 @@ each other for it, and kept: that's the part we didn't find anywhere (searched 2
 
 Whose midnight, and which language's word, is decided by whoever set the table; for a couple in Belluh each of the two has the word of their own day and language.
 
+A kiss lies on the side of whoever owes it until one of them taps it and says it's been paid. Tapping it says what it was for.
+
 ## Where it's played
 
 | Address | What it is |
@@ -38,12 +40,14 @@ Whose midnight, and which language's word, is decided by whoever set the table; 
 | `/dare#ID.KEY` | "Maya bets you can't last until midnight." One person, or a whole table: everybody with the link plays |
 | Home | The black bar at the top is the word all day; the first card is the curtain |
 | The big screen | A table's word, its scores and a code to scan, for a party: `/dare` on a screen wide enough |
+| The museum | A black piece a day, "Spoken word", between the drawings; it opens **Things you two said** |
 
 One phone is enough as well: "We're on one phone" keeps the score there, and nothing leaves it.
 
 ## New Year's Eve
 
-On December 31 the word is "year" in every language ("año", "Jahr", 年, 새해). Nobody can say it until midnight, when the whole room shouts it. A table can be set days
+On December 31 the word is "year" in every language ("año", "Jahr", 年, 새해). Nobody can say it until midnight, when the whole room shouts it: the last ten seconds are counted down
+in numbers as large as the screen, on every phone that's playing and on the big one. A table can be set days
 before; whoever opens the link is told when it starts. On February 14 it's "love" (チョコ in Japan, 초콜릿 in Korea): show it instead. The front page brings
 up whichever is next by itself (`data-eve`, `src/boot/head.ts`).
 
@@ -66,18 +70,24 @@ The rules for a word (`tests/word.test.ts` holds every one of them to it):
 3. **It asks nobody for anything.** A first name, and only when there's somebody to play with.
 4. **Only what two people play with is for two.** A kiss is never the price at a table of many.
 5. **The phone is told, not the lock screen.** "Maya caught you." Never the word, never the line, never at night, never to whoever asked for quiet.
-6. **The winner may ban one of the other's own words for a day,** in Belluh only, and the other one can veto it.
+6. **A seat isn't lost with a browser.** A link opens inside one app today and in the browser tomorrow: at a table for two, "I'm Sam" gives Sam's seat back. Never the seat of whoever set it.
+7. **The winner may ban one of the other's own words for a day,** in Belluh only, and the other one can veto it.
 
 ## Where things are
 
-- `src/lib/word/`: `day.ts` (which word, whose midnight), `lists/`, `table.ts` (who's in, who said it, who owes what), `say.ts` (blacking out, what's posted as text), `heap.ts` (how kisses
+- `src/lib/word/`: `day.ts` (which word, whose midnight), `lists/` (fetched one language at a time, `list.ts`), `table.ts` (who's in, who said it, who owes what), `say.ts` (blacking out, what's posted as text), `heap.ts` (how kisses
   fall), `print.ts` (the picture), `api.ts` and `keep.ts` (the server, this browser), `ours.ts` (from a link into Belluh). Pure where it can be.
-- `src/components/word/`: `Curtain`, `Said` (the word), `Heap`, `Board` (two), `Stripes` (many), `Caught`, `Over` (midnight), `Lay` (setting a table), `Big` (the big screen), `Day` and
-  `Bar` (in Belluh), `Lines` (everything you two said).
+- `src/components/word/`: `Curtain`, `Said` (the word, and `Top`, everything around it), `HeapView`, `Game` (one game from curtain to midnight, whoever keeps its score) with `Board` (two halves, or a
+  stripe for everybody), `Slips` (asking what was said, being caught, one kiss), `Over` (midnight), `Lay` (setting a table), `Big` (the big screen) and `usePost`. Three ways to keep the
+  score, one shape (`Store`): `useLink` (a table behind a link), `useHere` (one phone), `useOurs` (in Belluh). `Alone` is the word for one person, on the page and in Belluh (`Solo`); `Day` is
+  the two of a couple, with the ban; `Lines` is everything they said. Home's card and bar: `src/components/deck/WordFace.tsx`. The front page: `src/components/front/SayIt.tsx` and `Eve.tsx`.
+- `src/pages/Word.tsx`, `src/pages/Dare.tsx`. `src/services/word.ts` for a couple.
 - `src/i18n/ui/word.ts` and `wordFront.ts`. What a slip costs is written for each place: a milk tea, the croissants, fetching the rolls.
 - **The server is the database itself** (`20261228010000_word.sql`, called at `/rest/v1/rpc/word_*`), not a function: calls to a function are counted and the free plan ends at 500,000 a
-  month, calls to the database aren't. An unchanged table answers in about 60 bytes. `20261228020000_slips.sql` is the same for a couple in Belluh.
-- `supabase/functions/_shared/wordtell.ts` tells a phone; `words.ts` sweeps: a table for two after three weeks without a word, a table for many after ten days.
+  month, calls to the database aren't. An unchanged table answers in 30 bytes, and a page nobody's looking at asks nothing. `20261228020000_slips.sql` is the same for a couple in Belluh.
+- `supabase/functions/_shared/wordtell.ts` tells a phone, in the words of `wordpush.ts`: caught (once in ten minutes at most), the other one has looked, and at eight in the morning that
+  there's a new one, to two who've been playing; `words.ts` sweeps: a table for two after three weeks without a word, a table for many after ten days, one that
+  nobody ever sat down at after five. At 110,000 tables at a time no new one is set (about 3 KB each, and the free plan's database ends at 500 MB): raise it in `word_lay` with the plan.
 - Counted in whole numbers in `half_days`, nobody in them: `word_laid`, `word_via` (by somebody who came from one), `word_sat`, `word_said`. `word_via` divided by `word_laid` says whether it
   spreads by link; how it spreads by phones held out can't be counted.
 

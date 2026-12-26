@@ -27,7 +27,7 @@ const en = {
   gone: 'This one’s over.', goneB: 'There’s a new word every day.', now: 'Today’s word', full: 'Every seat is taken.', broken: 'No connection.', retry: 'Try again', close: 'Close', done: 'Done',
   rulesT: 'Four rules.', rules: ['Out loud or in a text, it counts.', 'So does every form of it.', 'Making them say it isn’t cheating. It’s the game.', 'If you want a kiss, just say it.'],
   cardB: 'Then don’t say it to {name}.', tell: 'Tell {name}', tellText: 'Today’s word is out. Look at it before you say anything.', told: 'Copied. Send it to {name}.', run: '{n} days in a row',
-  linesT: 'Things you two said.', linesNone: 'Nothing yet. Somebody has to slip first.', dearest: 'Your most expensive word', lines: 'Everything you said', medium: 'Spoken word', settled: 'Paid', itsMe: 'I’m {name}', tapWho: 'Tap whoever says it.', hide: 'Hide the word',
+  linesT: 'Things you two said.', linesNone: 'Nothing yet. Somebody has to slip first.', dearest: 'Your most expensive word', lines: 'Everything you said', medium: 'Spoken word', settled: 'Paid', itsMe: 'I’m {name}', tapWho: 'Tap whoever says it.',
   won: 'You won yesterday.', wonB: 'Ban one of {name}’s own words for today.', banPh: 'Something they always say', ban: 'Ban it', banned: '{name} banned this one, just for you.', vetoed: '{name} vetoed it.', veto: 'Veto', needed: 'Not that one. Everybody needs it.',
 };
 const t: UiTable<typeof en> = {
@@ -56,7 +56,7 @@ const t: UiTable<typeof en> = {
     gone: 'この勝負は、終わりました。', goneB: '言葉は、毎日あたらしくなります。', now: '今日の言葉', full: '席は、もういっぱいです。', broken: 'つながりません。', retry: 'もう一度', close: '閉じる', done: '完了',
     rulesT: 'ルールは4つ。', rules: ['声でも、LINEでも、言ったら負け。', '形が変わっても、負け。', '言わせるのは、ずるじゃない。それが遊び。', 'キスしてほしければ、言えばいい。'],
     cardB: 'そのあとは、{name}さんの前で言わないこと。', tell: '{name}さんに知らせる', tellText: '今日の言葉、出てるよ。何か言う前に、見て。', told: 'コピーしました。{name}さんに送ってください。', run: '{n}日連続',
-    linesT: 'ふたりの、口がすべった言葉。', linesNone: 'まだ、ありません。どちらかが言ってしまうまで。', dearest: 'いちばん高くついた言葉', lines: '言ってしまった言葉ぜんぶ', settled: '支払い済み', itsMe: '{name}本人です', tapWho: '言った人を、タップ。', hide: '言葉をかくす', medium: '話し言葉',
+    linesT: 'ふたりの、口がすべった言葉。', linesNone: 'まだ、ありません。どちらかが言ってしまうまで。', dearest: 'いちばん高くついた言葉', lines: '言ってしまった言葉ぜんぶ', settled: '支払い済み', itsMe: '{name}本人です', tapWho: '言った人を、タップ。', medium: '話し言葉',
     won: 'きのうは、あなたの勝ち。', wonB: '{name}さんの口ぐせを、今日だけひとつ禁止できます。', banPh: 'いつも言う、あの言葉', ban: '禁止する', banned: 'あなただけに。{name}さんが禁止しました。', vetoed: '{name}さんに断られました。', veto: '断る', needed: 'それは禁止できません。誰にでも必要な言葉です。',
   },
   ko: {
@@ -79,11 +79,11 @@ const t: UiTable<typeof en> = {
     bring: '사람 부르기', big: '큰 화면', scan: '찍고 들어오기', leave: '나가기', end: '이 게임 끝내기', sure: '한 번 더 탭하면 끝', theirs: '{name}님의 금지어',
     free: '자정이에요. 이제 말해도 돼요.', r0: '{name}님은 한 번도 안 했어요.', r1: '{name}님은 한 번 했어요.', rN: '{name}님은 {n}번 했어요.', next: '다음 말', newYear: '새해 복 많이 받으세요!',
     keepT: '둘이 한 말을 다 남겨요.', keepB: '새어 나온 말을 들은 그대로. 말은 매일 새로 나와요.', keepGo: '우리 Belluh 시작하기',
-    p0: '그 말은 알려 줄 수 없어요.', p0b: '보면 너도 시작이거든요.', p1: '나 {x} 한 번 말했다.', pN: '나 {x} {n}번 말했다.', t0: '{name}님은 {x}, 한 번도 안 했다.', t1: '{name}님, {x} 한 번.', tN: '{name}님, {x} {n}번.', posting: '잠시만요', saved: '저장했어요', head: '말하면 진다, {n}일째',
+    p0: '그 말은 알려 줄 수 없어요.', p0b: '보는 순간 같이 시작이거든요.', p1: '나 {x} 한 번 말했다.', pN: '나 {x} {n}번 말했다.', t0: '{name}님은 {x}, 한 번도 안 했다.', t1: '{name}님, {x} 한 번.', tN: '{name}님, {x} {n}번.', posting: '잠시만요', saved: '저장했어요', head: '말하면 진다, {n}일째',
     gone: '이 게임은 끝났어요.', goneB: '말은 매일 새로 나와요.', now: '오늘의 말', full: '자리가 다 찼어요.', broken: '연결이 안 돼요.', retry: '다시', close: '닫기', done: '완료',
     rulesT: '규칙은 네 가지.', rules: ['입으로 해도, 카톡으로 해도 걸려요.', '모양을 바꿔도 걸려요.', '말하게 만드는 건 반칙이 아니에요. 그게 게임이에요.', '뽀뽀가 받고 싶으면, 그냥 말해요.'],
     cardB: '그다음엔 {name}님 앞에서 하지 말기.', tell: '{name}님에게 알리기', tellText: '오늘의 말 나왔어. 아무 말도 하기 전에 봐.', told: '복사했어요. {name}님에게 보내요.', run: '{n}일 연속',
-    linesT: '둘이 흘린 말들.', linesNone: '아직 없어요. 누군가 먼저 걸려야 해요.', dearest: '제일 비쌌던 말', lines: '흘린 말 전부', settled: '갚았어요', itsMe: '{name} 본인이에요', tapWho: '말한 사람을 탭해요.', hide: '그 말 가리기', medium: '입말',
+    linesT: '둘이 흘린 말들.', linesNone: '아직 없어요. 누군가 먼저 걸려야 해요.', dearest: '제일 비쌌던 말', lines: '흘린 말 전부', settled: '갚았어요', itsMe: '{name} 본인이에요', tapWho: '말한 사람을 탭해요.', medium: '입말',
     won: '어제는 이겼어요.', wonB: '{name}님의 말버릇 하나를 오늘 하루 금지해요.', banPh: '맨날 하는 그 말', ban: '금지하기', banned: '나만의 금지어. {name}님이 정했어요.', vetoed: '{name}님이 거절했어요.', veto: '거절하기', needed: '그 말은 안 돼요. 누구에게나 필요한 말이에요.',
   },
   zh: {
@@ -110,7 +110,7 @@ const t: UiTable<typeof en> = {
     gone: '这一局结束了。', goneB: '每天都有一个新词。', now: '今天的词', full: '位子坐满了。', broken: '连不上网。', retry: '再试一次', close: '关闭', done: '好了',
     rulesT: '就四条规矩。', rules: ['说出口算，发微信也算。', '换个形式，一样算。', '套TA的话不叫耍赖，这才叫玩。', '想要亲亲？那就说出来。'],
     cardB: '看完以后，别当着{name}的面说。', tell: '告诉{name}', tellText: '今天的词出来了，开口之前先看一眼。', told: '已复制，发给{name}吧。', run: '连续{n}天',
-    linesT: '你们说漏嘴的话。', linesNone: '还没有。总得有人先说漏嘴。', dearest: '代价最大的一个词', lines: '说过的话，全在这儿', settled: '还清了', itsMe: '我就是{name}', tapWho: '谁说了就点谁。', hide: '遮住这个词', medium: '口述作品',
+    linesT: '你们说漏嘴的话。', linesNone: '还没有。总得有人先说漏嘴。', dearest: '代价最大的一个词', lines: '说过的话，全在这儿', settled: '还清了', itsMe: '我就是{name}', tapWho: '谁说了就点谁。', medium: '口述作品',
     won: '昨天你赢了。', wonB: '今天可以禁掉{name}的一句口头禅。', banPh: 'TA老挂在嘴边的那句', ban: '禁了', banned: '{name}单独给你禁的。', vetoed: '{name}没答应。', veto: '不答应', needed: '这个不行，谁都需要说这句话。',
   },
   fr: {
@@ -126,7 +126,7 @@ const t: UiTable<typeof en> = {
     costs2: [['💋', 'un bisou'], ['☕', 'un café'], ['🍽️', 'la vaisselle'], ['🥐', 'les croissants']], costsN: [['🎤', 'une chanson'], ['🪙', 'une pièce'], ['💪', 'dix pompes'], ['🧹', 'le rangement']],
     dare: 'Défier {name}', dareAll: 'Créer le lien', phone: 'On n’a qu’un téléphone', when: 'Quel soir ?', start: 'C’est parti', add: 'Ajouter un prénom',
     text: 'Je parie que tu ne tiens pas jusqu’à minuit sans dire un certain mot. S’il t’échappe, tu me dois {cost}.', textAll: 'Il y a un mot que personne ne doit dire avant minuit. Tu ouvres, tu joues.',
-    copied: 'Copié. Colle-le à {name}.', copiedAll: 'Copié. Colle-le dans le groupe.', failed: 'Ça n’a pas marché. Réessaie.',
+    copied: 'Copié. Envoie-le à {name}.', copiedAll: 'Copié. Colle-le dans le groupe.', failed: 'Ça n’a pas marché. Réessaie.',
     said: '{name} l’a dit !', waits: '{name} n’a pas encore ouvert.', again: 'Renvoyer', from: '{name} l’a vu. À partir de maintenant, ça compte.', notYet: '{name} n’a pas encore vu le mot du jour. Ça comptera après.',
     what: 'Qu’est-ce que {name} a dit ?', whatMe: 'Tu as dit quoi ?', word: 'Mot pour mot', keep: 'Garder', skip: 'Passer', undo: 'Annuler',
     caught: 'Flagrant délit.', heard: '{name} a entendu, à {time}.', fair: 'J’avoue', not: 'Ça ne compte pas', owes: '{name} doit à {other}', owe: 'Tu dois {cost} à {name}.', oweAll: 'Tu dois {cost}.', none: 'Personne n’a encore craqué.', paid: 'Touche-en un quand c’est payé.', today: 'Aujourd’hui, mot pour mot',
@@ -137,7 +137,7 @@ const t: UiTable<typeof en> = {
     gone: 'Cette partie est finie.', goneB: 'Il y a un nouveau mot chaque jour.', now: 'Le mot du jour', full: 'Toutes les places sont prises.', broken: 'Pas de connexion.', retry: 'Réessayer', close: 'Fermer', done: 'Terminé',
     rulesT: 'Quatre règles.', rules: ['À voix haute ou par message, ça compte.', 'Sous toutes ses formes.', 'Le faire dire, ce n’est pas tricher. C’est le jeu.', 'Envie d’un bisou ? Dis-le.'],
     cardB: 'Ensuite, pas un mot devant {name}.', tell: 'Prévenir {name}', tellText: 'Le mot du jour est sorti. Regarde-le avant de dire quoi que ce soit.', told: 'Copié. Envoie-le à {name}.', run: '{n} jours de suite',
-    linesT: 'Ce qui vous a échappé.', linesNone: 'Rien pour l’instant. Il faut que quelqu’un craque.', dearest: 'Votre mot le plus cher', lines: 'Tout ce que vous avez dit', settled: 'Payé', itsMe: 'C’est moi, {name}', tapWho: 'Touche la personne qui l’a dit.', hide: 'Cacher le mot', medium: 'Parole vive',
+    linesT: 'Ce qui vous a échappé.', linesNone: 'Rien pour l’instant. Il faut que quelqu’un craque.', dearest: 'Votre mot le plus cher', lines: 'Tout ce que vous avez dit', settled: 'Payé', itsMe: 'C’est moi, {name}', tapWho: 'Touche la personne qui l’a dit.', medium: 'Parole vive',
     won: 'Tu as gagné hier.', wonB: 'Interdis à {name} un de ses tics de langage, pour aujourd’hui.', banPh: 'Ce mot qui revient tout le temps', ban: 'Interdire', banned: 'Rien que pour toi, de la part de {name}.', vetoed: '{name} a mis son veto.', veto: 'Veto', needed: 'Pas celui-là. Tout le monde en a besoin.',
   },
   it: {
@@ -164,7 +164,7 @@ const t: UiTable<typeof en> = {
     gone: 'Questa partita è finita.', goneB: 'C’è una parola nuova ogni giorno.', now: 'La parola di oggi', full: 'I posti sono finiti.', broken: 'Niente connessione.', retry: 'Riprova', close: 'Chiudi', done: 'Fatto',
     rulesT: 'Quattro regole.', rules: ['A voce o per messaggio, vale.', 'In tutte le sue forme.', 'Fargliela dire non è barare. È il gioco.', 'Vuoi un bacio? Dilla.'],
     cardB: 'Poi, non dirla davanti a {name}.', tell: 'Avvisa {name}', tellText: 'È uscita la parola di oggi. Guardala prima di dire qualsiasi cosa.', told: 'Copiato. Mandalo a {name}.', run: '{n} giorni di fila',
-    linesT: 'Quello che vi è scappato.', linesNone: 'Ancora niente. Qualcuno deve cedere per primo.', dearest: 'La vostra parola più cara', lines: 'Tutto quello che avete detto', settled: 'Pagato', itsMe: 'Sono io, {name}', tapWho: 'Tocca chi l’ha detta.', hide: 'Copri la parola', medium: 'Viva voce',
+    linesT: 'Quello che vi è scappato.', linesNone: 'Ancora niente. Qualcuno deve cedere per primo.', dearest: 'La vostra parola più cara', lines: 'Tutto quello che avete detto', settled: 'Pagato', itsMe: 'Sono io, {name}', tapWho: 'Tocca chi l’ha detta.', medium: 'Viva voce',
     won: 'Ieri hai vinto.', wonB: 'Vieta a {name} una delle sue parole, solo per oggi.', banPh: 'Quella che dice sempre', ban: 'Vieta', banned: 'Solo per te, da parte di {name}.', vetoed: '{name} ha messo il veto.', veto: 'Veto', needed: 'Quella no. Serve a tutti.',
   },
   de: {
@@ -191,7 +191,7 @@ const t: UiTable<typeof en> = {
     gone: 'Dieses Spiel ist vorbei.', goneB: 'Jeden Tag gibt’s ein neues Wort.', now: 'Das Wort von heute', full: 'Alle Plätze sind besetzt.', broken: 'Keine Verbindung.', retry: 'Noch mal', close: 'Schließen', done: 'Fertig',
     rulesT: 'Vier Regeln.', rules: ['Laut oder als Nachricht, beides zählt.', 'In jeder Form.', 'Jemanden dazu zu bringen ist kein Schummeln. Das ist das Spiel.', 'Du willst einen Kuss? Sag’s einfach.'],
     cardB: 'Und dann nicht vor {name} sagen.', tell: '{name} Bescheid geben', tellText: 'Das Wort von heute ist da. Schau’s dir an, bevor du irgendwas sagst.', told: 'Kopiert. Schick’s {name}.', run: '{n} Tage am Stück',
-    linesT: 'Was euch rausgerutscht ist.', linesNone: 'Noch nichts. Jemand muss den Anfang machen.', dearest: 'Euer teuerstes Wort', lines: 'Alles, was ihr gesagt habt', settled: 'Bezahlt', itsMe: 'Ich bin {name}', tapWho: 'Tipp an, wer’s gesagt hat.', hide: 'Wort verdecken', medium: 'Gesprochenes Wort',
+    linesT: 'Was euch rausgerutscht ist.', linesNone: 'Noch nichts. Jemand muss den Anfang machen.', dearest: 'Euer teuerstes Wort', lines: 'Alles, was ihr gesagt habt', settled: 'Bezahlt', itsMe: 'Ich bin {name}', tapWho: 'Tipp an, wer’s gesagt hat.', medium: 'Gesprochenes Wort',
     won: 'Gestern hast du gewonnen.', wonB: 'Verbiete {name} ein Lieblingswort, nur für heute.', banPh: 'Das, was ständig kommt', ban: 'Verbieten', banned: 'Nur für dich, von {name} verboten.', vetoed: '{name} hat Veto eingelegt.', veto: 'Veto', needed: 'Das nicht. Das braucht jeder.',
   },
   es: {
@@ -218,7 +218,7 @@ const t: UiTable<typeof en> = {
     gone: 'Esta partida ha terminado.', goneB: 'Cada día hay una palabra nueva.', now: 'La palabra de hoy', full: 'Ya no quedan sitios.', broken: 'Sin conexión.', retry: 'Reintentar', close: 'Cerrar', done: 'Listo',
     rulesT: 'Cuatro reglas.', rules: ['En voz alta o por mensaje, cuenta.', 'En todas sus formas.', 'Hacer que lo diga no es trampa. Es el juego.', '¿Quieres un beso? Pues dilo.'],
     cardB: 'Y luego, ni una palabra delante de {name}.', tell: 'Avisar a {name}', tellText: 'Ya ha salido la palabra de hoy. Mírala antes de decir nada.', told: 'Copiado. Envíaselo a {name}.', run: '{n} días seguidos',
-    linesT: 'Lo que se os ha escapado.', linesNone: 'Nada todavía. Alguien tiene que caer primero.', dearest: 'Vuestra palabra más cara', lines: 'Todo lo que habéis dicho', settled: 'Pagado', itsMe: 'Soy {name}', tapWho: 'Toca a quien lo diga.', hide: 'Tapar la palabra', medium: 'De viva voz',
+    linesT: 'Lo que se os ha escapado.', linesNone: 'Nada todavía. Alguien tiene que caer primero.', dearest: 'Vuestra palabra más cara', lines: 'Todo lo que habéis dicho', settled: 'Pagado', itsMe: 'Soy {name}', tapWho: 'Toca a quien lo diga.', medium: 'De viva voz',
     won: 'Ayer ganaste.', wonB: 'Prohíbele a {name} una de sus palabras, solo por hoy.', banPh: 'Esa que dice siempre', ban: 'Prohibir', banned: 'Solo para ti, de parte de {name}.', vetoed: '{name} la ha vetado.', veto: 'Veto', needed: 'Esa no. Esa la necesita todo el mundo.',
   },
   'es-MX': {
@@ -255,7 +255,7 @@ const t: UiTable<typeof en> = {
     gone: 'Este jogo acabou.', goneB: 'Tem uma palavra nova por dia.', now: 'A palavra de hoje', full: 'Não tem mais lugar.', broken: 'Sem conexão.', retry: 'Tentar de novo', close: 'Fechar', done: 'Pronto',
     rulesT: 'Quatro regras.', rules: ['Em voz alta ou por mensagem, vale.', 'De qualquer forma.', 'Fazer a pessoa falar não é trapaça. É o jogo.', 'Quer um beijo? É só falar.'],
     cardB: 'Depois, nada de falar na frente de {name}.', tell: 'Avisar {name}', tellText: 'Saiu a palavra de hoje. Olha antes de falar qualquer coisa.', told: 'Copiado. Manda para {name}.', run: '{n} dias seguidos',
-    linesT: 'O que escapou de vocês.', linesNone: 'Nada ainda. Alguém tem que cair primeiro.', dearest: 'A palavra que saiu mais cara', lines: 'Tudo o que vocês falaram', settled: 'Pago', itsMe: 'Sou eu, {name}', tapWho: 'Toque em quem falar.', hide: 'Esconder a palavra', medium: 'De viva voz',
+    linesT: 'O que escapou de vocês.', linesNone: 'Nada ainda. Alguém tem que cair primeiro.', dearest: 'A palavra que saiu mais cara', lines: 'Tudo o que vocês falaram', settled: 'Pago', itsMe: 'Sou eu, {name}', tapWho: 'Toque em quem falar.', medium: 'De viva voz',
     won: 'Ontem você ganhou.', wonB: 'Proíba uma palavra de {name}, só por hoje.', banPh: 'Aquela que não sai da boca', ban: 'Proibir', banned: 'Só para você, da parte de {name}.', vetoed: '{name} vetou.', veto: 'Vetar', needed: 'Essa não. Todo mundo precisa dela.',
   },
   'pt-PT': {
@@ -282,7 +282,7 @@ const t: UiTable<typeof en> = {
     gone: 'Este jogo já acabou.', goneB: 'Há uma palavra nova todos os dias.', full: 'Já não há lugares.', broken: 'Sem ligação.', retry: 'Tentar outra vez',
     rules: ['Em voz alta ou por mensagem, conta.', 'Em todas as formas.', 'Fazer com que o digam não é batota. É o jogo.', 'Queres um beijo? Diz.'],
     cardB: 'Depois, nem uma palavra à frente de {name}.', tellText: 'Saiu a palavra de hoje. Vê-a antes de dizeres seja o que for.', told: 'Copiado. Envia a {name}.',
-    linesT: 'O que vos escapou.', linesNone: 'Ainda nada. Alguém tem de ceder primeiro.', dearest: 'A vossa palavra mais cara', lines: 'Tudo o que disseram', settled: 'Pago', itsMe: 'Sou eu, {name}', tapWho: 'Toca em quem o disser.', hide: 'Esconder a palavra',
+    linesT: 'O que vos escapou.', linesNone: 'Ainda nada. Alguém tem de ceder primeiro.', dearest: 'A vossa palavra mais cara', lines: 'Tudo o que disseram', settled: 'Pago', itsMe: 'Sou eu, {name}', tapWho: 'Toca em quem o disser.',
     won: 'Ontem ganhaste.', wonB: 'Proíbe uma palavra a {name}, só por hoje.', banPh: 'Aquela que diz sempre', banned: 'Só para ti, da parte de {name}.', needed: 'Essa não. Toda a gente precisa dela.',
   },
 };

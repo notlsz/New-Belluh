@@ -21,7 +21,7 @@ const Over: React.FC<{ table: Table; day: string; word: string; pic: string; onN
     <div className="over" style={{ background: colorOf(day) }} data-testid="over" data-day={day}>
       <Burst emoji={ny ? ['🎉', '✨', '🎆', '🥂'] : all ? [pic, pic, '✨'] : ['✨', '😇']} n={ny ? 130 : 46} />
       <div className="over-in">
-        <h1 className={`${BIG} text-center ${ny ? 'text-[clamp(2.8rem,13vw,8rem)]' : 'text-[clamp(1.7rem,7.4vw,2.8rem)]'}`}><Phrased text={ny ? T.newYear : T.free} /></h1>
+        <h1 className={`${BIG} text-center ${ny ? 'word-ny' : 'text-[clamp(1.7rem,7.4vw,2.8rem)]'}`}><Phrased text={ny ? T.newYear : T.free} /></h1>
         {!ny && <div className="over-word"><Said word={word} pop /></div>}
         <div className="over-heap">{all > 0 && <HeapView ids={table.seats.flatMap(s => said(table, s.n, day).map(x => x.k))} pic={pic} label={String(all)} />}</div>
         <ul className="over-rows">{rows.slice(0, 8).map(r => <li key={r.seat.n} className="font-display" data-testid="over-row"><Phrased text={line(r)} whole={[r.seat.name]} /></li>)}</ul>

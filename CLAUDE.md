@@ -43,6 +43,12 @@ Ten seconds a day each of them draws the other, and the Museum tab (it was Story
 on a link, not on a wall, not in the app. The plaque's last line is worked out from how it was drawn, never made up, and never about somebody's looks.
 After changing any of it: `npm test`, `tests/e2e/draw.e2e.test.mjs`, and the walks `draw` and `wall` in `tests/e2e/*.app.e2e.mjs`.
 
+## Don't say it: read docs/dont-say-it.md
+
+One word a day neither of the two can say, played by link, on one phone, at a whole table and in Belluh, where it's Home's first card and what the journal is made of. No word is ever one somebody
+needs to be safe (`NEVER` in `src/lib/word/day.ts`), nothing we write says the day's word itself, whoever said it decides whether it counts, and a phone's lock screen never
+hears the word or the line. After changing any of it: `npm test`, `tests/e2e/word.e2e.test.mjs`, and the walk `word` in `tests/e2e/word.app.e2e.mjs`.
+
 ## The standing date and Duo
 
 One evening, planned by Bella for the two of them, is the first card on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.

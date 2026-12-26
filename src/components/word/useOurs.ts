@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { wordsId } from '../../i18n/locale';
-import { dateKey } from '../../lib/deck';
-import { START, wordOf, zone, type Entry } from '../../lib/word/day';
+import { dayIn, endOf, plus, START, wordOf, zone, type Entry } from '../../lib/word/day';
 import { useList } from '../../lib/word/list';
 import { shown } from '../../lib/word/keep';
 import type { Plea, Slip, Table } from '../../lib/word/table';
@@ -17,15 +16,18 @@ export interface Ours { day: string; known: boolean; today: Today | null; entry:
 /** They heard one of mine and this phone hasn't said so yet */
 const news = (x: Today | null, day: string) => !!x?.slips.some(s => s.me && !s.owned && s.plea === null && s.day === day && !shown(`caught:ours:${s.id}`));
 
-export function useOurs(me: One, them: One | null, tick: number, now = new Date()): Ours {
-  const day = dateKey(now), { lang, country } = useI18n(), id = wordsId(lang, country), partner = them?.id ?? null;
+export function useOurs(me: One, them: One | null, tick: number): Ours {
+  const [day, setDay] = useState(() => dayIn(zone())), { lang, country } = useI18n(), id = wordsId(lang, country), partner = them?.id ?? null;
   const [x, setX] = useState<Today | null>(null), [of, setOf] = useState<string | null>(null), [known, setKnown] = useState(!them), [open, setOpen] = useState(false), skew = useRef(0), local = useRef<{ s: Slip; real: Promise<string | 'early' | null> }[]>([]), [n, bump] = useState(0);
+  // Nobody has to reload at midnight: that's when it's over
+  useEffect(() => { const x = window.setTimeout(() => setDay(dayIn(zone())), Math.min(2 ** 31 - 1, Math.max(0, endOf(day, zone()) - Date.now()) + 40)), back = () => setDay(dayIn(zone())); document.addEventListener('visibilitychange', back); return () => { clearTimeout(x); document.removeEventListener('visibilitychange', back); }; }, [day]);
   const put = useCallback((t: Today | null) => { if (!t) return false; skew.current = t.now - Date.now(); setX(t); setOf(day); return true; }, [day]);
   const load = useCallback(async () => { if (!partner) return; put(await ours.today(day, partner)); setKnown(true); }, [day, partner, put]);
   useEffect(() => { if (!partner) { setX(null); setKnown(true); return; } void load(); }, [partner, day, tick]);
   // Every few seconds while it's open, and now and then while Home is: being caught shouldn't wait for a reload
   useEffect(() => { if (!partner) return; let t = 0, off = false; const again = () => { t = window.setTimeout(async () => { if (!document.hidden) await load(); if (!off) again(); }, open ? 4000 : 25_000); }; again(); return () => { off = true; clearTimeout(t); }; }, [partner, open, load]);
-  const today = of === day ? x : null; useEffect(() => { if (news(today, day)) setOpen(true); }, [today]);
+  // The first moment of a new day has yesterday in it already, before the server has said so
+  const today = useMemo<Today | null>(() => (of === day ? x : x && of === plus(day, -1) ? { ...x, mine: null, theirs: null, ban: null, banned: null, won: false } : null), [x, of, day]); useEffect(() => { if (news(today, day)) setOpen(true); }, [today]);
   const mineIn = today?.mine?.lang ?? id, theirsIn = today?.theirs?.lang ?? null, list = useList(partner ? mineIn : undefined), other = useList(theirsIn && theirsIn !== mineIn ? theirsIn : undefined), entry = list ? wordOf(list, day) : null;
   const theirs = today?.theirs ? (theirsIn === mineIn ? list && wordOf(list, today.theirs.day)[0] : other && wordOf(other, today.theirs.day)[0]) || null : null;
   const slipFrom = (s: OurSlip): Slip => ({ k: s.id, day: s.day, who: s.me ? 1 : 2, by: s.owned ? (s.me ? 1 : 2) : s.me ? 2 : 1, quote: s.quote, plea: s.plea, at: s.at, word: s.word });

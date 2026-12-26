@@ -5,8 +5,8 @@ export interface Ball { id: string; x: number; y: number; /** Where it was a ste
 export class Heap {
   balls: Ball[] = []; w: number; h: number; private quiet = 0;
   constructor(w: number, h: number) { this.w = w; this.h = h; }
-  /** How large each is, so that all of them fill about half of the room and nobody's kiss is a dot */
-  static size(n: number, w: number, h: number): number { return Math.max(13, Math.min(w * .235, h * .3, Math.sqrt((w * h * .5) / Math.max(1, n) / Math.PI))); }
+  /** How large each is, so that all of them fill about half of the room, two rows of them fit in it, and nobody's kiss is a dot */
+  static size(n: number, w: number, h: number): number { return Math.max(13, Math.min(w * .235, h * .262, Math.sqrt((w * h * .5) / Math.max(1, n) / Math.PI))); }
   resize(w: number, h: number): void { const kx = w / this.w; for (const b of this.balls) { b.x *= kx; b.px = b.x; b.y += h - this.h; b.py = b.y; } this.w = w; this.h = h; this.quiet = 0; }
   /** What should be there. New ones come in from above, those that aren't in it any more leave. */
   put(ids: string[], random: () => number = Math.random): void {

@@ -6,6 +6,7 @@ import { ems } from '../../lib/ems';
 import { phrases } from '../../lib/phrases';
 import { linesOf, SQUARE } from '../../lib/word/say';
 import { clock } from '../../lib/word/day';
+import { buzz } from '../../lib/buzz';
 
 /** How much of its size a line needs: more where characters fill their square, and where something hangs below it */
 const high = (w: string) => (SQUARE.test(w) ? 1.16 : /[gjpqyçşţQ]/.test(w) ? 1.1 : .98);
@@ -36,6 +37,13 @@ export const Clock: React.FC<{ end: number; now: () => number; onOver?: () => vo
   useEffect(() => { let t = 0; const tick = () => { const l = end - now(); setLeft(l); if (l <= 0) { over.current?.(); return; } t = window.setTimeout(tick, (l % 1000) + 12); }; tick(); return () => clearTimeout(t); }, [end]);
   const [a, b] = T.over.split('{t}'), c = <span className="tabular-nums">{clock(left)}</span>;
   return <span className={className} role="timer" data-testid="clock">{bare ? c : <>{a}{c}{b}</>}</span>;
+};
+
+/** The last ten seconds, a number at a time, over everything */
+export const Last: React.FC<{ end: number; now: () => number }> = ({ end, now }) => {
+  const [n, set] = useState(0);
+  useEffect(() => { let t = 0; const tick = () => { const left = end - now(); if (left > 10_000) { set(0); t = window.setTimeout(tick, Math.min(2 ** 31 - 1, left - 10_000 + 8)); return; } if (left <= 0) { set(0); return; } set(Math.ceil(left / 1000)); buzz(18); t = window.setTimeout(tick, (left % 1000) + 8); }; tick(); return () => clearTimeout(t); }, [end]);
+  return n > 0 ? <div className="last" role="timer" data-testid="last"><span key={n} className="font-display">{n}</span></div> : null;
 };
 
 /** Until midnight, don't say · the word · a line about it · the bait, which is another one for each of the two */

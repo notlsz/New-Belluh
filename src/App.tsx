@@ -246,6 +246,7 @@ const App: React.FC = () => {
   const [drawNow, setDrawNow] = useState(0);
   const [askOpen, setAskOpen] = useState(false);
   useEffect(() => { const open = () => setAskOpen(true); window.addEventListener('belluh:ask', open); return () => window.removeEventListener('belluh:ask', open); }, []);
+  useEffect(() => { const open = () => setWordOpen(true); window.addEventListener('belluh:word', open); return () => window.removeEventListener('belluh:word', open); }, []);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [approvalsKey, setApprovalsKey] = useState(0);
   

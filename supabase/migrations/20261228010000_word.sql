@@ -65,7 +65,9 @@ declare v_today date;
 begin
   if p_id !~ '^[a-z2-9]{12}$' or p_mine !~ '^[a-z2-9]{32}$' or p_card !~ '^[\w-]+$' or p_name !~ '^[\w-]+$' then raise exception 'bad request' using errcode = '22023'; end if;
   v_today := (now() at time zone p_tz)::date; if p_day < v_today or p_day > v_today + 400 then raise exception 'bad day' using errcode = '22023'; end if;
-  if not word_may('lay', 60, 10) or coalesce((select n from half_days where day = (now() at time zone 'utc')::date and what = 'word_laid'), 0) >= 250000 then return jsonb_build_object('many', true); end if;
+  -- A table with everything on it takes about 3 KB, and the plan this runs on ends at 500 MB: beyond this many at a time nothing new is set, so that the rest of
+  -- Belluh goes on. (The planner's own count: it costs nothing to ask.) On a larger plan, raise it.
+  if not word_may('lay', 60, 10) or (select reltuples from pg_class where oid = 'public.word_tables'::regclass) >= 110000 then return jsonb_build_object('many', true); end if;
   insert into word_tables (id, owner, two, card, lang, tz, day) values (p_id, word_hash(p_mine), p_two, p_card, p_lang, p_tz, p_day);
   insert into word_seats (id, n, keys, name, looked_at) values (p_id, 1, array[word_hash(p_mine)], p_name, case when p_looked and p_day = v_today then now() end);
   perform half_count('word_laid'); if p_via then perform half_count('word_via'); end if;
@@ -174,6 +176,14 @@ begin
   select n into v_n from word_world where day = (now() at time zone 'utc')::date and lang = p_lang; return case when v_n >= 1000 then v_n end;
 end $$;
 
+/* Set for somebody who never came: gone after a few days, so that there's room for those who are playing */
+create or replace function public.word_empty(p_days integer) returns integer language plpgsql security definer set search_path = public as $$
+declare v_n integer;
+begin
+  delete from word_tables t where t.touched_at < now() - make_interval(days => p_days) and t.day < current_date - 1 and not exists (select 1 from word_seats s where s.id = t.id and s.n > 1); get diagnostics v_n = row_count; return v_n;
+end $$;
+
+revoke all on function public.word_empty(integer) from public, anon, authenticated; grant execute on function public.word_empty(integer) to service_role;
 revoke all on function public.word_ms(timestamptz), public.word_hash(text), public.word_may(text, integer, integer) from public, anon, authenticated;
 revoke all on function public.word_lay(text, text, boolean, text, text, text, text, date, boolean, boolean), public.word_sit(text, text, text, boolean, boolean), public.word_see(text, integer), public.word_look(text, text), public.word_slip(text, text, integer), public.word_quote(text, text, integer, text), public.word_plea(text, text, integer, integer), public.word_rise(text, text, integer), public.word_door(text, text, text), public.word_tick(text) from public;
 grant execute on function public.word_lay(text, text, boolean, text, text, text, text, date, boolean, boolean), public.word_sit(text, text, text, boolean, boolean), public.word_see(text, integer), public.word_look(text, text), public.word_slip(text, text, integer), public.word_quote(text, text, integer, text), public.word_plea(text, text, integer, integer), public.word_rise(text, text, integer), public.word_door(text, text, text), public.word_tick(text) to anon, authenticated, service_role;

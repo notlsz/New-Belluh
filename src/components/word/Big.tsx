@@ -6,7 +6,7 @@ import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Phrased from '../Phrased';
 import Burst from '../Burst';
-import Said, { Clock } from './Said';
+import Said, { Clock, Last } from './Said';
 import { Stripes } from './Board';
 import { Quote } from './Slips';
 import { newYear } from './Over';
@@ -37,6 +37,7 @@ const Big: React.FC<{ table: Table; day: string | null; entry: Entry | null; pic
           <div className="big-side">{url && <div className="big-code"><Code url={url} /><p>{T.scan}</p></div>}<div className="big-rows"><Stripes rows={rows.slice(0, 9)} me={null} pic={pic} big bg={colorOf(shown ?? table.from)} /></div></div>
         </div>
       )}
+      {shown && !over && <Last end={endOf(shown, table.tz)} now={now} />}
       {now1 && !over && <div key={now1.k} className="big-up" data-testid="big-up"><Pic e={pic} className="big-pic" /><p className="font-display">{f(T.said, { name: seatOf(table, now1.who)?.name ?? '' })}</p>{now1.quote && <p className="big-quote font-display"><Quote text={now1.quote} word={word} /></p>}</div>}
     </div>
   );

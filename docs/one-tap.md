@@ -42,6 +42,9 @@ things a new account can't have. What keeps it fast:
    It's offered once right after the link has been sent, as a card in the deck every other day (`safe`), on their own page, on the
    invitation screen, and before logging out, because for a guest that's the end of it. An email asks for a password afterwards, for
    other phones.
+   **Behind a dare** (docs/dont-say-it.md) it's the same: "Start our Belluh" is one button for both, whoever gets in first leaves the token behind the link, and what the two of
+   them said until then comes along, once (`src/lib/word/ours.ts`, `slips_bring`). Somebody who's waiting in Belluh can dare the other one from there: then the way in is
+   behind the link from the start.
 
 When the server can't let anyone in this way, the form (`src/pages/Auth.tsx`) comes up with the names and day 1 still in hand. A gift goes
 through the form too: it's worth money and shouldn't hang on one browser.
