@@ -77,7 +77,7 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
   await swipe(q); check('A swipe right is the yes: they’re in, with nothing to fill in, and it’s on', await says(its(q), 'It’s on.') && await q.locator('#auth-email').count() === 0); await pic(q, '12-its-on');
   await q.waitForTimeout(1500);
   check('They aren’t asked to connect a second time', await q.getByRole('button', { name: 'Connect', exact: true }).count() === 0);
-  await p.reload(); check('And he sees it’s on', await says(its(p), 'It’s on.'));
+  check('And he sees it’s on, without touching anything', await says(its(p), 'It’s on.', 60_000)); await pic(p, '13-he-sees');
   // Someone who has an account already, and is signed in, is asked before anything is connected
   const [ben, maya] = [(await people(['Ben']))[0], (await people(['Maya']))[0]], token = await must(ben.db.rpc('create_partner_invite')), m = await open(maya, { path: `/?invite=${token}&from=Ben` });
   await m.getByRole('button', { name: 'Connect', exact: true }).click({ timeout: 12000 }); check('With an account, one tap connects them', await says(m, 'You\'re connected with Ben.') || await says(m, 'Maya & Ben')); await pic(m, '13-joined');

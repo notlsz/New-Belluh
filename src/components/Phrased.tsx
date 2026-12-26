@@ -3,5 +3,5 @@
 import React from 'react';
 import { phrases } from '../lib/phrases';
 
-const Phrased: React.FC<{ text: string }> = ({ text }) => <>{/[\u3040-\u30ff\u4e00-\u9fff]/.test(text) ? phrases(text).map((x, i) => <span key={i} className="inline-block max-w-full">{x}</span>) : text}</>;
+const Phrased: React.FC<{ text: string; /** Names in it, which no dictionary knows */ whole?: string[] }> = ({ text, whole }) => <>{/[\u3040-\u30ff\u4e00-\u9fff]/.test(text) ? phrases(text, whole).map((x, i) => <React.Fragment key={i}>{x.trim() && <span className="inline-block max-w-full">{x.trim()}</span>}{/\s$/.test(x) ? ' ' : ''}</React.Fragment>) : text}</>;
 export default Phrased;

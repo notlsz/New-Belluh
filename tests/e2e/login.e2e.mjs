@@ -50,7 +50,7 @@ await p.locator('h1').first().click(); await p.waitForTimeout(600);
 await p.locator('div.absolute button', { hasText: 'Jimmy & Cara' }).click(); await p.waitForTimeout(800);
 await p.locator('nav button[aria-label="Me"]').click(); await p.waitForTimeout(1500);
 check('Us shows all three of you', (await p.locator('body').innerText()).includes('Jimmy & Cara & Ana'));
-await p.locator('nav button[aria-label="Story"]').click(); await p.waitForTimeout(800);
+await p.locator('nav button[aria-label="Museum"]').click(); await p.waitForTimeout(800);
 // Log out and back in: the second login must open the journal too
 await p.locator('nav button[aria-label="Me"]').click(); await p.waitForTimeout(1500);
 await p.getByRole('button', { name: 'Settings' }).first().click(); await p.waitForTimeout(800);

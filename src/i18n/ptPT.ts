@@ -248,7 +248,7 @@ const ptPT: Dict = {
   textApps: 'WhatsApp, iMessage ou SMS',
   app: {
     daily: ['Que pequeno momento de hoje queres guardar?', 'Como é que a tua cara-metade te fez sorrir hoje?', 'Pelo que é que sentes gratidão neste momento?', 'Pensa num desafio que superaram juntos há pouco tempo.', 'Qual é a tua memória preferida de nós do ano passado?', 'Descreve a tua cara-metade em três palavras, hoje.', 'Que nova aventura querem viver juntos?'],
-    tabs: { story: 'História', capture: 'Registar', bella: 'Bella', us: 'Nós', me: 'Eu', write: 'Escrever', collapse: 'Recolher' },
+    tabs: { story: 'Museu', capture: 'Registar', bella: 'Bella', us: 'Nós', me: 'Eu', write: 'Escrever', collapse: 'Recolher' },
     sharedJournal: 'Diário partilhado', allMemories: 'Todas as memórias', askBella: 'Pergunta à Bella...', today: 'Hoje', todaysQuestion: 'Pergunta do dia',
     bellaHas: 'A Bella tem {n} coisas para ti', writeAboutIt: 'Escrever sobre isto',
     acts: { withTax: 'com IVA', reviewPay: 'Rever e pagar', checkout: 'Finalizar compra', reserve: 'Reservar', map: 'Mapa', callPlace: 'Ligar para {name}', onPhone: 'A Bella está ao telefone com {place}…', called: 'Liguei para {place}: {note}.', noFit: 'não tinham lugar', surprise: 'É surpresa. {partner} não vai ver isto.', yourPartner: 'A tua cara-metade', doneCal: 'Feito. Na tua agenda, com lembrete.', doneMem: 'Feito. A Bella vai lembrar-se.', calling: 'A ligar…', callForMe: 'Liga por mim', saving: 'A guardar…', notNow: 'Agora não', tapDone: 'Toca quando estiver feito', onIt: 'Já trato disso…', helpPlan: 'Ajuda-me a planear', okayNot: 'Está bem, fica para outra altura.', howWasIt: 'Como correu?', dismiss: 'Fechar', orderAt: 'A Bella tem uma encomenda pronta em {seller}', checkTerms: 'Confirma os detalhes na página de {seller} antes de pagares. Nada é cobrado até o fazeres.', deliversTo: 'Para {place}', estTotal: 'Total estimado', deny: 'Recusar', allow: 'Permitir', denied: 'Está bem, a Bella não vai encomendar.' },
@@ -261,7 +261,7 @@ const ptPT: Dict = {
       title: 'O que tens na cabeça?', answerQuestion: 'Responder antes à pergunta do dia', placeholder: 'Uma ou duas linhas chegam.', transcribing: 'A transcrever o que disseste...',
       howFelt: 'Como te sentiste?', optional: 'Opcional', withPartner: 'Com {partner}', justMe: 'Só eu',
       privateNote: 'Só tu vês isto. A Bella nunca o mostra a {partner}.', sharedNote: '{partner} vai ver isto.', yourPartner: 'a tua cara-metade',
-      writeFreely: 'Escrever livremente', prompt: 'Tema', save: 'Guardar na História', whoSees: 'Quem vê isto', addPhoto: 'Adicionar uma foto',
+      writeFreely: 'Escrever livremente', prompt: 'Tema', save: 'Pendurar', whoSees: 'Quem vê isto', addPhoto: 'Adicionar uma foto',
     },
     chat: {
       justYou: 'Só tu', you: 'Tu e {partner}', memory: 'Memória', placeholder: 'Mensagem para a Bella...', conflictPlaceholder: 'O que aconteceu? Sê sincero...',

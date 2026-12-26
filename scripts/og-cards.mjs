@@ -1,7 +1,7 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
 // the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
-// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md). They're committed, so the build doesn't draw them; run this after changing
+// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md). They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
@@ -65,13 +65,26 @@ const crush = (id, lang, T, A) => { const [a, b] = EAT[id]; return page(lang, '#
   `.w{position:absolute;left:72px;top:118px;bottom:0;width:620px;display:flex;flex-direction:column;justify-content:center} .w p{margin-top:26px} .q{position:absolute;right:64px;top:42px;width:356px;height:546px;border-radius:52px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr} .q>div{display:flex;align-items:center;justify-content:center}`); };
 const quiz = (id, lang, T) => { const [a, b] = EAT[id]; return page(lang, two('#fdf2a0', '#ffc3df'), `<div class="q"><div>${pick(T, a, 290, 74)}</div><div>${pick(T, b, 290, 74)}</div></div><b style="${PILL};top:55%;font-size:46px;padding:12px 28px 18px">${esc(T.or)}</b>`, `${mark} .q{position:absolute;inset:84px 0 0;display:grid;grid-template-columns:1fr 1fr} .q>div{display:flex;align-items:center;justify-content:center}`); };
 
+/** Draw me: two on a wall; the one that's under a cloth, which says all there is to say; and the empty frame that asks to be filled */
+const pen = []; globalThis.Path2D = class { d = ''; moveTo(x, y) { this.d += `M${x.toFixed(1)} ${y.toFixed(1)}`; } quadraticCurveTo(a, b, x, y) { this.d += `Q${a.toFixed(1)} ${b.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; } closePath() { this.d += 'Z'; } arc(x, y, r) { this.d += `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`; } };
+const { paint } = await import('../src/lib/draw/paint.ts'), { unpack } = await import('../src/lib/draw/ink.ts'), works = await import('../src/lib/draw/samples.ts');
+const drawing = s => { pen.length = 0; const c = { fillStyle: '', fill(p) { pen.push(`<path fill="${this.fillStyle}" d="${p.d}"/>`); } }; paint(c, unpack(s)); return `<svg viewBox="0 0 1000 1250" style="position:absolute;inset:0;width:100%;height:100%">${pen.join('')}</svg>`; };
+const FRAME = readFileSync(join(root, 'src/styles.css'), 'utf8').split('\n').filter(l => /^\.frame/.test(l) && !/is-off|is-back/.test(l)).join('\n').replace(/url\(\/(frame\/[\w-]+\.webp)\)/g, (_, f) => `url(${photo(`public/${f}`)})`).replace(/\brem\b/g, 'rem');
+const framed = (c, paper, inside, at, cloth) => `<div style="position:absolute;${at}"><span class="frame" style="--c:${c};--paper:${paper}"><span class="frame-shadow"></span><span class="frame-paper"><span class="frame-sheet">${inside}</span></span><span class="frame-wood"></span>${cloth ? `<span class="frame-cloth" style="--c:${cloth}"></span>` : ''}</span></div>`;
+const SAY = '.w{position:absolute;left:72px;top:118px;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center} .w p{margin-top:24px}', cut = s => s.match(/[^.。]+[.。]?/g).map(x => x.trim()).filter(Boolean);
+/** A line that fits in two or three, broken where the language likes it */
+const big = (s, id, max) => (/[、，]/.test(s) ? `<h1 class="d fit" data-room="600" data-max="${max}">${s.split(/(?<=[、，])/).map(x => `<span>${esc(x)}</span>`).join('')}</h1>` : `<h1 class="d fit" data-room="600" data-max="${max}" data-lines="${CJK[id] ? 3 : 4}" style="width:600px;text-wrap:balance;word-break:${id === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(s)}</h1>`);
+const draw = (lang, F) => page(lang, '#fde9a9', `<div class="w">${big(F.title, lang, CJK[lang] ? 84 : 92)}</div>${framed('#ff9dbb', '#fff7fb', drawing(works.maya), 'right:308px;top:62px;width:286px;transform:rotate(-3deg)')}${framed('#8fbdf5', '#f6faff', drawing(works.dan), 'right:44px;top:216px;width:286px;transform:rotate(3deg)')}`, FRAME + SAY.replace(/600px/, '560px'));
+const drawn = (lang, D) => page(lang, '#fbd5ea', `<div class="w">${big(cut(`${D.drawnTitle}${/[.。]$/.test(D.drawnTitle) ? '' : lang === 'ja' || lang === 'zh' ? '。' : '.'}`)[0], lang, CJK[lang] ? 88 : 108)}<p>${esc(D.drawnLine)}</p></div>${framed('#ff9dbb', '#fff7fb', '', 'right:72px;top:52px;width:420px', '#f0668f')}`, FRAME + SAY);
+const wall = (lang, D) => page(lang, '#fde9a9', `<div class="w"><h1 class="d fit" data-room="600" data-max="${CJK[lang] ? 96 : 116}">${[D.wall.me, D.wall.ten].map(x => `<span>${esc(x)}</span>`).join('')}</h1><p>${esc(D.wallLine)}</p></div>${framed('#ffcf5e', '#fffbef', '<span class="d" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:210px;opacity:.72">?</span>', 'right:72px;top:52px;width:420px')}`, FRAME + SAY);
+
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)]]) {
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)]]) {
     if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow

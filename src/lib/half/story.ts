@@ -7,10 +7,10 @@ export const pageWords = (p: Pick<FirstPage, 'names' | 'tells'>): string => [`${
 
 /** Puts the page that's waiting in the story, once. Null when there's none, false when it couldn't be kept yet. */
 let busy = false;
-export async function keepPage(add: (text: string, photo: string) => Promise<void>): Promise<boolean | null> {
+export async function keepPage(add: (text: string, photo: string) => Promise<boolean>): Promise<boolean | null> {
   const p = heldPage(); if (!p || busy) return null; busy = true;
   try {
     const ref = await uploadPrivate('photos', await (await fetch(p.picture)).blob(), 'jpg', 'image/jpeg'); if (!ref) return false;
-    dropPage(); await add(pageWords(p), ref); return true;
+    if (!await add(pageWords(p), ref)) return false; dropPage(); return true;
   } catch { return false; } finally { busy = false; }
 }

@@ -29,7 +29,7 @@ const TabBar: React.FC<TabBarProps> = ({ currentTab, onTabChange, onCompose, bad
   const D = useUi(deck);
   const tabs = [
     { id: 'today', emoji: '💞', label: D.today },
-    { id: 'timeline', emoji: '📖', label: tb.story },
+    { id: 'timeline', emoji: '🖼️', label: tb.story },
     { id: 'map', emoji: '🗺️', label: M.tab, wide: true },
     { id: 'afterglow', emoji: '🌅', label: P.tab, wide: true },
     { id: 'compose', emoji: '', label: tb.capture },

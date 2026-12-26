@@ -74,7 +74,7 @@ await btn(p, 'Done').click(); check('The color you chose is the color you stand 
 await p.getByRole('button', { name: /^Future Letter/ }).click(); check('A letter from the two of you, five years on', await says(p.getByRole('dialog'), /A letter from Sam & Maya/) && await says(p.getByRole('dialog'), new RegExp(`Opens .*${new Date().getFullYear() + 5}`))); await pic(p, '15-letter');
 await btn(p, 'Seal it').click(); await p.getByRole('button', { name: /^Chapter Reel/ }).click(); const reel = p.getByRole('dialog', { name: 'A moment of yours' });
 check('Your own lines play, one a screen', await says(reel, /We walked home the long way|Dreaming of noodles/) || await says(reel, 'No highlights yet', 2000), await reel.innerText().catch(() => '')); await pic(p, '16-reel'); await reel.getByRole('button', { name: 'Close' }).click();
-await tab(p, 'Story'); await p.getByRole('button', { name: 'Our weeks' }).first().click(); const wk = p.getByRole('dialog', { name: 'Our weeks' });
+await tab(p, 'Museum'); await p.getByRole('button', { name: 'Our weeks' }).first().click(); const wk = p.getByRole('dialog', { name: 'Our weeks' });
 check('And the weeks you both did the thing', await says(wk, 'Walk home the long way') && await says(wk, '3 weeks in a row', 4000)); await pic(p, '17-weeks');
 check('Nothing broke on the way', p.errs.length === 0, p.errs.join(' | '));
 await finish();

@@ -10,7 +10,8 @@ to each other.
 
 - **Six cards at most**, three of them the other one's lines. What asks something of them comes first (how last night was,
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.
-- **The cards:** what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); how the date
+- **The cards:** what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); today's portrait, and that
+  the other one has drawn you or both are ready (docs/draw-me.md; the deck waits for it before it's dealt, so it never slides under a card); how the date
   was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
   answers to today's question, or the question; keeping it for good, for someone who came in with one tap (docs/one-tap.md); the two of them as one face, once a month at most (docs/other-half.md);
   day 1, until it's known; five quick picks a day, and how they came out (docs/jinx.md); a color (theirs, yours to pick, or the month's: docs/colors.md); asking
@@ -49,6 +50,12 @@ most. Never where payments are off, where Duo isn't sold yet, in the iPhone and 
 - A short entry is set in the big voice, a long one to be read. Yours is on sky, theirs on rose, private on grey, and the
   page you write on turns grey when only you will see it.
 - Pictures are the 3D emoji at 512 px (`public/emoji/big`, drawn from their vectors by `scripts/art/emoji.mjs`), for `Big` in `src/lib/emoji3d.tsx`.
+
+## The museum
+
+The tab that was Story until 2026-12-25 is **Museum**. Its top is one wall with every drawing the two have made of each other, and between them what
+they wrote and photographed; everything the page had before (the days, the map, the vault, how you met) lies under it on a white sheet.
+`src/pages/Timeline.tsx`, `src/components/draw/Museum.tsx`, docs/draw-me.md.
 
 ## The other rooms
 

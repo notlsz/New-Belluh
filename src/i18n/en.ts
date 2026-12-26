@@ -253,7 +253,7 @@ const en = {
   textApps: 'iMessage, WhatsApp or SMS',
   app: {
     daily: ["What's one tiny moment from today you want to remember?", "How did your partner make you smile today?", "What is one thing you are grateful for right now?", "Reflect on a challenge you overcame together recently.", "What is your favorite memory of us from last year?", "Describe your partner in three words today.", "What's a new adventure you want to take together?"],
-    tabs: { story: 'Story', capture: 'Capture', bella: 'Bella', us: 'Us', me: 'Me', write: 'Write', collapse: 'Collapse' },
+    tabs: { story: 'Museum', capture: 'Capture', bella: 'Bella', us: 'Us', me: 'Me', write: 'Write', collapse: 'Collapse' },
     sharedJournal: 'Shared journal', allMemories: 'All memories', askBella: 'Ask Bella...', today: 'Today', todaysQuestion: 'Today’s question',
     bellaHas: 'Bella has {n} things for you', writeAboutIt: 'Write about it',
     acts: { withTax: "with tax", reviewPay: "Review and pay", checkout: "Checkout", reserve: "Reserve", map: "Map", callPlace: "Call {name}", onPhone: "Bella is on the phone with {place}…", called: "Called {place}: {note}.", noFit: "they couldn't fit you in", surprise: "A surprise. {partner} won't see this.", yourPartner: "Your partner", doneCal: "Done. In your calendar, with a reminder.", doneMem: "Done. Bella will remember.", calling: "Calling…", callForMe: "Call for me", saving: "Saving…", notNow: "Not now", tapDone: "Tap once it's done", onIt: "On it…", helpPlan: "Help me plan it", okayNot: "Okay, not now.", howWasIt: "How was it?", dismiss: "Dismiss", orderAt: "Bella has an order ready at {seller}", checkTerms: "Check the details on {seller}'s page before you pay. Nothing is charged until you do.", deliversTo: "To {place}", estTotal: "Estimated total", deny: "Deny", allow: "Allow", denied: "Okay, Bella won't order it." },
@@ -266,7 +266,7 @@ const en = {
       title: 'What’s on your mind?', answerQuestion: 'Answer today’s question instead', placeholder: 'A line or two is enough.', transcribing: 'Transcribing your thoughts...',
       howFelt: 'How did it feel?', optional: 'Optional', withPartner: 'With {partner}', justMe: 'Just me',
       privateNote: 'Only you can see this. Bella never shows it to {partner}.', sharedNote: '{partner} will see this.', yourPartner: 'your partner',
-      writeFreely: 'Write freely instead', prompt: 'Prompt', save: 'Save to Story', whoSees: 'Who sees this', addPhoto: 'Add a photo',
+      writeFreely: 'Write freely instead', prompt: 'Prompt', save: 'Hang it', whoSees: 'Who sees this', addPhoto: 'Add a photo',
     },
     chat: {
       justYou: 'Just you', you: 'You & {partner}', memory: 'Memory', placeholder: 'Message Bella...', conflictPlaceholder: 'What happened? Be honest...',

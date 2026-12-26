@@ -49,7 +49,7 @@ await p.getByRole('button', { name: 'Mint theme' }).click(); await p.waitForTime
 await p.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(500);
 const navBg = await p.locator('nav').first().evaluate(n => getComputedStyle(n).backgroundColor);
 check('the side panel takes the theme', /240, 251, 246/.test(navBg), navBg);
-await p.locator('nav button[aria-label="Story"]').click(); await p.waitForTimeout(800);
+await p.locator('nav button[aria-label="Museum"]').click(); await p.waitForTimeout(800);
 await p.locator('h1').first().click(); await p.waitForTimeout(500);
 await p.screenshot({ path: `${OUT}/5-mint-menu.png` });
 const menuBg = await p.locator('div.absolute.w-72').first().evaluate(n => getComputedStyle(n).backgroundColor);

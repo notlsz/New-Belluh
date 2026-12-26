@@ -6,7 +6,7 @@ const W = 1080, H = 1920;
 
 const load = (src: string) => new Promise<HTMLImageElement | null>(done => { const i = new Image(); i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
 /** Breaks a line where it no longer fits: between words, or between characters where a language has no spaces */
-function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
+export function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
   const parts = /[\u3040-\u9fff]/.test(text) ? [...text] : text.split(/(?<= )/), out: string[] = [];
   let line = '';
   for (const p of parts) { if (line && c.measureText(line + p.trimEnd()).width > width) { out.push(line.trimEnd()); line = p; } else line += p; }

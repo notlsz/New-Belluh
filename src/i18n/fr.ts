@@ -224,7 +224,7 @@ const fr: Dict = {
   textApps: 'WhatsApp, iMessage ou SMS',
   app: {
     daily: ["Quel petit moment d’aujourd’hui veux-tu garder ?", "Comment ton amour t’a-t-il fait sourire aujourd’hui ?", "Qu’est-ce qui te donne de la gratitude en ce moment ?", "Repense à une difficulté que vous avez surmontée ensemble récemment.", "Quel est ton souvenir préféré de nous deux l’an dernier ?", "Décris ton amour en trois mots aujourd’hui.", "Quelle nouvelle aventure aimeriez-vous vivre ensemble ?"],
-    tabs: { story: 'Histoire', capture: 'Noter', bella: 'Bella', us: 'Nous', me: 'Moi', write: 'Écrire', collapse: 'Réduire' },
+    tabs: { story: 'Musée', capture: 'Noter', bella: 'Bella', us: 'Nous', me: 'Moi', write: 'Écrire', collapse: 'Réduire' },
     sharedJournal: 'Journal commun', allMemories: 'Tous les souvenirs', askBella: 'Demande à Bella…', today: 'Aujourd’hui', todaysQuestion: 'La question du jour',
     bellaHas: 'Bella a {n} choses pour toi', writeAboutIt: 'En parler',
     acts: { withTax: "TTC", reviewPay: "Vérifier et payer", checkout: "Commander", reserve: "Réserver", map: "Plan", callPlace: "Appeler {name}", onPhone: "Bella est au téléphone avec {place}…", called: "Appel à {place} : {note}.", noFit: "pas de place ce soir-là", surprise: "Une surprise. {partner} ne le verra pas.", yourPartner: "Ta moitié", doneCal: "C’est fait. Dans ton agenda, avec un rappel.", doneMem: "C’est fait. Bella s’en souviendra.", calling: "Appel en cours…", callForMe: "Appelle pour moi", saving: "Enregistrement…", notNow: "Pas maintenant", tapDone: "Touche une fois que c’est fait", onIt: "Je m’en occupe…", helpPlan: "Aide-moi à l’organiser", okayNot: "D’accord, une autre fois.", howWasIt: "C’était comment ?", dismiss: "Fermer", orderAt: "Bella a préparé une commande chez {seller}", checkTerms: "Vérifie les détails sur la page de {seller} avant de payer. Rien n’est débité tant que tu ne l’as pas fait.", deliversTo: "Livraison : {place}", estTotal: "Total estimé", deny: "Refuser", allow: "Autoriser", denied: "D’accord, Bella ne la passera pas." },
@@ -237,7 +237,7 @@ const fr: Dict = {
       title: 'Qu’est-ce qui te trotte dans la tête ?', answerQuestion: 'Répondre plutôt à la question du jour', placeholder: 'Une ligne ou deux suffisent.', transcribing: 'Je retranscris tes pensées…',
       howFelt: 'Comment tu l’as vécu ?', optional: 'Facultatif', withPartner: 'Avec {partner}', justMe: 'Rien que moi',
       privateNote: 'Il n’y a que toi qui peux le voir. Bella ne le montre jamais à {partner}.', sharedNote: '{partner} le verra.', yourPartner: 'l’autre',
-      writeFreely: 'Écrire librement', prompt: 'Sujet', save: 'Garder dans l’histoire', whoSees: 'Qui peut le voir', addPhoto: 'Ajouter une photo',
+      writeFreely: 'Écrire librement', prompt: 'Sujet', save: 'L’accrocher', whoSees: 'Qui peut le voir', addPhoto: 'Ajouter une photo',
     },
     chat: {
       justYou: 'Rien que toi', you: 'Toi et {partner}', memory: 'Mémoire', placeholder: 'Écrire à Bella…', conflictPlaceholder: 'Qu’est-ce qui s’est passé ? Sois honnête…',

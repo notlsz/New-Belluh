@@ -81,6 +81,8 @@ export const belluhAgent = {
   chat: (message: string, mode: 'chat' | 'mediate' = 'chat', photo: string | null = null, memory: { question: string; answer: string } | null = null, extras: ChatExtras = {}) =>
     call<{ messages: AgentMessage[]; device?: DeviceStep }>({ action: 'chat', message, mode, ...(photo ? { photo } : {}), ...(memory ? { memory } : {}),
       ...(extras.screenshot ? { screenshot: extras.screenshot } : {}), ...(extras.gaps ? { gaps: extras.gaps } : {}), ...(extras.device ? { device: extras.device } : {}) }),
+  /** Today's drawing hangs, or theirs was bought: the other one's phone is told, once (docs/draw-me.md) */
+  drew: (day: string, what: 'drew' | 'bought' = 'drew') => call<{ told: boolean }>({ action: 'drew', day, what }),
   react: (entryId: string) => call<{ message: AgentMessage | null }>({ action: 'react', entry_id: entryId }),
   sendNote: (draftId: string, text?: string) => call<{ ok: boolean }>({ action: 'send_note', draft_id: draftId, text }),
   discardNote: (draftId: string) => call<{ ok: boolean }>({ action: 'discard_note', draft_id: draftId }),

@@ -224,7 +224,7 @@ const zh: Dict = {
   textApps: 'iMessage 或短信',
   app: {
     daily: ["今天有哪个小瞬间，你想记住？", "今天 TA 是怎么让你笑的？", "此刻你最感激的一件事是什么？", "回想一下最近你们一起克服的一个难关。", "去年我们俩最让你怀念的回忆是什么？", "今天用三个词形容一下 TA。", "你们想一起去尝试的新冒险是什么？"],
-    tabs: { story: '故事', capture: '记录', bella: 'Bella', us: '我们', me: '我', write: '写一写', collapse: '收起' },
+    tabs: { story: '美术馆', capture: '记录', bella: 'Bella', us: '我们', me: '我', write: '写一写', collapse: '收起' },
     sharedJournal: '共享日记', allMemories: '全部回忆', askBella: '问问 Bella...', today: '今天', todaysQuestion: '今日一问',
     bellaHas: 'Bella 为你准备了 {n} 件事', writeAboutIt: '写写这个',
     acts: { withTax: "含税", reviewPay: "确认并付款", checkout: "去结算", reserve: "预订", map: "地图", callPlace: "致电{name}", onPhone: "Bella 正在和{place}通电话…", called: "已致电{place}：{note}。", noFit: "暂时没有位子", surprise: "这是个惊喜，{partner}看不到。", yourPartner: "另一半", doneCal: "搞定。已加入日历，并设好提醒。", doneMem: "搞定。Bella 会记着。", calling: "拨打中…", callForMe: "帮我打电话", saving: "保存中…", notNow: "先不用", tapDone: "完成后点一下", onIt: "马上办…", helpPlan: "帮我一起计划", okayNot: "好的，下次再说。", howWasIt: "怎么样？", dismiss: "关闭", orderAt: "Bella 已在 {seller} 备好订单", checkTerms: "付款前请在 {seller} 的页面上核对详情。你付款之前不会扣任何钱。", deliversTo: "送至：{place}", estTotal: "预计合计", deny: "拒绝", allow: "允许", denied: "好的，Bella 不会下单。" },
@@ -237,7 +237,7 @@ const zh: Dict = {
       title: '在想什么？', answerQuestion: '改为回答今日一问', placeholder: '写一两句就够了。', transcribing: '正在把你的话转成文字...',
       howFelt: '当时是什么感觉？', optional: '选填', withPartner: '和{partner}共享', justMe: '仅自己',
       privateNote: '只有你能看到。Bella 永远不会给{partner}看。', sharedNote: '{partner}会看到这条。', yourPartner: '另一半',
-      writeFreely: '随便写写', prompt: '话题', save: '存进故事', whoSees: '谁能看到', addPhoto: '添加照片',
+      writeFreely: '随便写写', prompt: '话题', save: '挂上去', whoSees: '谁能看到', addPhoto: '添加照片',
     },
     chat: {
       justYou: '只有你', you: '你和{partner}', memory: '记忆', placeholder: '给 Bella 发消息...', conflictPlaceholder: '发生了什么？说实话就好...',

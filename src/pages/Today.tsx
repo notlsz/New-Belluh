@@ -22,6 +22,11 @@ import { dayBefore, score, type JinxDay } from '../lib/jinx';
 import { jinx } from '../services/jinx';
 import { setTwo } from '../lib/two';
 import Jinx, { jinxWord } from '../components/deck/Jinx';
+import drawUi from '../i18n/ui/draw';
+import { useDrawing } from '../components/draw/useDrawing';
+import { commissionOf } from '../lib/draw/day';
+import { roomsOf, wasUnveiled, type One } from '../lib/draw/who';
+import DrawFace from '../components/deck/DrawFace';
 import { useColorName } from '../components/ColorBox';
 import { stickerFor } from '../lib/sticker';
 import { isNative } from '../lib/native/platform';
@@ -44,9 +49,14 @@ import Tickets, { type Stub } from '../components/deck/Tickets';
 import ItsOn, { sawIt } from '../components/deck/ItsOn';
 import KeepFace from '../components/deck/KeepFace';
 import { useHalf } from '../components/half/useHalf';
+import Phrased from '../components/Phrased';
+import { ems } from '../lib/ems';
+import { phrases } from '../lib/phrases';
 import { heldOwes, holdOwes, waiting as halvesOut } from '../lib/half/keep';
 import SeasonFace from '../components/deck/SeasonFace';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
+
+const Daily = React.lazy(() => import('../components/draw/Daily'));
 
 interface Props {
   /** Only this browser can open it so far (src/components/KeepIt.tsx) */
@@ -73,6 +83,8 @@ interface Props {
   /** Whose picks yours are held against (docs/jinx.md) */
   themId: string | null;
   onColor: (key: string, at: At | null) => void;
+  /** They came to draw, from the word on their phone (?tab=draw) */
+  draw?: boolean;
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
   reply?: string | null;
@@ -82,7 +94,7 @@ interface Props {
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, draw, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
   const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), J = useUi(jinxUi), TW = useUi(twistUi), colorName = useColorName();
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
@@ -124,9 +136,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     Promise.all([jinx.day(jinxDay, themId), jinx.day(dayBefore(jinxDay), themId)]).then(([today, before]) => { if (!off) setFive({ today, before }); }).catch(() => {});
     return () => { off = true; };
   }, [themId, !!them, jinxDay, tick]);
+  // The day's drawing, and yesterday's when both of them hung it and nobody here has looked (docs/draw-me.md)
+  const X = useUi(drawUi), who = useMemo<{ me: One; them: One | null }>(() => ({ me: { id: me.id, name: me.name.split(' ')[0], color: colors.mine }, them: them && themId ? { id: themId, name: (them.name || partnerName || '').trim().split(/\s+/)[0] || dict.common.partner, color: colors.theirs } : null }), [me.id, me.name, colors.mine, them?.name, themId, partnerName, colors.theirs]), drawing = useDrawing(who.me, who.them, tick, now), rooms = roomsOf(who.me, who.them);
+  useEffect(() => { if (draw && who.them) drawing.setOpen(drawing.day); }, [draw, !!who.them]);
   // Nothing is dealt until the evening is known, so the first card never changes under a thumb
-  const [ready, setReady] = useState(d.known);
-  useEffect(() => { if (d.known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [d.known]);
+  const known = d.known && drawing.known, [ready, setReady] = useState(known);
+  useEffect(() => { if (known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [known]);
 
   const [seen, setSeen] = useState(() => readSeen(me.id));
   const gone = useCallback((id: string) => setSeen(keepSeen(me.id, id)), [me.id]);
@@ -162,7 +177,10 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   // One color at a time: what they've just put on, else yours to pick, else the one that's only here this month
   const month = monthColor(now), colorId = them && colors.picked && !seen.has(`color:they:${colors.theirs}`) ? `color:they:${colors.theirs}` : !colorOf(colors.mine) ? `color:pick:${period(14, now)}` : colors.mine !== month.key ? `color:${dateKey(now).slice(0, 7)}` : null;
   const few = entries.filter(e => e.userId === me.id).length < 3;
+  const drawnDay = drawing.today?.mine && drawing.today.theirs ? (wasUnveiled(me.id, drawing.day) ? null : drawing.day) : drawing.late;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
+    drawnDay && { kind: 'drawn', id: `drawn:${drawnDay}` },
+    drawing.today && !drawing.today.mine && { kind: drawing.today.played ? 'drawme' : 'draw', id: `${drawing.today.played ? 'drawme' : 'draw'}:${drawing.day}` },
     reply && { kind: 'reply', id: `reply:${reply.slice(0, 60)}` },
     !!day && isBigDay(day) && { kind: 'day', id: `day:${day}` },
     view?.after && { kind: 'after', id: `after:${view.after.id}` },
@@ -245,6 +263,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
     }
     if (kind === 'safe') return { id, tone, label: G.title, face: <PlainFace art={['🗝️', '📖']} tone={tone} title={G.title} body={G.body} />, left: later, right: { label: G.cta, stay: true, run: () => window.dispatchEvent(new Event('belluh:keep')) } };
+    if ((kind === 'draw' || kind === 'drawme') && drawing.today) {
+      const p = drawing.today.prompt ?? commissionOf(drawing.day, drawing.today.any).prompt, open = { label: f(X.drawName, { name }), stay: true, run: () => drawing.setOpen(drawing.day) };
+      if (kind === 'drawme') return { id, tone, label: f(X.drewYou, { name }), open: open.run, face: <DrawFace frames={[{ room: rooms.theirs, cloth: true }]} tone={tone} title={f(X.drewYou, { name })} body={f(X.offBody, { name })} />, left: later, right: open };
+      return { id, tone, label: f(X.prompts[p], { name }), open: open.run, face: <DrawFace frames={[{ room: rooms.mine }]} tone={tone} label={X.daily} title={p ? f(X.prompts[p], { name }) : f(X.of, { name })} body={X.dailyB} />, left: later, right: open };
+    }
+    if (kind === 'drawn') return { id, tone, label: X.ready, open: () => drawing.setOpen(id.slice(6)), face: <DrawFace frames={[{ room: rooms.theirs, cloth: true }, { room: rooms.mine, cloth: true }]} tone={tone} title={X.ready} body={X.readyB} />, left: later, right: { label: X.unveil, stay: true, run: () => drawing.setOpen(id.slice(6)) } };
     if (kind === 'jinx' && five.today) return { id, tone, label: J.name, open: () => setJinxOpen(jinxDay), face: <PlainFace art={['💗', '💥']} tone={tone} label={five.today.played ? f(J.turn, { name }) : J.name} title={J.title} />, left: later, right: { label: J.play, stay: true, run: () => setJinxOpen(jinxDay) } };
     if (kind === 'jinxed') {
       const d2 = id.slice(7), x = d2 === jinxDay ? five.today : five.before; if (!x?.mine || !x.theirs) return null; const n = score(x.mine, x.theirs);
@@ -304,6 +328,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   useEffect(() => { if (moment) setOn(moment.id); }, [moment?.id]);
 
   const dayLine = day ? f(T.day, { n: num(day) }) : null, go = (w: 'left' | 'right') => deck.current?.go(w);
+  const names = [me.name.split(' ')[0], them ? name : ''], headline = dayLine ?? (them ? names.join(' & ') : names[0]), wider = /[\u3040-\u9fff\uac00-\ud7af]/.test(headline) ? 1.1 : 1.03;
   const ending = done ? (soon ? (soon.days === 1 ? f(T.soonOne, { n: num(soon.day) }) : f(T.soon, { n: num(soon.day), d: num(soon.days) })) : null) : null;
 
   return (
@@ -317,9 +342,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
             <Big e="🎟️" size={36} />{stubs.length > 0 && <span className="absolute top-0.5 right-0 w-2.5 h-2.5 rounded-full bg-slate-900 ring-2" style={{ ['--tw-ring-color' as any]: floor }} />}
           </button>
         </div>
-        <h1 className="mt-2 lg:mt-7 font-display text-slate-900 text-[clamp(2.4rem,13.2vw,3.25rem)] lg:text-[clamp(4rem,8.2vw,7.6rem)] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]">
-          {dayLine ?? (them ? `${me.name.split(' ')[0]} & ${name}` : me.name.split(' ')[0])}
-        </h1>
+        {/* On one line when that leaves it large enough: what's under it needs the room. On a wide screen as large as its longest word allows. */}
+        <div className="mt-2 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.4rem,13.2vw,3.25rem),max(2.1rem,calc((min(100vw,33rem)-3rem)/var(--w,6))))] lg:text-[length:min(clamp(4rem,8.2vw,7.6rem),calc(100cqw/var(--word,4)))] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]" style={{ ['--w' as any]: (ems(headline) * wider).toFixed(2), ['--word' as any]: (Math.max(...phrases(headline, names).map((x, i, all) => ems(x.trim()) + (/^&/.test(all[i + 1]?.trim() ?? '') ? 1 : 0))) * wider).toFixed(2) }}><Phrased text={headline} whole={names} /></h1></div>
         <div className="hidden lg:block mt-9 max-w-[26rem]">
           {strip ?? <p className="text-[19px] leading-relaxed text-slate-700 [text-wrap:pretty]">{view?.setup?.paused ? D.paused : view?.setup && !night ? (view.count ? D.next : D.searching) : T.noTickets}</p>}
           <div className="mt-5 flex items-center gap-6 text-[16px] font-semibold text-slate-900">
@@ -360,6 +384,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
         {approvals && <div className="mt-4 empty:hidden">{approvals}</div>}
       </section>
 
+      {drawing.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115]" style={{ background: rooms.mine.bg }} />}><Daily key={drawing.open} me={who.me} them={who.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.before} onState={x => drawing.put(drawing.open!, x)} onClose={() => drawing.setOpen(null)} onMuseum={() => { drawing.setOpen(null); onStory(); }} /></React.Suspense>}
       {jinxOpen && them && themId && <Jinx me={{ ...me, name: me.name.split(' ')[0], color: colors.mine }} them={{ id: themId, name, avatar: them.avatar, color: colors.theirs }} day={jinxOpen} now={jinxOpen === jinxDay ? five.today : five.before} say={say} onClose={() => setJinxOpen(null)}
         onState={x => { setFive(v => (jinxOpen === jinxDay ? { ...v, today: x } : { ...v, before: x })); if (x.theirs) gone(`jinxed:${jinxOpen}`); }} />}
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}

@@ -7,7 +7,8 @@
 //   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not);
 //   and the standing date (../_shared/dates.ts): the next evening planned about four days ahead, a word to each of them,
 //   a word on the day, and how it was the morning after.
-// It also drops what Other Half has kept for a week (../_shared/halves.ts), every hour.
+//   and at eight in the evening, that a frame in their museum is still empty (../_shared/drawtell.ts): a notification only.
+// It also drops what Other Half, Plot Twist and Draw me have kept long enough (../_shared/halves.ts, asks.ts, draws.ts), every hour.
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
 //
 // Deploy with: supabase functions deploy belluh-nudges --no-verify-jwt
@@ -35,6 +36,8 @@ import { eitherMayBeUnsafe } from '../_shared/unsafe.ts';
 import { dateRounds, datePlanIds, renewalRounds, rhythmOf } from '../_shared/datesdb.ts';
 import { sweepHalves } from '../_shared/halves.ts';
 import { sweepAsks } from '../_shared/asks.ts';
+import { sweepDraws } from '../_shared/draws.ts';
+import { emptyFrames } from '../_shared/drawtell.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -237,7 +240,7 @@ Deno.serve(async (req) => {
 
   const results: Record<string, number> = { reminders_sent: await dueReminders(onlyUser) };
 
-  let q = db.from('agent_settings').select('user_id, timezone, reminders_enabled, proactivity');
+  let q = db.from('agent_settings').select('user_id, timezone, reminders_enabled, proactivity, lang');
   if (onlyUser) q = q.eq('user_id', onlyUser);
   const { data: people, error } = await q;
   if (error) return new Response(error.message, { status: 500 });
@@ -246,6 +249,7 @@ Deno.serve(async (req) => {
   if (force !== 'daily' && force !== 'dates' && force !== 'halves' && now.getUTCMinutes() >= 5) return Response.json({ people: 0, ...results });
   // Other Half keeps a sealed half and a vote for a week and no longer
   if (!onlyUser) { try { const s = await sweepHalves(db); results.halves_dropped = s.packets; results.votes_dropped = s.votes; } catch (e) { console.error('halves', e); } }
+  if (!onlyUser) { try { results.draws_dropped = await sweepDraws(db); } catch (e) { console.error('sweep draws', String((e as Error)?.message ?? e).slice(0, 160)); } }
   if (!onlyUser) { try { results.asks_dropped = await sweepAsks(db); } catch (e) { console.error('sweep asks', String((e as Error)?.message ?? e).slice(0, 160)); } }
   // Someone who came in with a tap, left nothing and never came back
   if (!onlyUser) { const { data } = await db.rpc('sweep_guests'); results.guests_dropped = Number(data ?? 0); }
@@ -257,6 +261,8 @@ Deno.serve(async (req) => {
   if (force === 'dates') return Response.json({ people: 0, ...results });
   // Orders Bella opened a checkout for: the shop's word that they're placed, if its webhook hasn't come
   try { results.orders_confirmed = await checkOpenOrders(onlyUser); } catch (e) { console.error('order check', e); }
+  // A frame that's still empty at eight in the evening (docs/draw-me.md)
+  try { results.frames_told = await emptyFrames((people ?? []) as any, force === 'daily'); } catch (e) { console.error('frames', e); }
   for (const p of people ?? []) {
     // Quiet: only what they asked for (reminders and watches, above); nothing Bella thinks of herself
     const level = proactivityOf((p as any).proactivity);

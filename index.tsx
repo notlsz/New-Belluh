@@ -27,7 +27,7 @@ if (wantsApp({ path: page, search: window.location.search, hash: window.location
   // The app has one address for every language
   if (prefixed) window.history.replaceState({}, '', page + window.location.search + window.location.hash);
   document.documentElement.dataset.boot = 'app';
-  void import('./src/boot/app').then(m => { el.replaceChildren(); return m.startApp(el); });
+  void import('./src/boot/app').then(m => { if (!m) return; el.replaceChildren(); return m.startApp(el); });
 } else {
-  void import('./src/boot/site').then(m => m.startSite(el));
+  void import('./src/boot/site').then(m => m?.startSite(el)); // nothing came: vite:preloadError above is already loading the page again
 }

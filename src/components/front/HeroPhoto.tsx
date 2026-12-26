@@ -4,8 +4,9 @@
 import React, { useEffect, useRef } from 'react';
 import { useI18n, useUi } from '../../i18n';
 import hero from '../../i18n/ui/hero';
-import deckUi from '../../i18n/ui/deck';
+import drawFront from '../../i18n/ui/drawFront';
 import FirstPhoto from '../FirstPhoto';
+import Go from './Go';
 import Lines, { sentences } from '../Lines';
 import { leadingApp } from '../MetOnApp';
 import { Emoji } from '../../lib/emoji3d';
@@ -15,8 +16,8 @@ import { calm } from '../../lib/useSeen';
 /** How wide the whole photo is drawn, crop included (scripts/prerender.mjs asks for it ahead with the same words) */
 export const FIRST_SIZES = '(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)';
 
-const HeroPhoto: React.FC<{ onTake: () => void; onStart: () => void }> = ({ onTake, onStart }) => {
-  const T = useUi(hero), K = useUi(deckUi), { d, f, country, lang } = useI18n(), app = leadingApp(country, lang), lines = sentences(app ? f(T.brand, { app }) : T.generic);
+const HeroPhoto: React.FC<{ onDraw: () => void; onStart: () => void }> = ({ onDraw, onStart }) => {
+  const T = useUi(hero), F = useUi(drawFront), { d, f, country, lang } = useI18n(), app = leadingApp(country, lang), lines = sentences(app ? f(T.brand, { app }) : T.generic);
   const glass = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (calm() || (navigator as any).connection?.saveData) return;
@@ -34,8 +35,8 @@ const HeroPhoto: React.FC<{ onTake: () => void; onStart: () => void }> = ({ onTa
         <h1 className="first-line font-display">{lines.map((x, i) => <span key={i} className="block">{x}{' '}</span>)}</h1>
         <p className="first-what [text-wrap:pretty]"><Lines text={T.what} /></p>
         <div className="first-do">
-          <button type="button" onClick={onTake} className="deck-btn sm:px-9 bg-white text-slate-900 hover:bg-white/90" data-testid="take-half">{K.halfYes}</button>
-          <button type="button" onClick={onStart} className="deck-btn sm:px-5 text-white hover:opacity-70">{d.common.startFree}</button>
+          <Go to="/draw#new" onGo={onDraw} className="deck-btn sm:px-9 bg-white text-slate-900 hover:bg-white/90" testid="hero-draw">{F.draw}</Go>
+          <Go to="/signup" onGo={onStart} className="deck-btn sm:px-5 text-white hover:opacity-70">{d.common.startFree}</Go>
         </div>
         <ul className="first-chips">{chips.map(([e, x]) => <li key={e} className="inline-flex items-center gap-2"><Emoji e={e} size={17} now />{x}</li>)}</ul>
       </div>

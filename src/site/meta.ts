@@ -7,6 +7,7 @@ import { legalAt, resourceAt } from './routes';
 import siteMeta from '../i18n/ui/siteMeta';
 import half from '../i18n/ui/half';
 import ask from '../i18n/ui/ask';
+import draw from '../i18n/ui/draw';
 import invitePage from '../i18n/ui/invitePage';
 import giftPage from '../i18n/ui/giftPage';
 import aboutPage from '../i18n/ui/aboutPage';
@@ -39,6 +40,9 @@ export function metaFor(page: string, { d, ui }: Words): Meta {
   if (page === '/inside') return { title: named(d.nav.inside), description: brief(d.hero.sub) };
   if (page === '/half') { const H = ui(half); return { title: H.docTitle, description: H.docLine }; }
   if (page === '/vote') { const H = ui(half); return { title: H.voteTitle, description: H.voteLine }; }
+  if (page === '/draw') { const A = ui(draw); return { title: A.docTitle, description: A.docLine }; }
+  if (page === '/drawn') { const A = ui(draw); return { title: A.drawnTitle, description: A.drawnLine }; }
+  if (page === '/wall') { const A = ui(draw); return { title: A.wallTitle, description: A.wallLine }; }
   if (page === '/crush') { const A = ui(ask); return { title: A.docTitle, description: A.docLine }; }
   if (page === '/quiz') { const A = ui(ask); return { title: A.linkTitle, description: A.linkLine }; }
   if (page === '/invite') { const I = ui(invitePage); return { title: I.docTitle, description: I.docLine }; }

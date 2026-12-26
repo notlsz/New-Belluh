@@ -63,11 +63,11 @@ const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-
 export const newKey = (): string => b64(crypto.getRandomValues(new Uint8Array(16)));
 const lock = (key: string) => crypto.subtle.importKey('raw', unb64(key), 'AES-GCM', false, ['encrypt', 'decrypt']);
 /** `what` is part of the seal, so picks can't be passed off as an ask */
-export async function seal(x: object, key: string, what: 'ask' | 'picks'): Promise<string> {
+export async function seal(x: object, key: string, what: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12)), shut = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(what) }, await lock(key), enc.encode(JSON.stringify(x))));
   const all = new Uint8Array(12 + shut.length); all.set(iv); all.set(shut, 12); return b64(all);
 }
-export async function unseal(s: string | null | undefined, key: string, what: 'ask' | 'picks'): Promise<any> {
+export async function unseal(s: string | null | undefined, key: string, what: string): Promise<any> {
   if (!s) return null;
   try { const b = unb64(s); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc.encode(what) }, await lock(key), b.slice(12)))); } catch { return null; }
 }
