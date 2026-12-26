@@ -33,6 +33,8 @@ import kissUi from '../i18n/ui/kiss';
 import { useKiss } from '../components/kiss/useKiss';
 import Bell, { useBell } from '../components/kiss/Bell';
 import { tonesOf, useAct } from '../components/kiss/Ours';
+import { useSong } from '../components/kiss/useSong';
+import { useSongLine } from '../components/kiss/SongLine';
 import KissFace from '../components/kiss/KissFace';
 import { ACTS } from '../lib/kiss/kiss';
 import WordFace, { WordBar } from '../components/deck/WordFace';
@@ -155,7 +157,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const V = useUi(wordUi), said = useOurs(who.me, who.them, tick);
   useEffect(() => { if (word && who.them && !came.word) { came.word = true; said.setOpen(true); } }, [word, !!who.them]);
   // The kiss: what all of it leads to, the last card of the day and the only one that stays (docs/kiss.md)
-  const KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act), bell = useBell(!!who.them), [ringing, setRinging] = useState(false);
+  const KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), song = useSong(who.them ? me.id : '', who.them?.id ?? null, tick), says = useSongLine(), songNext = song.now && !song.now.done ? says.more(song.now.chords) : null, [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act), bell = useBell(!!who.them), [ringing, setRinging] = useState(false);
   useEffect(() => { if (kiss && !came.kiss) { came.kiss = true; K.setOpen(true); } }, [kiss]);
   useEffect(() => { const open = () => K.setOpen(true); window.addEventListener('belluh:kiss', open); return () => window.removeEventListener('belluh:kiss', open); }, []);
   // Put off for days, it isn't dealt every day any more: once a week, and whenever the other one is playing
@@ -418,7 +420,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
         </> : (
           <div className="flex-1 lg:flex-none flex flex-col" data-testid="deck-done">
             <button type="button" onClick={() => K.setOpen(true)} aria-label={named ? f(KI.cta[nth], { name }) : KI.ctaOne[nth]} className="relative block w-full flex-1 min-h-[21rem] max-h-[36rem] lg:max-h-none lg:flex-none lg:h-[min(39rem,62dvh)] rounded-[2.4rem] lg:rounded-[2.75rem] overflow-hidden kiss-last" data-testid="kiss-last">
-              <KissFace tones={tones} names={named ? [who.me.name, name] : null} act={act} hung={hungToday} owed={K.x?.owed} me={me.id} />
+              <KissFace tones={tones} names={named ? [who.me.name, name] : null} act={act} song={songNext} hung={hungToday} owed={K.x?.owed} me={me.id} />
             </button>
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button type="button" onClick={() => (hungToday ? K.setOpen(true) : onStory())} className="deck-btn bg-white text-slate-900 hover:bg-slate-50">{hungToday ? KI.again : T.story}</button>

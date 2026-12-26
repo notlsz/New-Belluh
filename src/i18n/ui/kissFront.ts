@@ -4,10 +4,10 @@ import type { UiTable } from '../ui';
 
 const en = {
   what: ['The app for couples. Once a day, both your phones say when to kiss.', 'The app for couples. Once a day, both your phones say when to hug.', 'The app for couples. Once a day, both your phones say: now.'],
-  look: ['What does your kiss look like?', 'What does your hug look like?', 'What does holding hands look like?'],
-  title: ['Everything here ends in a kiss.', 'Everything here ends in a hug.', 'Everything here ends hand in hand.'],
-  lead: 'Once a day, at a time nobody knows, both your phones say: now. One thumb each on the same phone. Let go when it’s over. Every second draws a ring, and no two are alike.',
-  go: 'See yours',
+  look: ['What does your kiss sound like?', 'What does your hug sound like?', 'What does holding hands sound like?'],
+  title: ['Write a song by kissing.', 'Write a song by hugging.', 'Write a song by holding hands.'],
+  lead: 'Once a day, at a time nobody knows, both your phones say: now. One thumb each on the same phone, and it plays until one of you lets go. Tomorrow it goes on where it stopped. A month of that is a whole song, and nobody else has it.',
+  go: 'Hear yours', hear: 'Hear this one', off: 'Sound off',
 };
 const t: UiTable<typeof en> = {
   en,
