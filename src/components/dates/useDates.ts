@@ -8,6 +8,7 @@ import { dates, duo, type Answer, type DateReply, type DateView, type Felt, type
 import { makeInviteLink } from '../../services/invites';
 import { saidYes } from '../../lib/invite';
 import { trackEvent } from '../../services/analytics';
+import { offerWays } from '../../lib/passOn';
 import { whenText } from '../../../supabase/functions/_shared/datewords';
 import { useReturned } from '../../lib/useReturned';
 
@@ -110,7 +111,7 @@ export function useDates(me: string, o: { tick?: number; joined?: boolean; onVie
       const text = f(T.shareText, { when: whenText(n.starts_at, n.tz, tag), title: n.title, url });
       let how: 'copied' | 'shared' | null = null;
       try { if (navigator.share) { await navigator.share({ text }); how = 'shared'; } } catch (e) { if ((e as Error)?.name === 'AbortError') { setAsked(null); return; } }
-      if (!how) try { await navigator.clipboard.writeText(text); how = 'copied'; } catch { setAsked('failed'); return; }
+      if (!how) offerWays(text); if (!how) try { await navigator.clipboard.writeText(text); how = 'copied'; } catch { setAsked('failed'); return; }
       setAsked(how);
       if (!n.mine) void act(() => dates.answer(me, n.id, 'in'));
     },

@@ -1,7 +1,6 @@
 // Plot Twist (docs/plot-twist.md): three either-ors that turn out to be a date. What's asked, which evenings, who it's from and what was picked
 // are sealed in the browser; the key is in the link after its #, which no server is ever sent. Pure, so it's tested (tests/ask.test.ts).
 import { nameFrom } from '../invite.ts';
-import type { Country } from '../../i18n/core.ts';
 
 export const EAT = { ramen: '🍜', sushi: '🍣', tacos: '🌮', pizza: '🍕', burgers: '🍔', dumplings: '🥟', hotpot: '🍲', kbbq: '🥩', curry: '🍛', pasta: '🍝', tapas: '🥘', doner: '🥙', gelato: '🍨', cake: '🍰', coffee: '☕', boba: '🧋', wine: '🍷' } as const;
 export const AFTER = { walk: '🌙', arcade: '🕹️', karaoke: '🎤', movie: '🍿', bowling: '🎳', museum: '🖼️', books: '📚', sunset: '🌇', beach: '🏖️', booth: '📸', golf: '⛳', skating: '⛸️', live: '🎶', wheel: '🎡', stars: '🔭', market: '🛍️', games: '🎲' } as const;
@@ -9,15 +8,18 @@ export type Eat = keyof typeof EAT;
 export type After = keyof typeof AFTER;
 export const eats = Object.keys(EAT) as Eat[], afters = Object.keys(AFTER) as After[];
 
-/** What two people there would really do on a first date, the ones a reader sees first */
-const FIRST: Partial<Record<Country, { eat: [Eat, Eat]; after: [After, After] }>> = {
-  US: { eat: ['ramen', 'tacos'], after: ['arcade', 'walk'] }, JP: { eat: ['coffee', 'gelato'], after: ['wheel', 'walk'] }, KR: { eat: ['pasta', 'kbbq'], after: ['booth', 'walk'] },
-  CN: { eat: ['hotpot', 'boba'], after: ['movie', 'walk'] }, FR: { eat: ['wine', 'ramen'], after: ['movie', 'walk'] }, IT: { eat: ['wine', 'gelato'], after: ['live', 'walk'] },
-  ES: { eat: ['tapas', 'wine'], after: ['movie', 'walk'] }, MX: { eat: ['tacos', 'sushi'], after: ['karaoke', 'walk'] }, BR: { eat: ['pizza', 'burgers'], after: ['beach', 'movie'] }, PT: { eat: ['gelato', 'pizza'], after: ['sunset', 'movie'] },
-};
-const GERMAN = { eat: ['doner', 'pizza'], after: ['movie', 'walk'] } as { eat: [Eat, Eat]; after: [After, After] };
+/** What two people there would really do on a first date, the ones a reader sees first: "eat eat after after", by where they are (src/i18n/place.ts). Nobody is offered wine where most
+ *  people don't drink. Any of them can be changed with a tap. */
+const FIRST = Object.fromEntries(`US ramen tacos arcade walk|CA ramen sushi skating walk|MX tacos sushi karaoke walk|GB pizza curry golf walk|IE coffee pizza live walk|AU dumplings burgers beach sunset|NZ burgers coffee beach walk|JP coffee gelato wheel walk
+KR pasta kbbq booth walk|CN hotpot boba movie walk|TW hotpot boba arcade walk|HK hotpot sushi movie sunset|SG sushi hotpot movie walk|MY coffee boba movie bowling|PH ramen kbbq karaoke movie|ID coffee ramen movie booth|TH kbbq boba movie booth|VN hotpot coffee movie walk
+IN coffee pizza movie walk|BD coffee cake movie books|PK coffee cake movie walk|AE coffee gelato movie beach|SA coffee cake movie walk|QA coffee gelato movie walk|KW coffee gelato movie walk|EG coffee gelato movie sunset|TR coffee burgers sunset walk|IL sushi pizza beach live
+FR wine ramen movie walk|BE wine pizza movie walk|CH wine pizza sunset walk|NL wine sushi movie walk|DE doner pizza movie walk|AT coffee wine skating walk|IT wine gelato live walk|ES tapas wine movie walk|PT gelato pizza sunset movie|GR coffee gelato sunset walk
+PL coffee pizza movie walk|CZ coffee burgers movie walk|HU wine burgers live walk|RO coffee pizza movie walk|SE coffee pizza golf walk|NO coffee sushi movie walk|DK wine coffee museum walk|FI coffee pizza bowling walk
+BR pizza burgers beach movie|AR gelato pizza movie walk|CO coffee burgers movie walk|CL sushi burgers movie sunset|PE burgers sushi movie sunset|ZA burgers pizza sunset movie|NG pizza burgers movie beach|KE burgers coffee movie walk`
+  .split(/[|\n]/).map(line => { const [at, a, b, c, d] = line.split(' '); return [at, { eat: [a, b], after: [c, d] }]; })) as unknown as Record<string, Choice>;
 export interface Choice { eat: [Eat, Eat]; after: [After, After] }
-export const firstChoice = (country: Country, lang = 'en'): Choice => (lang === 'de' ? GERMAN : FIRST[country] ?? FIRST.US!);
+/** `at` is the country they're in, or else the one their language is from */
+export const firstChoice = (at: string, lang = 'en'): Choice => FIRST[at] ?? (lang === 'de' ? FIRST.DE : FIRST.US);
 /** Two others, never the ones it has */
 export function shuffled(now: Choice, random = Math.random): Choice {
   const two = <T,>(all: T[], not: readonly T[]): [T, T] => { const left = all.filter(x => !not.includes(x)), a = left[Math.floor(random() * left.length)], rest = left.filter(x => x !== a); return [a, rest[Math.floor(random() * rest.length)]]; };

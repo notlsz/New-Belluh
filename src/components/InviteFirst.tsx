@@ -22,6 +22,7 @@ import Phrased from './Phrased';
 import { dateKey, dayNumber, dayOneOf, ground } from '../lib/deck';
 import { heldOwes } from '../lib/half/keep';
 import { trackEvent } from '../services/analytics';
+import { offerWays } from '../lib/passOn';
 import { whenText } from '../../supabase/functions/_shared/datewords';
 import DateNight from './dates/DateNight';
 import DateSetup from './dates/DateSetup';
@@ -78,7 +79,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
     setLink(url);
     // The words end with the link, so it isn't passed again (chats would show it twice)
     try { if (navigator.share) { await navigator.share({ text: f(O.shareText, { url }) }); setState('shared'); return; } } catch (err) { if ((err as Error)?.name === 'AbortError') { setState('idle'); return; } }
-    try { await navigator.clipboard.writeText(url); setState('copied'); } catch { setState('idle'); }
+    offerWays(f(O.shareText, { url })); try { await navigator.clipboard.writeText(url); setState('copied'); } catch { setState('idle'); }
   };
   // Once the other one has the link there's something to lose: a guest is asked to keep it, one time
   const sent = state === 'shared' || state === 'copied' || d.asked === 'shared' || d.asked === 'copied';

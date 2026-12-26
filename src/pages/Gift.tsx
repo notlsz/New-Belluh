@@ -3,6 +3,7 @@
 // envelope, sealed, and a link to send. Nothing here needs an account until they start their year.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useI18n, useUi } from '../i18n';
+import { offerWays } from '../lib/passOn';
 import giftPage from '../i18n/ui/giftPage';
 import DragonflyMark from '../components/DragonflyMark';
 import GiftEnvelope, { lookOf } from '../components/GiftEnvelope';
@@ -61,7 +62,7 @@ const Gift: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onG
   }, [opened, names]);
 
   const link = () => `${window.location.origin}${pathIn('/gift', localeFor(lang, country))}?g=${code}`;
-  const copy = async () => { try { await navigator.clipboard.writeText(link()); setCopied(true); setTimeout(() => setCopied(false), 2600); } catch { setSpelled(true); } };
+  const copy = async () => { offerWays(f(T.share, { names }), link()); try { await navigator.clipboard.writeText(link()); setCopied(true); setTimeout(() => setCopied(false), 2600); } catch { setSpelled(true); } };
   const send = async () => { try { await navigator.share({ text: f(T.share, { names }), url: link() }); } catch (e) { if ((e as Error)?.name !== 'AbortError') void copy(); } };
   const unseal = () => { if (!found) { setEager(true); return; } if (gift?.state === 'ready') { buzz(14); setOpen(true); } };
   const preview = () => { window.history.replaceState(window.history.state, '', `${window.location.pathname}?g=${code}`); setPaid(null); setOpen(false); window.scrollTo({ top: 0 }); };

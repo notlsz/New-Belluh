@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useUi } from '../i18n';
+import { useI18n, useUi } from '../i18n';
+import { ownWords } from '../i18n/own';
 import strings from '../i18n/ui/privacyCenter';
 import { splitPath } from '../i18n/locale';
 import { hasChosen, inGdprRegion, setConsent, openPrivacyCenter, CONSENT_EVENT } from '../lib/consent';
@@ -16,7 +17,7 @@ const notYet = () => { const { page } = splitPath(window.location.pathname); ret
  * Hides for good once a choice is saved here, in the center, or on the account. No and yes are the same size.
  */
 const ConsentBanner: React.FC = () => {
-  const T = useUi(strings);
+  const { own } = useI18n(), T = { ...useUi(strings), ...(own ? ownWords(own)?.consent : null) };
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ const ConsentBanner: React.FC = () => {
   const button = 'h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap overflow-hidden text-ellipsis border';
   return (
     <div role="region" aria-label={T.title} className="fixed inset-x-0 bottom-0 z-[90] p-3 sm:p-5 pointer-events-none">
-      <div className="pointer-events-auto mx-auto max-w-md sm:max-w-3xl bg-white rounded-[1.6rem] border border-slate-100 shadow-xl p-4 sm:pl-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+      <div data-consent className="pointer-events-auto mx-auto max-w-md sm:max-w-3xl bg-white rounded-[1.6rem] border border-slate-100 shadow-xl p-4 sm:pl-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
         <p className="flex-1 min-w-0 text-[13px] sm:text-sm text-slate-600 leading-snug [text-wrap:pretty]">
           {T.bannerText} <button type="button" onClick={openPrivacyCenter} className="font-semibold text-slate-900 underline underline-offset-2">{T.manageChoices}</button>
         </p>

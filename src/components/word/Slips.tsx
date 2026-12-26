@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { useI18n, useUi } from '../../i18n';
+import { spokenIn, useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Phrased from '../Phrased';
 import { Big } from '../../lib/emoji3d';
@@ -13,15 +13,18 @@ import { LINE, type Slip } from '../../lib/word/table';
 export const DARK = 'deck-btn w-full bg-slate-900 text-white hover:bg-black', WHITE = 'deck-btn w-full bg-white text-slate-900 hover:bg-slate-50', BIG = 'font-display [text-wrap:balance] leading-[1.02] [html:lang(ja)_&]:leading-[1.18] [html:lang(zh)_&]:leading-[1.18] [html:lang(ko)_&]:leading-[1.16]';
 /** The hour, the way it's written there */
 export const useHour = () => { const { tag } = useI18n(); return (t: number, tz?: string): string => { try { return new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit', timeZone: tz }).format(t); } catch { return new Intl.DateTimeFormat(tag, { hour: 'numeric', minute: '2-digit' }).format(t); } }; };
+const MARKS: Record<string, [string, string]> = { en: ['“', '”'], ja: ['「', '」'], fr: ['« ', ' »'], de: ['„', '“'], it: ['«', '»'], es: ['«', '»'], nl: ['‘', '’'], pl: ['„', '”'], ro: ['„', '”'], sv: ['”', '”'], da: ['”', '”'], nb: ['«', '»'], ar: ['«', '»'], he: ['״', '״'], 'zh-TW': ['「', '」'], 'zh-HK': ['「', '」'] };
+/** Between who it was and when */
+export const useSep = (): string => { const { lang, own } = useI18n(), l = own ?? lang; return l === 'ar' ? '، ' : l === 'ja' ? '、' : /^zh/.test(l) ? '，' : ', '; };
 /** What they said, between the marks of the language, the word standing out of it */
 export const Quote: React.FC<{ text: string; word: string; className?: string; /** Only the word, when nothing else was written down */ bare?: boolean }> = ({ text, word, className = '' }) => {
-  const { lang } = useI18n(), [a, b] = lang === 'ja' ? ['「', '」'] : lang === 'fr' ? ['« ', ' »'] : lang === 'de' ? ['„', '“'] : lang === 'it' || lang === 'es' ? ['«', '»'] : ['“', '”'];
+  const { lang, own } = useI18n(), [a, b] = MARKS[own ?? lang] ?? MARKS.en;
   return <span className={`said-quote ${className}`}>{a}{text ? pieces(text, word).map((p, i) => (p.hot ? <mark key={i}>{p.text}</mark> : <React.Fragment key={i}>{p.text}</React.Fragment>)) : <mark>{word}</mark>}{b}</span>;
 };
 const Over: React.FC<{ children: React.ReactNode; bg: string; onClose?: () => void; label: string; testid: string; dark?: boolean }> = ({ children, bg, onClose, label, testid, dark }) => {
-  const T = useUi(words), box = useRef<HTMLDivElement>(null), leave = useRef(onClose); leave.current = onClose;
+  const T = useUi(words), { own } = useI18n(), box = useRef<HTMLDivElement>(null), leave = useRef(onClose); leave.current = onClose;
   useEffect(() => { const before = document.activeElement as HTMLElement | null; if (!box.current?.contains(document.activeElement)) box.current?.focus(); const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && leave.current) { e.stopPropagation(); leave.current(); } }; window.addEventListener('keydown', key, true); return () => { window.removeEventListener('keydown', key, true); before?.focus?.(); }; }, []);
-  return createPortal(<div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} data-app data-over data-testid={testid} className={`word-over ${dark ? 'text-white' : 'text-slate-900'}`} style={{ background: bg }}>{onClose && <button type="button" onClick={onClose} aria-label={T.close} className="absolute z-10 top-2 right-2 w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>}{children}</div>, document.body);
+  return createPortal(<div ref={box} {...spokenIn(own)} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} data-app data-over data-testid={testid} className={`word-over ${dark ? 'text-white' : 'text-slate-900'}`} style={{ background: bg }}>{onClose && <button type="button" onClick={onClose} aria-label={T.close} className="absolute z-10 top-2 end-2 w-12 h-12 flex items-center justify-center hover:opacity-65"><X size={23} /></button>}{children}</div>, document.body);
 };
 
 /** Straight after: it's counted already, and this is for what it was. Skipping is as easy as keeping it. */
@@ -61,14 +64,14 @@ export const Caught: React.FC<{ slip: Slip; word: string; by: string; tz: string
 
 /** One of the heap: the sentence it cost, and what can be done about it */
 export const One: React.FC<{ slip: Slip; word: string; who: string; by: string; tz: string; pic: string; owes: string; bg: string; /** Whoever is looking said it, or wrote it down */ mine: boolean; heard: boolean; onPaid: () => void; onNot: () => void; onClose: () => void }> = ({ slip, word, who, by, tz, pic, owes, bg, mine, heard, onPaid, onNot, onClose }) => {
-  const T = useUi(words), { f } = useI18n(), hour = useHour();
+  const T = useUi(words), { f } = useI18n(), hour = useHour(), sep = useSep();
   return (
     <Over bg={bg} onClose={onClose} label={who} testid="one-slip">
       <div className="word-caught">
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center w-full">
           <Big e={pic} className="w-[min(8rem,20vh)] aspect-square" />
           <p className={`${BIG} mt-6 text-[clamp(1.9rem,8.6vw,3.6rem)]`}><Quote text={slip.quote} word={word} /></p>
-          <p className="mt-5 text-[17px] leading-snug text-slate-800 [text-wrap:balance]">{who}, {hour(slip.at, tz)}{by !== who ? <><br />{f(T.owes, { name: who, other: by })} {pic}</> : <><br />{owes}</>}</p>
+          <p className="mt-5 text-[17px] leading-snug text-slate-800 [text-wrap:balance]">{who}{sep}{hour(slip.at, tz)}{by !== who ? <><br />{f(T.owes, { name: who, other: by })} {pic}</> : <><br />{owes}</>}</p>
         </div>
         <div className={`word-caught-do ${mine || heard ? '' : '!grid-cols-1'}`}>{(mine || heard) && <button type="button" onClick={onNot} className={WHITE} data-testid="strike">{mine ? T.not : T.undo}</button>}<button type="button" onClick={onPaid} className={DARK} data-testid="paid">{T.done} {pic}</button></div>
       </div>

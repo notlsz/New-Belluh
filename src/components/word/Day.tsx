@@ -5,7 +5,7 @@ import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Game from './Game';
 import Phrased from '../Phrased';
-import { passOn } from './Lay';
+import { passOn } from '../../lib/passOn';
 import { BIG, DARK, WHITE } from './Slips';
 import type { Ours } from './useOurs';
 import { webOrigin } from '../../lib/address';
@@ -21,7 +21,7 @@ const Day: React.FC<{ me: One; them: One; ours: Ours; onClose: () => void }> = (
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.key !== 'Escape' || document.querySelector('[data-over]')) return; if (lines) setLines(false); else if (ban) setBan(false); else onClose(); }; window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key); }, [lines, ban]);
   useEffect(() => { if (!note) return; const x = window.setTimeout(() => setNote(null), 6000); return () => clearTimeout(x); }, [note]);
   const tell = async () => { const r = await passOn(T.tellText, `${webOrigin()}/?tab=word`); if (r && r !== 'shared') setNote(r === 'copied' ? f(T.told, { name: them.name }) : r); };
-  const put = async () => { const w = text.trim(); if (!w) return; if (needed(w)) { setBad(true); return; } trackEvent('word_banned'); setBan(false); setText(''); if (!(await ours.ban(w))) setNote(T.failed); };
+  const put = async () => { const w = text.trim(); if (!w) return; if (needed(w, t?.theirs?.lang)) { setBad(true); return; } trackEvent('word_banned'); setBan(false); setText(''); if (!(await ours.ban(w))) setNote(T.failed); };
   // The winner is asked once, as soon as there's a day to win; it stays there to tap until midnight
   const may = !!t?.won && !t.banned && !!t.mine, key = `ban:${ours.day}`; useEffect(() => { if (may && !shown(key)) { keepShown(key); const x = window.setTimeout(() => setBan(true), 3400); return () => clearTimeout(x); } }, [may]);
   const run = (t?.run ?? 0) > 1 ? <span className="word-clock">{f(T.run, { n: num(t!.run) })}</span> : null, small = 'word-link';

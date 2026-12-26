@@ -1,0 +1,46 @@
+// The words nobody can say, in Turkish (docs/dont-say-it.md, "At home")
+import type { List } from '../day.ts';
+
+const list: List = {
+  dated: {
+    '12-31': ['yıl', 'Gece yarısından önce olmaz. Sonra hep bir ağızdan.', '“Saat on ikide ne deniyordu?”', '“Bu akşam neyi kutluyoruz?”'],
+    '01-01': ['karar', 'Anlatmazsan daha uzun sürüyor.', '“Ee, ne değişecek?”', '“Spora başlıyor musun?”'],
+    '02-14': ['seni seviyorum', 'Göster.', 'Kahvaltıyı yatağa getir.', '“Ben de seni.”'],
+    '04-01': ['şaka', 'Emin misin?', 'Neredeyse doğru bir şey anlat.', '“Bugün günlerden ne?”'],
+  },
+  words: [
+    ['yani', 'Cümle onsuz da başlıyor.', '“Nasıl geçti, anlat.”', '“Ne demek istedin?”'],
+    ['fark etmez', 'Bir şey seç. Sesli. Nedenini de söyle.', '“Ne yiyelim?”', '“Senin film mi, benimki mi?”'],
+    ['neyse', 'Şimdi hepimiz merak ettik.', '“Ne diyordun?”', 'Hikâyenin tam ortasında sözünü kes.'],
+    ['geliyorum', 'Daha duştan çıkmadın.', '“Neredesin?”', '“Yemek hazır!”'],
+    ['çay', 'Bardağı göster, anlarlar.', '“Ne içersin?”', 'Ocağa su koy, sonra odadan çık.'],
+    ['trafik', 'Başka bir bahane bul.', '“Niye geç kaldın?”', '“Yol nasıldı?”'],
+    ['hiç', 'Mutlaka bir şey var.', '“Neyin var?”', '“Ne düşünüyorsun?”'],
+    ['canım', 'Bir adı var.', 'Omzuna bir battaniye ört.', '“Bana su getirir misin?”'],
+    ['beş dakika', 'Hiçbir zaman o kadar olmadı.', '“Hazır mısın?”', '“Çıkıyor muyuz?”'],
+    ['abi', 'Bir adı var.', '“Kim yazdı?”', 'Bugün olan bir şeyi heyecanla anlat.'],
+    ['kolay gelsin', 'Çalışan birini gör ve sus.', 'Bulaşıklara başla.', '“Hâlâ çalışıyorum.”'],
+    ['eline sağlık', 'Tabağı boş bırak, yeter.', 'Bir şeyler pişir ve önüne koy.', '“Nasıl olmuş?”'],
+    ['afiyet olsun', 'Sadece ye.', 'Karşısında yemeye başla.', '“Bak ne sipariş ettim.”'],
+    ['bakarız', 'Evet mi, değil mi?', '“Cumartesi gidiyor muyuz?”', '“Köpek alalım mı?”'],
+    ['gerçekten', 'Evet, dalga geçmiyorlar.', '“Bütün mutfağı topladım.”', '“Yolda ünlü birini gördüm.”'],
+    ['yarın', 'Bugün o zaman.', '“Onları ne zaman arayacaksın?”', '“Spora ne zaman başlıyoruz?”'],
+    ['pardon', 'Ne için, onu söyle.', 'Tam geçeceği yerde dur.', '“Bir şey unutmadın mı?”'],
+    ['telefon', 'Bırak elinden, kelimeye gerek kalmaz.', 'Onunkini sakla.', '“Uyumadan önce ne yapıyordun?”'],
+    ['sakin ol', 'Daha bir kere işe yaramadı.', 'Küçücük bir şeye çok sevin.', 'Küçücük bir şeye panikle.'],
+    ['hep', 'Bugün hesap tutmak yok.', '“Ben bunu sık yapıyor muyum?”', '“Genelde ne alırsın?”'],
+    ['acıktım', 'Parmağınla göster.', 'Buzdolabını aç, iç çek.', '“Şu an ne istersin?”'],
+    ['demiştim', 'Evet. Sıradaki konu.', 'Küçük bir hatanı kabul et.', '“Sonunda yağmur yağdı.”'],
+    ['bekle', 'Çoktandır öyleler zaten.', 'Yürümeye başla.', 'Haber vermeden bölümü aç.'],
+    ['kahve', 'Fincanı göster.', '“Şu an neye ihtiyacın var?”', '“Nerede buluşuyoruz?”'],
+    ['şarj', 'Priz aramaya başla, sessizce.', '“Neden kapalıydın?”', '“Yüzde kaç kaldı?”'],
+    ['güzel', 'Tam olarak nesi?', 'Gün batımını göster.', '“Bu renk nasıl?”'],
+    ['annem', 'Önce ara onu.', '“Kim aradı az önce?”', '“Yemek yapmayı kimden öğrendin?”'],
+    ['hadi', 'Şimdi ikna et bakalım.', '“Dışarı çıkmak istemiyorum.”', '“Biraz daha oturalım.”'],
+    ['uyku', 'Bu kadar erken mi?', 'Üstüne battaniye ört.', '“Bir bölüm daha?”'],
+    ['aynen', 'Bir cümle kur.', '“Bugün hava çok sıcak, değil mi?”', '“O film fazla uzundu.”'],
+    ['tamam', 'Şans senden yana olsun.', '“Ekmek alır mısın?”', '“Yedide orada ol.”'],
+    ['simit', 'Böl ve uzat.', '“Kahvaltıda ne var?”', '“Vapurda martılara ne atıyorsun?”'],
+  ],
+};
+export default list;

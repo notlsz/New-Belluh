@@ -1,0 +1,46 @@
+// The words nobody can say, in Indonesian (docs/dont-say-it.md, "At home")
+import type { List } from '../day.ts';
+
+const list: List = {
+  dated: {
+    '12-31': ['tahun', 'Jangan sebelum tengah malam. Setelah itu, teriak bareng.', '“Jam dua belas nanti teriak apa?”', '“Umur kamu berapa sih?”'],
+    '01-01': ['resolusi', 'Lebih awet kalau nggak diceritain.', '“Jadi, apa yang berubah?”', '“Mulai olahraga lagi?”'],
+    '04-01': ['bohong', 'Yakin?', 'Ceritakan yang hampir benar.', '“Tanggal berapa hari ini?”'],
+    '08-17': ['kerupuk', 'Makan saja, tangan di belakang.', '“Lomba apa yang paling seru?”', '“Itu digantung buat apa?”'],
+  },
+  words: [
+    ['terserah', 'Menu paling susah dipesan sedunia.', '“Mau makan apa?”', '“Filmmu atau filmku?”'],
+    ['otw', 'Padahal masih rebahan.', '“Sampai mana?”', '“Jadi jam berapa?”'],
+    ['sebentar', 'Sudah setengah jam.', '“Sudah siap?”', '“Kapan dicuci piringnya?”'],
+    ['nggak apa-apa', 'Pasti ada.', '“Kamu kenapa?”', '“Lagi marah?”'],
+    ['macet', 'Cari alasan lain.', '“Kok telat?”', '“Gimana jalannya tadi?”'],
+    ['capek', 'Semua juga. Cari kata lain.', '“Gimana hari ini?”', '“Keluar yuk nanti malam?”'],
+    ['makan', 'Tunjuk saja.', '“Lapar?”', '“Habis ini ngapain?”'],
+    ['sayang', 'Panggil namanya.', 'Selimuti dia.', '“Ambilin minum dong?”'],
+    ['wkwk', 'Ketawa beneran, baru sah.', 'Ceritakan lelucon paling garing.', 'Kirim foto lamanya.'],
+    ['santai', 'Belum pernah mempan.', 'Panik karena hal kecil.', '“Kita telat nih!”'],
+    ['hujan', 'Mereka punya jendela juga.', '“Jadi pergi?”', 'Lihat ke luar dan hela napas.'],
+    ['beneran', 'Iya. Serius.', '“Tadi aku ketemu artis.”', '“Aku sudah beresin dapur.”'],
+    ['gitu', 'Selesaikan kalimatnya.', '“Terus gimana?”', '“Jelasin dong.”'],
+    ['ngantuk', 'Masih sore.', 'Selimuti dia.', '“Satu episode lagi?”'],
+    ['kopi', 'Tunjuk gelasnya.', '“Lagi butuh apa?”', '“Ketemuan di mana?”'],
+    ['besok', 'Berarti hari ini.', '“Kapan mulai lari pagi?”', '“Kapan nelpon mereka?”'],
+    ['HP', 'Taruh, nanti katanya nggak perlu.', 'Sembunyikan punya dia.', '“Ngapain sebelum tidur?”'],
+    ['pokoknya', 'Kasih satu alasan.', '“Kenapa harus yang itu?”', 'Bantah hal sepele.'],
+    ['lupa', 'Berarti hilang dari kepala.', '“Tempat itu namanya apa ya?”', '“Sudah beli sabun?”'],
+    ['selalu', 'Hari ini nggak usah hitung-hitungan.', '“Aku sering begitu?”', '“Biasanya pesan apa?”'],
+    ['gampang', 'Kalau begitu, sekarang.', '“Bisa benerin ini?”', '“Siapa yang pesan tempat?”'],
+    ['nanti', 'Alias nggak.', '“Siapa yang buang sampah?”', '“Kapan kita bahas?”'],
+    ['enak', 'Dari satu sampai sepuluh, berapa?', 'Suapin satu sendok.', '“Gimana masakanku?”'],
+    ['diskon', 'Kamu nggak butuh itu.', '“Kok beli dua?”', '“Itu kardus dari mana?”'],
+    ['paket', 'Nggak ada yang datang. Nggak ada.', '“Siapa yang ngetuk pintu?”', '“Isinya apa?”'],
+    ['serius', 'Nggak ada yang ketawa.', '“Aku mau belajar main drum.”', 'Ceritakan yang hampir benar.'],
+    ['panas', 'Berdiri depan kipas saja.', '“Di luar gimana?”', 'Matikan kipasnya.'],
+    ['makasih', 'Tunjukkan.', 'Ambilkan segelas air.', 'Bawakan tasnya tanpa bicara.'],
+    ['kerjaan', 'Makan malam jadi menarik.', '“Ngapain saja hari ini?”', '“Besok kosong jam berapa?”'],
+    ['mama', 'Telepon dulu.', '“Siapa yang barusan telepon?”', '“Belajar masak dari siapa?”'],
+    ['sambal', 'Colek saja, jangan disebut.', '“Kurang apa makanannya?”', '“Kenapa keringetan?”'],
+    ['aduh', 'Tarik napas saja.', 'Jatuhkan sendok.', '“Keretanya baru saja lewat.”'],
+  ],
+};
+export default list;

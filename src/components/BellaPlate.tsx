@@ -7,7 +7,7 @@ import { belluhAgent, type Idea, type CoupleGoal, type BellaWatch, type BellaAct
 import { current } from '../../supabase/functions/_shared/goals';
 import { useI18n, useUi } from '../i18n';
 import daysUi from '../i18n/ui/days';
-import { LOCAL_APPS, RESEARCH_SOURCES, type AppCategory } from '../lib/localApps';
+import { appsOf, RESEARCH_SOURCES, type AppCategory } from '../lib/localApps';
 import WhatsAppDates from './WhatsAppDates';
 import { trackEvent } from '../services/analytics';
 
@@ -28,7 +28,7 @@ const BellaPlate: React.FC<{
   view: PlateView; onView: (v: PlateView) => void; partnerName: string | null; onClose: () => void;
   onAsk: (text: string) => void; onPrefill: (text: string) => void; onShowToast: (m: string, t: 'success' | 'error' | 'info') => void;
 }> = ({ view, onView, partnerName, onClose, onAsk, onPrefill, onShowToast }) => {
-  const { d, f, tag, country, date, lang } = useI18n();
+  const { d, f, tag, country, place, date, lang } = useI18n();
   // Names in a row the way people there write them: 食べログ、ホットペッパー; TheFork, Uber Eats
   const list = (xs: string[]) => xs.join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
   const P = d.app.plate, DAYS = useUi(daysUi);
@@ -334,7 +334,7 @@ const BellaPlate: React.FC<{
                         <Icon size={28} className="shrink-0" />
                         <div className="min-w-0 flex-1">
                           <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{P[`cat_${c}` as const]}</p>
-                          <p className="text-[15px] leading-snug text-slate-600">{list(LOCAL_APPS[country][c])}</p>
+                          <p className="text-[15px] leading-snug text-slate-600">{list(appsOf(place, country)[c])}</p>
                         </div>
                         <span className="shrink-0 text-[15px] font-semibold text-slate-900">{P.ready}</span>
                       </div>

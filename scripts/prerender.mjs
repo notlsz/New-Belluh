@@ -30,7 +30,7 @@ rmSync(join(dist, '.vite'), { recursive: true });
 
 // The pages, drawn with every language at hand (scripts/words.mjs only splits the browser's build)
 await build({ root, configFile: join(root, 'vite.config.ts'), logLevel: 'warn', build: { ssr: 'src/boot/prerender.tsx', outDir: work, emptyOutDir: true, copyPublicDir: false, rollupOptions: { output: { entryFileNames: 'prerender.mjs' } } } });
-const { draw, LOCALES, PERSONAL, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId } = await import(pathToFileURL(join(work, 'prerender.mjs')).href);
+const { draw, isRtl, LOCALES, OWN_LOCALES, OWN_PAGES, PERSONAL, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId } = await import(pathToFileURL(join(work, 'prerender.mjs')).href);
 
 // The first thing in every page's head: which language, and is this the app (src/boot/head.ts)
 const head = (await bundle({ entryPoints: [join(root, 'src/boot/head.ts')], bundle: true, minify: true, format: 'iife', target: 'es2019', write: false, logLevel: 'error' })).outputFiles[0].text.trim().replace(/<\/script/gi, '<\\/script');
@@ -56,22 +56,22 @@ const preloads = ({ js }, fonts, pictures = []) => [
 ].map(x => `    ${x}`).join('\n');
 
 const OG = { '/half': { image: '/og/half.jpg', alt: 'Half a face on blue, and a question mark on pink where the other half goes.' }, '/about': { image: '/og-supermarket.jpg', alt: 'A long supermarket aisle under bright lights, in black and white.' } };
-const CJK = new Set(['ja', 'ko', 'zh']);
+const CJK = new Set(['ja', 'ko', 'zh']), LATIN = new Set(['nl', 'tr', 'pl', 'id', 'ms', 'vi', 'sv', 'nb', 'da', 'ro']);
 /** The pages that open on a picture, and the ones in the big voice */
 const PHOTO = { '/': first('(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)'), '/invite': first('(min-width: 1024px) 28rem, 94vw'), '/half': HALVES }, BIG = new Set([...Object.keys(PHOTO), '/inside', '/vote', '/crush', '/quiz', '/gift', '/give', '/word', '/dare']);
 /** A link meant for someone is previewed with a card of its own */
 const CARD = { '/invite': 'invite-', '/gift': 'gift-', '/give': 'gift-', '/vote': 'vote-', '/crush': 'crush-', '/quiz': 'quiz-', '/draw': 'draw-', '/drawn': 'drawn-', '/wall': 'wall-', '/word': 'word-', '/dare': 'dare-' };
 /** The letters on the first screen: Belluh's own faces for Latin scripts; Japanese, Korean and Chinese use the device's */
-const fontsFor = (page, locale) => (BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
+const fontsFor = (page, locale) => (locale.own && !LATIN.has(locale.own) ? ['belluh-display-latin'] : BIG.has(page) ? ['belluh-display-latin', 'inter-latin'] : CJK.has(locale.lang) ? [] : ['newsreader-latin', 'dm-sans-latin']).slice(0, CJK.has(locale.lang) ? 1 : 2);
 
 function meta(page, locale, m) {
-  const url = SITE + pathIn(page, locale), og = OG[page] ?? { image: `/og/${CARD[page] ?? ''}${wordsId(locale.lang, locale.country)}.jpg`, alt: m.title };
+  const url = SITE + pathIn(page, locale), og = OG[page] ?? { image: `/og/${CARD[page] ?? ''}${locale.own ?? wordsId(locale.lang, locale.country)}.jpg`, alt: m.title };
   const tags = [
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}">`,
     // An invitation is for one person, a gift for two: they should unfurl in a chat, and not turn up in a search
     PERSONAL.includes(page) ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${url}">`,
-    ...(PERSONAL.includes(page) ? [] : [...LOCALES.map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${SITE}${pathIn(page, l)}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${page}">`]),
+    ...(PERSONAL.includes(page) ? [] : [...[...LOCALES, ...(OWN_PAGES.includes(page) ? OWN_LOCALES : [])].map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${SITE}${pathIn(page, l)}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${page}">`]),
     '<meta property="og:type" content="website">', '<meta property="og:site_name" content="Belluh">',
     `<meta property="og:locale" content="${locale.og}">`,
     `<meta property="og:title" content="${esc(m.title)}">`, `<meta property="og:description" content="${esc(m.description)}">`, `<meta property="og:url" content="${url}">`,
@@ -101,13 +101,13 @@ const save = (file, html) => { const to = join(dist, file); mkdirSync(dirname(to
 
 const groups = { ...groupOf(join(root, 'src/i18n')), app: 'app' };
 let count = 0, bytes = 0;
-for (const locale of LOCALES) for (const page of PUBLIC_PAGES) {
-  const m = await draw(page, locale), id = wordsId(locale.lang, locale.country), route = routeFor(page);
+for (const locale of [...LOCALES, ...OWN_LOCALES]) for (const page of locale.own ? OWN_PAGES : PUBLIC_PAGES) {
+  const m = await draw(page, locale), id = locale.own ?? wordsId(locale.lang, locale.country), route = routeFor(page);
   // Words the browser wouldn't have yet would hold the whole page back, and make React draw it again now and then
-  const late = m.words.filter(w => !['front', ...route.words].includes(groups[w]));
+  const late = m.words.filter(w => locale.own || !['front', ...route.words].includes(groups[w]));
   if (late.length) throw new Error(`prerender: ${page} reads ${late.map(w => (w === 'app' ? 'd.app' : w)).join(', ')} to draw itself, which its visitors don't have yet. Move the words to a table of the page's own (GROUPS in scripts/words.mjs).`);
-  const files = needs('src/boot/site.tsx', route.file, ...['front', ...route.words].map(g => `words:${g}/${id}`)), css = [...new Set([...entry.css, ...files.css])];
-  let html = fillIn({ lang: localeTag(locale.lang, locale.country), meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), PHOTO[page]) });
+  const files = needs('src/boot/site.tsx', route.file, ...(locale.own ? [`src/i18n/own/${id}.ts`] : ['front', ...route.words].map(g => `words:${g}/${id}`))), css = [...new Set([...entry.css, ...files.css])];
+  let html = fillIn({ lang: locale.own ?? localeTag(locale.lang, locale.country), attrs: locale.own && isRtl(locale.own) ? ' dir="rtl"' : '', meta: meta(page, locale, m), body: m.html, key: `${id}:${page}`, links: preloads(files, fontsFor(page, locale), PHOTO[page]) });
   // The rules this page uses are in the page; the full stylesheet follows without holding the first drawing back
   const own = css.map(c => sheets[c](html)).join('');
   html = html.replace(/ *<link rel="stylesheet"[^>]*>\n?/g, '').replace('  </head>', () => `    <style>${own}</style>\n${css.map(c => `    <link rel="stylesheet" crossorigin href="/${c}" media="print" onload="this.media='all'">`).join('\n')}\n    <noscript>${css.map(c => `<link rel="stylesheet" href="/${c}">`).join('')}</noscript>\n  </head>`);
@@ -121,8 +121,9 @@ save('app.html', fillIn({ lang: 'en', meta: shell, attrs: ' data-boot="app"', li
 save('404.html', fillIn({ lang: 'en', meta: shell, links: preloads(needs('src/boot/site.tsx', 'src/pages/NotFound.tsx'), []) }));
 
 const listed = PUBLIC_PAGES.filter(p => !PERSONAL.includes(p));
-save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${listed.flatMap(p => LOCALES.map(l =>
-  `  <url><loc>${SITE}${pathIn(p, l)}</loc>${LOCALES.map(x => `<xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE}${pathIn(p, x)}"/>`).join('')}</url>`)).join('\n')}\n</urlset>\n`);
+const every = p => [...LOCALES, ...(OWN_PAGES.includes(p) ? OWN_LOCALES : [])];
+save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${listed.flatMap(p => every(p).map(l =>
+  `  <url><loc>${SITE}${pathIn(p, l)}</loc>${every(p).map(x => `<xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE}${pathIn(p, x)}"/>`).join('')}</url>`)).join('\n')}\n</urlset>\n`);
 // (Invitations and gifts say "noindex" themselves. They aren't disallowed here: some chat apps ask this file before they
 // draw a link's preview, and that picture is half of what's being sent.)
 save('robots.txt', `# Everyone may read the public pages, assistants included. The app itself has nothing to index.\nUser-agent: *\nAllow: /\nDisallow: /login\nDisallow: /signup\n\nSitemap: ${SITE}/sitemap.xml\n`);

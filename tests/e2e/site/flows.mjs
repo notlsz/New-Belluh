@@ -84,6 +84,10 @@ await t('a tap before the page has woken up still counts', {}, async p => {
   let on; const held = new Promise(f => { on = f; }); await p.route(/\/assets\/.*\.js/, async r => { await held; await r.continue().catch(() => {}); }); // no script is in until it has been tapped
   await p.goto(base + '/', { waitUntil: 'commit' }); await p.getByTestId('hero-word').click({ noWaitAfter: true }); on(); await p.getByTestId('show').waitFor({ timeout: 25000 }); return is(await p.evaluate(() => location.pathname), '/word');
 });
+await t('the word can be asked for before the page can answer, and it says it heard', {}, async p => {
+  let on; const held = new Promise(f => { on = f; }); await p.route(/\/assets\/.*\.js/, async r => { await held; await r.continue().catch(() => {}); });
+  await p.goto(base + '/word', { waitUntil: 'commit' }); await p.getByTestId('show').click({ noWaitAfter: true }); const heard = await p.getByTestId('show').getAttribute('data-heard'); on(); await p.getByTestId('the-word').waitFor({ timeout: 25000 }); await p.getByTestId('curtain').waitFor({ state: 'detached', timeout: 9000 }); return is(String(heard) + ' ' + await p.locator('[data-heard]').count(), ' 0');
+});
 // Don't say it (docs/dont-say-it.md)
 await t('the word isn’t in the page until somebody looks, and then they’re playing', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async (p, _c, calls) => {
   const html = await (await fetch(`${base}/ja/word`)).text(); if (/data-word|data-testid="the-word"/.test(html)) return 'it’s in the page already'; await p.goto(`${base}/ja/word`); await p.getByTestId('show').click(); const w = await p.getByTestId('the-word').getAttribute('data-word'); await wait(p, 900); if (html.includes(`>${w}<`) || !/[ぁ-んァ-ヶ一-龠]/.test(w)) return w;

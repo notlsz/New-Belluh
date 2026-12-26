@@ -10,7 +10,8 @@ const MONEY: Record<string, [currency: string, dinner: number]> = {
   CH: ['CHF', 100], NO: ['NOK', 1000], SE: ['SEK', 900], DK: ['DKK', 700], PL: ['PLN', 200], CZ: ['CZK', 1200], HU: ['HUF', 18000], RO: ['RON', 250], TR: ['TRY', 2400],
   JP: ['JPY', 8000], KR: ['KRW', 60000], CN: ['CNY', 300], HK: ['HKD', 500], TW: ['TWD', 1600], SG: ['SGD', 100], MY: ['MYR', 120], TH: ['THB', 1000], ID: ['IDR', 400000], VN: ['VND', 600000], IN: ['INR', 2000],
   AE: ['AED', 250], SA: ['SAR', 250], IL: ['ILS', 300], EG: ['EGP', 1200], KZ: ['KZT', 20000], ZA: ['ZAR', 600],
-  MX: ['MXN', 800], BR: ['BRL', 200], AR: ['ARS', 60000], CL: ['CLP', 40000], CO: ['COP', 160000],
+  MX: ['MXN', 800], BR: ['BRL', 200], AR: ['ARS', 60000], CL: ['CLP', 40000], CO: ['COP', 160000], PE: ['PEN', 140],
+  PH: ['PHP', 1200], BD: ['BDT', 2000], NG: ['NGN', 40000], KE: ['KES', 3000],
 };
 /** Money whose smallest coin is a whole one: Stripe takes these amounts as they are, the rest in hundredths */
 const WHOLE = new Set(['JPY', 'KRW', 'VND', 'CLP']);
@@ -23,6 +24,7 @@ const DUO: Record<string, number> = {
   PL: 59.99, CZ: 399, HU: 5990, RO: 59.99, TW: 490, CL: 12990,
   BR: 59.9, CO: 39900, TR: 399, ZA: 219, MY: 49.9, TH: 349, VN: 229000, KZ: 4990,
   IN: 599, ID: 129000, EG: 299,
+  PH: 549, PE: 44.9, KE: 1299, NG: 9900, BD: 799,
 };
 
 export interface Duo { country: string; currency: string; month: number; year: number }

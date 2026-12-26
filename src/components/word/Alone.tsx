@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
-import { wordsId } from '../../i18n/locale';
+import { useHome } from './useHome';
 import words from '../../i18n/ui/word';
 import Curtain from './Curtain';
 import Phrased from '../Phrased';
@@ -29,14 +29,15 @@ const Alone: React.FC<{
   /** The site's own bar, on the page */ nav?: React.ReactNode; onClose?: () => void; want: Want; onWant: (w: Want) => void; onGame?: (on: boolean) => void; onGround?: (bg: string) => void; onStart: () => void;
   /** In Belluh already: who the two are, and how the other one gets in behind the link */ inside?: { me: string; them: string; invite: () => Promise<string | null> };
 }> = ({ nav, onClose, want, onWant, onGame, onGround, onStart, inside }) => {
-  const T = useUi(words), { f, num, lang, country } = useI18n(), id = wordsId(lang, country), post = usePost(), list = useList(id);
+  const T = useUi(words), { f, num } = useI18n(), { list: id } = useHome(T), post = usePost(), list = useList(id);
   // What day it is isn't known until this runs in somebody's browser: the page arrives with the curtain down
   const [day, setDay] = useState<string | null>(null), [me, setMe] = useState<Mine | null>(null), [pop, setPop] = useState(false), [world, setWorld] = useState<number | null>(null), [out, setOut] = useState<Sat[]>([]), [phone, setPhone] = useState(false), [open, setOpen] = useState<Sat | 'here' | null>(null), [note, setNote] = useState<string | null>(null);
   const look = () => { const d = dayIn(zone()); setDay(d); setMe(alone(d)); setOut(sat()); setPhone(!!here()); };
   useEffect(() => { look(); const back = () => { if (!document.hidden) look(); }; document.addEventListener('visibilitychange', back); return () => document.removeEventListener('visibilitychange', back); }, []);
   const bg = me && day ? colorOf(day) : GROUND, n = me?.said.length ?? 0; useEffect(() => onGround?.(bg), [bg]); useEffect(() => onGame?.(!!open), [!!open]);
   const entry = useMemo(() => (day && list ? wordOf(list, day) : null), [day, list]), before = useMemo(() => (day && !me ? lastAlone(day) : null), [day, me]);
-  const uncover = () => { if (!day) return; const x = { at: Date.now(), said: [] }; keepAlone(day, x); setMe(x); setPop(true); trackEvent('word_seen', { alone: true }); };
+  // Somebody quick has it open before the day has been looked up
+  const uncover = () => { const d = day ?? dayIn(zone()), x = { at: Date.now(), said: [] }; keepAlone(d, x); setDay(d); setMe(x); setPop(true); trackEvent('word_seen', { alone: true }); };
   const said = () => { if (!day || !me) return; const x = { ...me, said: [...me.said, Date.now()] }; keepAlone(day, x); setMe(x); buzz([12, 30, 22]); trackEvent('word_said', { alone: true }); void server.tick(id).then(r => { if (typeof r.data === 'number') setWorld(r.data); }); };
   const close = () => { setOpen(null); setNote(null); look(); }, x1 = onClose && <button type="button" onClick={onClose} aria-label={T.close} className="word-close"><X size={23} /></button>;
   // A game has the whole screen, and nothing lies under it
@@ -55,7 +56,7 @@ const Alone: React.FC<{
             {(out.length > 0 || phone) && <div className="flex flex-wrap justify-center gap-x-6">{phone && <button type="button" onClick={() => setOpen('here')} className="word-link" data-testid="still-here">{T.openAll}</button>}{out.slice(0, 3).map(s => <button key={s.id} type="button" onClick={() => setOpen(s)} className="word-link" data-testid="still-out">{s.two ? f(T.open, { name: s.them }) : T.openAll}</button>)}</div>}
           </div>
         </div>
-        {!me && <Curtain onOpen={uncover} stuck={!day} foot={o => <button type="button" onClick={o} className="deck-btn w-full bg-white text-slate-900 hover:bg-slate-100" data-testid="show">{T.show}</button>}>
+        {!me && <Curtain onOpen={uncover} foot={o => <button type="button" onClick={o} className="deck-btn w-full bg-white text-slate-900 hover:bg-slate-100" data-testid="show">{T.show}</button>}>
           {nav && <button type="button" onClick={() => go('/')} className="word-mark is-in" aria-label="Belluh"><span className="font-display">Belluh</span></button>}{x1}
           <h1 className={`${BIG} word-cover`}><Phrased text={T.cover} /></h1><p className="curtain-sub">{T.coverB}</p>
           {before && before.x.said.length > 0 && <p className="mt-6 text-[16px] font-semibold text-white">{f(before.x.said.length === 1 ? T.p1 : T.pN, { n: num(before.x.said.length), x: '████' })}</p>}

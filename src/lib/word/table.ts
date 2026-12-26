@@ -3,6 +3,7 @@
 import { nameFrom } from '../invite.ts';
 import { quoteFrom } from '../quote.ts';
 import { dayIn, isDay } from './day.ts';
+import { PICS, type Cost } from './where.ts';
 
 /** What whoever said it makes of it: fine, it doesn't count, or it's been paid */
 export type Plea = 'fair' | 'not' | 'paid';
@@ -11,7 +12,7 @@ export interface Seat { n: number; name: string; /** When they last looked at a 
 export interface Slip { k: string; day: string; /** Whose mouth it came out of */ who: number; /** Who heard it; the same one, if they owned up */ by: number; quote: string; plea: Plea | null; at: number; /** In Belluh each has the word of their own day and language, or one that was banned for them */ word?: string }
 export interface Table {
   two: boolean; /** Which language's words it's played with (src/lib/word/lists) */ list: string; /** Whose midnight */ tz: string; /** The first day it counts */ from: string;
-  /** What a slip costs: a place in the list of its kind (src/i18n/ui/word.ts, costs) */ cost: number; seats: Seat[]; slips: Slip[]; me: number; own: boolean;
+  /** What a slip costs: a place in the list of its kind (src/lib/word/where.ts) */ cost: number; /** The same as whoever set it picked it, where they live: a picture and what they call it */ price?: Cost | null; seats: Seat[]; slips: Slip[]; me: number; own: boolean;
 }
 export const LINE = 90, SEATS = 40;
 export const counts = (s: Slip): boolean => s.plea !== 'not';
@@ -32,8 +33,10 @@ export function lastDay(t: Pick<Table, 'slips' | 'seats' | 'me' | 'tz'>, before:
 // ---------- What's sealed ----------
 
 /** Who set it, and, when it's for two, who it's for */
-export interface Card { a: string; m?: string; /** What a slip costs */ c: number }
-export function cardFrom(x: any): Card | null { const a = nameFrom(typeof x?.a === 'string' ? x.a : ''), m = nameFrom(typeof x?.m === 'string' ? x.m : ''); return a ? { a, ...(m ? { m } : {}), c: whole(x?.c, 0, 9, 0) } : null; }
+export interface Card { a: string; m?: string; /** What a slip costs */ c: number; /** And what that is where they are. A card from before there was more than one list of prices has none. */ p?: Cost }
+/** A picture we have and a few words: it's shown to somebody as if a stranger had written it */
+const priceFrom = (x: unknown): Cost | null => { if (!Array.isArray(x) || x.length !== 2 || !x.every(s => typeof s === 'string')) return null; const pic = x[0] as string, what = quoteFrom(x[1], 48); return PICS.has(pic) && what ? [pic, what] : null; };
+export function cardFrom(x: any): Card | null { const a = nameFrom(typeof x?.a === 'string' ? x.a : ''), m = nameFrom(typeof x?.m === 'string' ? x.m : ''); const p = priceFrom(x?.p); return a ? { a, ...(m ? { m } : {}), c: whole(x?.c, 0, 9, 0), ...(p ? { p } : {}) } : null; }
 export const seatFrom = (x: any): string => nameFrom(typeof x?.n === 'string' ? x.n : '');
 export const lineFrom = (x: any): string => quoteFrom(x?.q, LINE);
 const whole = (v: unknown, a: number, b: number, or: number) => (Number.isInteger(v) && (v as number) >= a && (v as number) <= b ? (v as number) : or);

@@ -13,6 +13,7 @@ import { asks } from '../../lib/ask/api';
 import { dropAsk, keepAsk, type Sent } from '../../lib/ask/keep';
 import { AFTER, afters, askHash, EAT, eats, eveningsFrom, firstChoice, firstEvenings, HOURS, newKey, seal, shuffled, type Ask, type Choice } from '../../lib/ask/quiz';
 import { webOrigin } from '../../lib/address';
+import { passOn } from '../../lib/passOn';
 import { trackEvent } from '../../services/analytics';
 import { GROUND, useEvening } from './Quiz';
 import Watch from './Watch';
@@ -21,9 +22,9 @@ type Step = 'who' | 'quiz' | 'hold' | 'watch';
 const FIELD = 'w-full h-[4.4rem] rounded-[1.6rem] bg-white px-6 font-display text-[1.8rem] leading-none text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-[3px] focus:ring-slate-900', HOLD = 1500;
 
 const Maker: React.FC<{ open?: Sent | null; onClose: () => void; onStart: () => void }> = ({ open, onClose, onStart }) => {
-  const T = useUi(words), Q = useUi(twist), { f, lang, country, at } = useI18n(), E = useEvening();
+  const T = useUi(words), Q = useUi(twist), { f, lang, place, at } = useI18n(), E = useEvening();
   const [step, setStep] = useState<Step>(open ? 'watch' : 'who'), [sent, setSent] = useState<Sent | null>(open ?? null), [them, setThem] = useState(''), [me, setMe] = useState(''), [note, setNote] = useState<string | null>(null);
-  const [choice, setChoice] = useState<Choice>(() => firstChoice(country, lang)), [days, setDays] = useState<[string, string]>(() => firstEvenings(new Date())), [hour, setHour] = useState(19), all = eveningsFrom(new Date());
+  const [choice, setChoice] = useState<Choice>(() => firstChoice(place, lang)), [days, setDays] = useState<[string, string]>(() => firstEvenings(new Date())), [hour, setHour] = useState(19), all = eveningsFrom(new Date());
   useEffect(() => { const t = keptTwo(); if (t) { setMe(t.me); setThem(t.them); } }, []);
   useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', key); return () => { document.body.style.overflow = was; window.removeEventListener('keydown', key); }; }, []);
   const a = nameFrom(me), b = nameFrom(them), ask: Ask = { by: a, to: b, days, hour, ...choice };
@@ -40,9 +41,7 @@ const Maker: React.FC<{ open?: Sent | null; onClose: () => void; onStart: () => 
   const linkOf = (s: Sent) => `${webOrigin()}${at('/quiz')}${askHash(s.id, s.key)}`;
   /** Out through the phone's own share sheet, or onto the clipboard. False: they closed it again. */
   const pass = async (s: Sent): Promise<boolean> => {
-    const url = linkOf(s);
-    try { if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ text: T.text, url }); return true; } } catch (e) { if ((e as Error)?.name === 'AbortError') return false; }
-    try { await navigator.clipboard.writeText(`${T.text} ${url}`); setNote(f(T.copied, { name: s.ask.to })); } catch { setNote(url); } return true;
+    const how = await passOn(T.text, linkOf(s)); if (how === null) return false; if (how !== 'shared') setNote(how === 'copied' ? f(T.copied, { name: s.ask.to }) : how); return true;
   };
 
   // ---------- The hold ----------

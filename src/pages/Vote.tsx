@@ -15,6 +15,7 @@ import { dropVote, holdOwes, myVotes, toldVote } from '../lib/half/keep';
 import { unpack } from '../lib/half/pack';
 import { PAIRS } from '../lib/half/poster';
 import { rememberCta, trackEvent } from '../services/analytics';
+import { offerWays } from '../lib/passOn';
 import { go } from '../lib/go';
 import { openHalf } from '../lib/half/open';
 import { hasSession } from '../site/routes';
@@ -53,7 +54,7 @@ const Vote: React.FC<{ onGetStarted: () => void }> = ({ onGetStarted }) => {
   const send = async () => {
     const url = window.location.href;
     try { if (navigator.share) { await navigator.share({ text: T.textVote, url }); return; } } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(`${T.textVote} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 2400); } catch { /* the address bar has it */ }
+    offerWays(T.textVote, url); try { await navigator.clipboard.writeText(`${T.textVote} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 2400); } catch { /* the address bar has it */ }
   };
   const tap = async (side: 0 | 1) => {
     if (!id || !v?.open || picked !== null) return;

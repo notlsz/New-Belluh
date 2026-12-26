@@ -1,7 +1,7 @@
 // Two people, one word, and the screen split between them: what each of them owes lies on their own side. And a whole table: a stripe for everybody,
 // the one who said it most on top. Whoever hears it taps; it counts at once.
 import React, { useEffect, useRef, useState } from 'react';
-import { useI18n, useUi } from '../../i18n';
+import { isRtl, useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import { Top } from './Said';
 import HeapView from './HeapView';
@@ -16,7 +16,7 @@ export const Two: React.FC<{
   me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** One phone for both of them: nobody holding it is "I" */ both?: boolean; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
   /** `banned`: it wasn't the day's word but the one that's banned for them */ onSlip: (who: number, banned?: string) => void; onOpen: (k: string) => void;
 }> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, both, children, foot, onSlip, onOpen }) => {
-  const T = useUi(words), { f } = useI18n();
+  const T = useUi(words), { f, own } = useI18n();
   const side = (s: Side, mine: boolean) => { const say = mine ? told : wait || !s.owed.length ? note : null, full = s.owed.length > 0 || !!s.last?.quote; return (
     <section key={s.seat.n} className="two-side" data-testid={mine ? 'side-me' : 'side-them'} data-owed={s.owed.length} aria-label={s.seat.name}>
       <h2 className="two-name font-display">{s.seat.name}</h2>
@@ -29,7 +29,7 @@ export const Two: React.FC<{
     </section>
   ); };
   return (
-    <div className="two" data-testid="two" style={{ background: `linear-gradient(90deg, ${me.color} 50%, ${them.color} 50%)` }}>
+    <div className="two" data-testid="two" style={{ background: `linear-gradient(${isRtl(own) ? 270 : 90}deg, ${me.color} 50%, ${them.color} 50%)` }}>
       <div className="two-top"><Top word={me.word} line={line} bait={bait} pop={pop}>{children}</Top></div>
       <div className="two-sides">{side(me, true)}{side(them, false)}</div>
       {foot}

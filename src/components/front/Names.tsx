@@ -9,13 +9,14 @@ import table from '../../i18n/ui/two';
 import deckUi from '../../i18n/ui/deck';
 import { TONES } from '../../lib/deck';
 import { LAST_DAY, openTwo, setTwo, twoFrom, twoLink, useTwo, type Two } from '../../lib/two';
+import { offerWays } from '../../lib/passOn';
 import { trackEvent } from '../../services/analytics';
 
 /** Hands the page over with their names in it: the phone's own share sheet, or the link on the clipboard. True once copied. */
 export async function sendTwo(two: Two, at: string, text: string): Promise<boolean> {
   const url = twoLink(window.location.origin, at, two); trackEvent('two_sent');
   if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text, url }); } catch { /* closed again */ } return false; }
-  try { await navigator.clipboard.writeText(url); return true; } catch { return false; }
+  offerWays(text, url); try { await navigator.clipboard.writeText(url); return true; } catch { return false; }
 }
 /** To the names, with the first one ready to be typed */
 export const toNames = (): void => {

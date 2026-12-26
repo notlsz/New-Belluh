@@ -46,10 +46,37 @@ One phone is enough as well: "We're on one phone" keeps the score there, and not
 
 ## New Year's Eve
 
+**"Happy New ████!"** On December 31 the word nobody can say is in the one thing everybody wants to say. So from December 26 the front page and `/word` show the greeting with its bar on, in the
+greeting of wherever the reader is ("Prosit Neu████!", "Selamat ████ Baru!", 新█快乐！, "كل ███ وأنتم بخير"), with a button that posts it: a picture the size of a story, "I can't say it until
+midnight" under it. On the night itself, whoever hasn't slipped posts that picture and not a score.
+
+Under it runs a belt of the 51 places Belluh is at home in, in the order midnight gets there (`src/lib/word/greetings.ts`): Auckland is free first, and each bar lifts when it's midnight there,
+to the second, with the next one's clock beside it. Pictures are the place's own too: no champagne and no kiss on the greeting in Arabic, Indonesian, Malay, Bengali and Turkish.
+
 On December 31 the word is "year" in every language ("año", "Jahr", 年, 새해). Nobody can say it until midnight, when the whole room shouts it: the last ten seconds are counted down
 in numbers as large as the screen, on every phone that's playing and on the big one. A table can be set days
 before; whoever opens the link is told when it starts. On February 14 it's "love" (チョコ in Japan, 초콜릿 in Korea): show it instead. The front page brings
 up whichever is next by itself (`data-eve`, `src/boot/head.ts`).
+
+## At home
+
+The rule for everything new is in docs/growth/global-decisions.md, "Home". What it means here:
+
+- **48 lists of words** (`src/lib/word/lists/`). The eleven languages Belluh is written in have sixty words each and their days. English, Spanish, French and German have one more for each place that speaks
+  them its own way (`en-GB`, `en-IN`, `es-AR`, `fr-CA`, `de-CH`…): about fifteen of their own first, then what's left of the language's that people there would say too (`src/lib/word/on.ts`). `listFor` in
+  `where.ts` says whose list somebody gets: by their clock's country and what they read.
+- **17 languages only the game speaks** (`OWNS` in `src/i18n/locale.ts`, words in `src/i18n/own/`): Dutch, Turkish, Polish, Indonesian, Malay, Vietnamese, Thai, Arabic, Hebrew, Swedish, Norwegian, Danish,
+  Romanian, Hindi, Bengali, and Chinese as it's written in Taiwan and in Hong Kong. `/nl/word` and `/nl/dare` are there; the rest of Belluh opens in English for them, and the page says so by having its own small
+  footer and no menu to it. A couple in Belluh who read one of them play in it on Home as well (`InOwn`).
+- **What a slip costs** is what people there would bring each other: `where.ts`. The picture travels in the link with the words of whoever set it; whoever opens it in another language reads their own words for
+  the same picture (`costAt`).
+- **Scripts.** Arabic and Hebrew run from the right, board, picture and all. Letters that hold on to each other aren't taken apart to land one by one, Thai breaks where its words do (`src/lib/phrases.ts`), and
+  each script has its own face in the big voice, fetched only by who reads it.
+- **What's needed is needed everywhere:** `needed(word, list)` knows the seventeen as well. A word that means "no" in one language and nothing in another (Polish "nie", German "nie") counts by its list.
+
+A link that can't go through a share sheet (a computer, the browser inside Instagram) is copied, and the apps people there text on are beside it for ten seconds: `src/lib/passOn.ts`, `sendWays.ts`.
+
+None of the seventeen, nor the lists for places, has been read by somebody from there yet. That's marked in each market's log (docs/growth/markets), and is worth an hour of anybody's.
 
 ## The words
 
@@ -80,9 +107,10 @@ The rules for a word (`tests/word.test.ts` holds every one of them to it):
 - `src/components/word/`: `Curtain`, `Said` (the word, and `Top`, everything around it), `HeapView`, `Game` (one game from curtain to midnight, whoever keeps its score) with `Board` (two halves, or a
   stripe for everybody), `Slips` (asking what was said, being caught, one kiss), `Over` (midnight), `Lay` (setting a table), `Big` (the big screen) and `usePost`. Three ways to keep the
   score, one shape (`Store`): `useLink` (a table behind a link), `useHere` (one phone), `useOurs` (in Belluh). `Alone` is the word for one person, on the page and in Belluh (`Solo`); `Day` is
-  the two of a couple, with the ban; `Lines` is everything they said. Home's card and bar: `src/components/deck/WordFace.tsx`. The front page: `src/components/front/SayIt.tsx` and `Eve.tsx`.
+  the two of a couple, with the ban; `Lines` is everything they said. Home's card and bar: `src/components/deck/WordFace.tsx`. The front page: `src/components/front/SayIt.tsx`, `Eve.tsx` and `Hello.tsx` (the greeting and the belt).
 - `src/pages/Word.tsx`, `src/pages/Dare.tsx`. `src/services/word.ts` for a couple.
-- `src/i18n/ui/word.ts` and `wordFront.ts`. What a slip costs is written for each place: a milk tea, the croissants, fetching the rolls.
+- `src/i18n/ui/word.ts` and `wordFront.ts`, and `src/i18n/own/` for the seventeen. What a slip costs is written for each place: a milk tea, the croissants, fetching the rolls.
+- Preview cards: `scripts/og-cards.mjs` draws `word-` and `dare-` for all 28 (with the picture of what a slip costs there).
 - **The server is the database itself** (`20261228010000_word.sql`, called at `/rest/v1/rpc/word_*`), not a function: calls to a function are counted and the free plan ends at 500,000 a
   month, calls to the database aren't. An unchanged table answers in 30 bytes, and a page nobody's looking at asks nothing. `20261228020000_slips.sql` is the same for a couple in Belluh.
 - `supabase/functions/_shared/wordtell.ts` tells a phone, in the words of `wordpush.ts`: caught (once in ten minutes at most), the other one has looked, and at eight in the morning that
@@ -93,5 +121,5 @@ The rules for a word (`tests/word.test.ts` holds every one of them to it):
 
 ## Checks
 
-`npm test`, `node --test tests/e2e/word.e2e.test.mjs` for the server, and with the local stand-in up `tests/e2e/word.app.e2e.mjs` (two phones, a table, midnight, Belluh). After changing
+`npm test` (`tests/word.test.ts`, `tests/place.test.ts`), `node --test tests/e2e/word.e2e.test.mjs` for the server, and with the local stand-in up `tests/e2e/word.app.e2e.mjs` (two phones, a table, midnight, Belluh). After changing
 a list, look at its longest word at 375 by 667.

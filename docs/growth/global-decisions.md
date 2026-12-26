@@ -2,7 +2,53 @@
 
 Apply in every market unless a market file overrides them.
 
-## Seven decisions apply in every market
+## Eight decisions apply in every market
+
+### Home: every new thing is made for each place, not translated into it
+
+The founder's standing rule (2026-12-26): it should feel like home for the people of each country. So nothing new ships as one English thing with subtitles. It's made
+again in each place, from how people there talk, eat, flirt, celebrate and say no.
+
+**Where.** The 40 largest economies (the top fifth of about 195; IMF, 2026) that Belluh is sold or read in, and the largest of every continent that isn't among them. The
+list is `HOMES` in `src/i18n/place.ts`. Everywhere else gets its language's version, or English. Excluded markets stay excluded.
+
+**A place isn't a language.** English in Mumbai isn't English in Dublin, and Spanish in Buenos Aires isn't Spanish in Bogotá. Which country somebody is in comes from their
+clock (`placeIn`), their language from their browser. Whatever belongs to a place goes by the first, whatever is read by the second. Prices go by the clock too, on the page and at
+the checkout alike.
+
+What has to be there in each of them, and where it's kept (`tests/place.test.ts` and `tests/word.test.ts` hold every one of them to it):
+
+| What makes it home | Asked of it | Where |
+|---|---|---|
+| Words | What do two people there really say to each other without meaning it? "No worries" in Sydney, "abeg" in Lagos, gezellig in Utrecht. Written there, never translated | `src/lib/word/lists/` |
+| What it costs | What would you bring somebody to make up? A cuppa, unos mates, a cutting chai, a plate of jollof, den Abwasch | `src/lib/word/where.ts` |
+| Names | Two people who could live there | `NAMES`, `src/i18n/place.ts` |
+| A first date | What do two people do there on the first evening? Pizza or a curry, mini golf or a long walk | `src/lib/ask/quiz.ts` |
+| An evening | The hour they eat, the street, the traffic, the bridge | `src/i18n/cities.ts` |
+| Apps | What do they book, order, ride and pay with? Whatever has closed goes | `src/lib/localApps.ts`, `KITS` in `region.ts` |
+| Texting | What do they write on? A link goes out there first | `src/lib/sendWays.ts`, `TEXTING` |
+| The calendar | Which days do couples keep, and which do they leave to the family? | `LOVE_DAYS` in `jarvis.ts` |
+| The greeting | How is a new year wished, and which word in it is "year"? | `src/lib/word/greetings.ts` |
+| Money | Their currency, their step on the ladder | `supabase/functions/_shared/prices.ts` |
+| Help | A crisis line, read at its own site; without that, the general advice | `LINES` in `safety.ts` |
+| Type | Their script in the big voice, from the right where it's read from the right, lines broken where the language breaks them | `src/fonts.css`, `src/lib/phrases.ts`, `src/lib/ems.ts` |
+
+**What's asked before anything is written.** Who is in the room when a couple is a couple (the two of them, their friends, both families)? What is said out loud, and what's shown by
+doing? Who may tease whom, and who's asked politely? What would embarrass somebody in front of their mother? Which holiday is theirs, and which was sold to them? The answers are in each country's
+`culture` in `region.ts`; read it first, and write back what was learned.
+
+**What's never done.**
+
+- No flags, no costumes, no jokes about a people. The joke is always about the two in love.
+- Where most people don't drink, no wine and no champagne. Where a kiss isn't talked about in public, a coffee is what's owed first (ar, id, ms, bn, tr on the greeting).
+- Nothing about money bets where betting is forbidden; "a coin in the jar" isn't offered there.
+- In the 22 markets with discreet mode, nothing that could out a couple, and in Indonesia only the engaged and the married are spoken to.
+- Nothing gendered: a text goes to whoever they love. Where the grammar wants a gender, the sentence is written around it.
+- No word somebody needs to be safe is ever part of a game, in any of the languages (`NEVER` in `src/lib/word/day.ts`).
+- No number, no claim and no quote that isn't checked. What only Claude has written is marked † in the market's log until somebody from there has read it.
+
+**How a place is added.** Zone and spelling (`place.ts`), kit, calendar, price and crisis line on the server, then words, costs, names, first date, evening, apps, greeting; run the two tests,
+look at it at 390 and 1280 in that clock and language, `node scripts/growth-status.mjs`, and a line in the market's log.
 
 ### Price on a six-step ladder and keep annual at six months' price
 

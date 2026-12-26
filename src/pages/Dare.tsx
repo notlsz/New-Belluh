@@ -6,6 +6,7 @@ import words from '../i18n/ui/word';
 import Game from '../components/word/Game';
 import Linked from '../components/word/Linked';
 import { makeId } from '../components/word/Lay';
+import { useHome } from '../components/word/useHome';
 import { BIG, DARK, WHITE } from '../components/word/Slips';
 import { useLink } from '../components/word/useLink';
 import { askHash, askIn, seal } from '../lib/ask/quiz';
@@ -20,7 +21,7 @@ import { hasSession } from '../site/routes';
 const Full: React.FC<{ title: string; body?: string; children: React.ReactNode; testid: string }> = ({ title, body, children, testid }) => <div className="word-room" style={{ background: '#cdeedb' }} data-testid={testid}><div className="word-mid"><h1 className={`${BIG} text-[clamp(2.4rem,11vw,5rem)]`}>{title}</h1>{body && <p className="word-sub">{body}</p>}</div><div className="word-do">{children}</div></div>;
 /** Not at the table yet */
 const Asked: React.FC<{ id: string; sealKey: string; onIn: (s: Sat) => void }> = ({ id, sealKey, onIn }) => {
-  const T = useUi(words), { f, at } = useI18n(), store = useLink(id, sealKey, null, 2, false), mine = useRef(''), [state, setState] = useState<'at' | 'full' | 'failed'>('at'), t = store.table, card = store.card, url = `${webOrigin()}${at('/dare')}${askHash(id, sealKey)}`;
+  const T = useUi(words), { f, at } = useI18n(), { costOf } = useHome(T), store = useLink(id, sealKey, null, 2, false), mine = useRef(''), [state, setState] = useState<'at' | 'full' | 'failed'>('at'), t = store.table, card = store.card, url = `${webOrigin()}${at('/dare')}${askHash(id, sealKey)}`;
   const sit = async (name: string, again = false) => {
     if (!t || !card) return; const who = t.two ? t.seats.find(s => s.n !== 1)?.name ?? card.m ?? name : name, looked = !!dayNow(t, store.now()); mine.current ||= makeId(32); const sealed = await seal({ n: who }, sealKey, 'seat');
     for (let i = 0; i < 4; i++) {
@@ -36,7 +37,7 @@ const Asked: React.FC<{ id: string; sealKey: string; onIn: (s: Sat) => void }> =
   if (!t || !card) return <div className="word-room" style={{ background: '#0b0b0c' }} data-testid="opening" />;
   // A link for two that somebody else has opened already. Or it was them, somewhere else.
   if (state === 'full' || (t.two && (store.taken ?? 0) > 1)) return <Full testid="full" title={T.full} body={T.goneB}>{home}{t.two && <button type="button" onClick={() => { setState('at'); void sit('', true); }} className={WHITE} data-testid="its-me">{f(T.itsMe, { name: t.seats.find(s => s.n !== 1)?.name ?? '' })}</button>}</Full>;
-  const cost = (t.two ? T.costs2 : T.costsN)[card.c] ?? T.costs2[0];
+  const cost = costOf(t);
   return <Game store={t.two ? store : { ...store, table: { ...t, me: 0 } }} mark url={url} intro={{ title: f(t.two ? T.bets : T.all, { name: card.a }), whole: [card.a], body: f(t.two ? T.betsB : T.allB, { name: card.a, cost: cost[1] }), ask: !t.two, go: dayNow(t, store.now()) ? T.show : T.in, onIn: n => void sit(n) }} />;
 };
 const Dare: React.FC<{ onGetStarted: () => void }> = ({ onGetStarted }) => {

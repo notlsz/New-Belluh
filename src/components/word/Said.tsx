@@ -2,28 +2,30 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
-import { ems } from '../../lib/ems';
+import { ems, TIED } from '../../lib/ems';
 import { phrases } from '../../lib/phrases';
 import { linesOf, SQUARE } from '../../lib/word/say';
 import { clock } from '../../lib/word/day';
 import { buzz } from '../../lib/buzz';
 
 /** How much of its size a line needs: more where characters fill their square, and where something hangs below it */
-const high = (w: string) => (SQUARE.test(w) ? 1.16 : /[gjpqyçşţQ]/.test(w) ? 1.1 : .98);
+const high = (w: string) => (SQUARE.test(w) ? 1.16 : TIED.test(w) ? (/[\u0590-\u05ff]/.test(w) ? 1.08 : /[\u0e00-\u0e7f]/.test(w) ? 1.38 : 1.5) : /[gjpqyçşţQ]/.test(w) ? 1.1 : .98);
 const wide = (s: string) => ems(s) * (SQUARE.test(s) ? 1.02 : 1.035);
+/** Where letters change with the one next to them, only the font knows how wide a word is */
+const measured = (el: Element, s: string): number | null => { try { const c = document.createElement('canvas').getContext('2d')!; c.font = `100px ${getComputedStyle(el).fontFamily}`; return c.measureText(s).width / 100 * 1.04; } catch { return null; } };
 const Said: React.FC<{ word: string; /** It has just been uncovered */ pop?: boolean; most?: number; className?: string; /** What stands right above it and right under it, in the same room */ before?: React.ReactNode; after?: React.ReactNode }> = ({ word, pop, most = 420, className = '', before, after }) => {
-  const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), [set, setSet] = useState<{ lines: string[]; px: number } | null>(null), tall = high(word);
+  const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), say = useRef<HTMLParagraphElement>(null), tied = TIED.test(word), [set, setSet] = useState<{ lines: string[]; px: number } | null>(null), tall = high(word);
   useLayoutEffect(() => {
     const el = box.current; if (!el) return;
-    const fit = () => { const w = el.clientWidth, h = el.clientHeight - (top.current?.offsetHeight ?? 0) - (low.current?.offsetHeight ?? 0); if (!w || h <= 0) return; const lines = linesOf(word, wide, phrases(word), h / w / tall), px = Math.floor(Math.min(most, w / Math.max(...lines.map(wide)), h / (lines.length * tall))); setSet(o => (o && o.px === px && o.lines.join('|') === lines.join('|') ? o : { lines, px })); };
-    fit(); const ro = new ResizeObserver(fit); ro.observe(el); for (const x of [top.current, low.current]) if (x) ro.observe(x); return () => ro.disconnect();
+    const fit = () => { const w = el.clientWidth, h = el.clientHeight - (top.current?.offsetHeight ?? 0) - (low.current?.offsetHeight ?? 0); if (!w || h <= 0) return; const long = (s: string) => (tied && say.current && measured(say.current, s)) || wide(s), lines = SQUARE.test(word) && [...word].length < 4 ? [word] : linesOf(word, long, phrases(word), h / w / tall), px = Math.floor(Math.min(most, w / Math.max(...lines.map(long)), h / (lines.length * tall))); setSet(o => (o && o.px === px && o.lines.join('|') === lines.join('|') ? o : { lines, px })); };
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el); for (const x of [top.current, low.current]) if (x) ro.observe(x); if (tied) document.fonts?.addEventListener?.('loadingdone', fit); return () => { ro.disconnect(); document.fonts?.removeEventListener?.('loadingdone', fit); };
   }, [word, most]);
   let n = 0;
   return (
     <div ref={box} className={`said ${className}`}>
       {before && <div ref={top} className="said-before">{before}</div>}
-      <p className={`said-word font-display ${pop ? 'is-pop' : ''}`} style={{ fontSize: set?.px ?? 0, lineHeight: tall }} aria-label={word} data-testid="the-word" data-word={word}>
-        {(set?.lines ?? [word]).map((l, i) => <span key={i} className="said-line" aria-hidden="true">{[...l].map((c, k) => <span key={k} style={{ ['--i' as any]: n++ }}>{c}</span>)}</span>)}
+      <p ref={say} className={`said-word font-display ${pop ? 'is-pop' : ''}`} style={{ fontSize: set?.px ?? 0, lineHeight: tall }} aria-label={word} data-testid="the-word" data-word={word}>
+        {(set?.lines ?? [word]).map((l, i) => <span key={i} className="said-line" aria-hidden="true">{(tied ? l.split(/(?<=\s)/) : [...l]).map((c, k) => <span key={k} style={{ ['--i' as any]: n++ }}>{c}</span>)}</span>)}
       </p>
       {after && <div ref={low} className="said-after">{after}</div>}
     </div>

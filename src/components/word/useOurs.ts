@@ -2,7 +2,7 @@
 // game so the same screen plays it. Each of them has the word of their own day and language.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { wordsId } from '../../i18n/locale';
+import { listFor } from '../../lib/word/where';
 import { dayIn, endOf, plus, START, wordOf, zone, type Entry } from '../../lib/word/day';
 import { useList } from '../../lib/word/list';
 import { shown } from '../../lib/word/keep';
@@ -17,7 +17,7 @@ export interface Ours { day: string; known: boolean; today: Today | null; entry:
 const news = (x: Today | null, day: string) => !!x?.slips.some(s => s.me && !s.owned && s.plea === null && s.day === day && !shown(`caught:ours:${s.id}`));
 
 export function useOurs(me: One, them: One | null, tick: number): Ours {
-  const [day, setDay] = useState(() => dayIn(zone())), { lang, country } = useI18n(), id = wordsId(lang, country), partner = them?.id ?? null;
+  const [day, setDay] = useState(() => dayIn(zone())), { lang, country, place, mine: tongue } = useI18n(), id = listFor({ lang, country, place, mine: tongue }), partner = them?.id ?? null;
   const [x, setX] = useState<Today | null>(null), [of, setOf] = useState<string | null>(null), [known, setKnown] = useState(!them), [open, setOpen] = useState(false), skew = useRef(0), local = useRef<{ s: Slip; real: Promise<string | 'early' | null> }[]>([]), [n, bump] = useState(0);
   // Nobody has to reload at midnight: that's when it's over
   useEffect(() => { const x = window.setTimeout(() => setDay(dayIn(zone())), Math.min(2 ** 31 - 1, Math.max(0, endOf(day, zone()) - Date.now()) + 40)), back = () => setDay(dayIn(zone())); document.addEventListener('visibilitychange', back); return () => { clearTimeout(x); document.removeEventListener('visibilitychange', back); }; }, [day]);
