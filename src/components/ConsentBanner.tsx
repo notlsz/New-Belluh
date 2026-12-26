@@ -7,7 +7,7 @@ import { hasChosen, inGdprRegion, setConsent, openPrivacyCenter, CONSENT_EVENT }
 /** Not over anything somebody was sent (an invitation, a gift, half a face, a quiz, a drawing) or a sign-up form: their one button is where this
  *  would lie. And not over the first screen of a page with something to start on it: it asks once someone starts reading. Nothing that needs a yes is
  *  kept before the answer, so asking later changes nothing about their privacy. */
-const SENT = ['/invite', '/gift', '/half', '/vote', '/quiz', '/drawn', '/wall', '/signup', '/login'], STARTS = ['/', '/crush', '/draw'];
+const SENT = ['/invite', '/gift', '/half', '/vote', '/quiz', '/drawn', '/wall', '/dare', '/signup', '/login'], STARTS = ['/', '/word', '/crush', '/draw'];
 const notYet = () => { const { page } = splitPath(window.location.pathname); return SENT.includes(page) || (STARTS.includes(page) && window.scrollY < 160); };
 
 /**

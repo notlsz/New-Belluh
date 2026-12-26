@@ -8,6 +8,7 @@
 //              the reply may carry device: { calls, parts, ticket }; the app runs the calls on the phone and sends the text back)
 //            { action: 'react', entry_id: string }
 //            { action: 'drew', day, what?: 'drew' | 'bought' }   today's drawing hangs, or theirs was bought: tells the other one's phone, once
+//            { action: 'word', what: 'caught' | 'looked', id }   they were heard saying today's word (which slip), or this one has seen it (which day): the same
 //            { action: 'send_note', draft_id: string, text?: string }
 //            { action: 'discard_note', draft_id: string }
 //            { action: 'checkin', action_id: string, status: 'done' | 'not_yet' | 'skipped' }
@@ -23,6 +24,7 @@
 //            { action: 'goal_log', goal_id, amount } / { action: 'goal_stop', goal_id } / { action: 'watch_stop', watch_id }
 
 import { tellDrew } from '../_shared/drawtell.ts';
+import { tellWord } from '../_shared/wordtell.ts';
 import { cleanReply, REACT_INSTRUCTION } from '../_shared/agent.ts';
 import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
@@ -82,6 +84,7 @@ Deno.serve(async (req) => {
       case 'plan_respond': return out(await planRespond(ctx, String(body.plan_id ?? ''), body.option_id ? String(body.option_id) : null, String(body.note ?? '')));
       case 'plan_cancel': return out(await planCancel(ctx, String(body.plan_id ?? '')));
       case 'chat': return json(await chat(ctx, String(body.message ?? ''), body.mode === 'mediate' ? 'mediate' : 'chat', 'app', typeof body.photo === 'string' ? body.photo : null, body.memory ?? null, { screenshot: body.screenshot, gaps: body.gaps, device: body.device }));
+      case 'word': return json({ told: await tellWord(ctx.userId, ctx.partnerId, String(body.id ?? ''), body.what === 'looked' ? 'looked' : 'caught') });
       case 'drew': return json({ told: await tellDrew(ctx.userId, ctx.partnerId, String(body.day ?? ''), body.what === 'bought' ? 'bought' : 'drew') });
       case 'react': return json(await react(ctx, String(body.entry_id ?? '')));
       case 'offer_respond': return out(await offerRespond(ctx, String(body.message_id ?? ''), body.accept === true));

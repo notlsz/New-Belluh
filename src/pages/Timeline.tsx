@@ -22,10 +22,11 @@ import OurWeeks from '../components/OurWeeks';
 import { dateKey } from '../lib/deck';
 import { ground } from '../lib/deck';
 import { useDrawing } from '../components/draw/useDrawing';
+import { useSaid } from '../components/word/useSaid';
 import type { One } from '../lib/draw/who';
 import { calm } from '../lib/useSeen';
 
-const Museum = React.lazy(() => import('../components/draw/Museum')), Daily = React.lazy(() => import('../components/draw/Daily'));
+const Museum = React.lazy(() => import('../components/draw/Museum')), Daily = React.lazy(() => import('../components/draw/Daily')), SaidLines = React.lazy(() => import('../components/word/Lines'));
 
 interface TimelineProps {
   entries: JournalEntry[];
@@ -233,11 +234,13 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   };
 
   // The museum (docs/draw-me.md): the drawings, and everything here that both of them can see, hung along one wall
-  const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() })) : []), [entries, museum, currentUserId]);
+  const said = useSaid(museum?.me ?? null, museum?.them ?? null, tick), [lines, setLines] = useState<string | null>(null);
+  const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? [...said, ...entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() }))] : []), [entries, said, museum, currentUserId]);
   useEffect(() => { if (drawNow && museum?.them) { drawing.setOpen(drawing.day); onDrawn?.(); } }, [drawNow, !!museum?.them]);
-  const toEntry = (id: string) => document.getElementById(`entry-${id}`)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+  const toEntry = (id: string) => (id.startsWith('said:') ? setLines(id.slice(5)) : document.getElementById(`entry-${id}`)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }));
   return (
     <div className="min-h-screen bg-white" data-testid="story">
+       {lines && museum?.them && <React.Suspense fallback={null}><SaidLines me={museum.me} them={museum.them} at={lines} onClose={() => setLines(null)} /></React.Suspense>}
        {museum && !isConstellation && !isArchived && <React.Suspense fallback={<div className="h-[42rem]" style={{ background: ground('rose') }} />}>
           <Museum me={museum.me} them={museum.them} theirName={museum.theirName} entries={hung} day={drawing.day} now={drawing.today} tick={tick} onDraw={d => (museum.them ? drawing.setOpen(d ?? drawing.day) : onDrawThem?.())} onEntry={toEntry} />
           {drawing.open && museum.them && <Daily key={drawing.open} me={museum.me} them={museum.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.open === drawing.late ? drawing.before : null} onState={x => drawing.put(drawing.open!, x)} onClose={() => { drawing.setOpen(null); setTick(t => t + 1); }} />}

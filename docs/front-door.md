@@ -19,7 +19,7 @@ first photo did, so the photo is timed on its own.
 1. `vite build` makes two entries out of `index.tsx`: the **site** (`src/boot/site.tsx`, no app, no account connection) and
    the **app** (`src/boot/app.tsx`).
 2. `scripts/prerender.mjs` draws every public page in every language and writes it out: `/`, `/ja/`, `/ko/about`, and so on
-   (11 languages, 33 pages), each with its title, description, share card, language links, the few styles it needs
+   (11 languages, 35 pages), each with its title, description, share card, language links, the few styles it needs
    inline, and hints for only its own files. It also writes `app.html` (a splash, then the app), `404.html`,
    `sitemap.xml`, `robots.txt` and `llms.txt`.
 3. A few lines in the head (`src/boot/head.ts`) run before anything is drawn. Signed in on `/`: the splash and the app.
@@ -39,11 +39,13 @@ put it together on 2026-12-24 with the page before it and this one side by side:
 of the old page back in the new look. **Ask him before anything on it is taken away.**
 
 1. **A night out, and one line** (`src/components/front/HeroPhoto.tsx`): "{app} finds love. Belluh keeps it.", then the sentence that
-   says what Belluh is, because a stranger has five seconds: "The app for couples. One portrait a day, one date a week." The two of them are beside the words on a laptop and above them on
-   a phone; no word lies on a face. "Draw them" is first and starts the ten seconds at once, "Start free" second. Once the page is up the window behind them
+   says what Belluh is, because a stranger has five seconds: "The app for couples. One forbidden word a day, one date a week." The two of them are beside the words on a laptop and above them on
+   a phone; no word lies on a face. "Show me the word" is first and goes to the day's word (`/word`), "Start free" second. Once the page is up the window behind them
    moves: a few drops run down the glass and now and then a car's light passes over the rain (`rain.ts`, drawn with the photo's own
    pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
-   Right under it, **you draw each other** (`DrawEach.tsx`, docs/draw-me.md): two real drawings in their frames, stroke by stroke as they were
+   Right under it, **the word nobody can say** (`SayIt.tsx`, docs/dont-say-it.md): somebody says it three times, blacked out, and owes more kisses each time. In the last two
+   weeks of December New Year's Eve comes up after it, and before the day of lovers that one (`Eve.tsx`); both are in the page and the calendar shows one before anything is
+   drawn (`data-eve`, `src/boot/head.ts`). Then **you draw each other** (`DrawEach.tsx`, docs/draw-me.md): two real drawings in their frames, stroke by stroke as they were
    made, the plaques, and what each was sold for. The names on them are the page's own two.
 2. **Half you. Half them.** (`TwoHalves.tsx`): his half and hers as one face, and the button takes half of yours (docs/other-half.md).
    The seam can be dragged. Both portraits are licensed and synthetic, nobody's face (`public/half/README.md`).

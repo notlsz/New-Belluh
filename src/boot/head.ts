@@ -13,6 +13,9 @@ import { hasSession, PERSONAL, wantsApp } from '../site/routes';
   // Older invite links opened the home page; belluh.com/gift, with no gift in it, meant to give one
   const giving = page === '/gift' && !q.has('g'), to = page === '/' && q.has('invite') ? '/invite' : giving ? '/give' : page, paid = to === '/gift' && q.has('s');
   if ((to === '/invite' && q.get('from')) || paid) html.dataset.named = '';
+  // The two nights the word of the day was made for, while they're coming up (docs/dont-say-it.md): New Year's Eve, and the day of lovers, in Brazil in June
+  const now = new Date(), day = (now.getMonth() + 1) * 100 + now.getDate(), lovers = locale.lang === 'pt' && locale.country !== 'PT' ? 612 : 214;
+  if (day >= 1218 && day <= 1231) html.dataset.eve = 'ny'; else if (day >= lovers - 11 && day <= lovers) html.dataset.eve = 'love';
   let want = locale;
   // An address with a language in it was chosen, except on a link from someone else: that opens in the reader's language,
   // not the sender's

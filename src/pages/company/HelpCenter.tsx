@@ -23,7 +23,7 @@ type CatId = Extract<keyof (typeof table)['en']['cats'], string>;
 
 // Which articles sit in which topic, in reading order. faq-N is the Nth answer of the main FAQ.
 const CATS: { id: CatId; emoji: string; items: Ref[] }[] = [
-  { id: 'start', emoji: '👋', items: ['faq-2', 'faq-1', 'draw', 'museum', 'drawnBy', 'firstEntry', 'tabs', 'language'] },
+  { id: 'start', emoji: '👋', items: ['faq-2', 'faq-1', 'word', 'party', 'draw', 'museum', 'drawnBy', 'firstEntry', 'tabs', 'language'] },
   { id: 'partner', emoji: '💞', items: ['invite', 'faq-3', 'usThread', 'circles', 'archive'] },
   { id: 'bella', emoji: '✨', items: ['faq-4', 'faq-5', 'asksFirst', 'reachOut', 'faq-6', 'textSetup', 'faq-7', 'forget'] },
   { id: 'plans', emoji: '📅', items: ['faq-11', 'planTogether', 'yourDates', 'calendar', 'weekly', 'goals'] },

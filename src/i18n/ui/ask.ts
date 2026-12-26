@@ -82,7 +82,7 @@ const t: UiTable<typeof en> = {
     whoB: 'Les prénoms suffisent. Personne d’autre que vous deux ne les voit.', them: 'Son prénom', me: 'Ton prénom', next: 'Suivant',
     quiz: 'Voilà le quiz.', quizB: 'Touche ce que tu veux changer. {name} ne saura pas que la dernière question parle de toi.', shuffle: 'Mélanger', at: 'à {time}', looks: 'Parfait',
     hold: 'Appuie. Inspire.', holdB: 'Si tu lâches, ça part chez {name}.', press: 'Appuie ici', longer: 'Pas encore. Encore un peu.', letGo: 'Maintenant, lâche.', failed: 'Ce n’est pas parti. Appuie encore une fois.',
-    text: 'Trois questions, dix secondes. Réfléchis pas, tape 👀', copied: 'Copié. Colle-le à {name}.', pasted: 'Copié.', send: 'Envoyer', resend: 'Renvoyer',
+    text: 'Trois questions, dix secondes. Réfléchis pas, tape 👀', copied: 'Copié. Envoie-le à {name}.', pasted: 'Copié.', send: 'Envoyer', resend: 'Renvoyer',
     w0: 'Pas encore ouvert.', w0b: 'Garde cette page ouverte, tu verras chaque choix.', w1: '{name} vient d’ouvrir.', w1b: 'À l’instant.', w2: '{name} a commencé.', w2b: 'Sans se douter de rien.',
     picked: 'Pour {name}, c’est {x}.', pickedB: 'Très bon goût.', thenB: 'C’est en train d’arriver.', free: '{name} est libre {day}.', freeB: 'On y est presque.', knows: '{name} sait.', knowsB: 'Respire.', chase: '{name} court après Peut-être.', chaseB: 'Il s’échappe à chaque fois.',
     yes: '{name} a dit oui.', no: 'Pas cette fois.', noB: 'Tu as osé, et il faut du cran. Ce que tu as envoyé est déjà effacé.', done: 'D’accord',

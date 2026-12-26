@@ -30,9 +30,11 @@ export async function people(names, settings = []) {
 }
 /** One line in the shared journal */
 export const wrote = (p, days, content, more = {}) => { const at = new Date(Date.now() - days * DAY).toISOString(); return { user_id: p.id, content, title: null, type: 'text', is_shared: true, date: at, created_at: at, ...more }; };
-export async function couple(names = ['Sam', 'Maya'], settings = [], lines = true) {
+/** `seen`: both have looked at today's word already, so Home begins with the card a walk is about (docs/dont-say-it.md) */
+export async function couple(names = ['Sam', 'Maya'], settings = [], lines = true, seen = true) {
   const [a, b] = await people(names, settings);
   await must(service.from('partner_connections').insert({ user_id: a.id, partner_id: b.id, status: 'connected' }));
+  if (seen) for (const [i, p] of [a, b].entries()) { const tz = settings[i]?.timezone ?? 'America/Los_Angeles'; sql(`insert into word_days (user_id, day, lang, tz) values ('${p.id}', (now() at time zone '${tz}')::date, 'en', '${tz}') on conflict do nothing`); }
   if (lines) await must(service.from('journal_entries').insert([wrote(a, 1, 'We walked home the long way and it was perfect'), wrote(b, 2, 'Dreaming of noodles again')]));
   return [a, b];
 }

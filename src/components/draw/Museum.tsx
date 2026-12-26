@@ -4,6 +4,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/draw';
+import wordUi from '../../i18n/ui/word';
+import { Quote } from '../word/Slips';
 import Phrased from '../Phrased';
 import { Framed } from './Framed';
 import { Paper } from './Paper';
@@ -30,7 +32,7 @@ const Museum: React.FC<{
   me: One; them: One | null; /** What they're called before they're here */ theirName: string; entries: Hung[]; day: string; now: DrawDay | null; tick: number;
   /** Today's, or the one of a day that hasn't been unveiled */ onDraw: (day?: string) => void; onEntry?: (id: string) => void; /** Only once there's something in it */ quiet?: boolean; 
 }> = ({ me, them, theirName, entries, day, now, tick, onDraw, onEntry, quiet }) => {
-  const T = useUi(words), { f, num, date, lang, at: pathOf } = useI18n(), titleOf = useTitle(), P = usePlaque(), rooms = roomsOf(me, them), names = useMemo(() => ({ me: me.name, them: them?.name ?? theirName }), [me.name, them?.name, theirName]);
+  const T = useUi(words), V = useUi(wordUi), { f, num, date, lang, at: pathOf } = useI18n(), titleOf = useTitle(), P = usePlaque(), rooms = roomsOf(me, them), names = useMemo(() => ({ me: me.name, them: them?.name ?? theirName }), [me.name, them?.name, theirName]);
   const [rows, setRows] = useState<Row[] | null>(null), [done, setDone] = useState(false), [fw, setFw] = useState(sizeNow), [view, setView] = useState({ at: 0, wide: window.innerWidth }), [look, setLook] = useState<Row | null>(null), [note, setNote] = useState<string | null>(null), [making, setMaking] = useState(false), walk = useRef<HTMLDivElement>(null), loading = useRef(false);
   const PAGE = 30, load = async (before: string | null) => {
     if (loading.current) return; loading.current = true; const r = await museum.wall(them?.id ?? null, before, names, PAGE); loading.current = false; if (!r) { if (!before) setRows(o => o ?? []); setDone(true); return; }
@@ -52,6 +54,8 @@ const Museum: React.FC<{
   const { stops, wide } = useMemo(() => walkOf((rows ?? []).filter(r => (r.day !== day || !!r.link) && !came.includes(r)), rows ? hung : [], day, fw, doorway, done), [rows, came, hung, day, fw, doorway, done]), some = inView(stops, view.at, view.wide), room = roomAt(stops, view.at, view.wide) || day.slice(0, 7);
   useEffect(() => { if (!done && rows?.length && view.at + view.wide * 2.5 > wide) void load(oldest); }, [view.at, wide, done]);
   const theirs = now?.theirs ?? null, sealed = !!mine && !!theirs && theirs.price === null && !wasUnveiled(me.id, day), all = new Set((rows ?? []).map(r => `${r.day}${r.link ?? ''}${r.ofMe}`)).size;
+  /** What they said hangs here as well */
+  const works = all + entries.filter(e => e.said).length;
   /** Nothing left to do here today but look */
   const settled = !!them && !!mine && !sealed;
   const roomFor = (r: Row) => (r.ofMe ? rooms.theirs : rooms.mine), when = (d: string) => date(new Date(`${d}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' }), long = (d: string) => date(new Date(`${d}T12:00:00`), { month: 'long', day: 'numeric', year: 'numeric' });
@@ -75,6 +79,7 @@ const Museum: React.FC<{
     if (s.kind === 'work') return spot(s.key, s.x, s.w, first(s), work(s.row));
     if (s.kind === 'empty') return spot(s.key, s.x, s.w, '\u00a0', <div className="museum-work" data-testid="museum-empty"><Framed small color="#d6dbe2" paper="#ffffff" /><span className="museum-under">{T.missed}<span className="block font-medium text-slate-700">{s.who === 'me' ? T.missedMe : f(T.missedB, { name: names.them })}</span></span></div>);
     if (s.kind === 'photo') return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-photo" data-testid="museum-photo"><span><img src={s.hung.photo!} alt="" loading="lazy" decoding="async" draggable={false} /></span>{s.hung.text && <span className="museum-under line-clamp-3">{lineOf(s.hung.text, 90)}</span>}</button>);
+    if (s.kind === 'line' && s.hung.said) return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-said" data-testid="museum-said"><span className="font-display"><Quote text={s.hung.text} word={s.hung.said} /></span><span className="museum-said-by">{s.hung.who}<span className="block font-medium">{V.medium}{(s.hung.times ?? 1) > 1 ? ` ×${num(s.hung.times!)}` : ''}</span></span></button>);
     if (s.kind === 'line') return spot(s.key, s.x, s.w, first(s), <button type="button" onClick={() => onEntry?.(s.hung.id)} className="museum-line" data-testid="museum-line"><span className="font-display">{f(T.quote, { q: lineOf(s.hung.text, 120) })}</span><span className="mt-3 block text-[15.5px] font-semibold">{s.hung.who}</span></button>);
     return <div key="end" className="museum-stop museum-door" style={{ left: s.x, width: s.w }}><h2 className={`${HEAD} text-[calc(var(--fw)*.16)] [html:lang(ja)_&]:text-[calc(var(--fw)*.142)]`}><Phrased text={T.began} /></h2><p className="mt-2 text-[17px] font-semibold text-slate-800">{long(s.kind === 'end' ? s.day : day)}</p></div>;
   };
@@ -82,7 +87,7 @@ const Museum: React.FC<{
   return (
     <section className="museum" style={{ ['--room' as any]: wall(room), ['--fw' as any]: `${fw}px` }} data-testid="museum" data-room={room} data-n={rows ? all : -1}>
       <header className="museum-head"><div className="flex items-start justify-between gap-3"><h1 className={`${HEAD} text-[clamp(2.3rem,10vw,4.6rem)] !leading-[.98]`}><Phrased text={title} whole={[me.name, names.them]} /></h1><span className="hidden md:flex shrink-0 -mr-3 lg:mt-2">{([-1, 1] as const).map(w => <button key={w} type="button" onClick={() => go(w)} disabled={w < 0 ? view.at < 8 : view.at + view.wide > wide - 8} aria-label={w < 0 ? T.prev : T.further} className="w-12 h-12 flex items-center justify-center hover:opacity-65 disabled:opacity-25">{w < 0 ? <ChevronLeft size={30} /> : <ChevronRight size={30} />}</button>)}</span></div>
-        <div className="mt-2.5 min-h-[1.6rem] text-[16.5px] font-medium text-slate-800">{rows ? (all ? f(T.open, { n: num(all) }) : T.openNone) : '\u00a0'}</div></header>
+        <div className="mt-2.5 min-h-[1.6rem] text-[16.5px] font-medium text-slate-800">{rows ? (works ? f(T.open, { n: num(works) }) : T.openNone) : '\u00a0'}</div></header>
       <div ref={walk} className="museum-walk" tabIndex={0} role="region" aria-label={title} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); } }}>
         <div className="museum-wall" style={{ width: Math.max(wide, view.wide) }}>
           {them && now !== undefined && <>

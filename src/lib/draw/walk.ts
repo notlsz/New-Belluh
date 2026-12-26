@@ -2,7 +2,7 @@
 // them wrote and photographed that day. Everything has its place before it's drawn, so only what's in view has to be. Pure, so it's tested.
 import { baysOf, type Row } from './day.ts';
 
-export interface Hung { id: string; day: string; text: string; photo: string | null; who: string; at: number }
+export interface Hung { id: string; day: string; text: string; photo: string | null; who: string; at: number; /** They were caught saying this word that day, and how often (docs/dont-say-it.md) */ said?: string; times?: number }
 export type Stop = { x: number; w: number; key: string; room: string } & (
   | { kind: 'room'; n: number } | { kind: 'work'; row: Row; /** The first of its day says which day that was */ day: string | null }
   | { kind: 'empty'; day: string; /** Who didn't come */ who: 'me' | 'them' } | { kind: 'photo' | 'line'; hung: Hung; day: string | null } | { kind: 'end'; day: string });

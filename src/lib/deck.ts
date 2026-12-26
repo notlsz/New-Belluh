@@ -112,11 +112,12 @@ export function memoryOf<T extends DeckEntry>(entries: T[], now = new Date()): T
 
 /** Enough for two minutes. What asks something of you comes first, what only looks back comes last. */
 export const DECK_MAX = 6;
-export type CardKind = 'draw' | 'drawme' | 'drawn' | 'color' | 'jinx' | 'jinxed' | 'crush' | 'safe' | 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'halfnews' | 'half' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
-// A drawing of theirs that's waiting under its cloth comes before anything; the one nobody has begun comes after the evening
-const ORDER: CardKind[] = ['reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'jinxed', 'loved', 'line', 'both', 'question', 'jinx', 'safe', 'half', 'dayone', 'color', 'crush', 'bella', 'week', 'story', 'memory'];
+export type CardKind = 'word' | 'draw' | 'drawme' | 'drawn' | 'color' | 'jinx' | 'jinxed' | 'crush' | 'safe' | 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'halfnews' | 'half' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
+// The word of the day is dealt first: from the moment both have seen it, it counts. A drawing of theirs that's waiting under its cloth comes before
+// everything else; the one nobody has begun comes after the evening.
+const ORDER: CardKind[] = ['word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'jinxed', 'loved', 'line', 'both', 'question', 'jinx', 'safe', 'half', 'dayone', 'color', 'crush', 'bella', 'week', 'story', 'memory'];
 export interface Card { id: string; kind: CardKind; tone: Tone }
-const TONE: Record<CardKind, Tone> = { draw: 'rose', drawme: 'rose', drawn: 'rose', color: 'peach', jinx: 'lilac', jinxed: 'butter', crush: 'mint', safe: 'butter', reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', halfnews: 'butter', half: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
+const TONE: Record<CardKind, Tone> = { word: 'butter', draw: 'rose', drawme: 'rose', drawn: 'rose', color: 'peach', jinx: 'lilac', jinxed: 'butter', crush: 'mint', safe: 'butter', reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', halfnews: 'butter', half: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
 export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, 'has'>): Card[] {
   const rank = (k: CardKind) => ORDER.indexOf(k);
   return has.filter(c => !seen.has(c.id)).map((c, i) => ({ ...c, i })).sort((a, b) => rank(a.kind) - rank(b.kind) || a.i - b.i).slice(0, DECK_MAX).map(({ id, kind }) => ({ id, kind, tone: TONE[kind] }));

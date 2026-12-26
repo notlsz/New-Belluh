@@ -1,7 +1,7 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
 // the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
-// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md). They're committed, so the build doesn't draw them; run this after changing
+// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md), word- and dare-<words>.jpg for Don't say it (docs/dont-say-it.md). They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
@@ -78,13 +78,18 @@ const draw = (lang, F) => page(lang, '#fde9a9', `<div class="w">${big(F.title, l
 const drawn = (lang, D) => page(lang, '#fbd5ea', `<div class="w">${big(cut(`${D.drawnTitle}${/[.。]$/.test(D.drawnTitle) ? '' : lang === 'ja' || lang === 'zh' ? '。' : '.'}`)[0], lang, CJK[lang] ? 88 : 108)}<p>${esc(D.drawnLine)}</p></div>${framed('#ff9dbb', '#fff7fb', '', 'right:72px;top:52px;width:420px', '#f0668f')}`, FRAME + SAY);
 const wall = (lang, D) => page(lang, '#fde9a9', `<div class="w"><h1 class="d fit" data-room="600" data-max="${CJK[lang] ? 96 : 116}">${[D.wall.me, D.wall.ten].map(x => `<span>${esc(x)}</span>`).join('')}</h1><p>${esc(D.wallLine)}</p></div>${framed('#ffcf5e', '#fffbef', '<span class="d" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:210px;opacity:.72">?</span>', 'right:72px;top:52px;width:420px')}`, FRAME + SAY);
 
+/** Don't say it: the curtain, and what a dare looks like before it's opened. The word is on neither. */
+const lips = (at, px, turn) => `<img src="${photo('public/emoji/big/1f48b.webp')}" style="position:absolute;${at};width:${px}px;transform:rotate(${turn}deg)">`;
+const word = (lang, V) => page(lang, '#0b0b0c', `<div class="w"><h1 class="d fit" data-room="620" data-max="${CJK[lang] ? 88 : 108}" data-lines="3" style="width:620px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.cover).replace('，', '，<br>')}</h1><p>${esc(V.coverB)}</p></div><img src="${photo('public/emoji/big/1f910.webp')}" style="position:absolute;right:64px;top:118px;width:400px;transform:rotate(8deg)">`, `body{color:#fff} ${SAY} .w p{color:rgba(255,255,255,.88)}`);
+const dare = (lang, V) => page(lang, two('#ffa9c8', '#97c1f7'), `<div class="v"><p>${esc(V.until)}</p><i></i></div>${lips('left:96px;bottom:44px', 168, -14)}${lips('left:236px;bottom:18px', 168, 28)}${lips('right:92px;bottom:40px', 168, 12)}${lips('right:240px;bottom:58px', 168, -38)}${lips('right:196px;bottom:182px', 168, 64)}`, `${mark} .v{position:absolute;left:0;right:0;top:128px;text-align:center} .v p{font-size:44px;font-weight:600;color:#0f172a} .v i{display:block;width:760px;height:176px;margin:22px auto 0;background:#0b0b0c;border-radius:18px}`);
+
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)]]) {
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)], [`word-${id}`, word(lang, all[`word/${id}`].ui.word)], [`dare-${id}`, dare(lang, all[`word/${id}`].ui.word)]]) {
     if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow
