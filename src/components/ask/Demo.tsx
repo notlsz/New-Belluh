@@ -9,11 +9,11 @@ import { trackEvent } from '../../services/analytics';
 import Quiz, { GROUND } from './Quiz';
 
 const Demo: React.FC<{ onMake: () => void; className?: string }> = ({ onMake, className = '' }) => {
-  const T = useUi(words), { d, lang, country } = useI18n(), two = useTwo();
+  const T = useUi(words), { d, lang, place } = useI18n(), two = useTwo();
   // The page arrives with a Friday and a Saturday in it, and then it's this week's
   const [days, setDays] = useState<[string, string]>(['2027-01-08', '2027-01-09']), [end, setEnd] = useState<'yes' | 'no' | null>(null), [turn, setTurn] = useState(0);
   useEffect(() => setDays(firstEvenings(new Date())), []);
-  const ask: Ask = useMemo(() => ({ by: two?.them ?? d.common.partner, to: two?.me ?? d.common.me, days, hour: 19, ...firstChoice(country, lang) }), [two, d, days, country, lang]);
+  const ask: Ask = useMemo(() => ({ by: two?.them ?? d.common.partner, to: two?.me ?? d.common.me, days, hour: 19, ...firstChoice(place, lang) }), [two, d, days, place, lang]);
   return (
     <div className={`relative overflow-hidden isolate ${className}`} data-testid="demo">
       {end ? (

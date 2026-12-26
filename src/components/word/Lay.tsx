@@ -10,6 +10,7 @@ import { Big, Emoji } from '../../lib/emoji3d';
 import { webOrigin } from '../../lib/address';
 import { askHash, newKey, seal } from '../../lib/ask/quiz';
 import { nameFrom } from '../../lib/invite';
+import { passOn } from '../../lib/passOn';
 import { keptTwo, setTwo } from '../../lib/two';
 import { words as server } from '../../lib/word/api';
 import { dayIn, zone } from '../../lib/word/day';
@@ -20,11 +21,6 @@ import { useHome } from './useHome';
 
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 export const makeId = (n: number): string => { let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) if (b < 248 && s.length < n) s += LETTERS[b % 31]; return s; };
-/** Out through the phone's own share sheet, or onto the clipboard. The address, when neither works; null when they closed it again. */
-export async function passOn(text: string, url: string): Promise<'shared' | 'copied' | string | null> {
-  try { if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ text, url }); return 'shared'; } } catch (e) { if ((e as Error)?.name === 'AbortError') return null; }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); return 'copied'; } catch { return url; }
-}
 /** The next night the party is on: New Year's Eve, while it's still to come */
 export const eveFrom = (today: string): string | null => { const y = today.slice(0, 4), eve = `${y}-12-31`; return today < eve && today >= `${y}-12-01` ? eve : null; };
 

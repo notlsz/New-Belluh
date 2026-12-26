@@ -20,6 +20,7 @@ import { doneWaiting, holdPage, keepVote, keepWaiting, madeHere } from '../../li
 import { localeFor, pathIn } from '../../i18n/locale';
 import { nameFrom } from '../../lib/invite';
 import { trackEvent } from '../../services/analytics';
+import { offerWays } from '../../lib/passOn';
 
 /** One side, ready to be drawn */
 type Done = HalfFacts & { cut: HTMLCanvasElement };
@@ -151,7 +152,7 @@ const HalfMaker: React.FC<{ link?: { id: string; key: string } | null; /** On be
   const flash = () => { setCopied(true); setTimeout(() => alive.current && setCopied(false), 2400); };
   const sendWords = async (text: string, url: string) => {
     try { if (navigator.share) { await navigator.share({ text, url }); trackEvent('half_sent'); return; } } catch (e) { if ((e as Error)?.name === 'AbortError') return; }
-    if (await copy(`${text} ${url}`)) flash(); else setNote(url);
+    offerWays(text, url); if (await copy(`${text} ${url}`)) flash(); else setNote(url);
   };
   /** Files alone: with words beside them some apps drop out of the list, Instagram first */
   const sendFile = async (b: Blob, video = false) => {

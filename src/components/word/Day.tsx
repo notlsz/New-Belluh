@@ -5,7 +5,7 @@ import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Game from './Game';
 import Phrased from '../Phrased';
-import { passOn } from './Lay';
+import { passOn } from '../../lib/passOn';
 import { BIG, DARK, WHITE } from './Slips';
 import type { Ours } from './useOurs';
 import { webOrigin } from '../../lib/address';

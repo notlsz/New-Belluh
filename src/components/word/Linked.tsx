@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Game from './Game';
-import { passOn } from './Lay';
+import { passOn } from '../../lib/passOn';
 import { BIG, DARK } from './Slips';
 import { useHome } from './useHome';
 import { useLink } from './useLink';

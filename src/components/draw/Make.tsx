@@ -22,14 +22,10 @@ import { useSold } from '../../lib/draw/useSold';
 import { hashOf, madeUpId, newKey, open as unlock, priceFrom, quoteFrom, ROOMS, seal, workFrom, workOut, type Work } from '../../lib/draw/work';
 import { trackEvent } from '../../services/analytics';
 import { go } from '../../lib/go';
+import { passOn } from '../../lib/passOn';
 import DragonflyMark from '../DragonflyMark';
 
 const [ROSE, BLUE] = ROOMS;
-/** Out through the phone's own share sheet, or onto the clipboard. The address, when neither works; null when they closed it again. */
-export async function passOn(text: string, url: string): Promise<'shared' | 'copied' | string | null> {
-  try { if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ text, url }); return 'shared'; } } catch (e) { if ((e as Error)?.name === 'AbortError') return null; }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); return 'copied'; } catch { return url; }
-}
 export const Mark: React.FC = () => <div className="absolute z-10 inset-x-0 top-0 h-[4rem] flex items-center justify-center pointer-events-none"><button type="button" onClick={() => go('/')} className="pointer-events-auto flex items-center gap-1.5" aria-label="Belluh"><DragonflyMark size={22} rippleOnMount={false} className="mark-ink" /><span className="font-display text-[24px] leading-none">Belluh</span></button></div>;
 /** A room with something in the middle of it and what can be done about it below */
 export const Hall: React.FC<{ bg: string; children: React.ReactNode; foot?: React.ReactNode; testid?: string; at?: string; /** For somebody who's never heard of Belluh */ mark?: boolean }> = ({ bg, children, foot, testid, at, mark }) => (

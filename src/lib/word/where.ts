@@ -25,6 +25,7 @@ const COSTS: Record<string, { two: Cost[]; many: Cost[] }> = {
   'en-PH': { two: [['💋', 'a kiss'], ['🧋', 'a milk tea'], ['🍽️', 'the dishes'], ['💆', 'ten minutes of hilot']], many: [['🎤', 'a videoke song'], ['🪙', 'twenty pesos'], ['💪', 'ten push-ups'], ['🧹', 'the cleanup']] },
   'en-ZA': { two: [['💋', 'a kiss'], ['🍵', 'a cup of rooibos'], ['🍽️', 'the dishes'], ['🍫', 'a slab of chocolate']], many: [['🎤', 'a song'], ['🪙', 'ten rand'], ['🥩', 'braai duty'], ['🧹', 'the cleaning up']] },
   'en-NG': { two: [['💋', 'a kiss'], ['🍛', 'a plate of jollof'], ['🍢', 'a stick of suya'], ['🍽️', 'the dishes']], many: [['🎤', 'a song'], ['🎶', 'a dance in front of everybody'], ['🪙', 'two hundred naira'], ['💪', 'ten push-ups']] },
+  'es-LA': { two: [['💋', 'un beso'], ['☕', 'un café'], ['🍽️', 'los platos'], ['🍦', 'un helado']], many: [['🎤', 'una canción'], ['🪙', 'una moneda'], ['💪', 'diez flexiones'], ['🧹', 'la limpieza']] },
   'es-AR': { two: [['💋', 'un beso'], ['🧉', 'unos mates'], ['🍽️', 'los platos'], ['🥐', 'las medialunas']], many: [['🎤', 'una canción'], ['🪙', 'una luca'], ['💪', 'diez flexiones'], ['🥩', 'el próximo asado']] },
   'es-CO': { two: [['💋', 'un beso'], ['☕', 'un tinto'], ['🍽️', 'la loza'], ['🥟', 'unas empanadas']], many: [['🎤', 'una canción'], ['🪙', 'dos mil pesos'], ['💪', 'diez flexiones'], ['🧹', 'el aseo']] },
   'es-CL': { two: [['💋', 'un beso'], ['☕', 'un cafecito'], ['🍽️', 'la loza'], ['🥐', 'la once']], many: [['🎤', 'una canción'], ['🪙', 'una luca'], ['💪', 'diez flexiones'], ['🧹', 'la limpieza']] },

@@ -83,6 +83,20 @@ const lips = (at, px, turn) => `<img src="${photo('public/emoji/big/1f48b.webp')
 const word = (lang, V) => page(lang, '#0b0b0c', `<div class="w"><h1 class="d fit" data-room="620" data-max="${CJK[lang] ? 88 : 108}" data-lines="3" style="width:620px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.cover).replace('，', '，<br>')}</h1><p>${esc(V.coverB)}</p></div><img src="${photo('public/emoji/big/1f910.webp')}" style="position:absolute;right:64px;top:118px;width:400px;transform:rotate(8deg)">`, `body{color:#fff} ${SAY} .w p{color:rgba(255,255,255,.88)}`);
 const dare = (lang, V) => page(lang, two('#ffa9c8', '#97c1f7'), `<div class="v"><p>${esc(V.until)}</p><i></i></div>${lips('left:96px;bottom:44px', 168, -14)}${lips('left:236px;bottom:18px', 168, 28)}${lips('right:92px;bottom:40px', 168, 12)}${lips('right:240px;bottom:58px', 168, -38)}${lips('right:196px;bottom:182px', 168, 64)}`, `${mark} .v{position:absolute;left:0;right:0;top:128px;text-align:center} .v p{font-size:44px;font-weight:600;color:#0f172a} .v i{display:block;width:760px;height:176px;margin:22px auto 0;background:#0b0b0c;border-radius:18px}`);
 
+/** The same two in the languages only the game speaks (src/i18n/own), each in its own script, from the right where it's read from the right, and with what a slip costs there on it */
+const SCRIPT = { ar: ['arabic', 'U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC'], he: ['hebrew', 'U+0590-05FF,U+20AA,U+FB1D-FB4F'], th: ['thai', 'U+0E01-0E5B'], hi: ['devanagari', 'U+0900-097F,U+1CD0-1CF9,U+A830-A839,U+A8E0-A8FF'], bn: ['bengali', 'U+0980-09FE'] };
+CJK['zh-TW'] = 'TC'; CJK['zh-HK'] = 'HK';
+const codeOf = e => [...e].filter(c => c !== '️').map(c => c.codePointAt(0).toString(16)).join('-'), VIET = "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+1EA0-1EF9";
+function own(html, id) {
+  const of = SCRIPT[id], far = id === 'ar' || id === 'he';
+  const css = `${of ? face('D', `belluh-display-${of[0]}`, `;unicode-range:${of[1]}`) : ''}${face('D', 'belluh-display-latin-ext', `;unicode-range:${VIET},U+0100-017F,U+0218-021B`)}${face('Iv', 'inter-vietnamese', `;unicode-range:${VIET}`)}
+    ${of ? `.d,p{font-family:'D','I',sans-serif!important;letter-spacing:0!important} p{font-size:36px!important} .v p{font-size:52px!important} .d{line-height:${id === 'he' ? 1.06 : 1.3}!important}` : id === 'vi' ? "body{font-family:'I','Iv','Ix',sans-serif!important} .d{line-height:1.12!important;letter-spacing:-.012em!important;word-spacing:.07em}" : ''}
+    ${far ? '.w{left:auto!important;right:72px!important} .z{right:auto!important;left:64px!important} body>.b:not(.mid){left:auto;right:72px}' : ''}`;
+  return html.replace('<html lang', `<html dir="${far ? 'rtl' : 'ltr'}" lang`).replace('<div class="b">', '<div class="b" dir="ltr">').replace('</style>', `${css}</style>`);
+}
+const ownWord = (id, V) => own(word(id, V).replace('style="position:absolute;right:64px', 'class="z" style="position:absolute;right:64px'), id);
+const ownDare = (id, V, pic) => { const card = own(dare(id, V), id).replaceAll(photo('public/emoji/big/1f48b.webp'), photo(`public/emoji/big/${codeOf(pic)}.webp`)); return id === 'ar' || id === 'he' ? card.replace('#ffa9c8 50%,#97c1f7 50%', '#97c1f7 50%,#ffa9c8 50%').replace('body>.b:not(.mid){left:auto;right:72px}', '') : card; };
+
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
@@ -96,6 +110,16 @@ for (const id of ids) {
     await tab.evaluate(() => { const h = document.querySelector('.fit'); if (!h) return; const room = +h.dataset.room; let px = +h.dataset.max; const wide = () => (h.dataset.lines ? h.scrollWidth > room || h.offsetHeight > +h.dataset.lines * px * 1.25 : Math.max(...[...h.querySelectorAll('span')].map(s => s.getBoundingClientRect().width)) > room); h.style.fontSize = `${px}px`; while (px > 40 && wide()) { px -= 1; h.style.fontSize = `${px}px`; } });
     const file = join(out, `${name}.jpg`); await tab.screenshot({ path: file, type: 'jpeg', quality: 90 }); console.log(`${name}.jpg ${Math.round(statSync(file).size / 1024)} KB`);
     if (name === 'en') await tab.screenshot({ path: join(out, '../og.png'), type: 'png' }); // the press page's copy, and the app's own address
+  }
+}
+const { OWN_LOCALES } = await import('../src/i18n/locale.ts');
+for (const id of [...new Set(OWN_LOCALES.map(l => l.own))]) {
+  if ((only && !only.split(',').includes(id)) || (process.argv[3] && !['word', 'dare'].some(k => k.startsWith(process.argv[3])))) continue;
+  const V = { ...all['word/en'].ui.word, ...(await import(`../src/i18n/own/${id}.ts`)).default.word };
+  for (const [name, html] of [[`word-${id}`, ownWord(id, V)], [`dare-${id}`, ownDare(id, V, V.costs2[0][0])]]) {
+    await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
+    await tab.evaluate(() => { const h = document.querySelector('.fit'); if (!h) return; let px = +h.dataset.max; const high = parseFloat(getComputedStyle(h).lineHeight) / parseFloat(getComputedStyle(h).fontSize), wide = () => h.scrollWidth > +h.dataset.room || h.offsetHeight > +h.dataset.lines * px * high * 1.08; h.style.fontSize = `${px}px`; while (px > 40 && wide()) h.style.fontSize = `${(px -= 2)}px`; });
+    const file = join(out, `${name}.jpg`); await tab.screenshot({ path: file, type: 'jpeg', quality: 90 }); console.log(`${name}.jpg ${Math.round(statSync(file).size / 1024)} KB`);
   }
 }
 await browser.close();

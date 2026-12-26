@@ -5,14 +5,15 @@ import React from 'react';
 import { useI18n, useUi } from '../i18n';
 import strings from '../i18n/ui/metOnApp';
 
+/** By where they are, not by how their English is spelled: somebody in Munich reading British English isn't in Britain */
 const LEADING_APP: Record<string, string> = {
   US: 'Tinder', CA: 'Tinder', GB: 'Tinder', AU: 'Tinder', NZ: 'Tinder', IE: 'Tinder', IN: 'Tinder', SG: 'Tinder',
   BR: 'Tinder', MX: 'Tinder', CN: '探探',
 };
 
 /** The app to name for this reader, or null to say "dating apps" */
-export function leadingApp(country: string, lang: string): string | null {
-  const app = LEADING_APP[country];
+export function leadingApp(place: string, lang: string): string | null {
+  const app = LEADING_APP[place];
   if (!app) return null;
   if (app === '探探') return lang === 'zh' ? app : null;      // Tantan means nothing outside Chinese
   return app;
@@ -20,8 +21,8 @@ export function leadingApp(country: string, lang: string): string | null {
 
 const MetOnApp: React.FC<{ onStart: () => void }> = ({ onStart }) => {
   const T = useUi(strings);
-  const { f, country, lang } = useI18n();
-  const app = leadingApp(country, lang);
+  const { f, place, lang } = useI18n();
+  const app = leadingApp(place, lang);
   return (
     <section className="relative z-10 px-6 py-20 md:py-28">
       <div className="max-w-3xl mx-auto text-center">

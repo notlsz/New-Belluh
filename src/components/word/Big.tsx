@@ -30,7 +30,7 @@ const Big: React.FC<{ table: Table; day: string | null; entry: Entry | null; pic
   const rows = shown ? ranked(table, shown) : table.seats.map(seat => ({ seat, n: 0 })), word = entry?.[0] ?? '';
   return (
     <div ref={box} role="dialog" aria-modal="true" aria-label={T.big} data-app data-testid="big" className="big" style={{ background: over ? '#0b0b0c' : colorOf(shown ?? table.from) }}>
-      <button type="button" onClick={onClose} aria-label={T.close} className={`absolute z-20 top-4 right-4 w-12 h-12 flex items-center justify-center hover:opacity-65 ${over ? 'text-white' : ''}`}><X size={26} /></button>
+      <button type="button" onClick={onClose} aria-label={T.close} className={`absolute z-20 top-4 end-4 w-12 h-12 flex items-center justify-center hover:opacity-65 ${over ? 'text-white' : ''}`}><X size={26} /></button>
       {over ? <div className="big-over text-white" data-testid="big-over"><Burst emoji={['🎉', '✨', '🎆', '🥂']} n={160} /><h1 className="font-display"><Phrased text={newYear(over) ? T.newYear : T.free} /></h1></div> : (
         <div className="big-in">
           <div className="big-word"><Said word={word || '…'} most={900} before={<p className="big-until">{T.until}</p>} after={entry && <p className="big-line">{entry[1]}</p>} /><p className="big-clock font-display">{shown && <Clock end={endOf(shown, table.tz)} now={now} bare />}</p></div>

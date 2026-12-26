@@ -54,7 +54,7 @@ const t: UiTable<typeof en> = {
   },
   'pt-PT': {
     title: 'Disseste, perdeste.', lead: 'Uma palavra por dia que ninguém pode dizer. Se te escapar à frente de quem amas, deves-lhe um beijo. Até à meia-noite.', go: 'Mostra-me', says: ['“{x}.”', '“Não, a sério, {x}.”', '“Já disse: {x}!”'],
-    eve: 'No dia 31, ninguém diz “ano” até à meia-noite.', eveB: 'A festa inteira lê um só código. Escapou-te, cantas. À meia-noite, toda a gente grita.', eveGo: 'Preparar a nossa mesa', evePost: 'Publicar', eveU: 'Só posso dizê-lo à meia-noite.', eveW: 'Ninguém no mundo o pode dizer.',
+    eve: 'No dia 31, ninguém diz “ano” até à meia-noite.', eveB: 'A festa inteira lê um só código. Escapou-te, cantas. À meia-noite, toda a gente grita.', eveGo: 'Preparar a nossa mesa', eveDone: 'Guardado', evePost: 'Publicar', eveU: 'Só posso dizê-lo à meia-noite.', eveW: 'Ninguém no mundo o pode dizer.',
     love: 'A 14 de fevereiro, ninguém pode dizer “amo-te”.',
   },
 };
