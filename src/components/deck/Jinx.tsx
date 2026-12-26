@@ -39,6 +39,8 @@ const Jinx: React.FC<{ me: One; them: One; day: string; now: JinxDay | null; onS
   const answer = (i: number, p: JinxPick): { e?: string; face?: One; name: string } => { const q = five[i]; return q.kind === 'who' ? { face: two[p], name: two[p].name } : q.kind === 'eat' ? { e: EAT[q.two[p]], name: Q.eat[q.two[p]] } : { e: AFTER[q.two[p]], name: Q.after[q.two[p]] }; };
   const ask = (i: number) => { const q = five[i]; return q.kind === 'who' ? T.who[q.n] : T.which; };
   const share = async (text: string, ok: string) => { try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if ((e as Error)?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); say(ok); } catch { say(text); } };
+  // Whoever says it first is owed a kiss. The other one may have been quicker: then that's what it says.
+  const [calling, setCalling] = useState(false), call = async () => { if (calling || !state) return; setCalling(true); const by = await jinx.call(day, them.id); setCalling(false); if (!by) { say(D.failed, 'error'); return; } const x = { ...state, called: by }; setState(x); onState(x); trackEvent('jinx_called', { won: by === 'me' }); buzz(by === 'me' ? [24, 40, 24, 40, 60] : 12); window.dispatchEvent(new Event('belluh:refresh')); };
   const today = date(new Date(`${day}T12:00:00`), { month: 'long', day: 'numeric' }), here = webOrigin().replace(/^https?:\/\//, '');
   const ground = hit ? '#fde9a9' : mine || at >= FIVE ? '#dfd5fc' : '#ffffff', DARK = 'deck-btn w-full bg-slate-900 text-white hover:bg-black';
   return (
@@ -70,6 +72,7 @@ const Jinx: React.FC<{ me: One; them: One; day: string; now: JinxDay | null; onS
                   <span className={`shrink-0 flex items-center gap-1 ${up ? 'jinx-flip' : 'opacity-0'}`}>{(yes ? [a] : [a, b]).map((x, k) => x.face ? <img key={k} src={x.face.avatar} alt={x.name} className={`${yes ? 'w-[3.1rem] h-[3.1rem]' : 'w-10 h-10'} rounded-full object-cover`} /> : <Big key={k} e={x.e!} size={yes ? 50 : 38} />)}</span>
                 </li>); })}
             </ol>
+            {open > FIVE && n > 0 && <div className="mt-4 min-h-[3.625rem] flex items-center justify-center jinx-flip" aria-live="polite">{state?.called ? <p className="text-center text-[17px] font-semibold leading-snug [text-wrap:balance]" data-testid="jinx-called" data-by={state.called}>{f(state.called === 'me' ? T.first : T.late, { name: them.name })}</p> : <button type="button" disabled={calling} onClick={() => void call()} className="deck-btn w-full !text-[1.35rem] font-display bg-[#ff5fa2] text-slate-900 hover:bg-[#ff74ae]" data-testid="jinx-call">{T.jinx}</button>}</div>}
             <div className="mt-5 grid grid-cols-2 gap-2.5"><button type="button" onClick={() => void share(`${f(T.shareText, { date: today, n: num(n), all: num(FIVE) })}\n${hearts(mine!, theirs!)}\n${here}`, T.copied)} className="deck-btn w-full bg-white hover:bg-slate-50" data-testid="jinx-share">{T.share}</button><button type="button" onClick={onClose} className={DARK} data-testid="jinx-done">{T.done}</button></div>
             <p className="mt-3 text-center text-[15px] leading-snug text-slate-700">{T.tomorrow}</p>
           </div>

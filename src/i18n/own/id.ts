@@ -36,5 +36,18 @@ const w: OwnWords = {
     evePost: 'Bagikan', eveDone: 'Tersimpan', eveU: 'Baru boleh kuucapkan tengah malam nanti.', eveW: 'Nggak seorang pun di dunia boleh bilang.', eveN: 'Berikutnya: {place}',
     love: 'Satu hari tanpa kata “sayang”.', loveB: 'Tunjukkan saja.', loveGo: 'Main sama seseorang',
   },
+  kiss: {
+    name: 'Dua jempol', docTitle: 'Kayak apa bentuk genggaman kalian?', docLine: 'Satu HP, satu jempol seorang. Genggam tangannya. Lepas kalau sudah. Setiap kali, gambarnya beda.',
+    ask: ['Satu jempol seorang. Lalu cium.', 'Satu jempol seorang. Lalu peluk.', 'Satu jempol seorang. Lalu genggam tangannya.'], askB: 'Lepas kalau sudah. Yang barusan jadi gambar.',
+    next: 'Sekarang jempol satunya.', waits: 'Sekarang jempol {name}.', go: ['Cium.', 'Peluk.', 'Genggam.'], shut: 'Tutup mata. Lepas kalau sudah.', tap: 'Itu cuma ketukan. Biarkan jempol di situ sampai selesai.',
+    keys: 'Bukan layar sentuh? Satu orang tahan F, satunya J.', start: 'Susah ditahan? Ketuk untuk mulai', stop: 'Selesai', acts: ['Cium', 'Peluk', 'Genggam tangan'], act: 'Mau yang mana?',
+    secs: '{n} detik', nth: ['Ciuman ke-{n}', 'Pelukan ke-{n}', 'Genggaman ke-{n}'], long: ['Sekedip, sudah lewat.', 'Halo juga.', 'Mulai hangat.', 'Nah, ini baru.', 'Kopinya sudah dingin.', 'Nasinya gosong.', 'Kami bingung mau lihat ke mana.'],
+    let: 'Yang lepas duluan: {name}.', both: 'Kalian lepas bersamaan.', wait: 'Jempol {name} sudah menunggu {n} detik.', moved: '{name} nggak bisa diam.', still: '{name} nggak bergerak sama sekali.', sides: ['jempol kiri', 'jempol kanan'], whose: 'Jempol siapa ini?', ph: ['Kiri', 'Kanan'],
+    eve: 'Di malam tahun baru, mulai sesaat sebelum tengah malam. Selesainya baru tahun depan.', span: 'Dari {a} sampai {b}',
+    first: ['Ciuman pertama {y}', 'Pelukan pertama {y}', 'Genggaman pertama {y}'], clip: 'Unggah videonya', again: 'Sekali lagi', text: ['Begini bentuk ciuman kami. Kalian?', 'Begini bentuk pelukan kami. Kalian?', 'Begini bentuk genggaman kami. Kalian?'], yours: 'Punya kalian kayak apa?',
+    apart: 'Lagi nggak bareng?', tonight: 'Kirim buat nanti malam', tonightText: 'Nanti malam sisakan satu jempol ya. Aku butuh.', copied: 'Tersalin. Tinggal kirim.', asked: '{name} butuh satu jempolmu nanti malam.',
+    every: 'Besok, HP kalian yang bilang kapan.', everyB: 'Sekali sehari, di jam yang nggak ada yang tahu, HP kalian berdua bilang: sekarang. Cari satu sama lain, taruh satu jempol seorang di HP yang sama, dan itulah gambar hari ini. Semuanya terpajang di satu museum, milik kalian berdua.', keepAll: 'Simpan semuanya',
+    rulesT: 'Harus berdua.', rules: ['Begitu satu jempol diangkat, selesai.', 'Tanpa kamera, tanpa akun. Gambarnya dibuat di HP ini dan tetap di sini.', 'Nggak ada peringkat, dan nggak ada yang diberi tahu.'], pay: 'Bayar', paid1: 'Satu utang lunas.', paidN: '{n} utang lunas.',
+  },
 };
 export default w;

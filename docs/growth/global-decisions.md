@@ -22,6 +22,7 @@ What has to be there in each of them, and where it's kept (`tests/place.test.ts`
 |---|---|---|
 | Words | What do two people there really say to each other without meaning it? "No worries" in Sydney, "abeg" in Lagos, gezellig in Utrecht. Written there, never translated | `src/lib/word/lists/` |
 | What it costs | What would you bring somebody to make up? A cuppa, unos mates, a cutting chai, a plate of jollof, den Abwasch | `src/lib/word/where.ts` |
+| The kiss | Is it something people there talk about? Where it isn't, it's a hand in the other one's or a hug first, and the text never brings a kiss up by itself | `src/lib/kiss/where.ts` |
 | Names | Two people who could live there | `NAMES`, `src/i18n/place.ts` |
 | A first date | What do two people do there on the first evening? Pizza or a curry, mini golf or a long walk | `src/lib/ask/quiz.ts` |
 | An evening | The hour they eat, the street, the traffic, the bridge | `src/i18n/cities.ts` |
@@ -126,7 +127,7 @@ The product stays fully inclusive everywhere; what changes is exposure. In these
 
 | Risk | Default in criminalising markets |
 |---|---|
-| Lock-screen outing | Neutral notification previews ("You have a new note"), with no partner name, pronoun or content |
+| Lock-screen outing | Neutral notification previews ("You have a new note"), with no partner name, pronoun or content. **Built 2026-12-26, for every push** (`_shared/lockscreen.ts`): by where they live or where their clock is |
 | Bella on a shared or inspected phone | Bella's channel messages are neutral and contain no intimate content; a "Bella goes quiet" code word pauses outbound messages |
 | Device inspection | App lock (PIN or biometric) and an optional neutral icon and name |
 | Data seizure or subpoena | No sexual-orientation field stored in plaintext; partner gender not required; journal encrypted; minimal log retention; no in-country storage unless the law compels it† |

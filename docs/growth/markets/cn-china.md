@@ -33,6 +33,7 @@ See [strategy.md](../strategy.md), "Excluded and restricted markets".
 
 Newest first.
 
+- 2026-12-26: The kiss (docs/kiss.md): once a day, at a moment nobody knows, both phones say "Now."; one phone, two thumbs, and what it draws hangs in the museum. Here it begins as a kiss. Written by Claude, not read by anybody there yet.
 - 2026-12-26: Made at home (global-decisions.md, "Home"): the word of the day in its own words (zh), and what a slip costs as people there would pay it; "新年快乐！" is the greeting nobody can finish on December 31; the evening somebody forgot was there already; a link is copied for WeChat, which takes nothing else; a first date starts from hotpot or boba. Written by Claude, not read by anybody from there yet†.
 - 2026-11-02: Bring your story from the app you met on (PR #164): local dating-app list 陌陌, Soul, 探探, Blued, 青藤之恋† (all screenshots; China stays excluded, this serves Chinese-speaking couples abroad). Research: research/dating-apps.md.
 - 2026-11-01: Market file created; verdict from the 100-country research.

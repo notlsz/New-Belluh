@@ -81,7 +81,7 @@ test('two rooms that can be told apart, whatever the two of them wear', () => {
   for (const c of ['matcha', 'cloud', 'lemon', 'bubblegum', 'mix-300']) { const r = roomOf(c, true); assert.ok(contrast('#171a2e', r.paper) > 12); assert.ok(contrast('#0f172a', r.bg) > 7); }
 });
 test('in the deck: theirs under its cloth comes first, one nobody has begun after the evening', () => {
-  const kinds = deckOf([{ kind: 'draw', id: 'draw:1' }, { kind: 'evening', id: 'e' }, { kind: 'question', id: 'q' }], { has: () => false }).map(c => c.kind); assert.deepEqual(kinds, ['evening', 'draw', 'question']); assert.equal(deckOf([{ kind: 'evening', id: 'e' }, { kind: 'drawme', id: 'd' }], { has: () => false })[0].kind, 'drawme');
+  const kinds = deckOf([{ kind: 'draw', id: 'draw:1' }, { kind: 'evening', id: 'e' }, { kind: 'question', id: 'q' }], { has: () => false, today: [] }).map(c => c.kind); assert.deepEqual(kinds, ['evening', 'draw', 'question']); assert.equal(deckOf([{ kind: 'evening', id: 'e' }, { kind: 'drawme', id: 'd' }], { has: () => false, today: [] })[0].kind, 'drawme');
 });
 test('looked for often while they’re drawing, and less and less while nobody comes', () => {
   assert.ok(nextLook({ here: true, opened: 'x', step: 1 }, 0) < 2000); assert.ok(nextLook(null, 0) < 5000); assert.equal(nextLook(null, 9e9), 45_000); assert.equal(nextLook({ here: false, opened: 'x', step: 0 }, 9e9), 30_000);

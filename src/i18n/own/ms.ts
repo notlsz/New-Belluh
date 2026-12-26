@@ -36,5 +36,18 @@ const w: OwnWords = {
     evePost: 'Kongsi', eveDone: 'Dah disimpan', eveU: 'Tengah malam nanti baru saya boleh sebut.', eveW: 'Tak ada sesiapa di dunia boleh sebut.', eveN: 'Seterusnya: {place}',
     love: 'Sehari tanpa perkataan “sayang”.', loveB: 'Tunjukkan saja.', loveGo: 'Main dengan seseorang',
   },
+  kiss: {
+    name: 'Dua ibu jari', docTitle: 'Macam mana rupa genggaman kamu berdua?', docLine: 'Satu telefon, seorang satu ibu jari. Genggam tangannya. Lepaskan bila sudah. Setiap kali, lukisannya lain.',
+    ask: ['Seorang satu ibu jari. Kemudian cium.', 'Seorang satu ibu jari. Kemudian peluk.', 'Seorang satu ibu jari. Kemudian genggam tangan.'], askB: 'Lepaskan bila sudah. Yang tadi jadi lukisan.',
+    next: 'Sekarang ibu jari yang satu lagi.', waits: 'Sekarang ibu jari {name}.', go: ['Cium.', 'Peluk.', 'Genggam.'], shut: 'Pejam mata. Lepaskan bila sudah.', tap: 'Itu cuma ketikan. Biarkan ibu jari di situ sampai habis.',
+    keys: 'Bukan skrin sentuh? Seorang tekan F, seorang lagi J.', start: 'Susah nak tahan? Ketik untuk mula', stop: 'Sudah', acts: ['Cium', 'Peluk', 'Genggam tangan'], act: 'Nak yang mana?',
+    secs: '{n} saat', nth: ['Ciuman ke-{n}', 'Pelukan ke-{n}', 'Genggaman ke-{n}'], long: ['Kelip mata, dah habis.', 'Hai juga.', 'Dah mula rasa.', 'Haa, yang ini baru betul.', 'Teh dah sejuk.', 'Nasi dah hangit.', 'Kami tak tahu nak pandang mana.'],
+    let: 'Yang lepas dulu: {name}.', both: 'Kamu berdua lepas serentak.', wait: 'Ibu jari {name} dah tunggu {n} saat.', moved: '{name} tak reti duduk diam.', still: '{name} langsung tak bergerak.', sides: ['ibu jari kiri', 'ibu jari kanan'], whose: 'Ibu jari siapa ni?', ph: ['Kiri', 'Kanan'],
+    eve: 'Pada malam tahun baharu, mula sejurus sebelum tengah malam. Habisnya tahun depan.', span: 'Dari {a} hingga {b}',
+    first: ['Ciuman pertama {y}', 'Pelukan pertama {y}', 'Genggaman pertama {y}'], clip: 'Siar videonya', again: 'Sekali lagi', text: ['Beginilah rupa ciuman kami. Kamu pula?', 'Beginilah rupa pelukan kami. Kamu pula?', 'Beginilah rupa genggaman kami. Kamu pula?'], yours: 'Yang kamu punya macam mana?',
+    apart: 'Tak bersama sekarang?', tonight: 'Hantar untuk malam ini', tonightText: 'Malam ni simpan satu ibu jari. Saya perlukan.', copied: 'Disalin. Sekarang hantar.', asked: '{name} perlukan satu ibu jari kamu malam ini.',
+    every: 'Esok, telefon kamu akan beritahu bila.', everyB: 'Sekali sehari, pada masa yang tiada siapa tahu, kedua-dua telefon kamu berkata: sekarang. Cari satu sama lain, letak seorang satu ibu jari pada telefon yang sama, dan itulah lukisan hari ini. Semuanya tergantung di satu muzium, milik kamu berdua.', keepAll: 'Simpan semuanya',
+    rulesT: 'Kena berdua.', rules: ['Satu ibu jari diangkat, tamat.', 'Tiada kamera, tiada akaun. Lukisan dibuat pada telefon ini dan kekal di sini.', 'Tiada kedudukan, dan tiada siapa diberitahu.'], pay: 'Bayar', paid1: 'Satu hutang langsai.', paidN: '{n} hutang langsai.',
+  },
 };
 export default w;

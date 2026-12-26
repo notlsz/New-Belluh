@@ -25,6 +25,7 @@
 
 import { tellDrew } from '../_shared/drawtell.ts';
 import { tellWord } from '../_shared/wordtell.ts';
+import { notToday } from '../_shared/kisscall.ts';
 import { cleanReply, REACT_INSTRUCTION } from '../_shared/agent.ts';
 import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
       case 'checkin': return out(await checkin(ctx, String(body.action_id ?? ''), String(body.status ?? '')));
       case 'plan_respond': return out(await planRespond(ctx, String(body.plan_id ?? ''), body.option_id ? String(body.option_id) : null, String(body.note ?? '')));
       case 'plan_cancel': return out(await planCancel(ctx, String(body.plan_id ?? '')));
-      case 'chat': return json(await chat(ctx, String(body.message ?? ''), body.mode === 'mediate' ? 'mediate' : 'chat', 'app', typeof body.photo === 'string' ? body.photo : null, body.memory ?? null, { screenshot: body.screenshot, gaps: body.gaps, device: body.device }));
+      case 'chat': if (body.mode === 'mediate') await notToday(ctx.userId, ctx.partnerId, tz).catch(() => {}); return json(await chat(ctx, String(body.message ?? ''), body.mode === 'mediate' ? 'mediate' : 'chat', 'app', typeof body.photo === 'string' ? body.photo : null, body.memory ?? null, { screenshot: body.screenshot, gaps: body.gaps, device: body.device }));
       case 'word': return json({ told: await tellWord(ctx.userId, ctx.partnerId, String(body.id ?? ''), body.what === 'looked' ? 'looked' : 'caught') });
       case 'drew': return json({ told: await tellDrew(ctx.userId, ctx.partnerId, String(body.day ?? ''), body.what === 'bought' ? 'bought' : 'drew') });
       case 'react': return json(await react(ctx, String(body.entry_id ?? '')));

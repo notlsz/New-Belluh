@@ -1,16 +1,18 @@
 # Home is one deck a day
 
 A dating app is about day 1. Belluh is for the days after, and it's worked by the gesture the two of them already know:
-one card at a time, to the right for yes. The difference is that this deck ends. When it does it says so, and sends them
-to each other.
+one card at a time, to the right for yes. The difference is that this deck ends, and its last card isn't a card: it's the kiss
+(docs/kiss.md), which stays on Home for the rest of the day and shows today's picture once there's been one.
 
 ## The day's deck
 
 `src/pages/Today.tsx` draws it; what's in it and in which order is decided in `src/lib/deck.ts` (pure, `tests/deck.test.ts`).
 
-- **Six cards at most**, three of them the other one's lines. What asks something of them comes first (how last night was,
+- **Six cards a day, and then it's over** (`DECK_MAX`, counted with the ones already swiped), three of them the other one's lines. What somebody is waiting on is always among them, and comes even after the sixth (`COMES`): "Now.", the word, an
+  evening to say yes to, their drawing under its cloth, both answers, a reminder of Bella's.
+- **One round a day.** The portrait, the five picks and the question take turns (`roundOf`), the same one for both. The other two are under the last card for whoever wants them. Until 2026-12-26 a day could ask for all three. What asks something of them comes first (how last night was,
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.
-- **The cards:** the word nobody can say today, always first until it's been seen, black, with what yesterday came to on it (docs/dont-say-it.md); what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); today's portrait, and that
+- **The cards:** "Now.", when both phones have said so and they haven't yet, before everything (docs/kiss.md); the word nobody can say today, always first until it's been seen, black, with what yesterday came to on it (docs/dont-say-it.md); what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); today's portrait, and that
   the other one has drawn you or both are ready (docs/draw-me.md; the deck waits for both before it's dealt, so it never slides under a card); how the date
   was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
   answers to today's question, or the question; keeping it for good, for someone who came in with one tap (docs/one-tap.md); the two of them as one face, once a month at most (docs/other-half.md);
@@ -18,8 +20,8 @@ to each other.
   the one they have out again, when no evening is planned (docs/plot-twist.md); Bella's word; the week's one thing; bringing the
   story you already have; a day come round again.
 - **A swipe right is the yes on the button under it**, left is the quiet one. Arrow keys and the buttons do the same.
-- **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only the next
-  evening jumps the line, and only just after paying for Duo.)
+- **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only "Now." jumps
+  the line, and the next evening just after paying for Duo.)
 - **Remembered on the device:** a line read is gone for good; what was left for later comes back the next day.
 - **The memory is the same for both of them all day,** so they can talk about it. Nothing private is ever on a card, and an
   answer to today's question stays shut until both have answered.
@@ -81,5 +83,5 @@ Every screen is one color too, and the color says where you are:
 
 ## Checks
 
-`npm test`, then with the local stand-in up (tests/e2e/README.md) `deck.app.e2e.mjs`, `dates.app.e2e.mjs` and
+`npm test`, then with the local stand-in up (tests/e2e/README.md) `deck.app.e2e.mjs`, `kiss.app.e2e.mjs`, `dates.app.e2e.mjs` and
 `onboarding.e2e.mjs`; for the other rooms `rooms.app.e2e.mjs`. After changing a card, look at it at 375 by 667 too: its picture gives way before its words do.

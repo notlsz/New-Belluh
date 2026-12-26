@@ -1,7 +1,7 @@
 {
   "name": "Belluh",
   "short_name": "Belluh",
-  "description": "The AI journal for couples.",
+  "description": "The app for couples.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

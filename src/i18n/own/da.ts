@@ -37,5 +37,18 @@ const w: OwnWords = {
     evePost: 'Læg det op', eveDone: 'Gemt', eveU: 'Jeg må først sige det ved midnat.', eveW: 'Ingen i hele verden må sige det.', eveN: 'Næste: {place}',
     love: 'Den 14. februar må du ikke sige ”jeg elsker dig”.', loveB: 'Vis det i stedet.', loveGo: 'Spil med nogen',
   },
+  kiss: {
+    name: 'Kysset', docTitle: 'Hvordan ser jeres kys ud?', docLine: 'En tommelfinger hver på samme telefon. Kys. Slip, når det er slut. Hvert kys tegner sit eget billede.',
+    ask: ['En tommelfinger hver. Så et kys.', 'En tommelfinger hver. Så et kram.', 'En tommelfinger hver. Så hånd i hånd.'], askB: 'Slip, når det er slut. Den tegner det, der skete.',
+    next: 'Nu den anden tommelfinger.', waits: 'Nu din tommelfinger, {name}.', go: ['Kys.', 'Kram.', 'Hånd i hånd.'], shut: 'Luk øjnene. Slip, når det er slut.', tap: 'Det var bare et tryk. Lad fingrene ligge, til det er slut.',
+    keys: 'Ingen touchskærm? Den ene holder F nede, den anden J.', start: 'Svært at holde nede? Tryk for at starte', stop: 'Det er slut', acts: ['Et kys', 'Et kram', 'Hånd i hånd'], act: 'Hvad bliver det?',
+    secs: '{n} sekunder', nth: ['Kys nr. {n}', 'Kram nr. {n}', 'Hånd i hånd, nr. {n}'], long: ['Blink, og du misser det.', 'Hej med dig.', 'Nu begynder det at ligne noget.', 'Den sad lige i skabet.', 'Kaffen er blevet kold.', 'Rugbrødet er brændt på.', 'Vi vidste ikke, hvor vi skulle kigge hen.'],
+    let: '{name} slap først.', both: 'I slap på samme tid.', wait: '{name} var på plads {n} sekunder før.', moved: '{name} kunne ikke holde sig i ro.', still: '{name} rørte sig ikke ud af stedet.', sides: ['Venstre tommelfinger', 'Højre tommelfinger'], whose: 'Hvis tommelfingre var det?', ph: ['Venstre', 'Højre'],
+    eve: 'Nytårsaften: start lige før midnat. Så varer det til næste år.', span: 'Fra {a} til {b}',
+    first: ['Første kys i {y}', 'Første kram i {y}', 'Første gang hånd i hånd i {y}'], clip: 'Del klippet', again: 'En gang til', text: ['Sådan ser vores kys ud. Hvordan ser jeres ud?', 'Sådan ser vores kram ud. Hvordan ser jeres ud?', 'Sådan ser vi ud hånd i hånd. Og jer?'], yours: 'Hvordan ser jeres ud?',
+    apart: 'Ikke sammen lige nu?', tonight: 'Send det til i aften', tonightText: 'Hold en tommelfinger fri i aften. Jeg skal bruge den.', copied: 'Kopieret. Send det nu.', asked: '{name} skal bruge en af dine tommelfingre i aften.',
+    every: 'I morgen siger telefonerne hvornår.', everyB: 'En gang om dagen, på et tidspunkt ingen kender, siger begge jeres telefoner: nu. I finder hinanden, lægger en tommelfinger hver på samme telefon, og det er dagens billede. De hænger alle sammen på ét museum, og det er jeres.', keepAll: 'Behold dem alle',
+    rulesT: 'Det kræver jer begge.', rules: ['En tommelfinger løftes, og det er slut.', 'Intet kamera, ingen konto. Billedet laves på denne telefon og bliver her.', 'Ingen rangliste, og ingen får det at vide.'], pay: 'Betal', paid1: 'En gæld mindre.', paidN: '{n} er betalt.',
+  },
 };
 export default w;

@@ -14,10 +14,11 @@ export type Route = {
 
 const COMPANY = { words: ['company'] };
 const PAGES: Record<string, Route> = {
-  '/': { file: 'src/pages/LandingPage.tsx', load: () => import('../pages/LandingPage'), words: [] },
+  '/': { file: 'src/pages/LandingPage.tsx', load: () => import('../pages/LandingPage'), words: ['kiss'] },
   '/inside': { file: 'src/pages/Inside.tsx', load: () => import('../pages/Inside'), words: [] },
-  '/word': { file: 'src/pages/Word.tsx', load: () => import('../pages/Word'), words: ['word'] },
-  '/dare': { file: 'src/pages/Dare.tsx', load: () => import('../pages/Dare'), words: ['word'] },
+  '/kiss': { file: 'src/pages/Kiss.tsx', load: () => import('../pages/Kiss'), words: ['kiss'] },
+  '/word': { file: 'src/pages/Word.tsx', load: () => import('../pages/Word'), words: ['word', 'kiss'] },
+  '/dare': { file: 'src/pages/Dare.tsx', load: () => import('../pages/Dare'), words: ['word', 'kiss'] },
   '/draw': { file: 'src/pages/Draw.tsx', load: () => import('../pages/Draw'), words: ['draw'] },
   '/drawn': { file: 'src/pages/Drawn.tsx', load: () => import('../pages/Drawn'), words: ['draw'] },
   '/wall': { file: 'src/pages/Wall.tsx', load: () => import('../pages/Wall'), words: ['draw'] },

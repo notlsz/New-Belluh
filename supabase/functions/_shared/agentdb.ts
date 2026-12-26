@@ -12,6 +12,7 @@ import { serverKey } from './keys.ts';
 import { countryOf, partnerCountryOf, regionBrief } from './region.ts';
 import { goalLine, type Goal } from './goals.ts';
 import { milestones, skyBlock, noveltyLine, loveCalendar, type DatedOccasion } from './jarvis.ts';
+import { kissLine, type KissRow } from './kisses.ts';
 import { bellaPassportBlock, bellaSections, cleanPassport, type StoredPassport } from './passport.ts';
 
 export const db: SupabaseClient = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), {
@@ -83,7 +84,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   if (ctx.partnerId && ctx.partnerName) names[ctx.partnerId] = ctx.partnerName;
   // Everything she's told is asked for at the same time: somebody is waiting for her answer
   const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
-  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }, { data: set }] = await Promise.all([
+  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }, { data: set }, kissed] = await Promise.all([
     db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
       .in('user_id', [ctx.userId, ...ctx.partnerIds]).order('created_at', { ascending: false }).limit(200),
     db.from('agent_memories').select('fact').eq('user_id', ctx.userId).order('created_at').limit(60),
@@ -94,6 +95,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
     db.from('couple_goals').select('kind, title, target, progress, currency, period, period_key, due_on, steps').eq('status', 'active').or(`created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`).limit(12),
     db.from('watches').select('what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
     db.from('personal_reminders').select('body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(8),
+    kissesOf(ctx).catch(() => null),
   ]);
   const all = (rows ?? []) as EntryRow[];
   const entries = hideUnansweredDaily(ctx.userId, visibleEntries(ctx.userId, ctx.partnerIds, all));
@@ -108,7 +110,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   const chosen = plans.map(p => p.options.find(o => o.id === p.chosen_option)?.starts_at ?? null);
   const goalsBlock = (goalRows ?? []).length ? `Their goals together:\n${(goalRows as Goal[]).map(g => `- ${goalLine(g, today)}`).join('\n')}` : null;
   const watchingBlock = (watchRows ?? []).length ? `You're watching for: ${(watchRows ?? []).map(w => `${w.what} (until ${w.until_on})`).join('; ')}` : null;
-  const watch = [goalsBlock, watchingBlock, milestones((occ ?? []) as DatedOccasion[], today, ctx.country), loveCalendar(ctx.country, today), skyBlock(today), noveltyLine([...(lastOut ?? []).map(b => b.starts_at), ...chosen])].filter(Boolean).join('\n') || null;
+  const watch = [kissed, goalsBlock, watchingBlock, milestones((occ ?? []) as DatedOccasion[], today, ctx.country), loveCalendar(ctx.country, today), skyBlock(today), noveltyLine([...(lastOut ?? []).map(b => b.starts_at), ...chosen])].filter(Boolean).join('\n') || null;
 
   return systemPrompt({
     myName: ctx.myName,
@@ -159,10 +161,10 @@ export async function buildUsSystem(ctx: Ctx): Promise<string> {
   if (!ctx.partnerId || !ctx.partnerName) throw new Error('no partner');
   const names: Record<string, string> = { [ctx.userId]: ctx.myName, [ctx.partnerId]: ctx.partnerName };
   const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
-  const [{ data: rows }, wk, pastWeeks, plans] = await Promise.all([
+  const [{ data: rows }, wk, pastWeeks, plans, kissed] = await Promise.all([
     db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
       .in('user_id', [ctx.userId, ctx.partnerId]).eq('is_shared', true).order('created_at', { ascending: false }).limit(200),
-    week, week.then(w => earlierWeeks(ctx, names, w.action?.id ?? null)), couplePlans(ctx),
+    week, week.then(w => earlierWeeks(ctx, names, w.action?.id ?? null)), couplePlans(ctx), kissesOf(ctx).catch(() => null),
   ]);
   const all = (rows ?? []) as EntryRow[];
   const words: Record<string, string> = { done: 'did it', not_yet: 'not yet', skipped: 'skipped' };
@@ -172,13 +174,23 @@ export async function buildUsSystem(ctx: Ctx): Promise<string> {
     names: [ctx.myName, ctx.partnerName],
     today: todayIs(ctx.timezone),
     now: rightNow(ctx.timezone),
-    facts: factsBlock(all.filter(r => r.is_shared), names),
+    facts: [factsBlock(all.filter(r => r.is_shared), names), kissed].filter(Boolean).join('\n') || null,
     weekly: wk.action ? `"${wk.action.action}"` + (wk.checkins.length ? ` (${wk.checkins.map(c => `${names[c.user_id] ?? 'Partner'}: ${words[c.status]}`).join(', ')})` : ' (no check-ins yet)') : null,
     pastWeeks: weeksBlock(pastWeeks),
     plans: plansBlock(plans, names, ctx.timezone),
     entries: neutral(sharedBetween(ctx.userId, ctx.partnerId, all)),
     region: regionBrief(ctx.country, ctx.partnerCountry, ctx.partnerName),
   });
+}
+
+/** The kiss of the day (docs/kiss.md), in numbers: how many, today's, the longest, what's owed. Nothing until there's been one. */
+async function kissesOf(ctx: Ctx): Promise<string | null> {
+  if (!ctx.partnerId || !ctx.partnerName) return null; const two = [ctx.userId, ctx.partnerId], cols = 'owner, day, ms, line', d = localDateParts(new Date(), ctx.timezone);
+  const [{ data: rows, count, error }, { data: best }, { data: owed }] = await Promise.all([
+    db.from('kisses').select(cols, { count: 'exact' }).in('owner', two).order('at', { ascending: false }).limit(20), db.from('kisses').select(cols).in('owner', two).order('ms', { ascending: false }).limit(1), db.rpc('kiss_owed', { p_me: ctx.userId, p_them: ctx.partnerId }),
+  ]);
+  if (error) return null; const due = (who: string) => ((owed ?? []) as { who: string }[]).filter(o => o.who === who).length;
+  return kissLine((rows ?? []) as KissRow[], count ?? 0, (best?.[0] as KissRow | undefined) ?? null, [{ name: ctx.myName, n: due(ctx.userId) }, { name: ctx.partnerName, n: due(ctx.partnerId) }], { [ctx.userId]: ctx.myName, [ctx.partnerId]: ctx.partnerName }, `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`);
 }
 
 export async function couplePlans(ctx: Ctx): Promise<PlanRow[]> {

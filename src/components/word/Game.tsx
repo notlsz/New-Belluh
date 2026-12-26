@@ -23,17 +23,17 @@ import { apart, counts, dayNow, inOn, lastDay, otherOf, owed, ranked, said, seat
 import { keepShown, shown } from '../../lib/word/keep';
 import { trackEvent } from '../../services/analytics';
 
-const BigScreen = React.lazy(() => import('./Big'));
+const BigScreen = React.lazy(() => import('./Big')), Pay = React.lazy(() => import('../kiss/Pay'));
 export const Mark: React.FC<{ light?: boolean }> = ({ light }) => <button type="button" onClick={() => go('/')} className="word-mark" aria-label="Belluh"><DragonflyMark size={22} rippleOnMount={false} className={light ? 'mark-light' : 'mark-ink'} /><span className="font-display">Belluh</span></button>;
 
 export interface GameProps {
   store: Store; onClose?: () => void; /** For whoever came by a link and has never heard of Belluh */ mark?: boolean; /** Sends the link again, or to one more */ onBring?: () => Promise<string | null>; url?: string | null; keep?: { onKeep: () => void } | null;
-  /** In Belluh the two have the colors they wear, and each the word of their own day and language, and maybe one of their own that's banned */ colors?: [string, string]; own?: (n: number) => { word?: string; ban?: string | null }; /** Under the bait */ extra?: React.ReactNode; note?: React.ReactNode; /** On this side, while there's nothing on it */ mine?: React.ReactNode; onLines?: () => void;
+  /** In Belluh the two have the colors they wear, and each the word of their own day and language, and maybe one of their own that's banned */ colors?: [string, string]; own?: (n: number) => { word?: string; ban?: string | null }; /** Under the bait */ extra?: React.ReactNode; note?: React.ReactNode; /** On this side, while there's nothing on it */ mine?: React.ReactNode; onLines?: () => void; /** In Belluh a kiss is kept, too: it's paid there */ onPay?: () => void;
   /** Somebody who isn't at the table yet: what's on the curtain, and what happens when it's pulled */ intro?: { title: string; whole?: string[]; body: string; /** Has to say who they are */ ask?: boolean; go: string; onIn: (name: string) => void } | null;
 }
-const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, colors, own, extra, note, mine, onLines, intro }) => {
+const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, colors, own, extra, note, mine, onLines, onPay, intro }) => {
   const T = useUi(words), { f, date } = useI18n(), { costOf } = useHome(T), hour = useHour(), sep = useSep(), post = usePost(), t = store.table!, list = useList(t.list), [, tick] = useState(0), again = () => tick(n => n + 1), acts = store.acts;
-  const [pop, setPop] = useState(false), [ask, setAsk] = useState<{ k: Promise<string | 'early' | null>; who: number } | null>(null), [one, setOne] = useState<string | null>(null), [sheet, setSheet] = useState(false), [big, setBig] = useState(false), [say, setSay] = useState<string | null>(null), [name, setName] = useState(''), [sure, setSure] = useState(false), last = useRef<string | null>(null);
+  const [pop, setPop] = useState(false), [ask, setAsk] = useState<{ k: Promise<string | 'early' | null>; who: number } | null>(null), [one, setOne] = useState<string | null>(null), [sheet, setSheet] = useState(false), [big, setBig] = useState(false), [say, setSay] = useState<string | null>(null), [name, setName] = useState(''), [paying, setPaying] = useState<[string[], string[]] | null>(null), [sure, setSure] = useState(false), last = useRef<string | null>(null);
   const day = dayNow(t, store.now()), me = seatOf(t, t.me), them = t.two ? otherOf(t) : undefined, looked = !!day && inOn(me, day, t.tz), prev = day ? lastDay(t, day) : null, past = prev && !shown(`over:${store.id}:${prev}`) ? prev : null, end = endOf(day ?? plus(t.from, -1), t.tz), entry: Entry | null = day && list ? wordOf(list, day) : null;
   const here = store.id === 'here', cost = costOf(t), pic = cost[0], names = apart(t.seats.map(s => s.name)), called = (n: number) => names[t.seats.findIndex(s => s.n === n)] ?? '?';
   // Nobody has to reload at midnight
@@ -75,7 +75,7 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
   const status = <>{extra}<Clock end={end} now={store.now} onOver={again} className="word-clock" /></>;
   return (
     <div className="word-room is-board" style={{ background: t.two ? undefined : colorOf(day) }} data-testid="game" data-at={looked ? 'on' : 'curtain'} data-day={day}>
-      {t.two && me && theirs ? <Two me={sideOf(me)} them={sideOf(theirs)} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pic={pic} pop={pop} foot={foot} mine={mine} wait={!seated} both={here} onSlip={slip} onOpen={setOne}
+      {t.two && me && theirs ? <Two me={sideOf(me)} them={sideOf(theirs)} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pic={pic} pop={pop} foot={foot} mine={mine} wait={!seated} both={here} onSlip={slip} onOpen={setOne} onPay={pic !== '💋' ? undefined : onPay ?? (() => { const of = (n: number) => said(t, n).filter(owed).sort((a, b) => a.at - b.at).map(s => s.k); setPaying([of(t.me), of(theirs.n)]); })}
         note={note ?? (seated ? <p>{f(T.from, { name: theirs.name })}</p> : <><p>{f(theirs.looked ? T.notYet : T.waits, { name: theirs.name })}</p>{onBring && <button type="button" onClick={() => void bring()} data-testid="resend">{T.again}</button>}</>)}>{status}</Two> : (
         <div className="many" data-testid="many"><Top word={entry[0]} line={entry[1]} bait={t.me % 2 ? entry[2] : entry[3]} pop={pop}>{status}</Top>
           <p className="many-tap">{T.tapWho}</p><div className="many-rows"><Stripes rows={ranked(t, day).map(r => ({ ...r, seat: { ...r.seat, name: called(r.seat.n) } }))} me={t.me} pic={pic} bg={colorOf(day)} onTap={slip} late={s => !here && !inOn(s, day, t.tz)} /></div>
@@ -93,6 +93,7 @@ const Game: React.FC<GameProps> = ({ store, onClose, mark, onBring, url, keep, c
           {t.two && <h3 className="mt-10 font-display text-[1.7rem]">{T.rulesT}</h3>}<ul className={`word-rules ${t.two ? '' : '!mt-10'}`}>{(t.two ? T.rules : T.rules.slice(0, 3)).map(r => <li key={r}>{r}</li>)}</ul>
           {keep && t.two && <div className="mt-11"><h3 className="font-display text-[1.7rem] leading-[1.1]">{T.keepT}</h3><p className="mt-2 text-[17px] leading-snug">{T.keepB}</p><button type="button" onClick={keep.onKeep} className={`${DARK} mt-4`} data-testid="sheet-keep">{T.keepGo}</button></div>}
           <div className="mt-8 grid gap-2.5">{onBring && <button type="button" onClick={() => void bring()} className={WHITE} data-testid="sheet-bring">{t.two ? T.again : T.bring}</button>}{mark && <button type="button" onClick={() => go('/word#new')} className={WHITE} data-testid="sheet-play">{T.play}</button>}{acts.rise && <button type="button" onClick={() => void leave()} className="h-12 px-4 text-[15.5px] font-semibold hover:opacity-65" data-testid="leave">{sure ? T.sure : t.own ? T.end : T.leave}</button>}</div></div></div>}
+      {paying && me && theirs && <React.Suspense fallback={null}><Pay colors={[sideColor(t.me), sideColor(theirs.n)]} names={[called(t.me), called(theirs.n)]} owed={paying} onPaid={ids => ids.forEach(k => void acts.plea(k, 'paid'))} onClose={() => setPaying(null)} /></React.Suspense>}
       {newYear(day) && looked && !big && <Last end={end} now={store.now} />}
       {screen}
       <span className="sr-only" aria-live="polite">{ranked(t, day).map(r => `${called(r.seat.n)} ${r.n}`).join(', ')}</span>

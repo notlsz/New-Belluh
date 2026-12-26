@@ -37,5 +37,18 @@ const w: OwnWords = {
     evePost: 'Legg det ut', eveDone: 'Lagret', eveU: 'Jeg får ikke si det før midnatt.', eveW: 'Ingen i hele verden får si det.', eveN: 'Neste: {place}',
     love: '14. februar får du ikke si «jeg elsker deg».', loveB: 'Vis det i stedet.', loveGo: 'Spill med noen',
   },
+  kiss: {
+    name: 'Kysset', docTitle: 'Hvordan ser kysset deres ut?', docLine: 'En tommel hver på samme telefon. Kyss. Slipp når det er over. Hvert kyss tegner sitt eget bilde.',
+    ask: ['En tommel hver. Så et kyss.', 'En tommel hver. Så en klem.', 'En tommel hver. Så hånd i hånd.'], askB: 'Slipp når det er over. Den tegner det som skjedde.',
+    next: 'Nå den andre tommelen.', waits: 'Nå tommelen din, {name}.', go: ['Kyss.', 'Klem.', 'Hånd i hånd.'], shut: 'Lukk øynene. Slipp når det er over.', tap: 'Det var bare et trykk. La tomlene ligge til det er over.',
+    keys: 'Ingen berøringsskjerm? Én holder inne F, den andre J.', start: 'Vanskelig å holde? Trykk for å starte', stop: 'Det er over', acts: ['Et kyss', 'En klem', 'Hånd i hånd'], act: 'Hva blir det?',
+    secs: '{n} sekunder', nth: ['Kyss nr. {n}', 'Klem nr. {n}', 'Hånd i hånd, nr. {n}'], long: ['Blunk, og det er over.', 'Hei til deg også.', 'Nå begynner det å ligne noe.', 'Der satt den.', 'Kaffen er blitt kald.', 'Vaflene er svidd.', 'Vi visste ikke hvor vi skulle se.'],
+    let: '{name} slapp først.', both: 'Dere slapp samtidig.', wait: '{name} var på plass {n} sekunder før.', moved: '{name} klarte ikke å holde seg i ro.', still: '{name} rørte ikke en muskel.', sides: ['Venstre tommel', 'Høyre tommel'], whose: 'Hvem sine tomler var det?', ph: ['Venstre', 'Høyre'],
+    eve: 'På nyttårsaften: start like før midnatt. Da varer det til neste år.', span: 'Fra {a} til {b}',
+    first: ['Første kyss i {y}', 'Første klem i {y}', 'Første gang hånd i hånd i {y}'], clip: 'Legg ut klippet', again: 'En gang til', text: ['Sånn ser kysset vårt ut. Hvordan ser deres ut?', 'Sånn ser klemmen vår ut. Hvordan ser deres ut?', 'Sånn ser vi ut hånd i hånd. Og dere?'], yours: 'Hvordan ser deres ut?',
+    apart: 'Ikke på samme sted nå?', tonight: 'Send til i kveld', tonightText: 'Hold en tommel ledig i kveld. Jeg trenger den.', copied: 'Kopiert. Send den nå.', asked: '{name} trenger en av tomlene dine i kveld.',
+    every: 'I morgen sier telefonene når.', everyB: 'Én gang om dagen, på et tidspunkt ingen vet, sier begge telefonene: nå. Dere finner hverandre, legger en tommel hver på samme telefon, og det er dagens bilde. Alle henger på ett museum, og det er deres.', keepAll: 'Behold alle',
+    rulesT: 'Det må to til.', rules: ['Én tommel løftes, og det er over.', 'Ikke noe kamera, ingen konto. Bildet lages på denne telefonen og blir der.', 'Ingen rangering, og ingen får vite det.'], pay: 'Gjør opp', paid1: 'Én gjeld mindre.', paidN: '{n} er gjort opp.',
+  },
 };
 export default w;

@@ -28,6 +28,7 @@ import DaysAfter from '../components/front/DaysAfter';
 import DrawEach from '../components/front/DrawEach';
 import Eve from '../components/front/Eve';
 import HeroPhoto from '../components/front/HeroPhoto';
+import KissIt from '../components/front/KissIt';
 import TwoHalves from '../components/front/TwoHalves';
 import ForAll from '../components/front/ForAll';
 import DayZero from '../components/front/DayZero';
@@ -89,7 +90,9 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroPhoto onWord={() => { trackEvent('word_cta', { from: 'hero' }); go('/word'); }} onStart={start('hero')} />
+      <HeroPhoto onKiss={() => { trackEvent('kiss_cta', { from: 'hero' }); go('/kiss'); }} onStart={start('hero')} />
+
+      <KissIt />
 
       <SayIt />
 

@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: December 25, 2026
+Effective Date: December 26, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -115,6 +115,20 @@ Starting a museum: when one of the two of you opens a Belluh from the link, a on
 In your museum: a drawing you do inside Belluh is kept with your account. Your partner is told that you have drawn, by a notification if they turned those on, and sees the drawing only once both of you have drawn that day, or when the day is over;
 How long we keep it: a link nobody answers is deleted after two weeks, one that was answered after 45 days, and a wall after 30 days, or at once when whoever sent it takes it down. Drawings in your museum are kept until one of you takes them down, which leaves nothing of them, or you delete your account; and
 We contact nobody: you send the link yourself. To stop abuse the server keeps the one-way hash described in 2.8.
+
+2.13 Don't Say It
+Don't Say It is optional and needs no account. Everybody who reads a language gets the same word for the day;
+Behind a link: first names, and what somebody said when they were caught, are sealed in your browser with a key that exists only in the link. Belluh's server knows how many seats there are, which seat was caught and when, and whether it was counted, but not whose seat it is or what was said;
+On one phone: the score stays on that phone;
+In your Belluh: the words you were caught saying and the line you said are kept with your account and shown to your partner, until one of you takes them down or you delete your account. A notification never contains the word or the line; and
+How long we keep it: a game for two is deleted after three weeks without a word, and a game for more after ten days.
+
+2.14 The Kiss
+The Kiss is optional and needs no account. The two of you put a thumb each on one phone. There is no camera and no microphone. What is kept is one short line: when it was, how long it lasted, whose side touched first and let go first, roughly where the thumbs were and how much they moved, and whether it was a kiss, a hug or holding hands. The picture is worked out from that line on your device. It is not a fingerprint: a browser cannot read one, and Belluh does not try to;
+Without an account: the line stays on that phone;
+In your Belluh: the line is kept with your account and your partner sees it too. It also shows how many of the things you owed each other it paid for. Either of you can take a kiss down, which deletes it;
+Once a day: if both of you have reminders on and are in the same time zone, Belluh picks a moment and tells both phones at once. It does not know where you are. "Not tonight" is kept for that day so that nothing goes out, and your partner is not told; and
+Names you type to put under a picture without an account are used on that phone only. Sending it for tonight puts them in the part of the link that is never sent to our server.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service

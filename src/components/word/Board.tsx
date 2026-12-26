@@ -8,15 +8,18 @@ import HeapView from './HeapView';
 import { Quote } from './Slips';
 import { Emoji } from '../../lib/emoji3d';
 import type { Seat, Slip } from '../../lib/word/table';
+import kissWords from '../../i18n/ui/kiss';
+import Heart from '../kiss/Heart';
+import { toneOf } from '../../lib/kiss/print';
 
 /** One of the two: what they can't say, and what they owe */
 export interface Side { seat: Seat; color: string; word: string; /** Banned for them alone, by the other one */ ban?: string | null; /** Everything that's still to be paid */ owed: Slip[]; /** The last thing they were caught with today */ last: Slip | null; lastWord?: string }
 
 export const Two: React.FC<{
-  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** One phone for both of them: nobody holding it is "I" */ both?: boolean; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
+  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** On an empty side of theirs; always, while they haven't looked. And on mine, when something's banned for me. */ note: React.ReactNode; wait?: boolean; mine?: React.ReactNode; /** One phone for both of them: nobody holding it is "I" */ both?: boolean; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode; /** Something's owed that a kiss can pay (docs/kiss.md) */ onPay?: () => void;
   /** `banned`: it wasn't the day's word but the one that's banned for them */ onSlip: (who: number, banned?: string) => void; onOpen: (k: string) => void;
-}> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, both, children, foot, onSlip, onOpen }) => {
-  const T = useUi(words), { f, own } = useI18n();
+}> = ({ me, them, line, bait, pic, pop, note, wait, mine: told, both, children, foot, onPay, onSlip, onOpen }) => {
+  const T = useUi(words), K = useUi(kissWords), { f, own } = useI18n(), rtl = isRtl(own), pay = !!onPay && me.owed.length + them.owed.length > 0;
   const side = (s: Side, mine: boolean) => { const say = mine ? told : wait || !s.owed.length ? note : null, full = s.owed.length > 0 || !!s.last?.quote; return (
     <section key={s.seat.n} className="two-side" data-testid={mine ? 'side-me' : 'side-them'} data-owed={s.owed.length} aria-label={s.seat.name}>
       <h2 className="two-name font-display">{s.seat.name}</h2>
@@ -31,7 +34,7 @@ export const Two: React.FC<{
   return (
     <div className="two" data-testid="two" style={{ background: `linear-gradient(${isRtl(own) ? 270 : 90}deg, ${me.color} 50%, ${them.color} 50%)` }}>
       <div className="two-top"><Top word={me.word} line={line} bait={bait} pop={pop}>{children}</Top></div>
-      <div className="two-sides">{side(me, true)}{side(them, false)}</div>
+      <div className={`two-sides ${pay ? 'has-pay' : ''}`}>{side(me, true)}{side(them, false)}{pay && <button type="button" onClick={onPay} className="two-pay" data-testid="pay-up"><Heart calm tones={rtl ? [toneOf(them.color), toneOf(me.color)] : [toneOf(me.color), toneOf(them.color)]} /><span>{K.pay}</span></button>}</div>
       {foot}
     </div>
   );

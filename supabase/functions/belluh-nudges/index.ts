@@ -7,7 +7,8 @@
 //   own usual, with one small thing to do about it (../_shared/quiet.ts says when, to whom, and when she must not);
 //   and the standing date (../_shared/dates.ts): the next evening planned about four days ahead, a word to each of them,
 //   a word on the day, and how it was the morning after.
-//   and at eight in the evening, that a frame in their museum is still empty (../_shared/drawtell.ts): a notification only.
+//   and once a day, at a moment nobody knows, on both phones at once: "Now." (../_shared/kisscall.ts), a notification only;
+//   and at eight in the evening, that the other one's drawing is waiting (../_shared/drawtell.ts): the same.
 //   At eight in the morning, for two who've been playing, that there's a new word (../_shared/wordtell.ts): the same.
 // It also drops what Other Half, Plot Twist, Draw me and Don't say it have kept long enough (../_shared/halves.ts, asks.ts, draws.ts, words.ts), every hour.
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
@@ -41,6 +42,7 @@ import { sweepDraws } from '../_shared/draws.ts';
 import { sweepWords } from '../_shared/words.ts';
 import { newWords } from '../_shared/wordtell.ts';
 import { emptyFrames } from '../_shared/drawtell.ts';
+import { callThem } from '../_shared/kisscall.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -242,6 +244,10 @@ Deno.serve(async (req) => {
   const onlyUser = url.searchParams.get('user');
 
   const results: Record<string, number> = { reminders_sent: await dueReminders(onlyUser) };
+
+  // Once a day both phones say so, at a moment nobody knows
+  if (!onlyUser && (!force || force === 'kiss')) { try { results.called = await callThem(force === 'kiss' ? url.searchParams.get('at') ?? undefined : undefined); } catch (e) { console.error('kiss', String((e as Error)?.message ?? e).slice(0, 160)); } }
+  if (force === 'kiss') return Response.json({ people: 0, ...results });
 
   let q = db.from('agent_settings').select('user_id, timezone, reminders_enabled, proactivity, lang');
   if (onlyUser) q = q.eq('user_id', onlyUser);

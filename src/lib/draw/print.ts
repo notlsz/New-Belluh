@@ -3,6 +3,8 @@
 import { wrap } from '../ticketImage.ts';
 import { PAPER, type Drawing } from './ink.ts';
 import { paint } from './paint.ts';
+import { paint as paintKiss, seedOf, type Tone } from '../kiss/print.ts';
+import type { Kiss } from '../kiss/kiss.ts';
 
 export const W = 1080, H = 1920;
 export interface Print { drawing: Drawing; color: { bg: string; paper: string; frame: string }; /** "Maya, according to Dan." */ head: string; title: string; by: string; how: string; note: string; sold: string | null; foot: string; cjk: boolean; serif: string }
@@ -72,7 +74,7 @@ export async function post(file: File, text: string): Promise<'shared' | 'saved'
 }
 
 /** A whole wall as one picture: everybody's, in as many rows as it takes */
-export interface WallPrint { head: string; foot: string; bg: string; works: { drawing: Drawing; frame: string; paper: string; name: string }[]; cjk: boolean; serif: string }
+export interface WallPrint { head: string; foot: string; bg: string; works: { drawing?: Drawing; /** Or a kiss, in the colors of its two halves (docs/kiss.md) */ kiss?: { kiss: Kiss; tones: readonly [Tone, Tone] }; frame: string; paper: string; name: string }[]; cjk: boolean; serif: string }
 export async function wallPicture(p: WallPrint): Promise<Blob | null> {
   try {
     const works = p.works.slice(0, 20), n = works.length, colors = [...new Set(works.map(w => w.frame))], [woods, shade] = await Promise.all([Promise.all(colors.map(x => framed(x, n > 2))), image('/frame/shadow.webp')]); await Promise.all([document.fonts.load(`${p.cjk ? '700' : '400'} 100px ${p.serif}`, p.head), document.fonts.load('600 40px Inter', works.map(w => w.name).join(''))]).catch(() => {});
@@ -84,7 +86,7 @@ export async function wallPicture(p: WallPrint): Promise<Blob | null> {
     const cols = [1, 2, 3, 4, 5].reduce((a, k) => (widthIn(k) > widthIn(a) + 6 ? k : a), 1), rows = Math.ceil(n / cols), fw = Math.min(820, widthIn(cols)), fh = fw * 1844 / 1520, step = n ? Math.min((to - from) / rows, fh + name * 2.6) : 0, y0 = from + (to - from - step * rows) / 2;
     works.forEach((w, i) => {
       const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, x = W / 2 + ((i % cols) - (inRow - 1) / 2) * (fw + 34) - fw / 2, y = y0 + r * step; if (shade) { c.globalAlpha = .55; c.drawImage(shade, x - fw * .125, y - fh * .095, fw * 1.25, fh * 1.25); c.globalAlpha = 1; }
-      const sx = x + fw * .17105, sy = y + fh * .18818, sw = fw * .6579; c.fillStyle = w.paper; c.fillRect(sx - 4, sy - 4, sw + 8, sw * 1.25 + 8); c.save(); c.beginPath(); c.rect(sx, sy, sw, sw * 1.25); c.clip(); c.translate(sx, sy); c.scale(sw / PAPER.w, sw / PAPER.w); paint(c, w.drawing); c.restore(); const wood = woods[colors.indexOf(w.frame)]; if (wood) c.drawImage(wood, x, y, fw, fh);
+      const sx = x + fw * .17105, sy = y + fh * .18818, sw = fw * .6579; c.fillStyle = w.paper; c.fillRect(sx - 4, sy - 4, sw + 8, sw * 1.25 + 8); c.save(); c.beginPath(); c.rect(sx, sy, sw, sw * 1.25); c.clip(); c.translate(sx, sy); if (w.kiss) paintKiss(c, w.kiss.kiss, seedOf(w.kiss.kiss), { w: sw, h: sw * 1.25, at: .5, room: .9, tall: .86, tones: w.kiss.tones }, w.kiss.kiss.ms / 1000); else if (w.drawing) { c.scale(sw / PAPER.w, sw / PAPER.w); paint(c, w.drawing); } c.restore(); const wood = woods[colors.indexOf(w.frame)]; if (wood) c.drawImage(wood, x, y, fw, fh);
       small(c, name, 600); c.fillStyle = '#0f172a'; c.fillText(w.name, x + fw / 2, y + fh + name * 1.25, fw);
     });
     c.fillStyle = '#0f172a'; c.font = "400 62px 'Belluh Display', Georgia, serif"; try { (c as any).letterSpacing = '-1.5px'; } catch { /* same */ } c.fillText('Belluh', W / 2, 1812); small(c, 34, 600); c.fillText(p.foot, W / 2, 1868, W - 160);

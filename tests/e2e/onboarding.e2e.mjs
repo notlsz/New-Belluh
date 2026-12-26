@@ -28,7 +28,7 @@ await p.getByRole('radio').first().click(); await p.waitForTimeout(1100);
 check('Day 1 is already filled in, and counted', await says(card(p), 'Day 412')); await pic(p, '4-day-one');
 await next(p); await p.locator('#start-name').fill('Maya'); await next(p); await pic(p, '5-line');
 await p.locator('#start-line').fill('She left a note in my coat pocket.'); await next(p);
-check('Then the one thing left: ask them out', await seen(first(p)) && await says(first(p), 'Ask Maya out.') && await says(first(p), 'Day 412')); await pic(p, '6-ask');
+check('Then the two of them: is she right here?', await seen(first(p)) && await says(first(p), 'Is Maya right here?') && await says(first(p), 'Day 412')); await btn(p, 'Not right now').click(); check('If not, the one thing left: ask them out', await says(first(p), 'Ask Maya out.')); await pic(p, '6-ask');
 const rows = await must(service.from('journal_entries').select('content, is_shared, tags').eq('user_id', dan.id)), facts = rows.filter(r => r.tags?.includes('system_facts')), line = rows.find(r => r.content.includes('coat pocket'));
 check('The line is kept, for them alone until they share it', !!line && line.is_shared === false, JSON.stringify(rows));
 check('Day 1 and how they met are saved once', facts.length === 1 && JSON.parse(facts[0].content).firstMet === key && JSON.parse(facts[0].content).met === 'app', JSON.stringify(facts));
@@ -45,7 +45,7 @@ const other = await open(dan, { fresh: true }); check('Or on another device', aw
   await swipe(q, 'left'); await swipe(q, 'left'); check('How you met and day 1 can wait: a swipe left each', await q.locator('#start-name').isVisible());
   await swipe(q, 'left'); check('A name can’t be skipped', await q.locator('#start-name').isVisible() && await start(q).locator('.deck-btn').last().isDisabled());
   await q.locator('#start-name').fill('Alex'); await q.keyboard.press('Enter'); await q.waitForTimeout(800); await start(q).getByRole('button', { name: 'Skip' }).last().click().catch(() => {});
-  check('Skipping the line opens it all the same', await seen(first(q)) && await says(first(q), 'Ask Alex out.'));
+  check('Skipping the line opens it all the same', await seen(first(q)) && await says(first(q), 'Is Alex right here?'));
   check('No JavaScript errors', !p.errs.length && !q.errs.length && !other.errs.length, [...p.errs, ...q.errs, ...other.errs].join(' / ')); await q.context().close();
 }
 

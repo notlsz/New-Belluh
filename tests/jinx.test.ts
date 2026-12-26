@@ -19,5 +19,5 @@ test('Every question is asked in every language', () => {
 
 test('A score, and hearts that say how it went but not what', () => {
   assert.equal(score([0, 1, 1, 0, 1], [0, 1, 0, 0, 0]), 3); assert.equal(hearts([0, 1, 1, 0, 1], [0, 1, 0, 0, 0]), '💗💗🤍💗🤍'); assert.ok(firstOf('A1', 'b2') && !firstOf('b2', 'A1')); assert.equal(dayBefore('2027-01-01'), '2026-12-31');
-  assert.deepEqual(jinxFrom({ mine: [0, 1, 0, 1, 1], played: true, theirs: null, run: 3 }), { mine: [0, 1, 0, 1, 1], played: true, theirs: null, run: 3 }); assert.deepEqual(jinxFrom({ mine: [0, 1], played: 'x', theirs: [2, 0, 0, 0, 0] }), { mine: null, played: false, theirs: null, run: 0 });
+  assert.deepEqual(jinxFrom({ mine: [0, 1, 0, 1, 1], played: true, theirs: null, run: 3 }), { mine: [0, 1, 0, 1, 1], played: true, theirs: null, run: 3, called: null }); assert.deepEqual(jinxFrom({ mine: [0, 1], played: 'x', theirs: [2, 0, 0, 0, 0] }), { mine: null, played: false, theirs: null, run: 0, called: null });
 });

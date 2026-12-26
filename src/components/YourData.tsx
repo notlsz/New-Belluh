@@ -26,6 +26,7 @@ const TABLES: [string, Filter][] = [
   ['weekly_checkins', { eq: 'user_id' }],
   ['jinx', { eq: 'user_id' }],
   ['drawings', { eq: 'user_id' }],
+  ['kisses', { eq: 'owner' }],
   ['word_days', { eq: 'user_id' }],
   ['slips', { eq: 'owner' }],
   ['word_bans', { or: ['user_id', 'by'] }],
