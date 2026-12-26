@@ -3,14 +3,11 @@
 import { nameFrom } from '../invite.ts';
 import { seal as shut, unseal } from '../ask/quiz.ts';
 import { noteOf, pack, unpack, type Drawing, type Said } from './ink.ts';
+import { quoteFrom } from '../quote.ts';
 
 export interface Work { drawing: Drawing; /** What they always say: the title */ quote: string; muse: string; artist: string; tries: number; /** On the artist's clock */ hour: number }
-export const QUOTE = 60, PRICES = 8;
-/** Something said out loud: short, on one line, and never an address to go to */
-export function quoteFrom(raw: unknown): string {
-  if (typeof raw !== 'string') return ''; const s = raw.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s"“”„«»「」『』‘]+|[\s"“”«»「」『』]+$/g, '').trim();
-  return /https?:|www\.|[\w-]\.(com|net|org|io|app|xyz|ru|cn|co|me|link|site|top|info|gg|tv)\b|@\w|\d{6,}/i.test(s) ? '' : [...s].slice(0, QUOTE).join('');
-}
+export const PRICES = 8;
+export { QUOTE, quoteFrom } from '../quote.ts';
 export const workOut = (w: Work): object => ({ i: pack(w.drawing), q: w.quote, m: w.muse, a: w.artist, n: w.tries, h: w.hour });
 const whole = (v: unknown, a: number, b: number, or: number) => (Number.isInteger(v) && (v as number) >= a && (v as number) <= b ? (v as number) : or);
 export function workFrom(x: any): Work | null {

@@ -5,7 +5,7 @@ import type { UiTable } from '../ui';
 
 const en = {
   brand: '{app} finds love. Belluh keeps it.', generic: 'Dating apps find love. Belluh keeps it.', sub: 'Every app is about day 1. This one is for all the days after.',
-  what: 'The app for couples. One portrait a day, one date a week.', asOne: 'See the two of you as one. Half a face each, no account.', betterSub: 'Your friends tap one. The other one owes a date.', tells: ['Falls asleep ten minutes into every movie.', 'Steals the blanket.'],
+  what: 'The app for couples. One forbidden word a day, one date a week.', asOne: 'See the two of you as one. Half a face each, no account.', betterSub: 'Your friends tap one. The other one owes a date.', tells: ['Falls asleep ten minutes into every movie.', 'Steals the blanket.'],
   hint: 'Swipe right, like you used to', keep: 'Keep it', next: 'Next', when: 'Thursday, around 7',
   days: ['She covers her mouth when she laughs.', 'Two hours to say goodnight.', 'Confetti in her hair till Tuesday.', 'Trip 78. Still lost, still laughing.', 'She still does.'],
   which: 'What day are you two on?', whichNote: 'Count from the day you met, or matched.', go: 'Keep it going',
@@ -27,7 +27,7 @@ const hero: UiTable<typeof en> = {
     question: '今日の質問', line: '先に布団をあたためておいて、たまたまだよ、と言い張る人。', memory: '週末ずっと雨で、ガイドブックは一度も開かなかった。',
     bring: 'ふたりの物語は、もう始まっています。ここへ連れてきて。', chat: ['3枚目の犬、飼ってるの？', '隣の家の子です。緊張しちゃって'],
     season: 'ふたり分の、シーズンチケット。', mark: '{app}は各権利者の商標です。Belluhとは関係ありません。', inside: 'Belluhのすべてを見る',
-    what: 'カップルのためのアプリ。毎日1枚の似顔絵、毎週1回のデート。',
+    what: 'カップルのためのアプリ。毎日ひとつの禁句、毎週1回のデート。',
     asOne: 'ふたりを、ひとつの顔に。半分ずつ、アカウントなしで。', betterSub: '友だちが、ひとり選ぶ。負けたほうが、デート1回。', tells: ['映画は、開始10分で寝る。', '布団をひとり占めする。'],
   },
   ko: {
@@ -40,7 +40,7 @@ const hero: UiTable<typeof en> = {
     question: '오늘의 질문', line: '내 자리를 먼저 데워 놓고는 우연이라고 우기는 사람.', memory: '주말 내내 비가 와서 여행 책은 한 번도 안 펼쳤다.',
     bring: '이야기는 이미 시작됐어요. 여기로 데려오세요.', chat: ['3번째 사진 강아지, 키우는 거예요?', '옆집 강아지예요. 긴장해서 그만'],
     season: '두 사람을 위한 시즌권.', mark: '{app}은 해당 권리자의 상표이며, Belluh와 관련이 없어요.', inside: 'Belluh 안의 모든 것',
-    what: '커플을 위한 앱. 하루에 초상 한 장, 일주일에 데이트 한 번.',
+    what: '커플을 위한 앱. 하루에 금지어 하나, 일주일에 데이트 한 번.',
     asOne: '둘을 하나의 얼굴로. 반쪽씩, 계정 없이.', betterSub: '친구들이 한 명을 골라요. 진 사람이 데이트 쏘기.', tells: ['영화 시작 10분이면 자요.', '이불을 다 가져가요.'],
   },
   zh: {
@@ -53,7 +53,7 @@ const hero: UiTable<typeof en> = {
     question: '今日一问', line: '他先把我那半边被窝捂热了，还说是碰巧。', memory: '整个周末都在下雨，旅行指南一次也没翻开。',
     bring: '你们的故事早就开始了。一起带过来。', chat: ['第三张照片里是你的狗吗', '邻居家的，我当时太紧张了'],
     season: '一张两个人的季票。', mark: '{app}是其权利人的商标，与 Belluh 没有关联。', inside: 'Belluh 里的一切',
-    what: '给情侣的 App。每天一幅肖像，每周一次约会。',
+    what: '给情侣的 App。每天一个不能说的词，每周一次约会。',
     asOne: '看看你们合成一个人的样子。一人半张脸，不用注册。', betterSub: '朋友点一个。输的人请一次约会。', tells: ['看电影十分钟就睡着。', '晚上抢被子。'],
   },
   fr: {
@@ -66,7 +66,7 @@ const hero: UiTable<typeof en> = {
     question: 'La question du jour', line: 'Il a réchauffé mon côté du lit et a fait comme si c’était un accident.', memory: 'Il a plu tout le week-end et on n’a pas ouvert le guide une seule fois.',
     bring: 'Votre histoire a commencé avant Belluh. Amenez-la.', chat: ['c’est ton chien sur la photo 3 ?', 'celui du voisin. j’ai paniqué'],
     season: 'Un abonnement pour deux.', mark: '{app} est la marque de son titulaire. Belluh n’y est pas lié.', inside: 'Tout ce qu’il y a dans Belluh',
-    what: 'L’appli des couples. Un portrait par jour, une sortie par semaine.',
+    what: 'L’appli des couples. Un mot interdit par jour, une sortie par semaine.',
     asOne: 'Vous deux en un seul visage. Une moitié chacun, sans compte.', betterSub: 'Vos amis en touchent une. L’autre doit une sortie.', tells: ['S’endort au bout de dix minutes de film.', 'Pique toute la couette.'],
   },
   it: {
@@ -79,7 +79,7 @@ const hero: UiTable<typeof en> = {
     question: 'La domanda di oggi', line: 'Mi ha scaldato il lato del letto e ha fatto finta che fosse un caso.', memory: 'Ha piovuto tutto il weekend e non abbiamo mai aperto la guida.',
     bring: 'La vostra storia è iniziata prima di Belluh. Portatela qui.', chat: ['è il tuo cane nella foto 3?', 'del vicino. sono andato nel panico'],
     season: 'Un abbonamento per due.', mark: '{app} è un marchio del suo titolare. Belluh non è collegata.', inside: 'Tutto quello che c’è in Belluh',
-    what: 'L’app per le coppie. Un ritratto al giorno, un’uscita a settimana.',
+    what: 'L’app per le coppie. Una parola proibita al giorno, un’uscita a settimana.',
     asOne: 'Voi due in un solo volto. Metà a testa, senza account.', betterSub: 'Gli amici ne toccano una. L’altra deve un’uscita.', tells: ['Si addormenta dopo dieci minuti di film.', 'Si prende tutta la coperta.'],
   },
   de: {
@@ -92,7 +92,7 @@ const hero: UiTable<typeof en> = {
     question: 'Frage des Tages', line: 'Er hat meine Bettseite vorgewärmt und so getan, als wäre es ein Versehen.', memory: 'Es hat das ganze Wochenende geregnet, und der Reiseführer blieb zu.',
     bring: 'Eure Geschichte hat vor Belluh angefangen. Bringt sie mit.', chat: ['ist das dein hund auf foto 3?', 'der vom nachbarn. ich war in panik'],
     season: 'Eine Dauerkarte für zwei.', mark: '{app} ist eine Marke des jeweiligen Inhabers. Belluh steht damit in keiner Verbindung.', inside: 'Alles, was in Belluh steckt',
-    what: 'Die App für Paare. Ein Porträt am Tag, ein Date pro Woche.',
+    what: 'Die App für Paare. Ein verbotenes Wort am Tag, ein Date pro Woche.',
     asOne: 'Ihr zwei als ein Gesicht. Jeder eine Hälfte, ohne Konto.', betterSub: 'Eure Freunde tippen eine an. Die andere schuldet ein Date.', tells: ['Schläft nach zehn Minuten Film ein.', 'Klaut nachts die ganze Decke.'],
   },
   es: {
@@ -105,7 +105,7 @@ const hero: UiTable<typeof en> = {
     question: 'La pregunta de hoy', line: 'Calentó mi lado de la cama y fingió que era sin querer.', memory: 'Llovió todo el fin de semana y no abrimos la guía ni una vez.',
     bring: 'Vuestra historia empezó antes de Belluh. Traedla.', chat: ['¿es tu perro el de la foto 3?', 'es del vecino. entré en pánico'],
     season: 'Un abono para dos.', mark: '{app} es una marca de su titular. Belluh no tiene relación con ella.', inside: 'Todo lo que hay en Belluh',
-    what: 'La app para parejas. Un retrato al día, una cita a la semana.',
+    what: 'La app para parejas. Una palabra prohibida al día, una cita a la semana.',
     asOne: 'Vosotros dos en una sola cara. Media cada uno, sin cuenta.', betterSub: 'Vuestros amigos tocan una. La otra debe una cita.', tells: ['Se duerme a los diez minutos de cualquier peli.', 'Roba la manta.'],
   },
   pt: {
@@ -118,7 +118,7 @@ const hero: UiTable<typeof en> = {
     question: 'Pergunta do dia', line: 'Ele esquentou meu lado da cama e fingiu que foi sem querer.', memory: 'Choveu o fim de semana inteiro e a gente não abriu o guia nem uma vez.',
     bring: 'A história de vocês começou antes do Belluh. Tragam junto.', chat: ['é seu cachorro na foto 3?', 'é do vizinho. entrei em pânico'],
     season: 'Um passe de temporada para dois.', mark: '{app} é marca do seu titular. O Belluh não tem ligação com ela.', inside: 'Tudo o que tem no Belluh',
-    what: 'O app dos casais. Um retrato por dia, um encontro por semana.',
+    what: 'O app dos casais. Uma palavra proibida por dia, um encontro por semana.',
     asOne: 'Vocês dois num rosto só. Metade de cada um, sem conta.', betterSub: 'Os amigos tocam em uma. A outra deve um encontro.', tells: ['Dorme nos dez primeiros minutos do filme.', 'Rouba a coberta.'],
   },
   'es-MX': {
@@ -128,7 +128,7 @@ const hero: UiTable<typeof en> = {
     more: ['La última función, la última fila', 'Bailar lento en la cocina', 'El planetario y luego pastel', 'Un picnic, llueva o no', 'Karaoke, una canción cada quien, sin excusas'],
     betweenSub: 'Una línea que te encanta, una pregunta para los dos, un día que vuelve. Dos minutos, y el resto de la noche es de ustedes.',
     bring: 'Su historia empezó antes de Belluh. Tráiganla.', season: 'Un pase de temporada para dos.',
-    what: 'La app para parejas. Un retrato al día, una cita a la semana.',
+    what: 'La app para parejas. Una palabra prohibida al día, una cita a la semana.',
     asOne: 'Ustedes dos en una sola cara. Media cada quien, sin cuenta.', betterSub: 'Sus amigos tocan una. La otra debe una cita.', tells: ['Se duerme a los diez minutos de cualquier peli.', 'Se roba la cobija.'],
   },
   'pt-PT': {
@@ -139,7 +139,7 @@ const hero: UiTable<typeof en> = {
     betweenSub: 'Uma linha para adorar, uma pergunta para os dois, um dia que volta. Dois minutos, e o resto da noite é vosso.',
     question: 'Pergunta do dia', line: 'Aqueceu o meu lado da cama e fingiu que foi sem querer.', memory: 'Choveu o fim de semana todo e não abrimos o guia uma única vez.',
     bring: 'A vossa história começou antes do Belluh. Tragam-na.', chat: ['é o teu cão na foto 3?', 'é do vizinho. entrei em pânico'], season: 'Um passe de época para dois.', inside: 'Tudo o que há no Belluh',
-    what: 'A app dos casais. Um retrato por dia, um encontro por semana.',
+    what: 'A app dos casais. Uma palavra proibida por dia, um encontro por semana.',
     asOne: 'Vocês os dois num só rosto. Metade de cada um, sem conta.', betterSub: 'Os amigos tocam numa. A outra deve um encontro.', tells: ['Adormece aos dez minutos de qualquer filme.', 'Rouba os cobertores todos.'],
   },
 };

@@ -1,0 +1,56 @@
+// Don't say it (docs/dont-say-it.md): which word it is on which day, and when that day ends where somebody is. The same word for everybody who
+// reads the language. Pure, so it's tested (tests/word.test.ts).
+
+/** The word, a dry line about it, and two baits: what to ask or do to get it out of somebody. The two who play each get one of them. */
+export type Entry = [word: string, line: string, bait: string, other: string];
+export interface List { /** Days with a word of their own: "12-31", or one year's only: "2027-02-06" */ dated: Record<string, Entry>; words: Entry[] }
+
+/** The first word anybody couldn't say */
+export const START = '2026-12-26';
+const at = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+export const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+/** How many words there have been */
+export const numberOf = (day: string): number => Math.max(1, at(day) - at(START) + 1);
+export const plus = (day: string, n: number): string => new Date((at(day) + n) * 86_400_000).toISOString().slice(0, 10);
+export function wordOf(list: List, day: string): Entry {
+  const own = list.dated[day] ?? list.dated[day.slice(5)]; if (own) return own; const n = list.words.length; return list.words[(((at(day) - at(START)) % n) + n) % n];
+}
+/** A color for each day, never the one of the day before */
+export const COLORS = ['#ffd35c', '#8fdcb0', '#ffb08e', '#97c1f7', '#ffa9c8', '#bda6fb', '#7fd8d4'] as const;
+export const colorOf = (day: string): string => COLORS[((at(day) - at(START)) % COLORS.length + COLORS.length) % COLORS.length];
+
+/** Which day it is somewhere */
+export function dayIn(tz: string, now = Date.now()): string {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); } catch { return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); }
+}
+export const zone = (): string => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
+/** How far a place is ahead of Greenwich at a moment, in ms */
+function ahead(tz: string, t: number): number {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(t).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
+}
+/** The midnight a day ends with, there. Where the clocks change that night too. */
+export function endOf(day: string, tz: string): number {
+  const wall = Date.parse(`${plus(day, 1)}T00:00:00Z`); try { let t = wall - ahead(tz, wall); t = wall - ahead(tz, t); return dayIn(tz, t) === day ? t + 3_600_000 : t; } catch { return wall; }
+}
+/** "4:12:09", "12:09", "0:09" */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, two = (n: number) => String(n).padStart(2, '0'); return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+/** What nobody may ever be kept from saying, in any language: it's never a day's word, and nobody can ban it for somebody else */
+export const NEVER = [
+  'no', 'nope', 'stop', 'help', 'yes', 'dont', 'don’t', 'enough', 'let go', 'let me go', 'leave me alone', 'leave', 'it hurts', 'hurts', 'police', 'doctor', 'ambulance', 'emergency', 'i want to leave', 'break up', 'scared', 'afraid', 'i don’t want to',
+  'いや', '嫌', 'だめ', 'ダメ', 'やめて', 'やめ', '助けて', '痛い', '警察', 'はい', 'いいえ', '別れる', '怖い', '帰りたい', 'したくない',
+  '싫어', '안 돼', '안돼', '하지 마', '하지마', '그만', '도와줘', '살려줘', '아파', '경찰', '아니요', '무서워', '헤어져', '집에 갈래',
+  '不', '不要', '别', '停', '救命', '帮我', '疼', '痛', '报警', '警察', '放开', '分手', '害怕', '我要回家',
+  'non', 'arrête', 'arrete', 'stop', 'aide', 'aide-moi', 'au secours', 'j’ai mal', 'oui', 'lâche-moi', 'laisse-moi', 'j’ai peur', 'je veux pas',
+  'basta', 'aiuto', 'fermati', 'smettila', 'lasciami', 'fa male', 'polizia', 'sì', 'ho paura', 'non voglio',
+  'nein', 'hör auf', 'hilfe', 'halt an', 'aufhören', 'lass mich', 'tut weh', 'polizei', 'ja', 'ich will nicht', 'ich hab angst',
+  'para', 'ayuda', 'socorro', 'suéltame', 'déjame', 'me duele', 'policía', 'sí', 'no quiero', 'tengo miedo', 'auxilio',
+  'não', 'para', 'pare', 'ajuda', 'me solta', 'me larga', 'larga-me', 'dói', 'polícia', 'sim', 'não quero', 'tenho medo',
+];
+const plain = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[’'`´]/g, '’').replace(/[.,!?¿¡。、！？…"“”„«»「」]/g, '').replace(/\s+/g, ' ').trim();
+const SAFE = new Set(NEVER.map(plain));
+/** One that has to stay sayable */
+export const needed = (word: string): boolean => SAFE.has(plain(word));

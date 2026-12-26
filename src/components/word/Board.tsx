@@ -1,0 +1,59 @@
+// Two people, one word, and the screen split between them: what each of them owes lies on their own side. And a whole table: a stripe for everybody,
+// the one who said it most on top. Whoever hears it taps; it counts at once.
+import React, { useEffect, useRef, useState } from 'react';
+import { useI18n, useUi } from '../../i18n';
+import words from '../../i18n/ui/word';
+import { Top } from './Said';
+import HeapView from './HeapView';
+import { Quote } from './Slips';
+import { Emoji } from '../../lib/emoji3d';
+import type { Seat, Slip } from '../../lib/word/table';
+
+/** One of the two: what they can't say, and what they owe */
+export interface Side { seat: Seat; color: string; word: string; /** Banned for them alone, by the other one */ ban?: string | null; /** Everything that's still to be paid */ owed: Slip[]; /** The last thing they were caught with today */ last: Slip | null }
+
+export const Two: React.FC<{
+  me: Side; them: Side; line: string; bait: string; pic: string; pop?: boolean; /** Instead of an empty side of theirs */ note: React.ReactNode; /** Above both of them */ children?: React.ReactNode; foot: React.ReactNode;
+  onSlip: (who: number) => void; onOpen: (k: string) => void;
+}> = ({ me, them, line, bait, pic, pop, note, children, foot, onSlip, onOpen }) => {
+  const T = useUi(words), { f } = useI18n();
+  const side = (s: Side, mine: boolean) => (
+    <section key={s.seat.n} className="two-side" data-testid={mine ? 'side-me' : 'side-them'} data-owed={s.owed.length} aria-label={s.seat.name}>
+      <h2 className="two-name font-display">{s.seat.name}</h2>
+      {/* Another day or another language where they are, or one of their own that's been banned: then they can't say something else */}
+      {(s.ban || (!mine && s.word !== me.word)) && <p className="two-own">{!mine && s.word !== me.word && <>{f(T.theirs, { name: s.seat.name })} <mark>{s.word}</mark></>}{s.ban && <mark data-testid="banned-word">{s.ban}</mark>}</p>}
+      <div className="two-heap">
+        <HeapView ids={s.owed.map(x => x.k)} pic={pic} label={`${s.seat.name}: ${s.owed.length}`} onTap={onOpen} />
+        {!s.owed.length && <div className="two-note">{mine ? null : note}</div>}
+        {s.last?.quote && <p className="two-last"><Quote text={s.last.quote} word={s.word} /></p>}
+      </div>
+      <button type="button" onClick={() => onSlip(s.seat.n)} className={`deck-btn w-full ${mine ? 'bg-white text-slate-900 hover:bg-slate-50' : 'bg-slate-900 text-white hover:bg-black'}`} data-testid={mine ? 'i-said' : 'they-said'}>{mine ? T.mine : f(T.said, { name: s.seat.name })}</button>
+    </section>
+  );
+  return (
+    <div className="two" data-testid="two" style={{ background: `linear-gradient(90deg, ${me.color} 50%, ${them.color} 50%)` }}>
+      <div className="two-top"><Top word={me.word} line={line} bait={bait} pop={pop}>{children}</Top></div>
+      <div className="two-sides">{side(me, true)}{side(them, false)}</div>
+      {foot}
+    </div>
+  );
+};
+
+export const STRIPES = ['#ffa9c8', '#ffd35c', '#97c1f7', '#8fdcb0', '#bda6fb', '#ffb08e', '#7fd8d4', '#f3c6ff'] as const;
+/** Each their own, and nobody the color of the ground they're on */
+export const stripeOf = (n: number, bg?: string): string => { const c = STRIPES.filter(x => x !== bg); return c[(n - 1) % c.length]; };
+
+/** Everybody at the table, in the order of who said it most. They pass each other when that changes. */
+export const Stripes: React.FC<{ rows: { seat: Seat; n: number }[]; me: number | null; pic: string; onTap?: (n: number) => void; big?: boolean; bg?: string; /** Has to look first */ late?: (s: Seat) => boolean }> = ({ rows, me, pic, onTap, big, bg, late }) => {
+  const T = useUi(words), { f } = useI18n(), box = useRef<HTMLOListElement>(null), [h, setH] = useState(big ? 96 : 68);
+  useEffect(() => { const el = box.current?.parentElement; if (!el) return; const fit = () => setH(Math.max(big ? 64 : 58, Math.min(big ? 132 : 92, Math.floor(el.clientHeight / Math.max(1, rows.length))))); fit(); const ro = new ResizeObserver(fit); ro.observe(el); return () => ro.disconnect(); }, [rows.length, big]);
+  const place = new Map(rows.map((r, i) => [r.seat.n, i]));
+  return (
+    <ol ref={box} className={`stripes ${big ? 'is-big' : ''}`} style={{ height: h * rows.length, ['--h' as any]: `${h}px` }} data-testid="stripes">
+      {[...rows].sort((a, b) => a.seat.n - b.seat.n).map(({ seat, n }) => {
+        const inside = <><span className="stripe-name font-display">{seat.name}</span><span className="stripe-pics" aria-label={String(n)}>{Array.from({ length: Math.min(n, big ? 9 : 5) }, (_, i) => <Emoji key={i} e={pic} size="1em" now />)}{n > (big ? 9 : 5) && <b>×{n}</b>}</span></>;
+        return <li key={seat.n} className={`stripe ${late?.(seat) ? 'is-late' : ''}`} style={{ background: stripeOf(seat.n, bg), transform: `translateY(${(place.get(seat.n) ?? 0) * 100}%)` }} data-seat={seat.n} data-n={n}>{onTap ? <button type="button" onClick={() => onTap(seat.n)} aria-label={seat.n === me ? T.mine : f(T.said, { name: seat.name })}>{inside}</button> : <div>{inside}</div>}</li>;
+      })}
+    </ol>
+  );
+};
