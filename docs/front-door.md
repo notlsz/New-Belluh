@@ -94,6 +94,11 @@ Starting needs no form: `src/pages/Onboarding.tsx` deals four cards (how you met
 be answered, and the last one opens Home. How that works, and how someone keeps it with Google or an email, is in docs/one-tap.md. The
 form (`src/pages/Auth.tsx`) is for logging in, for opening a gift, and for when the server can't. How Home works is in docs/deck.md.
 
+## Tapped before it can answer
+
+The page is HTML first, so on a slow line it can be read a second or two before its script is in. A link works anyway. A button tapped in that time pulses (`data-heard`) and is tapped again as soon as somebody's
+listening: `src/boot/head.ts` keeps it, `Up` in `src/boot/site.tsx` gives it back. Names typed that early count too (`Names.tsx`).
+
 ## A language is read, a place is lived in
 
 `useI18n()` gives both: `lang` and `country` (whose spelling and whose page it is), and `place`, the country the reader's clock is in (`src/i18n/place.ts`). Names, apps, what they text on, the city that's first in

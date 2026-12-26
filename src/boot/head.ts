@@ -1,7 +1,7 @@
 // Runs in the page's head, before anything is drawn (scripts/prerender.mjs puts it there, minified). Three quick
 // decisions that would otherwise show as a flash: a signed-in couple gets the app's splash instead of the landing page,
 // a visitor gets the page in their own language, and an invitation waits for the sender's name (a gift, for whoever just
-// paid for it, to be looked up).
+// paid for it, to be looked up). And one slow one: what's tapped before the page can answer isn't lost.
 import { detect, localeFor, ownOf, pathIn, splitPath, LOCALES, OWN_LOCALES, OWN_PAGES, type Lang } from '../i18n/locale';
 import { hasSession, PERSONAL, wantsApp } from '../site/routes';
 
@@ -26,5 +26,9 @@ import { hasSession, PERSONAL, wantsApp } from '../site/routes';
     // The word of the day is played in more languages than the rest of the site is written in
     const own = !chose && OWN_PAGES.includes(to) && ownOf(all); if (own) want = OWN_LOCALES.find(x => x.own === own)!;
   }
-  if (want !== locale || to !== page) l.replace(pathIn(to, want) + l.search + l.hash);
+  if (want !== locale || to !== page) { l.replace(pathIn(to, want) + l.search + l.hash); return; }
+  // On a slow line the page can be read a second or two before it can answer. The button tapped meanwhile shows it's been heard, and is tapped again once somebody's listening (site.tsx).
+  let heard: HTMLElement | null = null; const keep = (e: Event) => { const b = (e.target as Element).closest?.('button'); if (!b) return; heard?.removeAttribute('data-heard'); heard = b; b.dataset.heard = ''; };
+  addEventListener('click', keep, true);
+  (window as { belluhUp?: () => void }).belluhUp = () => { removeEventListener('click', keep, true); const b = heard; heard = null; if (b) { b.removeAttribute('data-heard'); if (b.isConnected) b.click(); } };
 })();

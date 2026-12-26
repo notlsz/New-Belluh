@@ -1,5 +1,5 @@
 // Opens a public page: takes over the HTML that arrived with it, and keeps the app ready behind it.
-import React from 'react';
+import React, { useEffect } from 'react';
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { I18nProvider } from '../i18n';
 import { splitPath, wordsId } from '../i18n/locale';
@@ -7,6 +7,9 @@ import Site, { openPage } from '../site/Site';
 import { firstDraw } from '../lib/firstDraw';
 import { canStore } from '../lib/consent';
 import { Boundary } from './Boundary';
+
+/** Everything on the page answers now: whatever was tapped too early gets its turn (head.ts) */
+const Up: React.FC = () => { useEffect(() => { const t = setTimeout(() => (window as { belluhUp?: () => void }).belluhUp?.(), 0); return () => clearTimeout(t); }, []); return null; };
 
 const idle = (f: () => void, ms: number) => ('requestIdleCallback' in window ? window.requestIdleCallback(f, { timeout: ms }) : setTimeout(f, 200));
 
@@ -22,7 +25,7 @@ export async function startSite(el: HTMLElement): Promise<void> {
   };
   // No Suspense around the page: React takes over what's inside one in a second pass, and anything that changes in
   // between (the reader's country) makes it draw the whole page once more for nothing. Everything here is loaded.
-  const tree = <Boundary><I18nProvider locale={locale}><Site first={first} locale={locale} onApp={openApp} /></I18nProvider></Boundary>;
+  const tree = <Boundary><I18nProvider locale={locale}><Site first={first} locale={locale} onApp={openApp} /><Up /></I18nProvider></Boundary>;
   // The HTML is this very page in this very language: React takes it over where it stands. Anything else is drawn new.
   if (el.dataset.page === `${locale.own ?? wordsId(locale.lang, locale.country)}:${page}` && el.firstElementChild) {
     firstDraw.on = true;
