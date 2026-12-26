@@ -25,7 +25,7 @@ const de: Dict = {
   atWork: {
     line1: 'Es ist heute.', line2: 'Und du hast es vergessen.',
     body: 'Jeder kennt so einen Abend. Bella bringt ihn in Sekunden in Ordnung: der Tisch, die Blumen, die Worte, der Heimweg. Und sie weiß, wie Liebe dort funktioniert, wo du wohnst.',
-    lock: 'Nichts erreicht deinen Schatz und nichts kostet einen Rappen, bevor du Ja sagst.',
+    lock: 'Nichts erreicht deinen Schatz und nichts kostet einen Cent, bevor du Ja sagst.',
     chooseCity: 'Stadt wählen', withIn: 'mit {name} in {city}', working: 'Läuft', doneIn: 'Erledigt in', finding: 'Wird gesucht',
     footnote: 'Beispielpaare. Bella bereitet vor, du tippst zum Reservieren, Bezahlen oder Senden.',
   },

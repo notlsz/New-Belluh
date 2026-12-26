@@ -998,6 +998,13 @@ const TZ: Record<string, string> = {
   'Europe/Prague': 'CZ', 'Africa/Johannesburg': 'ZA', 'Europe/Athens': 'GR', 'America/Bogota': 'CO', 'Europe/Budapest': 'HU', 'Europe/Bucharest': 'RO',
   'Asia/Almaty': 'KZ', 'Asia/Qyzylorda': 'KZ', 'Asia/Aqtobe': 'KZ', 'Asia/Aqtau': 'KZ', 'Asia/Atyrau': 'KZ', 'Asia/Oral': 'KZ', 'Asia/Qostanay': 'KZ', 'Africa/Cairo': 'EG', 'Egypt': 'EG',
   'Asia/Manila': 'PH', 'America/Lima': 'PE', 'Asia/Dhaka': 'BD', 'Asia/Dacca': 'BD', 'Africa/Lagos': 'NG', 'Africa/Nairobi': 'KE',
+  // The smaller zones of the same countries: the page finds them by itself (src/i18n/place.ts), and what it says is what's charged
+  'Africa/Ceuta': 'ES',
+  'Europe/Busingen': 'DE',
+  'America/Coyhaique': 'CL',
+  'America/Araguaina': 'BR', 'America/Boa_Vista': 'BR', 'America/Campo_Grande': 'BR', 'America/Cuiaba': 'BR', 'America/Eirunepe': 'BR', 'America/Maceio': 'BR', 'America/Noronha': 'BR', 'America/Porto_Velho': 'BR', 'America/Rio_Branco': 'BR', 'America/Santarem': 'BR',
+  'America/Bahia_Banderas': 'MX', 'America/Ciudad_Juarez': 'MX', 'America/Matamoros': 'MX', 'America/Ojinaga': 'MX',
+  'America/Atikokan': 'CA', 'America/Blanc-Sablon': 'CA', 'America/Cambridge_Bay': 'CA', 'America/Creston': 'CA', 'America/Dawson': 'CA', 'America/Dawson_Creek': 'CA', 'America/Fort_Nelson': 'CA', 'America/Glace_Bay': 'CA', 'America/Goose_Bay': 'CA', 'America/Inuvik': 'CA', 'America/Iqaluit': 'CA', 'America/Moncton': 'CA', 'America/Nipigon': 'CA', 'America/Pangnirtung': 'CA', 'America/Rainy_River': 'CA', 'America/Rankin_Inlet': 'CA', 'America/Resolute': 'CA', 'America/Swift_Current': 'CA', 'America/Thunder_Bay': 'CA', 'America/Whitehorse': 'CA', 'America/Yellowknife': 'CA',
 };
 
 /** The country their time zone points to: Asia/Tokyo is Japan, America/Chicago the US. Null when it can't tell. */

@@ -13,7 +13,8 @@ import { routeFor } from '../site/pages';
 import { PERSONAL, PUBLIC_PAGES } from '../site/routes';
 import { firstDraw } from '../lib/firstDraw';
 import { fill } from '../i18n/locale';
-import { priceCountry, pricesIn } from '../lib/prices';
+import { priceCountry } from '../i18n/place';
+import { pricesIn } from '../lib/prices';
 import { Boundary } from './Boundary';
 
 export { isRtl, LOCALES, OWN_LOCALES, OWN_PAGES, PERSONAL, PUBLIC_PAGES, localeTag, pathIn, routeFor, wordsId };

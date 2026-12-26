@@ -3,12 +3,9 @@
 // yen in Japanese); the reader's own follows once it's on screen, found from the phone's clock like the server does.
 import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-import type { Country, Lang } from '../i18n/locale';
-import { placeIn } from '../i18n/place';
+import type { Lang } from '../i18n/locale';
+import { priceCountry } from '../i18n/place';
 import { duoIn, eachOf, GIFT_USD, money, SEASON } from '../../supabase/functions/_shared/prices';
-
-/** The country whose price somebody pays: where their clock is, like the server says (region.ts), and not how their English is spelled */
-export const priceCountry = (lang: Lang, country: Country, tz = ''): string => (tz && placeIn(tz)) || (country !== 'OTHER' ? country : lang === 'de' ? 'DE' : 'US');
 
 export function pricesIn(where: string, lang: Lang) {
   const p = duoIn(where), own = `${lang}-${where}`;

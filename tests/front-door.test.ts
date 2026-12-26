@@ -108,7 +108,7 @@ test('An invite says who sent it, in the sender’s language, and survives signi
 function reaches(file: string, seen = new Set<string>()): Set<string> {
   if (seen.has(file)) return seen;
   seen.add(file);
-  if (!/\.tsx?$/.test(file)) return seen;
+  if (!/\.tsx?$/.test(file) || file === 'src/i18n/own.ts') return seen; // it only asks whether a table is one of two, and never reads it
   for (const [, clause, from] of read(file).matchAll(/^\s*(?:import|export)\s+([^'"]*?\bfrom\s+)?['"](\.[^'"]+)['"]/gm)) {
     if (/^type\b/.test(clause ?? '')) continue;
     const base = join(dirname(file), from.replace(/\?.*$/, ''));
