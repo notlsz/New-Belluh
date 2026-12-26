@@ -23,8 +23,8 @@ export function waysFor(place: string | null, said: string, to: string, on: On):
   return (BY[place ?? ''] ?? REST).map(a => all[a]).filter((x): x is Way => !!x).slice(0, 3);
 }
 
-let up: HTMLElement | null = null, timer = 0;
-const down = () => { window.clearTimeout(timer); up?.remove(); up = null; window.removeEventListener('popstate', down); };
+let up: HTMLElement | null = null, timer = 0, last = 0;
+const down = () => { window.clearTimeout(timer); window.clearTimeout(last); up?.remove(); up = null; window.removeEventListener('popstate', down); };
 /** As low as it can be with a row to itself: nothing that's tapped, or that says something, under it or beside it */
 function settle(box: HTMLElement): void {
   const tall = window.innerHeight, h = box.offsetHeight, taken: [number, number][] = [];
@@ -46,7 +46,7 @@ export function offer(text: string, url = ''): void {
     }
     const wait = () => { window.clearTimeout(timer); timer = window.setTimeout(down, 10_000); };
     box.addEventListener('pointerenter', () => window.clearTimeout(timer)); box.addEventListener('pointerleave', wait); box.addEventListener('focusin', () => window.clearTimeout(timer)); box.addEventListener('focusout', wait);
-    box.style.visibility = 'hidden'; document.body.append(box); up = box; wait(); window.addEventListener('popstate', down);
+    box.style.visibility = 'hidden'; document.body.append(box); up = box; wait(); last = window.setTimeout(down, 30_000); /* even with a mouse left lying on them */ window.addEventListener('popstate', down);
     window.setTimeout(() => { if (up === box) settle(box); }, 140); // once the word that it's copied is there, so the two don't cover each other
   } catch { /* it's copied, which is what counts */ }
 }
