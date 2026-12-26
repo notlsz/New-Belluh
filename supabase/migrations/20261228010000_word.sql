@@ -136,13 +136,13 @@ begin
   update word_tables set rev = rev + 1, touched_at = now() where id = p_id; return true;
 end $$;
 
-/* Whoever said it decides whether it counts, and whoever heard it can take it back; that it's been paid, either of them can say. What doesn't count
-   leaves nothing behind. */
+/* Whoever said it decides whether it counts, and whoever heard it can take it back; that it's been paid, either of them can say, and between two that's
+   both of them, also when somebody owned up. What doesn't count leaves nothing behind. */
 create or replace function public.word_plea(p_id text, p_mine text, p_k integer, p_plea integer) returns boolean language plpgsql security definer set search_path = public as $$
-declare v_n smallint;
+declare v_n smallint; v_two boolean;
 begin
-  perform 1 from word_tables where id = p_id for update; select n into v_n from word_seats where id = p_id and word_hash(p_mine) = any(keys); if not found or p_plea not between 0 and 2 then return false; end if;
-  update word_slips set plea = p_plea, quote = case when p_plea = 1 then null else quote end where id = p_id and k = p_k and (who = v_n or (p_plea > 0 and by = v_n)); if not found then return false; end if;
+  select two into v_two from word_tables where id = p_id for update; select n into v_n from word_seats where id = p_id and word_hash(p_mine) = any(keys); if not found or p_plea not between 0 and 2 then return false; end if;
+  update word_slips set plea = p_plea, quote = case when p_plea = 1 then null else quote end where id = p_id and k = p_k and (who = v_n or (p_plea > 0 and by = v_n) or (p_plea = 2 and v_two)); if not found then return false; end if;
   update word_tables set rev = rev + 1, touched_at = now() where id = p_id; return true;
 end $$;
 
