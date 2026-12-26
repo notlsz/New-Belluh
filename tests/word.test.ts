@@ -35,6 +35,9 @@ test('it ends at midnight where it’s played, also on the days the clocks chang
 test('no word is one somebody needs, and nobody can ban one of those for somebody else', () => {
   for (const [id, l] of Object.entries(LISTS)) for (const [at, [w]] of every(l)) assert.ok(!needed(w), `${id} ${at}: ${w}`);
   for (const w of ['no', 'No!', 'STOP', 'help', 'don’t', "don't", 'やめて', '싫어', '不要', 'Arrête', 'Hilfe', 'ayuda', 'socorro', 'não', ' Stop. ']) assert.ok(needed(w), w); for (const w of ['babe', 'bro', 'honestly', 'なるほど', '근데']) assert.ok(!needed(w), w); assert.ok(NEVER.length > 100);
+  // Nor inside something longer. "No worries" may be banned, though: "no" is still there to be said.
+  for (const w of ['please stop', 'Stop it!', 'help me', 'もうやめてよ', '我害怕了', '너무 아파', 'arrête ça', 'ça suffit', 'adesso basta', 'bitte hilfe', 'para ya', 'agora não', 'not tonight']) assert.ok(needed(w), w);
+  for (const w of ['no worries', 'fair enough', 'yes queen', 'はいはい', '别闹', 'non mais', 'e basta', 'ja genau', 'para nada', 'pois não', 'helpful', '아파트']) assert.ok(!needed(w), w);
 });
 test('every word has a line and two baits, and none of them says it', () => {
   for (const [id, l] of Object.entries(LISTS)) {

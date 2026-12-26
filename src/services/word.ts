@@ -1,15 +1,15 @@
 // Asks the database for the two of them's words (supabase/migrations/20261228020000_slips.sql). Null: it couldn't be reached, or isn't there yet.
 import { supabase } from '../lib/supabaseClient';
 import { quoteFrom } from '../lib/quote';
-import { isDay } from '../lib/word/day';
+import { isDay, needed } from '../lib/word/day';
 import { LINE, pleaFrom, PLEAS, type Plea } from '../lib/word/table';
 
 export interface OurSlip { id: string; /** Whoever is asking said it */ me: boolean; /** Whoever said it said so themselves */ owned: boolean; day: string; lang: string; word: string; quote: string; plea: Plea | null; at: number }
-export interface Today { now: number; mine: { looked: number; lang: string } | null; /** Theirs, while it's still that day where they are */ theirs: { looked: number; lang: string; day: string; tz: string } | null; /** What the other one won't let me say today */ ban: string | null; banned: { word: string; vetoed: boolean } | null; /** I said it less often yesterday */ won: boolean; slips: OurSlip[]; run: number }
+export interface Today { now: number; mine: { looked: number; lang: string } | null; /** Theirs, while it's still that day where they are */ theirs: { looked: number; lang: string; day: string; tz: string } | null; /** What the other one won't let me say today. Never a word somebody needs, whatever their phone sent. */ ban: string | null; banned: { word: string; vetoed: boolean } | null; /** I said it less often yesterday */ won: boolean; slips: OurSlip[]; run: number }
 const slipFrom = (x: any): OurSlip | null => (typeof x?.id === 'string' && isDay(x.day) ? { id: x.id, me: x.me === true, owned: x.owned === true, day: x.day, lang: String(x.lang), word: String(x.word), quote: quoteFrom(x.quote, LINE), plea: pleaFrom(x.plea), at: Number(x.at) || 0 } : null);
 function todayFrom(x: any): Today | null {
   if (!x || typeof x !== 'object') return null; const n = (v: unknown) => Number(v) || 0;
-  return { now: n(x.now) || Date.now(), mine: x.mine ? { looked: n(x.mine.looked), lang: String(x.mine.lang) } : null, theirs: x.theirs && isDay(x.theirs.day) ? { looked: n(x.theirs.looked), lang: String(x.theirs.lang), day: x.theirs.day, tz: String(x.theirs.tz) } : null, ban: typeof x.ban === 'string' ? x.ban : null, banned: x.banned ? { word: String(x.banned.word), vetoed: x.banned.vetoed === true } : null, won: x.won === true, slips: (Array.isArray(x.slips) ? x.slips : []).map(slipFrom).filter((s: OurSlip | null): s is OurSlip => !!s), run: n(x.run) };
+  return { now: n(x.now) || Date.now(), mine: x.mine ? { looked: n(x.mine.looked), lang: String(x.mine.lang) } : null, theirs: x.theirs && isDay(x.theirs.day) ? { looked: n(x.theirs.looked), lang: String(x.theirs.lang), day: x.theirs.day, tz: String(x.theirs.tz) } : null, ban: typeof x.ban === 'string' && !needed(x.ban) ? x.ban : null, banned: x.banned ? { word: String(x.banned.word), vetoed: x.banned.vetoed === true } : null, won: x.won === true, slips: (Array.isArray(x.slips) ? x.slips : []).map(slipFrom).filter((s: OurSlip | null): s is OurSlip => !!s), run: n(x.run) };
 }
 const call = async (fn: string, args: object): Promise<any> => { const { data, error } = await supabase.rpc(fn, args as any); return error ? undefined : data; };
 export const ours = {

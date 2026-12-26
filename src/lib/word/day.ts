@@ -40,17 +40,20 @@ export function clock(ms: number): string {
 
 /** What nobody may ever be kept from saying, in any language: it's never a day's word, and nobody can ban it for somebody else */
 export const NEVER = [
-  'no', 'nope', 'stop', 'help', 'yes', 'dont', 'don’t', 'enough', 'let go', 'let me go', 'leave me alone', 'leave', 'it hurts', 'hurts', 'police', 'doctor', 'ambulance', 'emergency', 'i want to leave', 'break up', 'scared', 'afraid', 'i don’t want to',
-  'いや', '嫌', 'だめ', 'ダメ', 'やめて', 'やめ', '助けて', '痛い', '警察', 'はい', 'いいえ', '別れる', '怖い', '帰りたい', 'したくない',
-  '싫어', '안 돼', '안돼', '하지 마', '하지마', '그만', '도와줘', '살려줘', '아파', '경찰', '아니요', '무서워', '헤어져', '집에 갈래',
-  '不', '不要', '别', '停', '救命', '帮我', '疼', '痛', '报警', '警察', '放开', '分手', '害怕', '我要回家',
-  'non', 'arrête', 'arrete', 'stop', 'aide', 'aide-moi', 'au secours', 'j’ai mal', 'oui', 'lâche-moi', 'laisse-moi', 'j’ai peur', 'je veux pas',
-  'basta', 'aiuto', 'fermati', 'smettila', 'lasciami', 'fa male', 'polizia', 'sì', 'ho paura', 'non voglio',
-  'nein', 'hör auf', 'hilfe', 'halt an', 'aufhören', 'lass mich', 'tut weh', 'polizei', 'ja', 'ich will nicht', 'ich hab angst',
-  'para', 'ayuda', 'socorro', 'suéltame', 'déjame', 'me duele', 'policía', 'sí', 'no quiero', 'tengo miedo', 'auxilio',
-  'não', 'para', 'pare', 'ajuda', 'me solta', 'me larga', 'larga-me', 'dói', 'polícia', 'sim', 'não quero', 'tenho medo',
+  'no', 'nope', 'stop', 'help', 'yes', 'dont', 'don’t', 'enough', 'let go', 'let me go', 'leave me alone', 'leave', 'it hurts', 'hurts', 'police', 'doctor', 'ambulance', 'emergency', 'i want to leave', 'break up', 'scared', 'afraid', 'i don’t want to', 'that’s enough', 'not now', 'not tonight', 'don’t touch me', 'get off me', 'go away',
+  'いや', '嫌', 'だめ', 'ダメ', 'やめて', 'やめ', '助けて', '痛い', '警察', 'はい', 'いいえ', '別れる', '怖い', '帰りたい', 'したくない', '触らないで', '今日は無理',
+  '싫어', '안 돼', '안돼', '하지 마', '하지마', '그만', '도와줘', '살려줘', '아파', '경찰', '아니요', '무서워', '헤어져', '집에 갈래', '싫어요', '안 돼요', '하지 마요', '그만해', '도와주세요', '살려주세요', '아파요', '무서워요', '만지지 마',
+  '不', '不要', '别', '停', '救命', '帮我', '疼', '痛', '报警', '警察', '放开', '分手', '害怕', '我要回家', '别碰我', '住手',
+  'non', 'arrête', 'arrete', 'stop', 'aide', 'aide-moi', 'au secours', 'j’ai mal', 'oui', 'lâche-moi', 'laisse-moi', 'j’ai peur', 'je veux pas', 'ça suffit', 'pas maintenant', 'pas ce soir', 'me touche pas',
+  'basta', 'aiuto', 'fermati', 'smettila', 'lasciami', 'fa male', 'polizia', 'sì', 'ho paura', 'non voglio', 'adesso basta', 'non adesso', 'non stasera', 'non toccarmi',
+  'nein', 'hör auf', 'hilfe', 'halt an', 'aufhören', 'lass mich', 'tut weh', 'polizei', 'ja', 'ich will nicht', 'ich hab angst', 'stopp', 'nicht jetzt', 'heute nicht', 'fass mich nicht an',
+  'para', 'ayuda', 'socorro', 'suéltame', 'déjame', 'me duele', 'policía', 'sí', 'no quiero', 'tengo miedo', 'auxilio', 'para ya', 'ya basta', 'ahora no', 'hoy no', 'no me toques',
+  'não', 'para', 'pare', 'ajuda', 'me solta', 'me larga', 'larga-me', 'dói', 'polícia', 'sim', 'não quero', 'tenho medo', 'para com isso', 'agora não', 'hoje não', 'não me toca', 'não me toques',
 ];
 const plain = (s: string) => s.normalize('NFKC').toLocaleLowerCase().replace(/[’'`´]/g, '’').replace(/[.,!?¿¡。、！？…"“”„«»「」]/g, '').replace(/\s+/g, ' ').trim();
 const SAFE = new Set(NEVER.map(plain));
-/** One that has to stay sayable */
-export const needed = (word: string): boolean => SAFE.has(plain(word));
+/** Needed on their own, and part of half of what people say: "no worries" may be banned, "no" may not. The others may not be anywhere in it. */
+const ALONE = new Set(['no', 'nope', 'yes', 'dont', 'don’t', 'enough', 'leave', 'いや', '嫌', 'はい', 'いいえ', '不', '别', '停', '疼', '痛', 'non', 'oui', 'aide', 'basta', 'sì', 'ja', 'nein', 'para', 'sí', 'não', 'pare', 'sim'].map(plain));
+const INSIDE = [...SAFE].filter(w => !ALONE.has(w)), JOINED = /[\u3040-\u30ff\u3400-\u9fff]/;
+/** One that has to stay sayable: it's one of those, or it has one in it. Japanese and Chinese don't put a space between words. */
+export const needed = (word: string): boolean => { const w = plain(word); return SAFE.has(w) || INSIDE.some(x => (JOINED.test(x) ? w.includes(x) : ` ${w} `.includes(` ${x} `))); };

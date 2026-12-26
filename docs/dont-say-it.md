@@ -58,7 +58,7 @@ the word, a line about it, and two baits. A day has the same word for everyone w
 
 The rules for a word (`tests/word.test.ts` holds every one of them to it):
 
-- **Never one somebody needs to be safe:** no, stop, help, don't, yes, it hurts, police, in any language (`NEVER` in `src/lib/word/day.ts`). It can't be banned by hand either.
+- **Never one somebody needs to be safe:** no, stop, help, don't, yes, it hurts, police, in any language (`NEVER` in `src/lib/word/day.ts`). It can't be banned by hand either, nor inside a phrase ("please stop"; "no worries" may be), and a phone never shows such a ban, whatever the other one sent.
 - The line and the baits never say the word themselves. We're playing too.
 - Nothing about looks, bodies, sex, faith, politics, money troubles or illness. Nothing that names a man or a woman.
 - A bait is something kind to ask or silly to do. Most of them are questions couples stop asking.
