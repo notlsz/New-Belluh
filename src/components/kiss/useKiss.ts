@@ -14,7 +14,7 @@ export function useKiss(me: string, them: string | null, tick: number): Kissing 
   const [day, setDay] = useState(() => dayIn(zone())), [x, setX] = useState<KissDay | null>(null), [of, setOf] = useState(''), [known, setKnown] = useState(false), [open, setOpen] = useState(false), [last, setLast] = useState<Kissing['last']>(null), skew = useRef(0), [, bump] = useState(0);
   useEffect(() => { const t = window.setTimeout(() => setDay(dayIn(zone())), Math.min(2 ** 31 - 1, Math.max(0, endOf(day, zone()) - Date.now()) + 60)); return () => clearTimeout(t); }, [day]);
   const put = (d: KissDay | undefined) => { if (!d) return; skew.current = d.now - Date.now(); setX(d); setOf(day); };
-  const load = useCallback(async () => { if (await kisses.bring(them)) window.dispatchEvent(new Event('belluh:hung')); put(await kisses.day(day, them)); setKnown(true); }, [day, them]);
+  const load = useCallback(async () => { if (!me) return; if (await kisses.bring(them)) window.dispatchEvent(new Event('belluh:hung')); put(await kisses.day(day, them)); setKnown(true); }, [me, day, them]);
   useEffect(() => { void load(); }, [load, tick]);
   // While Home is being looked at, "now" shouldn't wait for a reload
   useEffect(() => { if (!them) return; const t = window.setInterval(() => { if (!document.hidden) { void kisses.day(day, them).then(put); bump(n => n + 1); } }, 45_000); return () => clearInterval(t); }, [day, them]);

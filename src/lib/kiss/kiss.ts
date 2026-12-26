@@ -46,3 +46,6 @@ export function factsOf(k: Kiss): Fact[] {
   else if (k.ms >= 5000 && lo < .35 && hi - lo >= .8) out.push({ say: 'still', who: least });
   return out;
 }
+
+/** One that began in one year and ended in the next, on this clock: only on New Year's Eve, and only by those who were at it at midnight */
+export const yearsOf = (end: number, ms: number): [number, number] | null => { const a = new Date(end - ms).getFullYear(), b = new Date(end).getFullYear(); return a < b ? [a, b] : null; };

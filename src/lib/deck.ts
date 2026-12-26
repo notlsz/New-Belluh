@@ -120,12 +120,14 @@ export function memoryOf<T extends DeckEntry>(entries: T[], now = new Date()): T
 export const DECK_MAX = 6;
 export type CardKind = 'kiss' | 'word' | 'draw' | 'drawme' | 'drawn' | 'color' | 'jinx' | 'jinxed' | 'crush' | 'safe' | 'reply' | 'day' | 'after' | 'wrote' | 'tonight' | 'evening' | 'keep' | 'season' | 'offer' | 'halfnews' | 'half' | 'dayone' | 'loved' | 'line' | 'both' | 'question' | 'plan' | 'bella' | 'week' | 'story' | 'memory';
 // When both phones have just said "now", that's before anything. The word of the day is dealt first: from the moment both have seen it, it counts. A drawing of theirs that's waiting under its cloth comes before
-// everything else; the one nobody has begun comes after the evening.
-const ORDER: CardKind[] = ['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'jinxed', 'loved', 'line', 'both', 'question', 'jinx', 'safe', 'half', 'dayone', 'color', 'crush', 'bella', 'week', 'story', 'memory'];
+// everything else; the one nobody has begun comes after the evening. A day come round again is only today's, so it comes before what can be asked on any other.
+const ORDER: CardKind[] = ['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'season', 'offer', 'draw', 'plan', 'bella', 'jinxed', 'both', 'loved', 'line', 'question', 'jinx', 'safe', 'memory', 'week', 'dayone', 'half', 'color', 'crush', 'story'];
+/** The kiss is dealt twice in a life: when both phones have just said "now" (its id is the day's), and this once, to two who never have */
+export const FIRST_KISS = 'kiss:first';
 export interface Card { id: string; kind: CardKind; tone: Tone }
 const TONE: Record<CardKind, Tone> = { kiss: 'rose', word: 'butter', draw: 'rose', drawme: 'rose', drawn: 'rose', color: 'peach', jinx: 'lilac', jinxed: 'butter', crush: 'mint', safe: 'butter', reply: 'mint', day: 'rose', after: 'rose', wrote: 'rose', tonight: 'sky', evening: 'sky', keep: 'rose', season: 'rose', offer: 'sky', halfnews: 'butter', half: 'sky', dayone: 'rose', loved: 'rose', line: 'rose', both: 'butter', question: 'butter', plan: 'mint', bella: 'mint', week: 'lilac', story: 'peach', memory: 'peach' };
-/** These come whatever else there was today: somebody's waiting for an answer, or it's only now */
-const COMES: ReadonlySet<CardKind> = new Set(['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'plan']);
+/** These come whatever else there was today: somebody's waiting for an answer, it's what they've been waiting for, or it's only now ("call his mom") */
+const COMES: ReadonlySet<CardKind> = new Set(['kiss', 'word', 'reply', 'day', 'drawn', 'drawme', 'after', 'wrote', 'halfnews', 'tonight', 'evening', 'keep', 'plan', 'bella', 'jinxed', 'both']);
 /** Six a day and no more, the ones that are done included, so the day really does end; what there's no room for comes tomorrow */
 export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, 'has' | 'today'>): Card[] {
   const rank = (k: CardKind) => ORDER.indexOf(k); let room = DECK_MAX - seen.today.filter(id => id.includes(':')).length;
@@ -136,7 +138,7 @@ export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, '
 
 const KEY = 'belluh_deck';
 /** Swiped once is enough for these; the rest comes back tomorrow if it still matters */
-const EVER = /^(drawn|line|loved|day|wrote|story|offer|half|dayone|keep|season|color|jinxed|crush):/;
+const EVER = /^(?:(?:drawn|line|loved|day|wrote|story|offer|half|dayone|keep|season|color|jinxed|crush):|kiss:first$)/;
 interface Kept { day: string; today: string[]; ever: string[] }
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
 const box = (): Store => { try { return globalThis.localStorage ?? null; } catch { return null; } };

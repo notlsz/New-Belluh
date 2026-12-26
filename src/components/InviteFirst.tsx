@@ -25,7 +25,9 @@ import { trackEvent } from '../services/analytics';
 import kissUi from '../i18n/ui/kiss';
 import KissFace from './kiss/KissFace';
 import { tonesOf, useAct } from './kiss/Ours';
+import { useHung } from './kiss/useHung';
 import { useKiss } from './kiss/useKiss';
+import { kept } from '../lib/kiss/keep';
 import { useSaid } from './kiss/said';
 import { ACTS } from '../lib/kiss/kiss';
 import { offerWays } from '../lib/passOn';
@@ -66,7 +68,7 @@ interface Props {
   color?: string | null;
 }
 const Museum = React.lazy(() => import('./draw/Museum')), KissDay = React.lazy(() => import('./kiss/Ours'));
-const CARD_EMOJI = ['📖', '💬', '✨'], NOTHING: never[] = [];
+const CARD_EMOJI = ['📖', '💬', '✨'];
 
 const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, facts, pendingInvites = [], onAcceptInvite, onDeclineInvite, onAskBella, onLookAround, onHowWeMet, onPhotos, onHalf, onDraw, onWord, openKiss, color = null }) => {
   const T = useUi(strings), O = useUi(onboarding), D = useUi(datesUi), C = useUi(card), K = useUi(deckUi), H = useUi(howWeMetUi), P = useUi(photoUi), G = useUi(oneTap), W = useUi(twistUi), X = useUi(drawUi), Y = useUi(wordUi);
@@ -81,7 +83,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
   const d = useDates(me.id), view = d.view, night = view?.night ?? null, none = d.known && !view;
 
   // The one who isn't in Belluh yet may well be in the room: two thumbs on this phone, and there's something of theirs in it (docs/kiss.md)
-  const one = { id: me.id, name: me.name.split(' ')[0], color }, kiss = useKiss(me.id, null, tick), [act] = useAct(), i = ACTS.indexOf(act), tones = tonesOf(one, null), [later, setLater] = useState(() => { try { return sessionStorage.getItem('belluh_kiss_later') === '1'; } catch { return false; } }), ask = kiss.known && !!kiss.x && !kiss.x.n && !later;
+  const one = { id: me.id, name: me.name.split(' ')[0], color }, kiss = useKiss(me.id, null, tick), onWall = useHung(one, null, tick).wall, [act] = useAct(), i = ACTS.indexOf(act), tones = tonesOf(one, null), [later, setLater] = useState(() => { try { return sessionStorage.getItem('belluh_kiss_later') === '1'; } catch { return false; } }), ask = !later && (kiss.known && kiss.x ? !kiss.x.n : !!fresh && !kept().length); // somebody who's just come has none, whatever the server is still about to say: the card doesn't wait for it, and none slides in front of another
   useEffect(() => { if (openKiss) kiss.setOpen(true); }, []);
   const hung = kiss.x?.today.length ? [...kiss.x.today].sort((a, b) => b.kiss.ms - a.kiss.ms)[0] : null;
 
@@ -110,7 +112,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
     if (d.looking) item = { id: 'looking', label: D.looking[0], bare: true, face: <LookingFace lines={D.looking.map(x => f(x, { place: (view?.setup?.place ?? '').split(',')[0].trim() }))} /> };
     else if (rather) item = { id: 'rather', label: C.rather, bare: true, face: <RatherFace onPick={h => { setRather(false); void d.answer('other', h); }} />, third: { label: K.notNow, run: () => setRather(false) } };
     else item = { id: `${night.id}:${night.title}`, label: night.title, open: () => setSheet('evening'), left: other, face: <EveningFace night={night} them={null} name={name} status={D.soloSees} />, right: { label: d.asked === 'making' ? D.making : name ? f(D.send, { name }) : D.sendNoName, stay: true, run: () => void d.askOut() } };
-  } else if (view ? !view.setup : fresh && !d.known) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view && view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
+  } else if ((kiss.known || fresh) && (view ? !view.setup : fresh && !d.known)) item = { id: 'offer', label: title, face: <PlainFace art={['🍜', '📚']} tone="rose" label={owes ? f(K.owes, { name: owes }) : view && view.pay.left !== null ? D.onUs : undefined} title={D.soloBody} />, right: { label: D.offerCta, stay: true, run: () => { trackEvent('dates_opened', { solo: true }); setSheet('setup'); } } };
 
   // First of all, the two of them: before a date is asked for, and as the day's picture once it's been
   if (ask && !night) item = { id: 'kiss', label: KI.ctaOne[i], open: () => kiss.setOpen(true), face: <KissFace tones={tones} names={name ? [one.name, name] : null} act={act} head={name ? f(KI.here, { name }) : KI.hereOne} />, left: { label: KI.later, run: () => { setLater(true); try { sessionStorage.setItem('belluh_kiss_later', '1'); } catch { /* asked again next time */ } } }, right: { label: name ? f(KI.cta[i], { name }) : KI.ctaOne[i], stay: true, run: () => kiss.setOpen(true) } };
@@ -153,7 +155,7 @@ const InviteFirst: React.FC<Props> = ({ guest, fresh, me, onWrite, partnerName, 
       </div>
 
       {/* What came through a link hangs here already, before there are two of them to look at it */}
-      {onDraw && <React.Suspense fallback={null}><Museum me={{ id: me.id, name: me.name.split(' ')[0], color }} them={null} theirName={name} entries={NOTHING} day={dateKey(new Date())} now={null} tick={tick} onDraw={onDraw} quiet /></React.Suspense>}
+      {onDraw && <React.Suspense fallback={null}><Museum me={{ id: me.id, name: me.name.split(' ')[0], color }} them={null} theirName={name} entries={onWall} day={dateKey(new Date())} now={null} tick={tick} onDraw={onDraw} quiet /></React.Suspense>}
       <section className={`bg-white rounded-t-[2.6rem] lg:rounded-none ${onDraw ? 'relative' : ''}`}>
         <div className="max-w-[33rem] mx-auto px-6 pt-12 pb-16 lg:max-w-[72rem] lg:px-16 lg:py-24">
           <h2 className="font-display text-[2.1rem] lg:text-[3.2rem] leading-[1.04] text-slate-900 [text-wrap:balance]">{T.unlock}</h2>

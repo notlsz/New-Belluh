@@ -2,12 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { ACTS, band, factsOf, KEPT, LEAST, MOST, read, whole, write, type Kiss } from '../src/lib/kiss/kiss.ts';
+import { ACTS, band, factsOf, KEPT, LEAST, MOST, read, whole, write, yearsOf, type Kiss } from '../src/lib/kiss/kiss.ts';
 import { Hold, ONCE, SLIP } from '../src/lib/kiss/hold.ts';
 import { bendsOf, gapAt, lineOf, seedOf, spanAt, svgOf, thickAt, toneOf } from '../src/lib/kiss/print.ts';
 import { actAt } from '../src/lib/kiss/where.ts';
 import { COLORS, contrast, monthColor } from '../src/lib/colors.ts';
 import { roomOf } from '../src/lib/draw/day.ts';
+import { walkOf } from '../src/lib/draw/walk.ts';
+import { wallOf } from '../src/lib/kiss/wall.ts';
 import { deckOf, DECK_MAX, ROUNDS, roundOf, type CardKind } from '../src/lib/deck.ts';
 import { costsOf, COSTED } from '../src/lib/word/where.ts';
 import kissUi from '../src/i18n/ui/kiss.ts';
@@ -16,6 +18,7 @@ import wordUi from '../src/i18n/ui/word.ts';
 import { pickUi } from '../src/i18n/ui.ts';
 import { HOMES } from '../src/i18n/place.ts';
 import { KISS_CALL } from '../supabase/functions/_shared/kisswords.ts';
+import { kissLine } from '../supabase/functions/_shared/kisses.ts';
 
 const K = (x: Partial<Kiss> = {}): Kiss => ({ ms: 6400, act: 'kiss', first: 0, wait: 800, let: 1, at: [[1, -2], [0, 3]], shake: [[1, 1, 2, 1, 0, 3, 1], [1, 0, 1, 1, 0, 1, 1]], ...x });
 const LANGS = [['en', 'US'], ['ja', 'JP'], ['ko', 'KR'], ['zh', 'CN'], ['fr', 'FR'], ['it', 'IT'], ['de', 'OTHER'], ['es', 'ES'], ['es', 'MX'], ['pt', 'BR'], ['pt', 'PT']] as const;
@@ -79,6 +82,10 @@ test('What’s true about it, who let go first before anything else', () => {
   assert.deepEqual([600, 1500, 3000, 6000, 10_000, 20_000, 60_000, MOST].map(band), [1, 2, 3, 4, 5, 6, 7, 7]); assert.ok(LEAST < 1000);
 });
 
+test('Over midnight on New Year’s Eve it lasts from one year to the next, and nothing else does', () => {
+  const at = (...x: [number, number, number, number, number, number]) => new Date(...x).getTime(); assert.deepEqual(yearsOf(at(2027, 0, 1, 0, 0, 4), 9000), [2026, 2027]); assert.equal(yearsOf(at(2027, 0, 1, 0, 0, 12), 9000), null, 'all of it in the new one'); assert.equal(yearsOf(at(2026, 11, 31, 23, 59, 59), 9000), null); assert.equal(yearsOf(at(2027, 0, 2, 0, 0, 4), 9000), null, 'any other midnight is just late');
+});
+
 test('Every word of it in every language, and none of them a leftover', () => {
   const en = kissUi.en, shape = (a: any, b: any, at: string) => { for (const k of Object.keys(a)) { if (Array.isArray(a[k])) assert.equal(b[k]?.length, a[k].length, `${at}.${k}`); const x = JSON.stringify(b[k]), y = JSON.stringify(a[k]); for (const s of ['{n}', '{name}', '{y}']) assert.equal(x.split(s).length, y.split(s).length, `${at}.${k} has its ${s}`); assert.doesNotMatch(x, /[—•·]/, `${at}.${k}`); } };
   for (const [l, c] of LANGS) { const t = pickUi(kissUi, l, c); shape(en, t, `${l}-${c}`); if (l !== 'en') for (const k of Object.keys(en) as (keyof typeof en)[]) assert.notDeepEqual(t[k], en[k], `${l}.${k} is still English`); shape(frontUi.en, pickUi(frontUi, l, c), `front ${l}`); }
@@ -92,9 +99,20 @@ test('Where a kiss isn’t talked about it’s a hand or a hug, and the words th
 test('What both phones say gives nothing away', () => {
   assert.equal(Object.keys(KISS_CALL).length, 11); for (const [id, [title, body]] of Object.entries(KISS_CALL)) { assert.ok(title.length <= 14, id); assert.ok(body.includes('{name}'), id); assert.doesNotMatch(`${title} ${body}`, /kiss|キス|뽀뽀|키스|亲|吻|baiser|bisou|bac[io]|kuss|küss|bes[oa]|beij/i, id); }
 });
+test('Bella knows the numbers, whose thumb it was, and when to say nothing', () => {
+  const names = { a: 'Sam', b: 'Maya' }, row = (owner: string, day: string, ms: number, let_: 0 | 1 | null, act: Kiss['act'] = 'kiss') => ({ owner, day, ms, line: write(K({ ms, let: let_, act })) }), today = row('a', '2027-02-10', 6400, 1), long = row('b', '2027-02-09', 14_300, 0, 'hug');
+  const t = kissLine([today, long], 23, long, [{ name: 'Sam', n: 3 }, { name: 'Maya', n: 0 }], names, '2027-02-10')!; assert.match(t, /23 so far/); assert.match(t, /Today: 6\.4 seconds, Maya let go first\./); assert.match(t, /The longest: 14\.3 seconds \(a hug\), Maya let go first, on 2027-02-09/, 'the left thumb is whoever held the phone'); assert.match(t, /Still owed[^.]*: Sam 3\./); assert.match(t, /Never grade it, never tell them to/);
+  assert.match(kissLine([row('a', '2027-02-08', 2000, null)], 1, null, [], names, '2027-02-10')!, /None yet today/); assert.equal(kissLine([], 0, null, [], names, '2027-02-10'), null);
+});
 test('A kiss pays for a kiss: where a slip costs something else, it’s left alone', () => {
   const sql = readFileSync(new URL('../supabase/migrations/20261229010000_kisses.sql', import.meta.url), 'utf8'), not = /s\.lang not in \(([^)]+)\)/.exec(sql)![1].match(/[\w-]+/g)!.sort(), first = (list: string, own: any) => costsOf(list, own, true)[0][0];
   const else_ = [...LANGS.map(([l, c]) => [l === 'es' && c === 'MX' ? 'es-MX' : l === 'pt' && c === 'PT' ? 'pt-PT' : l, pickUi(wordUi, l, c)]), ...OWN.map(id => [id, PACKS[id].word]), ...COSTED.map(id => [id, { costs2: [['?', '']], costsN: [] }])].filter(([list, own]) => first(list as string, own) !== '💋').map(([l]) => l as string).sort(); assert.deepEqual(not, else_);
+});
+
+test('On the wall the day’s kiss is first, then what they drew, then what they wrote', () => {
+  const day = '2027-02-10', k = { id: 'x', day, at: 5, line: write(K()), kiss: K(), late: null, paid: 0, owner: 'me' }, { stops } = walkOf([], [{ id: 'l', day, text: 'We walked home', photo: null, who: 'Sam', at: 9 }, { id: 'kiss:x', day, text: '', photo: null, who: '', at: 5, kiss: k, times: 2 }], '2027-02-11', 270, 0, true);
+  assert.deepEqual(stops.filter(s => s.kind !== 'end').map(s => s.kind), ['kiss', 'line']); assert.equal((stops[0] as any).day, day, 'and says which day that was'); assert.equal((stops[1] as any).day, null); assert.ok(stops[1].x >= stops[0].x + stops[0].w);
+  assert.deepEqual(wallOf([k, { ...k, id: 'y', kiss: K({ ms: 9000 }) }, { ...k, id: 'z', day: '2027-02-09' }]).map(h => [h.id, h.times]), [['kiss:y', 2], ['kiss:z', 1]], 'one a day, the longest');
 });
 
 test('One thing a day the two of them do, in turn, the same for both, and after six cards the day is over', () => {

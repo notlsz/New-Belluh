@@ -36,7 +36,7 @@ const KissIt: React.FC = () => {
   const names: [string, string] = [d.common.me, d.common.partner], fact = over ? factsOf(over)[0] : null;
   return (
     <section id="kiss" data-testid="kiss-front" className="kiss-front" style={{ ['--a' as any]: TONES[0].ground, ['--b' as any]: TONES[1].ground }}>
-      <div className="page-x kiss-front-say"><Title>{T.title[i]}</Title><Lead className="mt-5 max-w-[40rem] mx-auto text-slate-800">{T.lead}</Lead></div>
+      <div className="page-x kiss-front-say"><Title>{T.title[i]}</Title><Lead className="mt-5 max-w-[40rem] mx-auto text-slate-800">{T.lead}</Lead><p className="kiss-eve">{K.eve}</p></div>
       <div ref={box} className="kiss-front-heart" data-on={on || undefined}><Heart tones={TONES} /><canvas ref={cv} aria-hidden="true" /></div>
       <div className="kiss-front-said" aria-hidden="true"><p className={`${BIG} kiss-front-secs`}>{over ? S.secs(over.ms) : <span ref={count}>{'\u00a0'}</span>}</p><p className={`${BIG} kiss-front-fact`}>{fact ? S.fact(fact, names) : '\u00a0'}</p></div>
       <p className="sr-only">{K.docLine}</p>

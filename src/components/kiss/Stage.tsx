@@ -20,8 +20,8 @@ const AT = .51, ROOM = .64, FULL = .94, wide = (b: HTMLElement) => b.querySelect
 const Stage: React.FC<{
   nav?: React.ReactNode; onClose?: () => void; tones: readonly [Tone, Tone]; /** Whose thumb is left and whose is right, once it's known */ names: readonly [string, string] | null; /** Under each name: what they owe */ tags?: readonly [React.ReactNode, React.ReactNode]; act: Act; onAct?: (a: Act) => void;
   /** In place of what it asks */ head?: string; sub?: string; /** Under the heart until it starts */ low?: React.ReactNode; onAt?: (at: At) => void; /** Long enough to be one */ onDone?: (k: Kiss) => void;
-  /** Under what came of it */ children?: (k: Kiss, again: () => void) => React.ReactNode; /** The page's own heading, or a screen's */ h1?: boolean; className?: string;
-}> = ({ nav, onClose, tones, names, tags, act, onAct, head, sub, low, onAt, onDone, children, h1 = true, className = '' }) => {
+  /** Under what came of it */ children?: (k: Kiss, again: () => void) => React.ReactNode; /** Something that can only be said about this one, before anything else */ note?: string | null; /** The page's own heading, or a screen's */ h1?: boolean; className?: string;
+}> = ({ nav, onClose, tones, names, tags, act, onAct, head, sub, low, onAt, onDone, children, note, h1 = true, className = '' }) => {
   const T = useUi(words), S = useSaid(), { f } = useI18n(), box = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), count = useRef<HTMLParagraphElement>(null), hold = useRef(new Hold(act)), run = useRef(0), sec = useRef(0);
   const [at, setAt] = useState<At>('ready'), [there, setThere] = useState<Side | null>(null), [short, setShort] = useState(false), [res, setRes] = useState<Kiss | null>(null), tapped = useRef(false), look = useRef(tones); look.current = tones;
   const go = (a: At) => { setAt(a); onAt?.(a); };
@@ -66,7 +66,7 @@ const Stage: React.FC<{
       </div>
       {names && <div className="kiss-names" dir="ltr">{([0, 1] as const).map(s => <div key={s}><p className="font-display">{names[s]}</p>{tags?.[s]}</div>)}</div>}
       <div className="kiss-low">
-        {at === 'done' && res ? <><p className="kiss-long" data-testid="kiss-long">{facts[1] && names?.every(Boolean) ? S.fact(facts[1], names) : T.long[band(res.ms) - 1]}</p>{children?.(res, again)}</>
+        {at === 'done' && res ? <><p className="kiss-long" data-testid="kiss-long">{note ?? (facts[1] && names?.every(Boolean) ? S.fact(facts[1], names) : T.long[band(res.ms) - 1])}</p>{children?.(res, again)}</>
           : at === 'on' ? <><p className="kiss-shut">{T.shut}</p>{tapped.current && <button type="button" onClick={stop} className="deck-btn w-full bg-slate-900 text-white" data-testid="kiss-stop">{T.stop}</button>}</>
           : <>{low}{onAct && <div className="kiss-acts" role="radiogroup" aria-label={T.act}>{ACTS.map((a, j) => <button key={a} type="button" role="radio" aria-checked={a === act} onClick={() => onAct(a)} data-testid={`act-${a}`}>{T.acts[j]}</button>)}</div>}<p className="kiss-keys">{T.keys}</p><button type="button" onClick={start} className="word-link" data-testid="kiss-start">{T.start}</button></>}
       </div>

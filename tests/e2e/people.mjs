@@ -30,11 +30,12 @@ export async function people(names, settings = []) {
 }
 /** One line in the shared journal */
 export const wrote = (p, days, content, more = {}) => { const at = new Date(Date.now() - days * DAY).toISOString(); return { user_id: p.id, content, title: null, type: 'text', is_shared: true, date: at, created_at: at, ...more }; };
-/** `seen`: both have looked at today's word already, so Home begins with the card a walk is about (docs/dont-say-it.md) */
+/** `seen`: both have looked at today's word already and there's been a first kiss, so Home begins with the card a walk is about (docs/dont-say-it.md, docs/kiss.md) */
 export async function couple(names = ['Sam', 'Maya'], settings = [], lines = true, seen = true) {
   const [a, b] = await people(names, settings);
   await must(service.from('partner_connections').insert({ user_id: a.id, partner_id: b.id, status: 'connected' }));
   if (seen) for (const [i, p] of [a, b].entries()) { const tz = settings[i]?.timezone ?? 'America/Los_Angeles'; sql(`insert into word_days (user_id, day, lang, tz) values ('${p.id}', (now() at time zone '${tz}')::date, 'en', '${tz}') on conflict do nothing`); }
+  if (seen) sql(`insert into kisses (id, owner, day, at, line, ms) values (gen_random_uuid(), '${a.id}', (now() - interval '40 days')::date, now() - interval '40 days', 'k1-28k-012-4-8888-484-343', 2900)`);
   if (lines) await must(service.from('journal_entries').insert([wrote(a, 1, 'We walked home the long way and it was perfect'), wrote(b, 2, 'Dreaming of noodles again')]));
   return [a, b];
 }
@@ -68,5 +69,14 @@ export async function swipe(p, way = 'right') {
   const r = await card(p).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * 0.3, d = way === 'right' ? 1 : -1;
   await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x + d * i * 20, y + i, { steps: 2 }); await p.mouse.up(); await p.waitForTimeout(520);
 }
+export const kind = p => card(p).getAttribute('data-card').catch(() => null), done = p => p.getByTestId('deck-done');
+/** Swipes left until a card of this kind is on top. False once the day is over. */
+export async function dealTo(p, k, n = 12) { for (let i = 0; i < n; i++) { if ((await kind(p))?.startsWith(k)) return true; if (await done(p).count()) return false; await swipe(p, 'left'); await p.waitForTimeout(260); } return false; }
+/** The deck as this phone has it in the morning: nothing swiped yet. Six cards a day is few when a walk wants to see all of them. */
+export async function morning(p) { await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('belluh_deck')) localStorage.removeItem(k); }); await p.reload(); await p.locator('[data-card], [data-testid="deck-done"]').first().waitFor({ timeout: 25000 }); await p.waitForTimeout(600); }
+/** The portrait, the five picks or the question: one of them is dealt today (roundOf in src/lib/deck.ts), the other two are under the last card. Opens it wherever it is, and says whether it was dealt. */
+export async function begin(p, k) { if (await dealTo(p, k)) { await swipe(p); return true; } await p.getByTestId(`more-${k}`).click(); return false; }
+/** Two on one phone, by the two keys that stand in for thumbs: down, `secs`, and `last` stays a moment longer */
+export async function hold(p, secs, last = 'j') { const first = last === 'j' ? 'f' : 'j'; await p.keyboard.down('f'); await p.waitForTimeout(320); await p.keyboard.down('j'); await p.waitForTimeout(secs * 1000); await p.keyboard.up(first); await p.waitForTimeout(430); await p.keyboard.up(last); await p.getByTestId('kiss-secs').waitFor({ timeout: 9000 }); await p.waitForTimeout(500); }
 export const pic = (out, name) => async p => { if (out) await p.screenshot({ path: `${out}/${name}.png` }); };
 export async function finish() { await b.close(); console.log(failed ? `${failed} failed` : 'All passed'); process.exit(failed ? 1 : 0); }

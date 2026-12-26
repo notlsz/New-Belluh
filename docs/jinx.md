@@ -10,6 +10,8 @@ first?"). Ten seconds. What the other one said is sealed until both have played;
   picks, whether the other one has played, theirs once both have, and how many days in a row. Somebody can read only their own rows.
 - Home (`src/pages/Today.tsx`): "Five picks" once a day, "Maya played. Your turn." when she has, and "It's open." when both have, also the next
   morning for whoever went to bed first. The game is `src/components/deck/Jinx.tsx`; the halves of the screen are the colors the two of them wear.
+- **"Jinx!"** Where they agreed on something, whoever calls it first is owed a kiss (`jinx_call`; two at once and one of them was first). The day's kiss pays it (docs/kiss.md).
+- It's on Home every third day, in turn with the portrait and the question (`roundOf`, docs/deck.md), and under the last card on the others.
 - What's shared is hearts, a score and the address, never what was asked or said.
 - The name is what people shout when two say the same thing at once: 찌찌뽕, 心有灵犀, "Chips !", "Zwei Dumme, ein Gedanke". A new question needs a line in
   every language, and `WHO` in `src/lib/jinx.ts` counts them.

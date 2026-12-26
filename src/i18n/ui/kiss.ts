@@ -21,7 +21,9 @@ const en = {
   six: 'The Gottman Institute suggests six seconds a day.', study: 'In a study of 52 people, the ones asked to kiss more for six weeks were less stressed and happier in their relationship.',
   rulesT: 'It takes both of you.', rules: ['Either of you lifts a thumb, and it’s over.', 'No camera, no account. The picture is made on this phone and stays on it.', 'Nobody’s ranked, and nobody’s told.'],
   pay: 'Pay up', paid1: 'That paid for one.', paidN: 'That paid for {n}.',
+  eve: 'On New Year’s Eve, start just before midnight. It’ll last until next year.', span: 'From {a} to {b}',
   // In Belluh
+  ring: 'Let it ring', ringB: 'Once a day, at a moment nobody knows. It says “Now.”, never what for.', rings: 'It’ll ring.', ringsB: 'Do the same on {name}’s phone.',
   now: 'Now.', nowB: 'Both of you. One phone, two thumbs.', today: ['That’s today. Now kiss {name}.', 'That’s today. Now hug {name}.', 'That’s today. Now take {name}’s hand.'], todayB: 'One phone, two thumbs.',
   cta: ['Kiss {name}', 'Hug {name}', 'Take {name}’s hand'], ctaOne: ['Kiss', 'Hug', 'Hold hands'], hung: 'It’s hanging in your museum.', see: 'Our museum', down: 'Take it down', sure: 'Tap again to be sure', hush: 'Not tonight',
   here: 'Is {name} right here?', hereOne: 'Are you two in the same room?', later: 'Not right now', too: 'On the other phone too', scan: 'Scan it with the other phone.', scanB: 'Then it hangs on both.', sendIt: 'Send it instead',
@@ -29,6 +31,8 @@ const en = {
 const t: UiTable<typeof en> = {
   en,
   ja: {
+    eve: '大みそかは、0時になる少し前に始めてみて。来年まで続きます。', span: '{a}年から{b}年まで',
+    ring: '鳴らしてもらう', ringB: '1日1回、だれも知らない瞬間に。「いまです。」とだけ出て、何のことかは書きません。', rings: 'ちゃんと鳴ります。', ringsB: '{name}さんのスマホでも、オンにしてください。',
     name: 'キス', docTitle: 'ふたりのキスは、どんな形？', docLine: '一台のスマホに、親指をひとつずつ。キスして、終わったら離す。キスのたびに、ちがう絵になります。',
     ask: ['親指を、ひとつずつ。そしてキス。', '親指を、ひとつずつ。そしてハグ。', '親指を、ひとつずつ。そして手をつなぐ。'], askB: '終わったら、離してください。今のふたりが、絵になります。',
     next: 'あと、もうひとつの親指。', waits: 'あとは、{name}さんの親指。', go: ['キス。', 'ハグ。', '手を、つなぐ。'], shut: '目を閉じて。終わったら、離す。',
@@ -51,6 +55,8 @@ const t: UiTable<typeof en> = {
     here: '{name}さん、そこにいますか？', hereOne: '今、同じ部屋にいますか？', later: '今はいない', too: 'もう一台のスマホにも', scan: 'もう一台のスマホで、読み取ってください。', scanB: 'ふたりのスマホに飾られます。', sendIt: 'リンクを送る',
   },
   ko: {
+    eve: '12월 31일에는 자정 직전에 시작해 보세요. 내년까지 이어져요.', span: '{a}년부터 {b}년까지',
+    ring: '울리게 하기', ringB: '하루 한 번, 아무도 모르는 순간에. “지금이에요.”라고 뜨고, 무슨 일인지는 말하지 않아요.', rings: '이제 울려요.', ringsB: '{name}님 폰에서도 켜 주세요.',
     name: '뽀뽀', docTitle: '우리 뽀뽀는 어떤 모양일까?', docLine: '휴대폰 하나에 엄지를 하나씩. 뽀뽀하고, 끝나면 떼요. 할 때마다 다른 그림이 나와요.',
     ask: ['엄지를 하나씩. 그리고 뽀뽀.', '엄지를 하나씩. 그리고 포옹.', '엄지를 하나씩. 그리고 손잡기.'], askB: '끝나면 떼요. 방금 그 순간이 그림이 돼요.',
     next: '이제 다른 엄지.', waits: '이제 {name}님 엄지.', go: ['뽀뽀.', '포옹.', '손잡기.'], shut: '눈 감고. 끝나면 떼요.',
@@ -73,6 +79,8 @@ const t: UiTable<typeof en> = {
     here: '{name}님이 옆에 있나요?', hereOne: '지금 같은 방에 있나요?', later: '지금은 아니에요', too: '다른 휴대폰에도', scan: '다른 휴대폰으로 스캔하세요.', scanB: '그러면 두 휴대폰에 다 걸려요.', sendIt: '링크로 보내기',
   },
   zh: {
+    eve: '跨年夜，在零点前一刻开始，就会一直到明年。', span: '从{a}年到{b}年',
+    ring: '到时候响', ringB: '每天一次，谁也不知道是什么时候。只说“就现在。”，不说是什么事。', rings: '到时候会响。', ringsB: '{name}的手机也打开吧。',
     name: '亲一个', docTitle: '你们的吻，长什么样？', docLine: '一部手机，一人一个大拇指。亲一下，亲完松手。每个吻都会画出一幅不一样的画。',
     ask: ['一人一个大拇指。然后亲一个。', '一人一个大拇指。然后抱一个。', '一人一个大拇指。然后牵手。'], askB: '结束了就松手。刚才的样子会变成一幅画。',
     next: '还差一个大拇指。', waits: '还差{name}的大拇指。', go: ['亲。', '抱。', '牵手。'], shut: '闭上眼睛。结束了再松手。',
@@ -95,6 +103,8 @@ const t: UiTable<typeof en> = {
     here: '{name}在旁边吗？', hereOne: '你们现在在一起吗？', later: '现在不在', too: '另一部手机上也挂', scan: '用另一部手机扫一扫。', scanB: '这样两部手机上都有了。', sendIt: '改发链接',
   },
   fr: {
+    eve: 'Le 31 décembre, commencez juste avant minuit. Ça durera jusqu’à l’année prochaine.', span: 'De {a} à {b}',
+    ring: 'Laissez-le sonner', ringB: 'Une fois par jour, à un moment que personne ne connaît. Il dit « Maintenant. », jamais pour quoi.', rings: 'Il sonnera.', ringsB: 'Activez-le aussi sur le téléphone de {name}.',
     name: 'Le baiser', docTitle: 'À quoi ressemble votre baiser ?', docLine: 'Un pouce par personne sur le même téléphone. Embrassez-vous. Lâchez quand c’est fini. Chaque baiser dessine son propre tableau.',
     ask: ['Un pouce par personne. Et on s’embrasse.', 'Un pouce par personne. Et on se serre fort.', 'Un pouce par personne. Et on se prend la main.'], askB: 'Lâchez quand c’est fini. Ça dessine ce qui s’est passé.',
     next: 'Il manque un pouce.', waits: '{name}, il manque ton pouce.', go: ['Bisou.', 'Câlin.', 'La main.'], shut: 'Yeux fermés. Lâchez quand c’est fini.',
@@ -117,6 +127,8 @@ const t: UiTable<typeof en> = {
     here: '{name} est juste là ?', hereOne: 'Vous êtes dans la même pièce ?', later: 'Pas maintenant', too: 'Sur l’autre téléphone aussi', scan: 'Scannez-le avec l’autre téléphone.', scanB: 'Et il est accroché sur les deux.', sendIt: 'Plutôt l’envoyer',
   },
   it: {
+    eve: 'A San Silvestro, cominciate un attimo prima di mezzanotte. Durerà fino all’anno prossimo.', span: 'Dal {a} al {b}',
+    ring: 'Fatelo suonare', ringB: 'Una volta al giorno, in un momento che nessuno conosce. Dice «Adesso.», mai per cosa.', rings: 'Suonerà.', ringsB: 'Attivatelo anche sul telefono di {name}.',
     name: 'Il bacio', docTitle: 'Com’è fatto il vostro bacio?', docLine: 'Un pollice a testa sullo stesso telefono. Baciatevi. Staccate quando è finito. Ogni bacio disegna il suo quadro.',
     ask: ['Un pollice a testa. E poi un bacio.', 'Un pollice a testa. E poi un abbraccio.', 'Un pollice a testa. E poi la mano.'], askB: 'Staccate quando è finito. Disegna quello che è successo.',
     next: 'Manca un pollice.', waits: '{name}, manca il tuo pollice.', go: ['Bacio.', 'Abbraccio.', 'La mano.'], shut: 'Occhi chiusi. Staccate quando è finito.',
@@ -139,6 +151,8 @@ const t: UiTable<typeof en> = {
     here: '{name} è lì con te?', hereOne: 'Siete nella stessa stanza?', later: 'Non adesso', too: 'Anche sull’altro telefono', scan: 'Inquadralo con l’altro telefono.', scanB: 'Così è appeso su tutti e due.', sendIt: 'Mandalo, invece',
   },
   de: {
+    eve: 'An Silvester kurz vor Mitternacht anfangen. Dann dauert es bis nächstes Jahr.', span: 'Von {a} bis {b}',
+    ring: 'Klingeln lassen', ringB: 'Einmal am Tag, in einem Moment, den niemand kennt. Da steht „Jetzt.“, aber nie, wofür.', rings: 'Es wird klingeln.', ringsB: 'Schaltet es auch auf dem Handy von {name} ein.',
     name: 'Der Kuss', docTitle: 'Wie sieht euer Kuss aus?', docLine: 'Je ein Daumen auf dasselbe Handy. Küssen. Loslassen, wenn es vorbei ist. Jeder Kuss zeichnet sein eigenes Bild.',
     ask: ['Je ein Daumen. Dann küssen.', 'Je ein Daumen. Dann umarmen.', 'Je ein Daumen. Dann Händchen halten.'], askB: 'Loslassen, wenn es vorbei ist. Dann seht ihr, wie es war.',
     next: 'Jetzt der andere Daumen.', waits: '{name}, jetzt dein Daumen.', go: ['Küssen.', 'Umarmen.', 'Die Hand.'], shut: 'Augen zu. Loslassen, wenn es vorbei ist.',
@@ -161,6 +175,8 @@ const t: UiTable<typeof en> = {
     here: 'Ist {name} gerade da?', hereOne: 'Seid ihr gerade im selben Zimmer?', later: 'Gerade nicht', too: 'Auch aufs andere Handy', scan: 'Scannt das mit dem anderen Handy.', scanB: 'Dann hängt es auf beiden.', sendIt: 'Lieber schicken',
   },
   es: {
+    eve: 'En Nochevieja, empezad justo antes de medianoche. Durará hasta el año que viene.', span: 'De {a} a {b}',
+    ring: 'Que suene', ringB: 'Una vez al día, en un momento que nadie conoce. Dice «Ahora.», nunca para qué.', rings: 'Sonará.', ringsB: 'Activadlo también en el móvil de {name}.',
     name: 'El beso', docTitle: '¿Cómo es vuestro beso?', docLine: 'Un pulgar por persona en el mismo móvil. Besaos. Soltad cuando acabe. Cada beso dibuja su propio cuadro.',
     ask: ['Un pulgar por persona. Y un beso.', 'Un pulgar por persona. Y un abrazo.', 'Un pulgar por persona. Y de la mano.'], askB: 'Soltad cuando acabe. Dibuja lo que ha pasado.',
     next: 'Falta un pulgar.', waits: '{name}, falta tu pulgar.', go: ['Beso.', 'Abrazo.', 'La mano.'], shut: 'Ojos cerrados. Soltad cuando acabe.',
@@ -183,6 +199,8 @@ const t: UiTable<typeof en> = {
     here: '¿{name} está ahí contigo?', hereOne: '¿Estáis en la misma habitación?', later: 'Ahora no', too: 'En el otro móvil también', scan: 'Escanéalo con el otro móvil.', scanB: 'Y estará colgado en los dos.', sendIt: 'Mejor mandarlo',
   },
   'es-MX': {
+    eve: 'La noche del 31, empiecen justo antes de la medianoche. Va a durar hasta el próximo año.',
+    ringB: 'Una vez al día, en un momento que nadie conoce. Dice “Ahora.”, nunca para qué.', ringsB: 'Actívenlo también en el celular de {name}.',
     docTitle: '¿Cómo es su beso?', docLine: 'Un pulgar por persona en el mismo celular. Bésense. Suelten cuando termine. Cada beso dibuja su propio cuadro.', askB: 'Suelten cuando termine. Dibuja lo que pasó.', shut: 'Ojos cerrados. Suelten cuando termine.', tap: 'Eso fue un toque. Dejen los pulgares ahí hasta que termine.',
     long: ['Ni lo vimos venir.', 'Hola a ti también.', 'Esto promete.', 'Eso sí valió.', 'Se enfrió el café.', 'Se quemaron las tortillas.', 'No sabíamos a dónde mirar.'], let: '{name} soltó primero.', both: 'Soltaron al mismo tiempo.', still: '{name} ni se movió.', clip: 'Publicar el video',
     text: ['Así es nuestro beso. ¿Y el de ustedes?', 'Así es nuestro abrazo. ¿Y el de ustedes?', 'Así es cuando vamos de la mano. ¿Y ustedes?'], yours: '¿Y el de ustedes cómo es?', apart: '¿Ahorita no están en el mismo lugar?', tonight: 'Mándalo para la noche', tonightText: 'Guárdame un pulgar para hoy en la noche. Lo necesito.', asked: '{name} necesita un pulgar tuyo hoy en la noche.',
@@ -190,6 +208,8 @@ const t: UiTable<typeof en> = {
     rules: ['Si se levanta un pulgar, se acabó.', 'Sin cámara y sin cuenta. El cuadro se hace en este celular y aquí se queda.', 'Sin rankings, y nadie se entera.'], nowB: 'Sí, ahorita. Un celular, dos pulgares.', todayB: 'Un celular, dos pulgares.', hung: 'Ya está colgado en su museo.', hush: 'Hoy no', hereOne: '¿Están en el mismo cuarto?', too: 'En el otro celular también', scan: 'Escanéalo con el otro celular.',
   },
   pt: {
+    eve: 'No réveillon, comecem pouco antes da meia-noite. Vai durar até o ano que vem.', span: 'De {a} a {b}',
+    ring: 'Deixar tocar', ringB: 'Uma vez por dia, num momento que ninguém conhece. Diz “Agora.”, nunca para quê.', rings: 'Vai tocar.', ringsB: 'Ativem também no celular de {name}.',
     name: 'O beijo', docTitle: 'Como é o beijo de vocês?', docLine: 'Um polegar de cada no mesmo celular. Beijem. Soltem quando acabar. Cada beijo desenha o seu próprio quadro.',
     ask: ['Um polegar de cada. E um beijo.', 'Um polegar de cada. E um abraço.', 'Um polegar de cada. E de mãos dadas.'], askB: 'Soltem quando acabar. Ele desenha o que aconteceu.',
     next: 'Falta um polegar.', waits: '{name}, falta o seu polegar.', go: ['Beijo.', 'Abraço.', 'A mão.'], shut: 'Olhos fechados. Soltem quando acabar.',
@@ -212,6 +232,8 @@ const t: UiTable<typeof en> = {
     here: '{name} está aí com você?', hereOne: 'Vocês estão no mesmo lugar?', later: 'Agora não', too: 'No outro celular também', scan: 'Escaneie com o outro celular.', scanB: 'Aí fica pendurado nos dois.', sendIt: 'Mandar o link',
   },
   'pt-PT': {
+    eve: 'Na passagem de ano, comecem mesmo antes da meia-noite. Vai durar até ao próximo ano.',
+    ringsB: 'Ativem também no telemóvel de {name}.',
     docTitle: 'Como é o vosso beijo?', docLine: 'Um polegar de cada no mesmo telemóvel. Beijem-se. Larguem quando acabar. Cada beijo desenha o seu próprio quadro.', askB: 'Larguem quando acabar. Desenha o que aconteceu.', waits: '{name}, falta o teu polegar.', shut: 'Olhos fechados. Larguem quando acabar.', tap: 'Isso foi só um toque. Deixem aí os polegares até acabar.', keys: 'Sem ecrã tátil? Uma pessoa segura o F, a outra o J.', start: 'Não dá para segurar? Toca para começar',
     long: ['Um piscar de olhos e já era.', 'Olá para ti também.', 'Isto promete.', 'Agora valeu.', 'O café arrefeceu.', 'Queimou-se o arroz.', 'Não sabíamos para onde olhar.'], let: '{name} largou primeiro.', both: 'Largaram ao mesmo tempo.', moved: '{name} não parava um segundo.', post: 'Publicar', clip: 'Publicar o vídeo', saved: 'Guardado', again: 'Outra vez',
     text: ['O nosso beijo é assim. E o vosso?', 'O nosso abraço é assim. E o vosso?', 'Nós de mãos dadas somos assim. E vocês?'], yours: 'E o vosso, como é?', apart: 'Estão longe agora?', tonight: 'Enviar para hoje à noite', tonightText: 'Deixa um polegar livre hoje à noite. Vou precisar dele.', copied: 'Copiado. Agora é só enviar.', asked: '{name} precisa de um polegar teu hoje à noite.',

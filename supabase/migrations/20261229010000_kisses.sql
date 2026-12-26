@@ -114,13 +114,13 @@ begin
 end $$;
 
 /* The moment, once a day. First, whoever has none yet for today is given one, somewhere between half past five and half past nine in the evening, on weekends from
-   half past ten in the morning, and on the evening of a date an hour or two into it; then everybody whose moment has come is handed back, once. Only two whose clocks agree: apart, it keeps until they aren't. Not for
+   half past ten in the morning, on the evening of a date an hour or two into it, and on December 31 a few minutes before midnight, whatever else there was that day; then everybody whose moment has come is handed back, once. Only two whose clocks agree: apart, it keeps until they aren't. Not for
    whoever asked for quiet, not when there's been one already, and once a week for two who haven't answered the last five. */
 create or replace function public.kiss_due(p_now timestamptz default now()) returns table (a uuid, b uuid, day date) language plpgsql security definer set search_path = public, auth as $$
 begin
   insert into kiss_calls (a, b, day, at)
-  select p.a, p.b, p.d, coalesce((select n.starts_at + interval '55 minutes' + random() * interval '75 minutes' from date_nights n where n.status = 'on' and not n.apart and ((n.user_a = p.a and n.user_b = p.b) or (n.user_a = p.b and n.user_b = p.a)) and (n.starts_at at time zone p.tz)::date = p.d and n.starts_at > p_now - interval '45 minutes' order by n.starts_at limit 1),
-    p.d0 + greatest(p.from_s, extract(epoch from p.t) + 420) * interval '1 second' + random() * (77400 - greatest(p.from_s, extract(epoch from p.t) + 420)) * interval '1 second')
+  select p.a, p.b, p.d, case when to_char(p.d, 'MM-DD') = '12-31' then p.d0 + interval '23 hours 54 minutes' else coalesce((select n.starts_at + interval '55 minutes' + random() * interval '75 minutes' from date_nights n where n.status = 'on' and not n.apart and ((n.user_a = p.a and n.user_b = p.b) or (n.user_a = p.b and n.user_b = p.a)) and (n.starts_at at time zone p.tz)::date = p.d and n.starts_at > p_now - interval '45 minutes' order by n.starts_at limit 1),
+    p.d0 + greatest(p.from_s, extract(epoch from p.t) + 420) * interval '1 second' + random() * (77400 - greatest(p.from_s, extract(epoch from p.t) + 420)) * interval '1 second') end
   from (
     select x.a, x.b, x.tz, (p_now at time zone x.tz)::date as d, (p_now at time zone x.tz)::time as t, ((p_now at time zone x.tz)::date::timestamp at time zone x.tz) as d0, case when extract(isodow from (p_now at time zone x.tz)) >= 6 then 37800 else 63000 end as from_s, x.since
     from (
@@ -134,11 +134,11 @@ begin
     and (p.since > p_now - interval '7 days' or exists (select 1 from kisses k where k.owner in (p.a, p.b) and k.at > p_now - interval '21 days'))
     and (extract(isodow from p.d) = 6 or (select count(*) from (select k.day from kiss_calls k where k.a = p.a and k.b = p.b and k.told_at is not null order by k.day desc limit 5) l where not exists (select 1 from kisses z where z.owner in (p.a, p.b) and z.day = l.day)) < 5)
   on conflict do nothing;
-  return query with due as (update kiss_calls k set told_at = p_now where k.told_at is null and not k.hush and k.at <= p_now and k.at > p_now - interval '40 minutes' and not exists (select 1 from kisses z where z.owner in (k.a, k.b) and z.day = k.day) returning k.a, k.b, k.day) select due.a, due.b, due.day from due;
+  return query with due as (update kiss_calls k set told_at = p_now where k.told_at is null and not k.hush and k.at <= p_now and k.at > p_now - interval '40 minutes' and (to_char(k.day, 'MM-DD') = '12-31' or not exists (select 1 from kisses z where z.owner in (k.a, k.b) and z.day = k.day)) returning k.a, k.b, k.day) select due.a, due.b, due.day from due;
   delete from kiss_calls k where k.day < (p_now at time zone 'utc')::date - 60;
 end $$;
 
 revoke all on function public.kiss_json(public.kisses), public.kiss_owed(uuid, uuid), public.kiss_due(timestamptz) from public, anon, authenticated;
 revoke all on function public.kiss_day(date, uuid), public.kiss_keep(uuid, date, text, bigint, text, integer, integer, uuid), public.kisses_all(uuid, bigint, integer), public.kiss_drop(uuid), public.kiss_hush(date, uuid), public.jinx_call(date, uuid), public.jinx_day(date, uuid) from public, anon;
 grant execute on function public.kiss_day(date, uuid), public.kiss_keep(uuid, date, text, bigint, text, integer, integer, uuid), public.kisses_all(uuid, bigint, integer), public.kiss_drop(uuid), public.kiss_hush(date, uuid), public.jinx_call(date, uuid), public.jinx_day(date, uuid) to authenticated;
-grant execute on function public.kiss_due(timestamptz) to service_role;
+grant execute on function public.kiss_due(timestamptz), public.kiss_owed(uuid, uuid) to service_role;

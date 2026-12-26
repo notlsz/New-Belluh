@@ -16,9 +16,12 @@ export function walkOf(rows: Row[], hung: Hung[], today: string, f: number, from
   for (const day of days) {
     const m = day.slice(0, 7); if (m !== room) { const door = !!room || m !== today.slice(0, 7); room = m; x += step; if (door) { const w = Math.round(f * 1.12); stops.push({ kind: 'room', key: m, room, x, w, n: count.get(m) ?? 0 }); x += w + near * 2; } }
     let first: string | null = day; const put = (s: any, w: number, gap: number) => { stops.push({ ...s, room, x, w }); x += w + gap; first = null; }, bay = bays.get(day);
+    // The one thing they did that day is first, then what they drew, then what they wrote
+    const others = (by.get(day) ?? []).sort((a, b) => b.at - a.at), hang = (h: Hung) => put({ kind: h.kiss ? 'kiss' : h.photo ? 'photo' : 'line', key: h.id, hung: h, day: first }, Math.round(f * (h.kiss ? 1 : h.photo ? .8 : 1.05)), h.kiss ? near : Math.round(near * 1.6));
+    for (const h of others) if (h.kiss) hang(h);
     for (const row of bay?.works ?? []) put({ kind: 'work', key: `${row.day}/${row.slot}/${row.mine}`, row, day: first }, f, near);
     if (bay?.missed) put({ kind: 'empty', key: `${day}/none`, day, who: bay.missed }, f, near);
-    for (const h of (by.get(day) ?? []).sort((a, b) => b.at - a.at)) put({ kind: h.kiss ? 'kiss' : h.photo ? 'photo' : 'line', key: h.id, hung: h, day: first }, Math.round(f * (h.kiss ? 1 : h.photo ? .8 : 1.05)), Math.round(near * 1.6));
+    for (const h of others) if (!h.kiss) hang(h);
     x += step - near;
   }
   if (done && days.length) { const w = Math.round(f * 1.12), day = days[days.length - 1]; x += near; stops.push({ kind: 'end', key: 'end', room, x, w, day }); x += w; }

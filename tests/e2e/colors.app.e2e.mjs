@@ -22,7 +22,7 @@ check('So does his own letter', /%23b[0-9a-f]{5}|%23[0-9a-f]{6}/.test(await p.lo
 
 // Maya, on her own phone
 const q = await open(maya); await q.getByTestId('today').waitFor();
-let found = false; for (let i = 0; i < 8 && !found; i++) { found = await says(q.locator('[data-card]').first(), 'Sam is Matcha.', 700); if (!found) { const left = q.locator('[data-testid="today"] .deck-btn').first(); await left.click(); await q.waitForTimeout(650); } }
+let found = false; for (let i = 0; i < 8 && !found; i++) { found = await says(q.locator('[data-card]').first(), 'Sam is Matcha.', 700); if (!found) { if (await q.getByTestId('deck-done').count()) break; const left = q.locator('[data-testid="today"] .deck-btn').first(); await left.click(); await q.waitForTimeout(650); } }
 check('She’s told what color he is', found); await shot('told')(q);
 await btn(q, 'Open the box').click(); const hers = q.getByTestId('colors'); await hers.waitFor(); check('In her box he’s the other half', await says(hers, 'Sam is Matcha.', 3000));
 await hers.locator('[data-color="strawberry"]').click(); check('And the two of them have a name', await soon(async () => /Strawberry & Matcha/.test(await hers.getByTestId('wearing').innerText())), await hers.getByTestId('wearing').innerText()); await q.waitForTimeout(700); await shot('two')(q);

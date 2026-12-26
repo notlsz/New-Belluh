@@ -22,6 +22,7 @@ What has to be there in each of them, and where it's kept (`tests/place.test.ts`
 |---|---|---|
 | Words | What do two people there really say to each other without meaning it? "No worries" in Sydney, "abeg" in Lagos, gezellig in Utrecht. Written there, never translated | `src/lib/word/lists/` |
 | What it costs | What would you bring somebody to make up? A cuppa, unos mates, a cutting chai, a plate of jollof, den Abwasch | `src/lib/word/where.ts` |
+| The kiss | Is it something people there talk about? Where it isn't, it's a hand in the other one's or a hug first, and the text never brings a kiss up by itself | `src/lib/kiss/where.ts` |
 | Names | Two people who could live there | `NAMES`, `src/i18n/place.ts` |
 | A first date | What do two people do there on the first evening? Pizza or a curry, mini golf or a long walk | `src/lib/ask/quiz.ts` |
 | An evening | The hour they eat, the street, the traffic, the bridge | `src/i18n/cities.ts` |

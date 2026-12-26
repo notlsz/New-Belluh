@@ -84,6 +84,9 @@ test('A deck is six cards at most, what asks something first and what looks back
   assert.equal(d.length, DECK_MAX); assert.deepEqual(d.map(c => c.kind), ['day', 'evening', 'plan', 'line', 'line', 'line']); assert.deepEqual(d.slice(3).map(c => c.id), ['line:3', 'line:4', 'line:5'], 'in the order they came');
   assert.deepEqual(deckOf(cards, seen('day:7', 'evening:6', 'plan:8')).map(c => c.kind), ['line', 'line', 'line'], 'three are gone, three to come: what there’s no room for comes tomorrow');
   assert.deepEqual(deckOf([...cards, { kind: 'reply', id: 'reply:x' }], none)[0].id, 'reply:x', 'what Bella just answered comes before anything else'); assert.equal(deckOf([], none).length, 0);
+  // A reminder is for this hour, and what came of what they both did is what they've been waiting for: a full day doesn't keep either back. A day come round again is only today's.
+  const six = Array.from({ length: 6 }, (_, i) => `line:${i}`); assert.deepEqual(deckOf([{ kind: 'bella', id: 'bella:1' }, { kind: 'both', id: 'both:1' }, { kind: 'jinxed', id: 'jinxed:1' }, { kind: 'question', id: 'question:1' }, { kind: 'memory', id: 'memory:1' }], seen(...six)).map(c => c.kind), ['bella', 'jinxed', 'both']);
+  assert.deepEqual(deckOf((['crush', 'color', 'story', 'week', 'memory', 'half', 'question', 'dayone'] as CardKind[]).map(kind => ({ kind, id: `${kind}:1` })), none).map(c => c.kind), ['question', 'memory', 'week', 'dayone', 'half', 'color']);
   // Keeping it (docs/one-tap.md) never pushes in front of the two of them, and comes before what only looks nice
   assert.deepEqual(deckOf([{ kind: 'half', id: 'half:1' }, { kind: 'safe', id: 'safe:1' }, { kind: 'question', id: 'question:1' }], none).map(c => c.kind), ['question', 'safe', 'half']); for (const c of d) assert.ok(TONES[c.tone]);
 });

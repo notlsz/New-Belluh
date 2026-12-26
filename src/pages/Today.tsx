@@ -12,7 +12,7 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import oneTap from '../i18n/ui/oneTap';
 import { DAILY_PROMPTS } from '../constants';
 import { questionForDay, isSameDay } from '../lib/daily';
-import { bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, roundOf, unsee, ground, type CardKind, type Tone } from '../lib/deck';
+import { FIRST_KISS, bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, roundOf, unsee, ground, type CardKind, type Tone } from '../lib/deck';
 import { colorOf, monthColor } from '../lib/colors';
 import { middleOf, type At } from '../lib/wear';
 import colorsUi from '../i18n/ui/colors';
@@ -31,6 +31,7 @@ import wordUi from '../i18n/ui/word';
 import { useOurs } from '../components/word/useOurs';
 import kissUi from '../i18n/ui/kiss';
 import { useKiss } from '../components/kiss/useKiss';
+import Bell, { useBell } from '../components/kiss/Bell';
 import { tonesOf, useAct } from '../components/kiss/Ours';
 import KissFace from '../components/kiss/KissFace';
 import { ACTS } from '../lib/kiss/kiss';
@@ -154,7 +155,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const V = useUi(wordUi), said = useOurs(who.me, who.them, tick);
   useEffect(() => { if (word && who.them && !came.word) { came.word = true; said.setOpen(true); } }, [word, !!who.them]);
   // The kiss: what all of it leads to, the last card of the day and the only one that stays (docs/kiss.md)
-  const KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act);
+  const KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act), bell = useBell(!!who.them), [ringing, setRinging] = useState(false);
   useEffect(() => { if (kiss && !came.kiss) { came.kiss = true; K.setOpen(true); } }, [kiss]);
   useEffect(() => { const open = () => K.setOpen(true); window.addEventListener('belluh:kiss', open); return () => window.removeEventListener('belluh:kiss', open); }, []);
   // Put off for days, it isn't dealt every day any more: once a week, and whenever the other one is playing
@@ -202,6 +203,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const drawnDay = drawing.today?.mine && drawing.today.theirs ? (wasUnveiled(me.id, drawing.day) ? null : drawing.day) : drawing.late;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
     K.now && !K.open && { kind: 'kiss', id: `kiss:${K.day}` },
+    // They never have: once, before anything, because everything else here leads to it
+    !!them && !solo && !K.now && !K.open && !!K.x && !K.x.n && { kind: 'kiss', id: FIRST_KISS },
     said.today && !said.today.mine && wanted && { kind: 'word', id: `word:${said.day}` },
     solo && wanted && !alone(said.day) && { kind: 'word', id: `word:${said.day}` },
     drawnDay && { kind: 'drawn', id: `drawn:${drawnDay}` },
@@ -239,7 +242,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   ];
   const dealt = deckOf(has.filter((x): x is { kind: CardKind; id: string } => !!x), seen);
   // A card that arrives while you're on one goes under it
-  const top = useRef<string | null>(null), held = dealt[0]?.kind === 'kiss' ? 0 : dealt[0]?.kind === 'evening' && Date.now() - comesFirst.current < 30_000 ? 0 : dealt.findIndex(c => c.id === top.current);
+  const top = useRef<string | null>(null), held = dealt[0]?.kind === 'kiss' && dealt[0].id !== FIRST_KISS ? 0 : dealt[0]?.kind === 'evening' && Date.now() - comesFirst.current < 30_000 ? 0 : dealt.findIndex(c => c.id === top.current);
   const cards = held > 0 ? [dealt[held], ...dealt.slice(0, held), ...dealt.slice(held + 1)] : dealt;
   useEffect(() => { top.current = ready ? cards[0]?.id ?? null : null; });
 
@@ -264,7 +267,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
   const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
     const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
-    if (kind === 'kiss') { const open = { label: f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(true) }; return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
+    if (kind === 'kiss') { const open = { label: f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(true) }; if (id === FIRST_KISS) { const here = f(KI.here, { name }); return { id, tone, label: here, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} head={here} />, left: { label: KI.later, run: () => gone(id) }, right: open }; } return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
     if (kind === 'word' && solo) { const open = { label: V.show, stay: true, run: () => window.dispatchEvent(new Event('belluh:word')) }; return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={named ? f(V.cardB, { name }) : V.coverB} />, left: { label: T.later, run: () => { keepOff(said.day); gone(id); } }, right: open }; }
     if (kind === 'word' && said.today) {
       // What yesterday came to is on it, for whoever hasn't looked since
@@ -427,6 +430,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
               {seen.today.length > 0 && <button type="button" onClick={() => back(null)} className="h-11 text-[16px] font-semibold text-slate-600 hover:text-slate-900">{T.again}</button>}
             </div>
             {(ending || hungToday) && <p className="mt-1 text-center text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:balance]">{ending ?? (them ? f(T.be, { name }) : T.alone)}</p>}
+            {/* The next one is at a moment nobody knows, and this phone couldn't say so yet */}
+            {them && (bell.state === 'off' || bell.state === 'needs-install') && <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-[16px] text-slate-700">{KI.every}<button type="button" onClick={() => setRinging(true)} className="h-11 font-semibold text-slate-900 underline underline-offset-4 hover:opacity-65" data-testid="ring">{KI.ring}</button></p>}
             {strip && <div className="lg:hidden mt-5 w-full max-w-[24rem] mx-auto">{strip}</div>}
           </div>
         )}
@@ -436,6 +441,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       {said.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115] bg-[#0b0b0c]" />}><InOwn><WordDay me={who.me} them={who.them} ours={said} onPay={() => { said.setOpen(false); K.setOpen(true); }} onClose={() => said.setOpen(false)} /></InOwn></React.Suspense>}
       {drawing.open && who.them && <React.Suspense fallback={<div className="fixed inset-0 z-[115]" style={{ background: rooms.mine.bg }} />}><Daily key={drawing.open} me={who.me} them={who.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.before} onState={x => drawing.put(drawing.open!, x)} onClose={() => drawing.setOpen(null)} onMuseum={() => { drawing.setOpen(null); onStory(); }} /></React.Suspense>}
       {K.open && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: `linear-gradient(90deg, ${tones[0].ground} 50%, ${tones[1].ground} 50%)` }} />}><KissDay me={who.me} them={who.them} theirName={named ? name : ''} kiss={K} onClose={() => K.setOpen(false)} onMuseum={() => { K.setOpen(false); onStory(); }} /></React.Suspense>}
+      {ringing && bell.state && <Bell tones={tones} name={name} state={bell.state} onState={bell.set} onClose={() => setRinging(false)} />}
       {jinxOpen && them && themId && <Jinx me={{ ...me, name: me.name.split(' ')[0], color: colors.mine }} them={{ id: themId, name, avatar: them.avatar, color: colors.theirs }} day={jinxOpen} now={jinxOpen === jinxDay ? five.today : five.before} say={say} onClose={() => setJinxOpen(null)}
         onState={x => { setFive(v => (jinxOpen === jinxDay ? { ...v, today: x } : { ...v, before: x })); if (x.theirs) gone(`jinxed:${jinxOpen}`); }} />}
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
