@@ -11,8 +11,8 @@ import Phrased from '../components/Phrased';
 import Stage, { type At } from '../components/kiss/Stage';
 import { usePost } from '../components/kiss/usePost';
 import { useSongLine } from '../components/kiss/SongLine';
-import { scoreFor } from '../components/kiss/useSong';
-import { chordsIn, LONG, songsOf, type Sung } from '../lib/kiss/song';
+import { useKept } from '../components/kiss/useKept';
+import { chordsIn, LONG } from '../lib/kiss/song';
 import { kissIn, type Sent } from '../lib/kiss/link';
 import { ACTS, yearsOf, write, type Act, type Kiss as One } from '../lib/kiss/kiss';
 import { actAt } from '../lib/kiss/where';
@@ -34,7 +34,7 @@ const PLAIN = [toneOf(roomOf(null, true).frame), toneOf(roomOf(null, false).fram
 const SIX = 'https://www.gottman.com/blog/the-six-second-kiss/', STUDY = 'https://scholarcommons.scu.edu/comm/9';
 
 const Kiss: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onGetStarted, onLogin }) => {
-  const T = useUi(words), { f, num, own, place, at: pathOf } = useI18n(), post = usePost(), line = useSongLine(), [sung, setSung] = useState<Sung[]>([]), songs = useMemo(() => songsOf(sung, place), [sung, place]), score = useMemo(() => scoreFor(songs, place), [songs, place]), [sent, setSent] = useState<Sent | null>(null);
+  const T = useUi(words), { f, num, own, place, at: pathOf } = useI18n(), post = usePost(), line = useSongLine(), { songs, score, add } = useKept(), [sent, setSent] = useState<Sent | null>(null);
   // The page arrives in two colors and with nobody's name on it; whose it is comes in once it's up
   const [act, setAct] = useState<Act>(actAt(null, own)), [tones, setTones] = useState<typeof PLAIN>(PLAIN), [names, setNames] = useState<[string, string]>(['', '']), [asked, setAsked] = useState<string | null>(null), [at, setAt] = useState<At>('ready'), [day, setDay] = useState(''), [nth, setNth] = useState(0), [years, setYears] = useState<[number, number] | null>(null), [eve, setEve] = useState(false), [note, setNote] = useState<string | null>(null);
   useEffect(() => { const x = keptAct(); setAct(ACTS.includes(x as Act) ? x as Act : actAt(place, own)); }, [place, own]);
@@ -42,7 +42,7 @@ const Kiss: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onG
     const t = openTwo(); if (t) { setNames([t.me, t.them]); if (t.by) setAsked(t.them); } const a = keptColor(), b = keptTheirs(); if (a || b) setTones([toneOf(roomOf(a, true).frame), toneOf(roomOf(b, false).frame)]); const d = dayIn(zone()); setDay(d); setEve(/-12-(?:29|30|31)$/.test(d)); }, []);
   const known = useMemo(() => (names.some(Boolean) ? names : null), [names]), i = ACTS.indexOf(act), be = own === 'th' ? 543 : 0, year = String(+day.slice(0, 4) + be), span = years && f(T.span, { a: String(years[0] + be), b: String(years[1] + be) });
   const start = () => { rememberCta('kiss'); if (hasSession()) window.location.assign('/'); else onGetStarted(); };
-  const done = (k: One) => { setSung(x => [...x, { kiss: k, at: Date.now(), place }]); const d = dayIn(zone()); setDay(d); setNote(null); setYears(yearsOf(Date.now(), k.ms)); setNth(keep({ id: newId(), at: Date.now(), day: d, line: write(k) })); trackEvent('kiss_done', { s: Math.floor(k.ms / 1000), act: k.act, from: 'page' }); };
+  const done = (k: One) => { add(k); const d = dayIn(zone()); setDay(d); setNote(null); setYears(yearsOf(Date.now(), k.ms)); setNth(keep({ id: newId(), at: Date.now(), day: d, line: write(k) })); trackEvent('kiss_done', { s: Math.floor(k.ms / 1000), act: k.act, from: 'page' }); };
   const name = (s: 0 | 1, v: string) => setNames(n => { const x: [string, string] = s ? [n[0], v] : [v, n[1]], a = nameFrom(x[0]), b = nameFrom(x[1]); if (a && b) setTwo({ me: a, them: b }); return x; });
   const tonight = async () => { trackEvent('kiss_tonight'); const [a, b] = names.map(nameFrom), url = a && b ? twoLink(webOrigin(), pathOf('/kiss'), { me: a, them: b }) : `${webOrigin()}${pathOf('/kiss')}`, r = await passOn(T.tonightText, url); if (r && r !== 'shared') setNote(r === 'copied' ? T.copied : r); };
   /** New Year's Day has a first of everything */
@@ -51,7 +51,7 @@ const Kiss: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onG
   const lowDo = <button type="button" onClick={() => void tonight()} className="word-link" data-testid="tonight">{note ?? `${T.apart} ${T.tonight}`}</button>;
   return (
     <main className="font-sans text-slate-900 bg-white [word-break:auto-phrase]" data-testid="kiss-page">
-      <Stage key={sent ? 'sent' : 'own'} score={score} first={{ now: true, head: sent ? <Phrased text={sent.names ? f(T.sent, { a: sent.names[0], b: sent.names[1] }) : T.sentOne[ACTS.indexOf(sent.kiss.act)]} whole={sent.names ?? []} /> : asked ? <Phrased text={f(T.asked, { name: asked })} whole={[asked]} /> : T.open[i], sub: sent ? undefined : T.openB, go: sent ? T.play : T.openGo, more: sent ? undefined : <>{lowDo}</>, sent: sent ? { kiss: sent.kiss, played: sent } : undefined }} tones={tones} names={known} act={act} onAct={a => { setAct(a); keepAct(a); }} onAt={setAt} onDone={done}   note={span}
+      <Stage key={sent ? 'sent' : 'own'} score={score} first={{ now: true, head: sent ? <Phrased text={sent.names ? f(T.sent, { a: sent.names[0], b: sent.names[1] }) : T.sentOne[ACTS.indexOf(sent.kiss.act)]} whole={sent.names ?? []} /> : asked ? <Phrased text={f(T.asked, { name: asked })} whole={[asked]} /> : T.open[i], sub: sent ? undefined : T.openB, go: sent ? T.play : T.openGo, more: sent ? undefined : <>{lowDo}</>, sent: sent ? { kiss: sent.kiss, played: sent } : undefined }} tones={tones} names={known} act={act} onAct={a => { setAct(a); keepAct(a); }} onAt={setAt} onDone={done} note={span}
         nav={own ? <a href="/" className="word-mark" aria-label="Belluh"><span className="font-display">Belluh</span></a> : <SiteNav clear onHome={() => go('/')} onLogin={onLogin} onGetStarted={onGetStarted} />}
         low={<p className="kiss-long">{eve ? T.eve : T.rules[0]}</p>}>
         {(k, again, played, hear) => { const c = played.from + chordsIn(k.ms), out = { kiss: k, played, tones, names: known, day, over }; return <>

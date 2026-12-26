@@ -29,8 +29,7 @@ import Heart from '../kiss/Heart';
 import Print from '../kiss/Print';
 import KissLook from '../kiss/Look';
 import { useSong } from '../kiss/useSong';
-import { minutes } from '../kiss/SongLine';
-import { CHORD } from '../../lib/kiss/song';
+import { CHORD, minutes } from '../../lib/kiss/song';
 import { wake } from '../../lib/kiss/ear';
 import { useSaid } from '../kiss/said';
 import { tonesOf, useAct } from '../kiss/Ours';
@@ -38,7 +37,7 @@ import { ACTS, factsOf } from '../../lib/kiss/kiss';
 import { kisses, type Hung as OurKiss } from '../../services/kiss';
 
 const Song = React.lazy(() => import('../kiss/Song'));
-const sizeNow = () => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440) * .824)));
+const SONG = 68, sizeNow = (sings: boolean) => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440 - (sings ? SONG : 0)) * .824)));
 const wall = (room: string) => { const m = /^(\d{4})-(\d\d)$/.exec(room); return `var(--own, ${monthColor(m ? new Date(+m[1], +m[2] - 1, 1) : new Date()).bg})`; };
 
 const Museum: React.FC<{
@@ -46,7 +45,7 @@ const Museum: React.FC<{
   /** Today's, or the one of a day that hasn't been unveiled */ onDraw: (day?: string) => void; onEntry?: (id: string) => void; /** Today's kiss, which hangs by the door (docs/kiss.md) */ onKiss?: () => void; /** Only once there's something in it */ quiet?: boolean; 
 }> = ({ me, them, theirName, entries, day, now, tick, onDraw, onEntry, onKiss, quiet }) => {
   const T = useUi(words), V = useUi(wordUi), { f, num, date, lang, at: pathOf } = useI18n(), titleOf = useTitle(), P = usePlaque(), rooms = roomsOf(me, them), names = useMemo(() => ({ me: me.name, them: them?.name ?? theirName }), [me.name, them?.name, theirName]);
-  const [rows, setRows] = useState<Row[] | null>(null), [done, setDone] = useState(false), [fw, setFw] = useState(sizeNow), [view, setView] = useState({ at: 0, wide: window.innerWidth }), [look, setLook] = useState<Row | null>(null), [note, setNote] = useState<string | null>(null), [making, setMaking] = useState(false), walk = useRef<HTMLDivElement>(null), loading = useRef(false);
+  const [rows, setRows] = useState<Row[] | null>(null), [done, setDone] = useState(false), [win, setWin] = useState(0), sings = entries.some(e => e.kiss), fw = useMemo(() => sizeNow(sings), [win, sings]), [view, setView] = useState({ at: 0, wide: window.innerWidth }), [look, setLook] = useState<Row | null>(null), [note, setNote] = useState<string | null>(null), [making, setMaking] = useState(false), walk = useRef<HTMLDivElement>(null), loading = useRef(false);
   const PAGE = 30, load = async (before: string | null) => {
     if (loading.current) return; loading.current = true; const r = await museum.wall(them?.id ?? null, before, names, PAGE); loading.current = false; if (!r) { if (!before) setRows(o => o ?? []); setDone(true); return; }
     setRows(o => (before ? [...(o ?? []), ...r] : r)); setDone(new Set(r.map(x => x.day)).size < PAGE);
@@ -56,7 +55,7 @@ const Museum: React.FC<{
   useLayoutEffect(() => {
     const el = walk.current; if (!el) return; let id = 0, w = window.innerWidth, h = window.innerHeight; const see = () => { cancelAnimationFrame(id); id = requestAnimationFrame(() => setView(v => (Math.abs(v.at - el.scrollLeft) < 24 && v.wide === el.clientWidth ? v : { at: el.scrollLeft, wide: el.clientWidth }))); };
     // The bar of a phone's browser coming and going isn't another size
-    const size = () => { if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 160) { w = window.innerWidth; h = window.innerHeight; setFw(sizeNow()); } see(); };
+    const size = () => { if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 160) { w = window.innerWidth; h = window.innerHeight; setWin(n => n + 1); } see(); };
     see(); el.addEventListener('scroll', see, { passive: true }); window.addEventListener('resize', size); return () => { cancelAnimationFrame(id); el.removeEventListener('scroll', see); window.removeEventListener('resize', size); };
   }, [shown]);
 
@@ -110,7 +109,7 @@ const Museum: React.FC<{
     <section className="museum" style={{ ['--room' as any]: wall(room), ['--fw' as any]: `${fw}px` }} data-testid="museum" data-room={room} data-n={rows ? all : -1}>
       <header className="museum-head"><div className="flex items-start justify-between gap-3"><h1 className={`${HEAD} text-[clamp(2.3rem,10vw,4.6rem)] !leading-[.98]`}><Phrased text={title} whole={[me.name, names.them]} /></h1><span className="hidden md:flex shrink-0 -mr-3 lg:mt-2">{([-1, 1] as const).map(w => <button key={w} type="button" onClick={() => go(w)} disabled={w < 0 ? view.at < 8 : view.at + view.wide > wide - 8} aria-label={w < 0 ? T.prev : T.further} className="w-12 h-12 flex items-center justify-center hover:opacity-65 disabled:opacity-25">{w < 0 ? <ChevronLeft size={30} /> : <ChevronRight size={30} />}</button>)}</span></div>
         <div className="mt-2.5 min-h-[1.6rem] text-[16.5px] font-medium text-slate-800">{rows ? (works ? f(T.open, { n: num(works) }) : T.openNone) : '\u00a0'}</div>
-        {song.now && <button type="button" onClick={() => { wake(); setSinging(true); }} className="museum-song" data-testid="museum-song"><Emoji e="🎧" size="1.6em" now /><span>{KW.playOurs}</span><b>{minutes(song.now.chords * CHORD)}</b></button>}</header>
+        {/* Its place is kept as soon as there's been a kiss, so nothing moves when the song is in */}{sings && <div className="museum-sings">{song.now && <button type="button" onClick={() => { wake(); setSinging(true); }} className="museum-song" data-testid="museum-song"><Emoji e="🎧" size="1.6em" now /><span>{KW.playOurs}</span><b>{minutes(song.now.chords * CHORD)}</b></button>}</div>}</header>
       <div ref={walk} className="museum-walk" tabIndex={0} role="region" aria-label={title} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); } }}>
         <div className="museum-wall" style={{ width: Math.max(wide, view.wide) }}>
           {them && now !== undefined && <>

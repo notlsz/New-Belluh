@@ -11,6 +11,8 @@ screen, and it's Dan's phone. No account, nothing to fill in, no second phone.
   same functions a new couple uses to bring along what they did before they had a Belluh. Nothing on the server knows about it except that the two are marked `trying` on the account, so they can be swept up.
 - **Two phones on one phone.** Each of the two has everything this browser keeps for whoever's on it; switching puts one away, takes the other out and starts the page again. What was here before, somebody's own login included, is put
   aside untouched and comes back when they leave.
+- **"Now." when they like.** The moment nobody knows is the best thing in here, and whoever's trying it would have to wait for the evening. The bell at the bottom makes both phones say it right away (`try_now`, which does so for two who are
+  marked `trying` and for nobody else).
 - **Leaving deletes both** (`delete-account`, the same as anybody's). Two nobody left are deleted by the server a day later (`sweep_guests`).
 - The two have the names of the reader's place (`NAMES` in `src/i18n/place.ts`), what they do with two thumbs is what's done there, and what they wrote says nothing about a season, a city, or who is he or she.
 - They're made up, and the page says so. Never use what's in it as a testimonial or count it as somebody using Belluh.
@@ -22,4 +24,4 @@ entry (`src/boot/app.tsx`) and isn't for search engines.
 
 ## Checks
 
-`tests/e2e/try.app.e2e.mjs`: in, both sides, the museum, a kiss, the other one's phone, and out with nothing left behind.
+`tests/e2e/try.app.e2e.mjs`: in, both sides, the museum, their song, "Now.", a kiss, the other one's phone, and out with nothing left behind.

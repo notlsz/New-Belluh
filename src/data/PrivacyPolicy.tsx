@@ -124,11 +124,16 @@ In your Belluh: the words you were caught saying and the line you said are kept 
 How long we keep it: a game for two is deleted after three weeks without a word, and a game for more after ten days.
 
 2.14 The Kiss
-The Kiss is optional and needs no account. The two of you put a thumb each on one phone. There is no camera and no microphone. What is kept is one short line: when it was, how long it lasted, whose side touched first and let go first, roughly where the thumbs were and how much they moved, and whether it was a kiss, a hug or holding hands. The picture is worked out from that line on your device. It is not a fingerprint: a browser cannot read one, and Belluh does not try to;
+The Kiss is optional and needs no account. The two of you put a thumb each on one phone. There is no camera and no microphone. What is kept is one short line: when it was, how long it lasted, whose side touched first and let go first, roughly where the thumbs were and how much they moved, and whether it was a kiss, a hug or holding hands. The picture and the music are both worked out from that line on your device. Nothing is recorded: the music is instruments playing notes, and nobody listens. It is not a fingerprint: a browser cannot read one, and Belluh does not try to;
 Without an account: the line stays on that phone;
-In your Belluh: the line is kept with your account and your partner sees it too. It also shows how many of the things you owed each other it paid for. Either of you can take a kiss down, which deletes it;
+In your Belluh: the line is kept with your account and your partner sees it too, together with the country your device's clock is set to, because your song goes the way songs go there. It also shows how many of the things you owed each other it paid for. Either of you can take a kiss down, which deletes it;
 Once a day: if both of you have reminders on and are in the same time zone, Belluh picks a moment and tells both phones at once. It does not know where you are. "Not tonight" is kept for that day so that nothing goes out, and your partner is not told; and
-Names you type to put under a picture without an account are used on that phone only. Sending it for tonight puts them in the part of the link that is never sent to our server.
+Names you type to put under a picture without an account are used on that phone only. Sending a kiss, or asking for one tonight, puts them, the line, that country and how far into your song you were in the part of the link that is never sent to our server.
+
+2.15 Trying All of It
+Trying Belluh makes two real accounts for two made-up people, with a month of made-up entries, and you are both of them;
+Whatever you write there is kept like anybody else's until you tap Leave, which deletes both accounts and everything in them; and
+If you do not tap Leave, both are deleted by themselves about a day later.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service

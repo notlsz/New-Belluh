@@ -19,7 +19,7 @@ const Look: React.FC<{ hung: Hung; tones: readonly [Tone, Tone]; names: [string,
   return (
     <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={T.name} data-app data-over data-testid="kiss-look" className="fixed inset-0 z-[125] font-sans text-slate-900 focus:outline-none">
       <section className="kiss is-over" data-at="done" style={{ ['--a' as any]: tones[0].ground, ['--b' as any]: tones[1].ground }}>
-        <Heard ref={tape} kiss={hung.kiss} tones={tones} played={played} at={.51} room={.94} auto onPlaying={setPlaying} onCount={s => { if (count.current) count.current.textContent = s === null ? S.secs(hung.kiss.ms) : S.count(s); }} className="absolute inset-0" />
+        <Heard ref={tape} kiss={hung.kiss} tones={tones} played={played} at={.51} room={.94} tall={.47} auto onPlaying={setPlaying} onCount={s => { if (count.current) count.current.textContent = s === null ? S.secs(hung.kiss.ms) : S.count(s); }} className="absolute inset-0" />
         <button type="button" onClick={onClose} aria-label={T.close} className="word-close"><X size={23} /></button>
         <div className="kiss-top"><h2 className={`${BIG} kiss-secs`}><span ref={count}>{S.secs(hung.kiss.ms)}</span></h2>{facts[0] && <p className={`${BIG} kiss-fact`}><Phrased text={S.fact(facts[0], names)} whole={names ?? []} /></p>}</div>
         <div className="kiss-low"><p className="kiss-long">{span ?? found ?? (facts[1] ? S.fact(facts[1], names) : T.long[band(hung.kiss.ms) - 1])}</p><p className="text-[1.0625rem] font-medium">{when}</p>

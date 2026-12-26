@@ -1,20 +1,19 @@
 // The kiss (docs/kiss.md): the screen split between the two of them, a heart of two thumbs in the middle, and nothing to look at once their eyes are shut.
 // Both thumbs down starts it, the first one up ends it. While it lasts they're playing a song (docs/kiss-song.md), and what it drew is what's left on the screen.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
 import Phrased from '../Phrased';
 import Heart from './Heart';
 import { BIG, Said, useSaid } from './said';
-import type { Score } from './useSong';
 import { ACTS, band, factsOf, LEAST, type Act, type Kiss, type Side } from '../../lib/kiss/kiss';
 import { Hold } from '../../lib/kiss/hold';
 import { paint, seedOf, type Tone } from '../../lib/kiss/print';
 import { began, beat, drop, over } from '../../lib/kiss/beat';
 import { awake, leave, stay, wake } from '../../lib/kiss/ear';
 import { fetchBank, heard, nowHere, playAll, roomHere, type Playing } from '../../lib/kiss/sound';
-import { chordOf, CHORD, scoreOf, SIX, tailOf, touchOf, type Tune } from '../../lib/kiss/song';
+import { chordOf, CHORD, scoreOf, SIX, tailOf, touchOf, type Score, type Tune } from '../../lib/kiss/song';
 import { pulseAt, tonesAt } from '../../lib/kiss/light';
 import { calm } from '../../lib/useSeen';
 
@@ -25,6 +24,8 @@ export interface Played { tune: Tune; from: number }
 const AT = .51, ROOM = .64, FULL = .94, wide = (b: HTMLElement) => b.querySelector('.kiss-heart')?.getBoundingClientRect().width || b.clientWidth * ROOM, tallOf = (b: HTMLElement) => (wide(b) * (FULL / ROOM)) / (1.32 * (b.clientHeight || 1));
 /** Asked for this long before it's heard */
 const AHEAD = .24;
+/** Between the picture and what's said about it */
+const GAP = 8;
 
 const Stage: React.FC<{
   nav?: React.ReactNode; onClose?: () => void; tones: readonly [Tone, Tone]; /** Whose thumb is left and whose is right, once it's known */ names: readonly [string, string] | null; /** Under each name: what they owe */ tags?: readonly [React.ReactNode, React.ReactNode]; act: Act; onAct?: (a: Act) => void;
@@ -40,7 +41,13 @@ const Stage: React.FC<{
   useEffect(() => { stay(); const t = window.setTimeout(() => void fetchBank(), first.now ? 900 : 0), u = window.setTimeout(() => { if (!first.now && !awake() && hold.current.phase === 'none') setShy(true); }, 700); return () => { window.clearTimeout(t); window.clearTimeout(u); tape.current?.stop(); const r = roomHere(); if (r && music.current) r.hush(nowHere(), .2); leave(); }; }, []);
   /** The canvas is as large as the screen it's on, and as sharp as is worth it */
   const sheet = () => { const c = cv.current, b = box.current; if (!c || !b) return null; const w = b.clientWidth, h = b.clientHeight, k = Math.min(2.5, window.devicePixelRatio || 1); if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); } const x = c.getContext('2d')!; x.setTransform(k, 0, 0, k, 0, 0); return { x, w, h, tall: tallOf(b) }; };
-  const draw = useCallback((k: Kiss, t: number, b = 0, lights = -1) => { const s = sheet(), seed = seedOf(k); if (s) paint(s.x, k, seed, { w: s.w, h: s.h, at: AT, room: ROOM, full: FULL, tall: s.tall, tones: lights >= 0 && !calm() ? tonesAt(lights, look.current, seed) : look.current }, t, { beat: b }); }, []);
+  /** Where it's drawn once there's something said about it above and below: the picture gives way, never the words */
+  const fit = useRef<{ at: number; tall: number } | null>(null);
+  const fits = () => {
+    const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'), down = b?.querySelector<HTMLElement>('.kiss-low'); if (!b || !up || !down) return null; const w = b.clientWidth, h = b.clientHeight, top = up.offsetTop + Math.max(0, ...Array.from(up.children, c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)) + GAP, room = Math.max(120, down.offsetTop - GAP - top), tall = Math.min(tallOf(b), room / h), half = Math.min((w * FULL) / 1.32, h * tall) / 2;
+    return { at: Math.max(top + half, Math.min(top + room - half, h * AT)) / h, tall };
+  };
+  const draw = useCallback((k: Kiss, t: number, b = 0, lights = -1) => { const s = sheet(), seed = seedOf(k); if (s) paint(s.x, k, seed, { w: s.w, h: s.h, at: fit.current?.at ?? AT, room: ROOM, full: FULL, tall: fit.current?.tall ?? s.tall, tones: lights >= 0 && !calm() ? tonesAt(lights, look.current, seed) : look.current }, t, { beat: b }); }, []);
   /** The next chord or two of it, a moment before they're due */
   const feed = (s: number) => { const m = music.current, r = roomHere(); if (!m || !r) return; while (m.next * CHORD - AHEAD <= s) { const k = hold.current.sofar(performance.now()), i = m.next++; for (const n of chordOf(m.T, k, i, m.from)) r.play(n, Math.max(nowHere(), m.t0 + n.t)); if (i === SIX) window.setTimeout(() => { if (music.current === m) drop(); }, AHEAD * 1000); } };
   const frame = useCallback(() => {
@@ -83,7 +90,11 @@ const Stage: React.FC<{
     const up = (e: KeyboardEvent) => { const s = key(e); if (s === null) return; hold.current.lift(-10 - s, performance.now()); if (at === 'on') ask(); see(); };
     const stop = (e: Event) => e.preventDefault(); window.addEventListener('keydown', down); window.addEventListener('keyup', up); b.addEventListener('gesturestart', stop); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); b.removeEventListener('gesturestart', stop); };
   });
-  useEffect(() => { const b = box.current; if (!b || !res) return; const ro = new ResizeObserver(() => { if (!tape.current) draw(res, res.ms / 1000); }); ro.observe(b); return () => ro.disconnect(); }, [res, draw, tones[0].ink, tones[1].ink]);
+  useLayoutEffect(() => {
+    const b = box.current; if (!b || !res) { fit.current = null; return; } let id = 0; const still = () => { if (!tape.current) draw(res, res.ms / 1000); };
+    const go = (soft: boolean) => { const to = fits(); if (!to) return; cancelAnimationFrame(id); const was = fit.current ?? { at: AT, tall: tallOf(b) }, t0 = performance.now(); if (!soft || calm() || (Math.abs(was.at - to.at) < .004 && Math.abs(was.tall - to.tall) < .004)) { fit.current = to; still(); return; } const step = () => { const p = Math.min(1, (performance.now() - t0) / 420), e = 1 - (1 - p) ** 3; fit.current = { at: was.at + (to.at - was.at) * e, tall: was.tall + (to.tall - was.tall) * e }; still(); if (p < 1) id = requestAnimationFrame(step); }; step(); };
+    go(true); let first = true; const ro = new ResizeObserver(() => { if (first) { first = false; return; } go(false); }); for (const e of [b, b.querySelector('.kiss-low')]) if (e) ro.observe(e); return () => { cancelAnimationFrame(id); ro.disconnect(); };
+  }, [res, draw, tones[0].ink, tones[1].ink]);
   // Somebody rang, or switched to another app: it ended there
   useEffect(() => { const away = () => { if (!document.hidden) return; quiet(); if (hold.current.phase === 'both') { hold.current.stop(performance.now()); ask(); } }; document.addEventListener('visibilitychange', away); return () => { document.removeEventListener('visibilitychange', away); cancelAnimationFrame(run.current); }; }, []);
   const again = () => { quiet(); wake(); setRes(null); setThere(null); setShort(false); tapped.current = false; go('ready'); };

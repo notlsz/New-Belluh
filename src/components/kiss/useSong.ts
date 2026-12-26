@@ -1,15 +1,12 @@
 // The song the two of them are writing (docs/kiss-song.md): every kiss there's been, as the songs they make, and where the next one goes on.
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { chordsIn, songsOf, tuneOf, type Song, type Sung, type Tune } from '../../lib/kiss/song';
+import { chordsIn, scoreFor, songsOf, tuneOf, type Score, type Song, type Sung, type Tune } from '../../lib/kiss/song';
 import type { Kiss } from '../../lib/kiss/kiss';
 import { kisses, type Hung } from '../../services/kiss';
 
-/** What a kiss is played with: where it begins, and the tune, which a new song only has once both thumbs are down */
-export interface Score { from: number; tune: (k: Pick<Kiss, 'at' | 'first' | 'wait'>) => Tune }
 export interface Singing { known: boolean; songs: Song[]; /** The one they're in the middle of, or have just finished */ now: Song | null; score: Score; /** What one of them was played with */ of: (h: Hung) => { tune: Tune; from: number }; /** One more, before the server has it */ add: (k: Kiss) => void }
 const sungOf = (h: Hung): Sung => ({ kiss: h.kiss, at: h.at, place: h.place, id: h.id });
-export function scoreFor(songs: readonly Song[], place: string | null): Score { const l = songs[songs.length - 1]; return l && !l.done ? { from: l.chords, tune: () => l.tune } : { from: 0, tune: k => tuneOf(k, place) }; }
 /** What was there the last time anybody asked: a kiss doesn't wait for the server to know where it goes on */
 let last: { who: string; all: Sung[] } | null = null;
 export function useSong(me: string, them: string | null, tick = 0): Singing {

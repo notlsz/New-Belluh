@@ -22,6 +22,11 @@ function put(p: Phone): void { for (const k of Object.keys(localStorage)) if (!B
 
 /** The other one's phone. The page has to start again: whoever is on it now has nothing to do with whoever was. */
 export function change(): void { const t = trying(); if (!t) return; const now = phone(); put(t.other); localStorage.setItem(KEY, JSON.stringify({ ...t, on: t.on ? 0 : 1, other: now })); window.location.assign('/'); }
+/** Both their phones say "Now.", as they do once a day when nobody knows: the server says so to two who were made up for this, and nobody else. False: it didn't, or can't yet. */
+export async function sayNow(): Promise<boolean> {
+  const t = trying(), day = dayIn(zone()), k = 'belluh_word_shown'; if (!t) return false; try { localStorage.setItem(k, JSON.stringify((JSON.parse(localStorage.getItem(k) ?? '[]') as string[]).filter(w => w !== `call:${day}`))); } catch { /* it's said anyway */ }
+  try { const { supabase } = await import('./supabaseClient'); return (await supabase.rpc('try_now', { p_day: day, p_partner: t.ids[t.on ? 0 : 1] })).data === true; } catch { return false; }
+}
 /** Both of them are deleted, and this phone is as it was */
 export async function leave(): Promise<void> {
   const t = trying(); if (!t) return; const logins = [phone()[LOGIN()], t.other[LOGIN()]];

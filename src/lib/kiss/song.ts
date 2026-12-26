@@ -92,7 +92,7 @@ function play(T: Tune, w: With): Note[] {
   // The left hand: the round itself, broken up. A thumb that moves breaks it up more.
   const busy = w.left + (loud ? 2 : 0), hand = stage === 'touch' && busy < 3 ? [[0, 0], [2, 1], [4, 2], [6, 1]] : busy < 3 ? [[0, 0], [2, 1], [4, 2], [6, 3]] : busy < 6 ? [[0, 0], [1, 1], [2, 2], [3, 3], [4, 2], [5, 1], [6, 2], [7, 3]] : [[0, 0], [1, 1], [2, 2], [3, 4], [4, 3], [5, 2], [6, 4], [7, 3]], soft = stage === 'touch' ? .3 : stage === 'quiet' ? .34 : loud ? .46 : .38;
   for (const [at, k] of hand) add('p', at, stage === 'build' ? Math.min(k ? 4 : 8, 7.1 - at) : loud && k ? 4 : 8.4 - at, open[k], soft * (k === 0 ? 1.3 : at % 2 ? .72 : .92), -.22);
-  if (loud) { add('p', 0, 6, root - 12, .46, -.1); for (const at of [0, 3, 6]) for (const m of pad.slice(1)) add('p', at, 2.4, m + 12, at ? .27 : .36, .1); }
+  if (loud) { add('p', 0, 6, root < 40 ? root : root - 12, .46, -.1); for (const at of [0, 3, 6]) for (const m of pad.slice(1)) add('p', at, 2.4, m + 12, at ? .27 : .36, .1); }
   const sing = stage === 'touch' ? .52 : stage === 'quiet' ? .62 : loud ? .6 : .56; for (const [at, long, m] of tune) {
     const n = key + 12 + m, held = stage === 'build' ? Math.min(long + 1.5, 7.1 - at) : long + 1.5; add('p', at, held, n, sing * (at === 0 ? 1.05 : at % 2 ? .82 : .92), .2);
     if (stage === 'rise' || stage === 'build') { if (long >= 3) add('g', at, 4, n + 12, .3, .35); }
@@ -108,8 +108,8 @@ function play(T: Tune, w: With): Note[] {
   // Twelve voices
   if (loud) { for (const [k, m] of [near(ch[0], 62), near(ch[1], 67), near(ch[2], 72)].entries()) add('o', 0, 8.6, m, stage === 'lift' ? .56 : .46, [-.6, 0, .6][k], .1); } if (stage === 'quiet') { add('o', 0, 8.8, near(ch[0], 58), .3, -.4, .4); add('o', 0, 8.8, near(ch[2], 65), .3, .4, .4); }
   // What it all leads to
-  if (stage === 'build') { add('rise', 7.4 - 1.44 / STEP, 7.6, 0, .85); add('t', 0, 7.1, near(CH[step][0] + key, 45), .5, 0, .6); for (const at of [0, 2, 4, 5, 6, 6.6]) add('heart', at, 1, 0, .4 + at * .07); }
-  if (w.first && loud) { add('crash', 0, 16, 0, .8, .2); add('t', 0, 3, near(ch[0], 45), .6); }
+  if (stage === 'build') { add('rise', 7.4 - 1.44 / STEP, 7.6, 0, .85); add('t', 0, 7.1, near(CH[step][0] + key, 50), .5, 0, .6); for (const at of [0, 2, 4, 5, 6, 6.6]) add('heart', at, 1, 0, .4 + at * .07); }
+  if (w.first && loud) { add('crash', 0, 16, 0, .8, .2); add('t', 0, 3, near(ch[0], 50), .6); }
   if (loud) {
     const bass = near(ch[0], 36), to = near(CH[after][0] + key, 36); for (const [at, long, m] of T.groove === 'bossa' ? [[0, 5.4, bass], [6, 2, near(ch[2], bass)]] : T.groove === 'afro' ? [[0, 2.6, bass], [3, 2.6, bass], [6, 2, near(ch[2], bass)]] : [[0, 4.8, bass], [5, 1, bass], [6, 2, w.last ? bass : Math.abs(to - bass) > 5 ? bass : to]]) add('sub', at, long, m, .8);
     const D: Record<Groove, [Inst, number, number][]> = {
@@ -152,13 +152,17 @@ export function clipOf(k: Kiss, T: Tune, from: number): { notes: Note[]; run: nu
 
 // ---------- All of them together ----------
 /** How a song goes, in lines of six seconds: three minutes and twenty-four seconds of kissing. What's named is what they're told is coming. */
-export type Part = 'intro' | 'verse' | 'chorus' | 'second' | 'bridge' | 'last' | 'end';
-const FORM: [part: Part | null, lines: number, stages: readonly Stage[]][] = [['intro', 2, ['touch', 'touch', 'warm', 'warm']], ['verse', 4, ['warm', 'warm', 'rise', 'rise']], [null, 2, ['rise', 'rise', 'rise', 'build']], ['chorus', 4, ['full']], ['second', 4, ['rise']], [null, 2, ['rise', 'rise', 'rise', 'build']], ['chorus', 4, ['full']], ['bridge', 4, ['quiet']], ['last', 6, ['lift']], ['end', 2, ['quiet', 'quiet', 'touch', 'touch']]];
+export type Part = 'intro' | 'verse' | 'chorus' | 'second' | 'again' | 'bridge' | 'last' | 'end';
+const FORM: [part: Part | null, lines: number, stages: readonly Stage[]][] = [['intro', 2, ['touch', 'touch', 'warm', 'warm']], ['verse', 4, ['warm', 'warm', 'rise', 'rise']], [null, 2, ['rise', 'rise', 'rise', 'build']], ['chorus', 4, ['full']], ['second', 4, ['rise']], [null, 2, ['rise', 'rise', 'rise', 'build']], ['again', 4, ['full']], ['bridge', 4, ['quiet']], ['last', 6, ['lift']], ['end', 2, ['quiet', 'quiet', 'touch', 'touch']]];
 export const LONG = FORM.reduce((n, x) => n + x[1], 0) * LINE;
 /** What's played `p` chords into a song: a very long kiss goes round the choruses until it's over */
 export function partAt(p: number): { part: Part | null; stage: Stage; first: boolean } { let at = 0; for (const [part, lines, stages] of FORM) { const n = lines * LINE; if (p < at + n) { const q = p - at; return { part, stage: q === n - 1 && stages[0] === 'quiet' && part === 'bridge' ? 'build' : stages.length === 4 ? stages[part === 'verse' || part === 'intro' || part === 'end' ? Math.min(3, Math.floor(q / (n / 4))) : q >= n - 1 ? 3 : 0] : stages[0], first: q === 0 }; } at += n; } const q = p - LONG; return { part: 'last', stage: Math.floor(q / 16) % 2 ? 'quiet' : 'lift', first: q % 16 === 0 }; }
 /** What comes next, and in how many seconds. Null: this one's finished. */
-export function nextOf(chords: number): { part: Part; secs: number } | null { let at = 0; for (const [part, lines] of FORM) { if (part && at > chords) return { part, secs: (at - chords) * CHORD }; at += lines * LINE; } return chords < LONG ? { part: 'end', secs: (LONG - chords) * CHORD } : null; }
+export function nextOf(chords: number): { part: Part; secs: number } | null { let at = 0; for (const [part, lines] of FORM) { if (part && part !== 'end' && at > chords) return { part, secs: (at - chords) * CHORD }; at += lines * LINE; } return chords < LONG ? { part: 'end', secs: (LONG - chords) * CHORD } : null; }
+
+/** What's named, in the order a song has it: the same order as `more` in src/i18n/ui/kiss.ts */
+export const PARTS: readonly Part[] = ['verse', 'chorus', 'second', 'again', 'bridge', 'last', 'end'];
+export const minutes = (secs: number): string => { const s = Math.round(secs); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export interface Sung { kiss: Kiss; at: number; place?: string | null; id?: string }
 export interface Song { /** The how manieth */ n: number; sung: Sung[]; /** So far */ chords: number; done: boolean; tune: Tune }
@@ -168,6 +172,9 @@ export function songsOf(all: readonly Sung[], place?: string | null): Song[] {
 }
 /** Where the next kiss begins */
 export const whereIn = (all: readonly Sung[]): { n: number; from: number; first: Kiss | null; place: string | null } => { const s = songsOf(all), l = s[s.length - 1]; return !l || l.done ? { n: s.length + 1, from: 0, first: null, place: null } : { n: l.n, from: l.chords, first: l.sung[0].kiss, place: l.sung[0].place ?? null }; };
+/** What a kiss is played with: where it begins, and the tune, which a new song only has once both thumbs are down */
+export interface Score { from: number; tune: (k: Pick<Kiss, 'at' | 'first' | 'wait'>) => Tune }
+export function scoreFor(songs: readonly Song[], place: string | null): Score { const l = songs[songs.length - 1]; return l && !l.done ? { from: l.chords, tune: () => l.tune } : { from: 0, tune: k => tuneOf(k, place) }; }
 /** A song from its first kiss to its last, played through: who's in when is the song's own, and what's played is still each kiss's */
 export function wholeOf(s: Song): { notes: Note[]; secs: number; marks: { t: number; secs: number; sung: Sung }[] } {
   const notes: Note[] = [], marks: { t: number; secs: number; sung: Sung }[] = []; let p = 0; for (const x of s.sung) { const n = chordsIn(x.kiss.ms); marks.push({ t: p * CHORD, secs: n * CHORD, sung: x }); for (let i = 0; i < n; i++, p++) { const { part, stage, first } = partAt(p); notes.push(...play(s.tune, { i: p, pos: p, stage, up: part === 'last' || part === 'end' ? 2 : 0, left: shook(x.kiss.shake[0], i, 1), right: shook(x.kiss.shake[1], i, 1), first: first && (stage === 'full' || stage === 'lift'), last: p === s.chords - 1 })); } }

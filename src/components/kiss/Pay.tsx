@@ -4,7 +4,7 @@ import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
 import Stage from './Stage';
 import { usePost } from './usePost';
-import { useSong } from './useSong';
+import { useKept } from './useKept';
 import { keep, newId } from '../../lib/kiss/keep';
 import { mayHear } from '../../lib/kiss/ear';
 import { whole, write } from '../../lib/kiss/kiss';
@@ -14,7 +14,7 @@ import { Emoji } from '../../lib/emoji3d';
 import { trackEvent } from '../../services/analytics';
 
 const Pay: React.FC<{ colors: [string, string]; names: [string, string]; owed: [string[], string[]]; onPaid: (ids: string[]) => void; onClose: () => void }> = ({ colors, names, owed, onPaid, onClose }) => {
-  const T = useUi(words), { f, num } = useI18n(), post = usePost(), song = useSong('', null), [paid, setPaid] = useState(0), tones = useRef([toneOf(colors[0]), toneOf(colors[1])] as const).current, tag = (n: number) => (n ? <span className="kiss-owes"><Emoji e="💋" size="1.5em" now /><b>×{num(n)}</b></span> : null);
+  const T = useUi(words), { f, num } = useI18n(), post = usePost(), song = useKept(), [paid, setPaid] = useState(0), tones = useRef([toneOf(colors[0]), toneOf(colors[1])] as const).current, tag = (n: number) => (n ? <span className="kiss-owes"><Emoji e="💋" size="1.5em" now /><b>×{num(n)}</b></span> : null);
   return (
     <div role="dialog" aria-modal="true" aria-label={T.name} data-app data-over data-testid="pay" className="fixed inset-0 z-[125] font-sans text-slate-900">
       <Stage className="is-over" h1={false} onClose={onClose} tones={tones} names={names} tags={[tag(owed[0].length), tag(owed[1].length)]} act="kiss" score={song.score} first={{ now: !mayHear(), head: T.open[0], sub: T.openB, go: T.openGo }} onDone={k => { song.add(k); const n = whole(k.ms), ids = [...owed[0].slice(0, n), ...owed[1].slice(0, n)]; keep({ id: newId(), at: Date.now(), day: dayIn(zone()), line: write(k) }); setPaid(ids.length); onPaid(ids); trackEvent('kiss_done', { s: Math.floor(k.ms / 1000), act: k.act, from: 'game' }); }}>
