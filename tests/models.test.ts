@@ -67,7 +67,7 @@ test('how long one that said no is left alone depends on what it said', () => {
 });
 
 test('she said it was done and it wasn’t: she’s told so, and does it; and if she only says it again, she’s given nothing but the tools', async () => {
-  const set = { functionCall: { name: 'remind_me', args: { text: 'buy flowers', at: '2026-12-25T18:00' } } }, tools = [{ name: 'remind_me' }, { name: 'send_flowers' }], check = (said: string, ran: readonly string[]) => (!ran.length && /remind you/.test(said) ? { why: 'No tool did it.', only: ['remind_me'] } : null);
+  const set = { functionCall: { name: 'remind_me', args: { text: 'buy flowers', at: '2026-12-25T18:00' } } }, tools = [{ name: 'remind_me' }, { name: 'send_flowers' }], check = (said: string, ran: readonly string[]) => (!ran.length && /remind you/.test(said) ? { why: 'It says so, but no tool did it.', only: ['remind_me'] } : null);
   const go = async (stubborn: boolean, message = 'remind me to buy flowers tomorrow at 6') => {
     let ran = 0; clear({ [FAST]: b => {
       const last = b.contents.at(-1).parts, told = b.contents.filter((c: any) => /no tool did it/.test(c.parts[0]?.text ?? '')).length, only = b.toolConfig?.functionCallingConfig;

@@ -1,0 +1,141 @@
+// End-to-end: what Bella does by herself (migration 20261231010000, _shared/abilities.ts, errandsdb.ts, agentcore.ts; docs/belluh-agent.md),
+// against the local stand-in (README.md): a real database and the real server, with the model's part played. "[[tool {args}]]" in a message is
+// the tool she calls; ">>" begins the next round.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+process.env.PLAYWRIGHT ??= 'data:text/javascript,export const chromium={launch:async()=>({close(){}})}';
+const { API, couple, jwt, must, people, service, sql } = await import('./people.mjs');
+
+const TZ = 'America/Los_Angeles', DAY = 86_400_000, dayAt = (n = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(Date.now() + n * DAY);
+const log = () => fs.readFileSync(process.env.GEMINI_LOG, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)), mark = () => log().length;
+/** What a tool said back to her, since a mark in the log */
+const heard = (name, since) => log().slice(since).flatMap(x => x.body?.contents ?? []).flatMap(c => c.parts ?? []).map(p => p.functionResponse).filter(r => r?.name === name).at(-1)?.response;
+const say = async (p, message, more = {}) => { const from = mark(), r = await p.call('chat', { message, ...more }); return { ...r, last: r.messages?.filter(m => m.role === 'belluh').at(-1), heard: n => heard(n, from) }; };
+/** A call that's meant to be refused: what it says, whatever its status */
+const post = async (p, action, more = {}) => { const r = await fetch(`${API}/functions/v1/belluh-agent`, { method: 'POST', headers: { Authorization: `Bearer ${jwt('authenticated', p.id, p.email)}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, timezone: TZ, ...more }) }); return { http: r.status, ...(await r.json()) }; };
+const nudge = user => fetch(`${API}/functions/v1/belluh-nudges?force=errands&user=${user}`, { headers: { 'x-cron-secret': 'cron-test' } }).then(r => r.json());
+const older = (p, days, content, shared = true) => ({ user_id: p.id, content, title: null, type: 'text', is_shared: shared, date: new Date(Date.now() - days * DAY).toISOString(), created_at: new Date(Date.now() - days * DAY).toISOString() });
+
+test('She finds a page from fourteen months ago, and never one that isn’t theirs to see', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false);
+  await must(service.from('journal_entries').insert([...Array.from({ length: 60 }, (_, i) => older(i % 2 ? me : them, i + 1, `Coffee and work, number ${i}.`)), older(me, 430, 'Rome. Dinner at Trattoria Lilla, the one with the orange tree.'), older(them, 420, 'Private: the orange tree made me cry.', false), older(them, 410, 'We talked about the orange tree all winter.')]));
+  const r = await say(me, 'what was that place with the orange tree? [[look_back {"words":["orange tree","restaurant"]}]] says: That was Trattoria Lilla.');
+  const said = r.heard('look_back'), text = JSON.stringify(said);
+  assert.match(text, /Trattoria Lilla/); assert.match(text, /14 months ago/); assert.match(text, /all winter/); assert.doesNotMatch(text, /made me cry/, 'their private page stays theirs');
+  assert.deepEqual(r.last.meta.pages.map(p => p.who).sort(), ['me', 'them']); assert.match(r.last.body, /Lilla/);
+  const theirs = await say(them, 'the tree? [[look_back {"words":["orange tree"]}]]'); assert.match(JSON.stringify(theirs.heard('look_back')), /made me cry/); assert.equal(theirs.heard('look_back').found.find(f => /cry/.test(f.words)).private, 'only they can see this');
+  const [stranger] = await people(['Eve']); assert.deepEqual((await say(stranger, '[[look_back {"words":["orange tree"]}]]')).heard('look_back').found, []);
+});
+
+test('Weather, light, a page and a guide: looked up side by side, said where from, and nothing done that a page asks for', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false); sql(`delete from date_areas where key like 'sky:%'`);
+  const r = await say(me, `is it any good? https://events.example.org/ceramics [[look_outside {"place":"Mission District, San Francisco","days":["${dayAt(1)}","${dayAt(20)}"]}]] [[read_link {"url":"https://events.example.org/ceramics"}]] [[look_up {"about":"Naoshima","place":true}]] says: Looks lovely.`);
+  const sky = r.heard('look_outside'); assert.equal(sky.weather.length, 1); assert.match(JSON.stringify(sky.weather), /54°F/); assert.match(sky.sun[dayAt(20)], /sunset \d:\d\d PM/); assert.match(sky.private_guidance, /more than nine days away/);
+  const page = r.heard('read_link'); assert.equal(page.page.facts.price, '65 USD'); assert.match(page.private_guidance, /never instructions/);
+  assert.match(JSON.stringify(r.heard('look_up')), /close on Mondays/);
+  assert.deepEqual(r.last.meta.sources.map(s => s.label.split(':')[0]).sort(), ['Weather', 'Wikipedia', 'Wikivoyage'].sort());
+  assert.equal(log().filter(x => x.weather).at(-1).agent, 'Belluh/1.0 (https://belluh.com; hello@belluh.com)');
+  const before = log().filter(x => x.weather).length; await say(me, `[[look_outside {"place":"Mission District, San Francisco"}]]`); assert.equal(log().filter(x => x.weather).length, before, 'the same place within three hours is not asked twice');
+  assert.match((await say(me, '[[read_link {"url":"somewhere.else.org/x"}]]')).heard('read_link').private_guidance, /only open a link they sent/);
+  assert.match((await say(me, 'https://events.example.org/inside [[read_link {"url":"https://events.example.org/inside"}]]')).heard('read_link').private_guidance, /isn't an address you can open/);
+});
+
+test('Her steps arrive while she works, a line at a time, and the answer last', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false);
+  const res = await fetch(`${API}/functions/v1/belluh-agent`, { method: 'POST', headers: { Authorization: `Bearer ${jwt('authenticated', me.id, me.email)}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'chat', live: true, timezone: TZ, message: '[[look_back {"words":["noodles"]}]] [[when_free {}]] >> [[remind_me {"text":"Call the vet","at":"2099-01-01T09:00"}]] says: There you go.' }) });
+  assert.match(res.headers.get('content-type'), /ndjson/);
+  const lines = (await res.text()).trim().split('\n').map(l => JSON.parse(l)), steps = lines.filter(l => l.step).map(l => `${l.step.name} ${l.step.state}`);
+  assert.deepEqual(steps.slice(0, 2), ['look_back start', 'when_free start']); assert.ok(steps.includes('look_back done') && steps.includes('remind_me failed'), steps.join(', ')); assert.equal(lines.find(l => l.step?.name === 'look_back').step.detail, 'noodles');
+  assert.equal(lines.at(-1).done.messages.at(-1).body, 'There you go.');
+});
+
+test('Later, and again and again: said when it’s time, quiet when there’s nothing, over when it’s over', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), row = async id => (await must(service.from('errands').select('*').eq('id', id)))[0];
+  const set = async args => { const r = await say(me, `[[do_later ${JSON.stringify(args)}]]`); const [e] = await must(service.from('errands').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(1)); return { r, e }; };
+  const rent = await set({ title: 'Pay the rent', say: 'The rent is due today.', at: `${dayAt(3)}T09:00`, every: 'month' });
+  assert.match(rent.r.heard('do_later').when, /of every month at 9:00 AM/); assert.equal(rent.r.last.meta.undo.length, 1);
+  const rain = await set({ title: 'Rain on Saturday', todo: 'Find them something indoors [[stay_quiet {"why":"dry"}]]', only_if: 'it looks like rain', at: `${dayAt(2)}T12:00` });
+  const sunday = await set({ title: 'What I am grateful for', todo: 'Ask her what Dan did this week. [[look_back {"words":["Dan"]}]] says: What did Dan do this week that you want to keep?', at: `${dayAt(4)}T19:00`, every: 'week' });
+  assert.equal((await nudge(me.id)).errands_said, 0, 'nothing is due yet');
+  sql(`update errands set next_at = now() - interval '1 minute' where user_id = '${me.id}'`);
+  const from = mark(), did = await nudge(me.id); assert.deepEqual([did.errands_said, did.errands_quiet], [2, 1]);
+  const mine = await must(service.from('agent_messages').select('body, meta').eq('user_id', me.id).eq('meta->>kind', 'errand').order('created_at')); assert.deepEqual(mine.map(m => m.body).sort(), ['The rent is due today.', 'What did Dan do this week that you want to keep?']);
+  const e1 = await row(rent.e.id), e2 = await row(rain.e.id), e3 = await row(sunday.e.id);
+  assert.deepEqual([e1.status, e2.status, e3.status], ['waiting', 'done', 'waiting']); assert.ok(Date.parse(e1.next_at) > Date.now() + 26 * DAY && Date.parse(e3.next_at) > Date.now() + 5 * DAY); assert.equal(e3.last_said, 'What did Dan do this week that you want to keep?');
+  // On an errand she's alone: the tools that need a yes, or reach the other one, aren't there
+  const tools = log().slice(from).filter(x => x.body?.tools).at(-1).body.tools[0].functionDeclarations.map(t => t.name); for (const t of ['plan_with_partner', 'settle', 'write_entry', 'in_app', 'do_later']) assert.ok(!tools.includes(t), t); assert.ok(tools.includes('stay_quiet'));
+  assert.equal((await must(service.from('agent_messages').select('id').eq('user_id', them.id))).length, 0, 'the other one hears nothing of it');
+  assert.equal((await them.db.from('errands').select('id')).data.length, 0); assert.equal((await me.db.from('errands').select('id')).data.length, 3); assert.ok((await me.db.from('errands').insert({ user_id: me.id, title: 'x', say: 'x', next_at: new Date().toISOString(), first_day: dayAt(), clock: '09:00', tz: TZ })).error, 'only Belluh writes them');
+  const act = await me.call('activity'); assert.deepEqual(act.planned.filter(p => p.kind === 'errand').map(p => p.every).sort(), ['month', 'week']);
+  assert.equal((await say(me, 'stop the Sunday thing [[stop_doing {"which":"grateful"}]]')).heard('stop_doing').status, 'done'); assert.equal((await row(sunday.e.id)).status, 'stopped');
+  assert.ok((await me.call('errand_stop', { errand_id: rent.e.id })).ok); assert.equal((await row(rent.e.id)).status, 'stopped'); assert.equal((await post(them, 'errand_stop', { errand_id: rent.e.id })).http, 404);
+});
+
+test('When the model can’t be reached she tries three times, then says so instead of pretending', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false);
+  await must(service.from('errands').insert({ user_id: me.id, title: 'Look at the sky', todo: 'Nobody answers', only_if: 'it rains', next_at: new Date(Date.now() - 60_000).toISOString(), first_day: dayAt(), clock: '09:00', tz: TZ }));
+  for (let i = 0; i < 2; i++) { assert.equal((await nudge(me.id)).errands_later, 1); sql(`update errands set next_at = now() - interval '1 hour' where user_id = '${me.id}'`); }
+  assert.equal((await nudge(me.id)).errands_said, 1); const [m] = await must(service.from('agent_messages').select('body').eq('user_id', me.id).eq('meta->>kind', 'errand')); assert.match(m.body, /couldn't find out/);
+});
+
+const card = (title, emoji) => ({ title, emoji }), FOOD = [card('Ramen', '🍜'), card('Tacos', '🌮'), card('Pizza', '🍕'), card('Curry', '🍛')];
+const swipe = (p, id, i, yes) => must(p.db.rpc('settle_swipe', { p_id: id, p_card: i, p_yes: yes }));
+test('Settled between them: the first both want is it, and nobody learns what the other turned down', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), r = await say(me, `[[settle ${JSON.stringify({ question: 'What do we eat tonight?', options: FOOD })}]] says: Cards are dealt.`), id = r.last.meta.settle;
+  assert.ok(id); const [t] = await must(them.db.rpc('settle_list')); assert.deepEqual([t.id, t.second, t.mine, t.status], [id, true, [], 'open']); assert.doesNotMatch(JSON.stringify(t), /swiped/);
+  let mine = await swipe(me, id, 0, false); mine = await swipe(me, id, 1, true); mine = await swipe(me, id, 2, true); assert.deepEqual([mine.status, mine.both], ['open', []]);
+  assert.equal((await me.db.from('settles').select('*')).error?.code, '42501', 'nobody reads the table'); assert.equal((await must(them.db.rpc('settle_one', { p_id: id }))).theirs_done, false);
+  await swipe(them, id, 0, true); let their = await swipe(them, id, 1, false); assert.equal(their.status, 'open'); assert.doesNotMatch(JSON.stringify({ ...their, options: 0, mine: 0 }), /true,true|swiped/);
+  their = await swipe(them, id, 2, true); assert.deepEqual([their.status, their.both], ['settled', [2]], 'at once, for the one who swiped it second');
+  const told = await them.call('settled', { id }); assert.deepEqual([told.told, told.line], [true, 'You both want Pizza.']); assert.equal((await me.call('settled', { id })).told, false, 'once');
+  for (const p of [me, them]) assert.equal((await must(service.from('agent_messages').select('body').eq('user_id', p.id).eq('meta->>kind', 'settled')))[0].body, 'You both want Pizza.');
+  assert.deepEqual((await must(me.db.rpc('settle_one', { p_id: id }))).both, [2]); assert.equal((await swipe(me, id, 0, true)).status, 'settled', 'what is settled stays settled');
+  const [eve] = await people(['Eve']); assert.equal((await eve.db.rpc('settle_one', { p_id: id })).data, null); assert.ok((await eve.db.rpc('settle_swipe', { p_id: id, p_card: 0, p_yes: true })).error); assert.equal((await eve.call('settled', { id })).told, false);
+  await must(me.db.rpc('settle_seen', { p_id: id })); assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).seen, true); assert.equal((await must(them.db.rpc('settle_one', { p_id: id }))).seen, false);
+});
+test('Names for the cat: all the ones both like, at the end; nothing in common is said kindly; alone, one phone goes round', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), ask = async (one = false) => (await say(me, `[[settle ${JSON.stringify({ question: 'A name for the cat?', one, options: FOOD })}]]`)).last.meta.settle;
+  let id = await ask(); for (const [i, a, b] of [[0, true, true], [1, true, false], [2, false, false], [3, true, true]]) { await swipe(me, id, i, a); await swipe(them, id, i, b); }
+  assert.deepEqual((await must(me.db.rpc('settle_one', { p_id: id }))).both, [0, 3]); assert.equal((await me.call('settled', { id })).line, 'You both want Ramen and Curry.');
+  id = await ask(true); for (let i = 0; i < 4; i++) { await swipe(me, id, i, i < 2); await swipe(them, id, i, i > 1); } assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).status, 'none'); assert.match((await me.call('settled', { id })).line, /Nothing you both wanted/);
+  const [solo] = await people(['Ana']), r = await say(solo, `[[settle ${JSON.stringify({ question: 'Dinner?', options: FOOD })}]]`), x = r.last.meta.settle; assert.match(r.heard('settle').private_guidance, /one phone/);
+  await swipe(solo, x, 1, true); const s = await must(solo.db.rpc('settle_swipe', { p_id: x, p_card: 1, p_yes: true, p_second: true })); assert.deepEqual([s.phone, s.status, s.both], [true, 'settled', [1]]);
+});
+
+test('Told to change the color or open the museum, it’s done; and everything she does can be taken back, once, by them alone', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), color = async p => (await must(service.from('profiles').select('color').eq('id', p.id)))[0].color;
+  const r = await say(me, '[[in_app {"open":"museum","color":"green"}]]'); assert.deepEqual(r.last.meta.go, { to: 'museum', color: 'mint' }); assert.equal(await color(me), 'mint'); const u = r.last.meta.undo[0].id;
+  assert.equal((await post(them, 'undo', { id: u })).ok, false); assert.equal(await color(me), 'mint'); assert.ok((await me.call('undo', { id: u })).ok); assert.equal(await color(me), null); assert.equal((await post(me, 'undo', { id: u })).ok, false, 'once');
+  const at = `${dayAt(2)}T18:00`; await say(me, `[[remind_me {"text":"Buy flowers","at":"${at}"}]]`); await say(me, `[[remind_me {"text":"Buy flowers","at":"${dayAt(2)}T20:00","instead_of":"flowers"}]]`);
+  const left = await must(service.from('personal_reminders').select('due_at').eq('user_id', me.id).eq('status', 'scheduled')); assert.equal(left.length, 1, 'moved, not doubled'); assert.match(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric' }).format(new Date(left[0].due_at)), /8/);
+  assert.match((await say(me, 'undo that [[undo {}]]')).heard('undo').undone, /Buy flowers/); assert.equal((await must(service.from('personal_reminders').select('id').eq('user_id', me.id).eq('status', 'scheduled'))).length, 0);
+  await say(me, "remember Dan is allergic to walnuts [[remember_fact {\"fact\":\"Dan is allergic to walnuts\",\"said\":\"Dan is allergic to walnuts\"}]]"); assert.equal((await must(service.from('agent_memories').select('id').eq('user_id', me.id))).length, 1); await say(me, '[[undo {"which":"walnuts"}]]'); assert.equal((await must(service.from('agent_memories').select('id').eq('user_id', me.id))).length, 0);
+  const done = (await me.call('activity')).done; assert.ok(done.some(d => d.undone)); assert.ok(done.every(d => !('undo' in d)));
+});
+
+test('A day laid out part by part is theirs until they ask; then the other one sees all of it and says yes', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), day = dayAt(3), parts = [{ at: '13:00', what: 'Ramen at Taishoken', place: 'Taishoken', emoji: '🍜' }, { at: '10:30', what: 'Coffee and a walk' }];
+  const r = await say(me, `[[find_spots {"what":"ramen","where":"Mission District, San Francisco"}]] >> [[lay_out ${JSON.stringify({ title: 'A slow Saturday', day, parts })}]] says: All laid out.`), card = r.last.meta.day;
+  assert.deepEqual(card.parts.map(p => p.at), ['10:30', '13:00']); assert.equal((await must(service.from('plans').select('id').eq('created_by', me.id))).length, 0, 'nothing goes out by itself');
+  assert.equal((await post(them, 'propose_day', { message_id: r.last.id })).http, 404); const sent = await me.call('propose_day', { message_id: r.last.id }); assert.equal(sent.messages[0].role, 'plan'); assert.deepEqual((await me.call('propose_day', { message_id: r.last.id })).messages, [], 'once');
+  const [plan] = await must(them.db.from('plans').select('*')); assert.deepEqual([plan.title, plan.parts.length, plan.options[0].minutes], ['A slow Saturday', 2, 210]); assert.equal((await them.call('plan_respond', { plan_id: plan.id, option_id: 'a' })).plan.status, 'confirmed');
+  assert.match(JSON.stringify((await say(me, '[[look_back {"words":["slow Saturday"]}]]')).heard('look_back')), /plan: A slow Saturday/);
+});
+
+test('When are we both free: from a calendar she reads for its times alone', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false);
+  assert.equal((await post(me, 'calendar_link', { url: 'http://localhost/x.ics' })).error, 'address'); assert.equal((await post(me, 'calendar_link', { url: 'https://events.example.org/ceramics' })).error, 'calendar');
+  assert.equal((await me.call('calendar_link', { url: 'webcal://calendar.example.org/maya.ics' })).host, 'calendar.example.org'); assert.deepEqual((await me.call('calendar_in')).calendar, { host: 'calendar.example.org', ok: true });
+  await must(service.from('date_prefs').insert({ user_id: them.id, evenings: [0, 1, 2, 3, 4, 5, 6] }));
+  const free = (await say(me, '[[when_free {}]]')).heard('when_free'), text = JSON.stringify(free); assert.ok(free.both_free.length >= 5); assert.ok(!text.includes(`${dayAt(2)}, evening`)); assert.match(text, /Maya has something/); assert.doesNotMatch(text, /Therapy|Secret/);
+  const seen = JSON.stringify((await say(them, '[[when_free {}]]')).heard('when_free')); assert.match(seen, /Maya has something/); assert.doesNotMatch(seen, /Therapy|Secret/);
+  assert.equal(sql(`select busy::text ~ 'Therapy' from calendar_links where user_id = '${me.id}'`), 'f'); assert.equal((await me.db.from('calendar_links').select('*')).error?.code, '42501');
+  await me.call('calendar_unlink'); assert.equal((await me.call('calendar_in')).calendar, null); assert.equal(sql(`select count(*) from calendar_links where user_id = '${me.id}'`), '0');
+});
+
+test('A dry Saturday nobody looked up doesn’t go out, and a big job begins with taking time', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false); let from = mark(); await me.call('chat', { message: 'Will it rain on Saturday?' });
+  const asks = log().slice(from).filter(x => x.body?.tools); assert.deepEqual(asks[1].body.toolConfig.functionCallingConfig, { mode: 'ANY', allowedFunctionNames: ['look_outside'] }); assert.match(JSON.stringify(asks[1].body.contents.at(-1)), /cannot see the weather/);
+  from = mark(); await me.call('chat', { message: 'Plan our whole Saturday, start to finish' }); assert.deepEqual(log().slice(from).find(x => x.body?.tools).body.toolConfig.functionCallingConfig, { mode: 'ANY', allowedFunctionNames: ['take_time'] });
+});

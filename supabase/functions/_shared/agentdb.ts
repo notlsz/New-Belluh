@@ -13,6 +13,8 @@ import { countryOf, partnerCountryOf, regionBrief } from './region.ts';
 import { goalLine, type Goal } from './goals.ts';
 import { milestones, skyBlock, noveltyLine, loveCalendar, type DatedOccasion } from './jarvis.ts';
 import { kissLine, type KissRow } from './kisses.ts';
+import { writtenIn } from './story.ts';
+import { runningBlock, type Running } from './errands.ts';
 import { bellaPassportBlock, bellaSections, cleanPassport, type StoredPassport } from './passport.ts';
 
 export const db: SupabaseClient = createClient(Deno.env.get('SUPABASE_URL')!, serverKey(), {
@@ -84,7 +86,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   if (ctx.partnerId && ctx.partnerName) names[ctx.partnerId] = ctx.partnerName;
   // Everything she's told is asked for at the same time: somebody is waiting for her answer
   const week = weekAction(ctx).catch(() => ({ action: null, checkins: [] as { user_id: string; status: CheckinStatus }[] }));
-  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }, { data: set }, kissed] = await Promise.all([
+  const [{ data: rows }, { data: mem }, { data: occ }, wk, notes, pastWeeks, plans, passport, { data: lastOut }, { data: goalRows }, { data: watchRows }, { data: set }, kissed, { data: errandRows }] = await Promise.all([
     db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at, audio_url, photo_url')
       .in('user_id', [ctx.userId, ...ctx.partnerIds]).order('created_at', { ascending: false }).limit(200),
     db.from('agent_memories').select('fact').eq('user_id', ctx.userId).order('created_at').limit(60),
@@ -96,6 +98,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
     db.from('watches').select('what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
     db.from('personal_reminders').select('body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(8),
     kissesOf(ctx).catch(() => null),
+    db.from('errands').select('id, title, every, clock, next_at').eq('user_id', ctx.userId).in('status', ['waiting', 'working']).order('next_at').limit(16),
   ]);
   const all = (rows ?? []) as EntryRow[];
   const entries = hideUnansweredDaily(ctx.userId, visibleEntries(ctx.userId, ctx.partnerIds, all));
@@ -110,7 +113,8 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
   const chosen = plans.map(p => p.options.find(o => o.id === p.chosen_option)?.starts_at ?? null);
   const goalsBlock = (goalRows ?? []).length ? `Their goals together:\n${(goalRows as Goal[]).map(g => `- ${goalLine(g, today)}`).join('\n')}` : null;
   const watchingBlock = (watchRows ?? []).length ? `You're watching for: ${(watchRows ?? []).map(w => `${w.what} (until ${w.until_on})`).join('; ')}` : null;
-  const watch = [kissed, goalsBlock, watchingBlock, milestones((occ ?? []) as DatedOccasion[], today, ctx.country), loveCalendar(ctx.country, today), skyBlock(today), noveltyLine([...(lastOut ?? []).map(b => b.starts_at), ...chosen])].filter(Boolean).join('\n') || null;
+  const errandsBlock = (errandRows ?? []).length ? `What you do for them by yourself (do_later; stop_doing ends one):\n${runningBlock(errandRows as Running[], ctx.timezone)}` : null;
+  const watch = [kissed, errandsBlock, goalsBlock, watchingBlock, milestones((occ ?? []) as DatedOccasion[], today, ctx.country), loveCalendar(ctx.country, today), skyBlock(today), noveltyLine([...(lastOut ?? []).map(b => b.starts_at), ...chosen])].filter(Boolean).join('\n') || null;
 
   return systemPrompt({
     myName: ctx.myName,
@@ -129,6 +133,7 @@ export async function buildSystem(ctx: Ctx): Promise<string> {
     region: regionBrief(ctx.country, ctx.partnerCountry, ctx.partnerName),
     watch,
     passport,
+    writes: writtenIn(entries.map(e => String(e.content))),
   });
 }
 

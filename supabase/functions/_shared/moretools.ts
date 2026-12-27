@@ -8,7 +8,7 @@ export const MORE_TOOLS = [
     name: 'look_back',
     description: "Search ALL of their journal, notes, plans and dates, years back, not only the last pages you are shown. Always first for anything about their past: 'what was that place', 'when did we', 'how many times', 'did we ever', 'a year ago today', 'what did he say he wanted'.",
     parameters: { type: 'OBJECT', properties: {
-      words: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to six single words to look for, in the languages they write in, with other words for the same thing: ["Rome", "restaurant", "trattoria", "orange"]. Leave out for a stretch of time alone.' },
+      words: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Two to six single words to look for, in the language their JOURNAL is written in (not the language they ask in), with other words for the same thing: ["Rome", "restaurant", "trattoria", "orange"]. Leave out for a stretch of time alone.' },
       from: { type: 'STRING', description: 'From when: YYYY, YYYY-MM or YYYY-MM-DD. For "a year ago today", three days before that day.' },
       to: { type: 'STRING', description: 'Until when, the same way. For "a year ago today", three days after that day.' },
       who: { type: 'STRING', description: 'me (written by the person you talk with) or them (by their partner). Leave out for both.' },
@@ -55,7 +55,7 @@ export const MORE_TOOLS = [
   },
   {
     name: 'do_later',
-    description: "Set something you will do by yourself later, or again and again: 'every Sunday ask me what I'm grateful for', 'remind me on the first of every month', 'if it looks like rain on Saturday tell me on Friday and find something indoors'. Everything that repeats goes here, and everything with an if. For one plain reminder at one time, use remind_me.",
+    description: "Set something you will do by yourself later, or again and again: 'every Sunday ask me what I'm grateful for', 'remind me on the first of every month', 'if it looks like rain on Saturday tell me on Friday and find something indoors'. Everything that repeats goes here, and everything with an if. It repeats only if they said so. For one plain reminder at one time, use remind_me.",
     parameters: { type: 'OBJECT', properties: {
       title: { type: 'STRING', description: 'What it is, short, in their words' }, at: { type: 'STRING', description: 'The first time, their local time, YYYY-MM-DDTHH:mm' },
       every: { type: 'STRING', description: 'day, weekday, week, two_weeks, month or year, if it repeats' }, until: { type: 'STRING', description: 'YYYY-MM-DD, if it ends' },
@@ -94,15 +94,15 @@ export type MoreName = 'look_back' | 'look_outside' | 'read_link' | 'look_up' | 
 export const MORE_NAMES: readonly string[] = MORE_TOOLS.map(t => t.name);
 
 /** What she's told about them, next to what she's told about the others (agent.ts, systemPrompt) */
-export const LOOK_FIRST = (me: string, partner: string) => `Look before you say (this matters more than being quick)
-- You are shown only the last pages of their journal. Anything about their past (what was that place, when did we, how many times, did we ever, a year ago today, what ${partner} once said) needs look_back first, every time. Then answer with the date and their own words. If it isn't there, say you can't find it. Never make up a memory, a date, a name or a number.
+export const LOOK_FIRST = (me: string, partner: string, writes: string | null = null) => `Look before you say (this matters more than being quick)
+- You are shown only the last pages of their journal. Anything about their past (what was that place, when did we, how many times, did we ever, a year ago today, what ${partner} once said) needs look_back first, every time. Then answer with the date and their own words. If it isn't there, say you can't find it. Never make up a memory, a date, a name or a number.${writes ? ` Their journal is written in ${writes}: look for words in ${writes}, whatever language they ask you in.` : ''}
 - You can't see the weather, the sky, a web page or ${partner}'s day from here. Rain, warmth, sunset: look_outside. A link in the message: read_link. When both are free: when_free. A place or a thing you aren't certain of: look_up. If a look fails, say so plainly; never fill it in.
 - Looks that don't depend on each other go out together, in the same turn.
 - What you said you would do has to be done by a tool that can do it: remind_me comes once, do_later comes again.`;
 export const MORE_ACTIONS = (me: string, partner: string) => `- take_time and lay_out: for something with several parts, take_time first. Then do the parts: the weather and the light (look_outside), what they liked before (look_back), when they're free (when_free), real places close to each other (find_spots), and for a birthday or anniversary the gift, the table, the card and the reminders. A day or an evening ends with lay_out. ${partner} hears nothing of it until ${me} taps to ask.
 - do_later: whatever repeats, and whatever has an if in it. Say back what you'll do and when. stop_doing ends it.
 - settle: when they can't agree or say "I don't know, you pick". Don't argue for one; deal the cards. ${partner}'s swipes are ${partner}'s: you never say who turned what down, and you don't guess.
-- in_app: when they want to see something in Belluh or change how it looks. "Our song", "our longest kiss", "today's word", "our museum" are in the app: open them. You are never told today's word, so say it's a secret until they look.
+- in_app: when they want to see, hear or open something in Belluh, or change how it looks. "Show me our longest kiss" opens the museum, "play our song" the song, "today's word" the word: open it and answer in the same turn. You are never told today's word, so say it's a secret until they look.
 - undo: when they take something back. What you did shows an Undo under your reply too.`;
 
 // ---------- Her calls, held to something ----------

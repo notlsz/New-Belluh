@@ -74,6 +74,20 @@ export function searchStory(pages: Page[], ask: StoryAsk, me: string, tz: string
   };
 }
 
+// Little words that give a language away, counted over their pages
+const TELLS: [string, RegExp][] = [['English', /\b(?:the|and|we|was|with|you|that|it|she|he)\b/gi], ['Spanish', /\b(?:el|los|las|que|con|una|pero|muy|nos|para|está)\b/gi], ['French', /\b(?:les|une|est|avec|nous|pas|dans|sur|très|c'est|on a)\b/gi], ['Italian', /\b(?:il|che|con|una|sono|abbiamo|della|molto|perché|gli)\b/gi], ['Portuguese', /\b(?:os|uma|com|não|para|muito|foi|você|gente|também)\b/gi], ['German', /\b(?:der|die|das|und|wir|mit|ich|nicht|war|ein)\b/gi], ['Indonesian', /\b(?:yang|dan|kami|kita|dengan|tidak|aku|dia|itu)\b/gi], ['Turkish', /\b(?:bir|ve|bu|çok|için|ama|gibi|biz)\b/gi], ['Vietnamese', /\b(?:và|là|của|không|có|chúng|anh|em)\b/gi]];
+const SCRIPTS: [string, RegExp][] = [['Japanese', /[\u3040-\u30ff]/g], ['Korean', /[\uac00-\ud7af]/g], ['Chinese', /[\u4e00-\u9fff]/g], ['Arabic', /[\u0600-\u06ff]/g], ['Hindi', /[\u0900-\u097f]/g], ['Thai', /[\u0e00-\u0e7f]/g], ['Russian', /[\u0400-\u04ff]/g], ['Greek', /[\u0370-\u03ff]/g], ['Hebrew', /[\u0590-\u05ff]/g], ['Bengali', /[\u0980-\u09ff]/g]];
+/** The language (or two) they write their pages in, so somebody who asks in Spanish about pages in English finds them. Null when there's too little to tell. */
+export function writtenIn(texts: string[]): string | null {
+  const all = texts.slice(0, 120).join(' ').slice(0, 24_000), n = all.replace(/[^\p{L}]/gu, '').length;
+  if (n < 40) return null;
+  const share: [string, number][] = SCRIPTS.map(([k, re]) => [k, (all.match(re)?.length ?? 0) / n]);
+  if (share[0][1] > 0.04) share[2][1] = 0;                               // Chinese signs beside kana are Japanese
+  const words = all.split(/\s+/).length; for (const [k, re] of TELLS) share.push([k, Math.min(1, ((all.match(re)?.length ?? 0) / Math.max(1, words)) * 5)]);
+  const top = share.filter(([, x]) => x > 0.25).sort((a, b) => b[1] - a[1]), second = top[1] && top[1][1] > 0.45 && top[1][1] > top[0][1] * 0.6 ? top[1][0] : null;
+  return top.length ? [top[0][0], second].filter(Boolean).join(' and ') : null;
+}
+
 const parts = (iso: string): LocalDate => ({ y: +iso.slice(0, 4), m: +iso.slice(5, 7), d: +iso.slice(8, 10) });
 /** "3 days ago", "14 months ago", "2 years ago": so nobody has to count */
 export function ago(day: string, today: string): string {
@@ -86,9 +100,9 @@ export function ago(day: string, today: string): string {
 }
 
 /** What goes back to her: the pages with their dates, and the counts, so "how many times" is counted and not guessed */
-export function forBella(f: Found, names: Record<string, string>, me: string, ask: StoryAsk, today: string): Record<string, unknown> {
+export function forBella(f: Found, names: Record<string, string>, me: string, ask: StoryAsk, today: string, lang: string | null = null): Record<string, unknown> {
   const when = ask.from || ask.to ? `between ${ask.from ?? 'the beginning'} and ${ask.to ?? 'today'}` : 'in all of it';
-  if (!f.hits.length) return { found: [], note: `Nothing ${ask.words.length ? `with those words ` : ''}${when} (${f.looked} pages looked at). Try once more with other words for it, in the language they write in, or say plainly that you can't find it in their journal. Never guess.` };
+  if (!f.hits.length) return { found: [], note: `Nothing ${ask.words.length ? `with those words ` : ''}${when} (${f.looked} pages looked at). Try once more with other words for it, in ${lang ? `${lang}, which is what they write in` : 'the language they write in'}, or say plainly that you can't find it in their journal. Never guess.` };
   const kind = { page: '', note: 'note: ', plan: 'plan: ', date: 'date night: ' } as const;
   return {
     found: f.hits.map(h => ({

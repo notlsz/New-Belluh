@@ -107,6 +107,7 @@ export const unsigned = (contents: GeminiContent[]): GeminiContent[] => contents
  */
 /** True when a reply parrots tool output ("ok: true", "note:", JSON keys) instead of talking to the person. */
 export function looksLikeToolEcho(text: string): boolean {
+  if (/\d[<>]\d/.test(text)) return true;                     // a year with a hole in it ("2>4") is a slip of the small one, not an answer
   return /\b(?:ok|success)\s*["']?\s*[:=]\s*["']?(?:true|false)\b|\bstatus\s*["']?\s*:\s*["']?(?:done|could not)|\bprivate_guidance\b|"\w+"\s*:|functionResponse|function_?call|tool_code|default_api|already_saved|^\s*done\.?\s*(?:ok\b|note\b|\{)/i.test(text);
 }
 
@@ -136,6 +137,8 @@ export async function chatWithTools(opts: {
   looks?: ReadonlySet<string>;
   /** The tool that says this is a bigger job: from then on more steps, and the best model first */
   deeper?: string;
+  /** What she has to do first, when what was asked leaves no doubt */
+  first?: string[] | null;
   /** The rest of the work is told in words from here on (a request has to end sometime) */
   until?: number;
   /** Nobody is waiting: the best one first, without hurry */
@@ -207,14 +210,14 @@ export async function chatWithTools(opts: {
     if (!again && ok) { did.add(key); ran.push(name); if (name === opts.deeper) deep = true; }
     return { functionResponse: { name, response: forModel(result) } };
   };
-  let told = 0, only: string[] | null = null;
+  let told = 0, only: string[] | null = opts.first?.filter(n => has.has(n)) ?? null; if (!only?.length) only = null;
   for (let round = 0; round <= (deep ? 12 : opts.maxRounds ?? 5); round++) {
     if (opts.until && Date.now() > opts.until) return finish(null);
     const reply = await ask(true, only); only = null;
     if (!reply) return usedTools ? finish(null) : null;
     const calls = (reply.parts ?? []).filter(p => p.functionCall);
     if (!calls.length) {
-      const wrong = told < 3 ? opts.check?.(words(reply), ran, given()) : null;
+      const wrong = told < 2 ? opts.check?.(words(reply), ran, given()) : null;
       if (!wrong) return finish(reply);
       told++; contents.push({ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_SO(wrong.why) }] });
       // Told once, she does it or says something else. If she only says it again, or couldn't have known, she's given nothing but the tools for it.

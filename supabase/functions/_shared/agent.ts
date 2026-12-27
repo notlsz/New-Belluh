@@ -179,6 +179,7 @@ export interface PersonContext {
   plans?: string | null;     // plans they made together through Belluh
   region?: string | null;    // where they live: stores, booking sites, money and customs there (region.ts)
   watch?: string | null;     // what a good assistant keeps an eye on: day counts, the night sky, time since a date (jarvis.ts)
+  writes?: string | null;    // the language their pages are in (story.ts, writtenIn)
   passport?: string | null;  // Our Afterglow: what their photos say about their taste, approved by them, only sections shared with Bella (passport.ts)
 }
 
@@ -237,7 +238,7 @@ Who you are
 - Don't take sides. When there's friction, name what each person seems to need.
 ${VOICE}
 
-${LOOK_FIRST(c.myName, partner)}
+${LOOK_FIRST(c.myName, partner, c.writes ?? null)}
 
 Privacy
 - You only see ${c.myName}'s own entries and the entries ${partner} chose to share. Anything marked [private] is ${c.myName}'s own private writing: never suggest sharing it or put its contents in a note to ${partner} unless ${c.myName} explicitly asks.
@@ -636,7 +637,7 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'set_proactivity',
-    description: 'Change how often you reach out on your own, when they ask: "message me less" or "only when I ask" (quiet), "back to normal" (normal), "check in more", "remind me earlier" (more). What they asked for (reminders, things you watch for) always comes.',
+    description: 'Change how often you reach out on your own, when they ask or complain: "you message me too much", "message me less" or "only when I ask" (quiet; do it, do not only offer it), "back to normal" (normal), "check in more", "remind me earlier" (more). What they asked for (reminders, things you watch for) always comes.',
     parameters: { type: 'OBJECT', properties: { level: { type: 'STRING', description: 'quiet, normal or more' } }, required: ['level'] },
   },
   {

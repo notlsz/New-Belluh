@@ -6,7 +6,7 @@
 import { db, type Ctx } from './agentdb.ts';
 import { hideUnansweredDaily, visibleEntries, type EntryRow } from './agent.ts';
 import { cached, findArea } from './datesdb.ts';
-import { forBella, readAsk, searchStory, type Page } from './story.ts';
+import { forBella, readAsk, searchStory, writtenIn, type Page } from './story.ts';
 import { forecastUrl, inF, lightOn, lookUp, openPage, readForecast, safeUrl, UA, weatherDays, WEATHER_CREDIT, WHY_NOT } from './outside.ts';
 import { calendarUrl, freeEvenings, freeForBella, isoToday, looksLikeCalendar, readCalendar, type Busy, type Side, type Taken } from './busy.ts';
 import { MOST, readErrand, rhythmSaid, whichOf, type Repeat, type Running } from './errands.ts';
@@ -62,9 +62,9 @@ export async function lookBack(ctx: Ctx, args: Record<string, unknown>): Promise
   const today = isoToday(ctx.timezone), ask = readAsk(args, today);
   if (!ask.words.length && !ask.from && !ask.to) return no('Give a few words to look for, or a stretch of time (from and to), or both.');
   const names = { [ctx.userId]: ctx.myName, ...(ctx.partnerId ? { [ctx.partnerId]: ctx.partnerName ?? 'their partner' } : {}) };
-  const found = searchStory(await storyOf(ctx, ask.from, ask.to), ask, ctx.userId, ctx.timezone);
+  const story = await storyOf(ctx, ask.from, ask.to), found = searchStory(story, ask, ctx.userId, ctx.timezone);
   return {
-    said: { ok: true, ...forBella(found, names, ctx.userId, ask, today) },
+    said: { ok: true, ...forBella(found, names, ctx.userId, ask, today, writtenIn(story.map(p => p.text))) },
     pages: found.hits.slice(0, 3).map(h => ({ day: h.day, who: h.who === ctx.userId ? 'me' : h.who ? 'them' : 'both', line: cut(h.text), kind: h.kind, ...(h.photo ? { photo: true } : {}) })),
   };
 }

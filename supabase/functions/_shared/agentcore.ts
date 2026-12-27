@@ -5,7 +5,7 @@ import {
   validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, saysDone, theirWords, whenSaid,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent, type Step } from './gemini.ts';
-import { amiss, LOOKS } from './honest.ts';
+import { amiss, asksBig, LOOKS } from './honest.ts';
 import { linksIn } from './outside.ts';
 import { readDay, type DayCard } from './moretools.ts';
 import { keyOf } from './settle.ts';
@@ -199,7 +199,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
   const own = t.errand ? [...TOOL_DECLARATIONS.filter((x: any) => !NOT_ALONE.has(x.name)), STAY_QUIET] : TOOL_DECLARATIONS;
   const reply = await chatWithTools({
     system, contents, tools: deviceOn ? [...own, DEVICE_TOOL_DECLARATION] : own, ran, looks: LOOKS, deeper: 'take_time', until: Date.now() + TIME, calm: !!t.errand, onStep: t.onStep,
-    ...(t.errand ? {} : { check: (said: string, did: readonly string[], given: string) => amiss(text, said, did, given) }),
+    ...(t.errand ? {} : { first: asksBig(text) && !crisis && !unsafe ? ['take_time'] : null, check: (said: string, did: readonly string[], given: string) => amiss(text, said, did, given) }),
     ...(deviceOn && roundsDone < DEVICE_ROUNDS_MAX ? { pauseOn: DEVICE_TOOL, paused } : {}),
     runTool: async (name, args) => {
       // Only the phone can run it; here it means the lookups for this message are used up, or another tool ran first

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readAsk, searchStory, forBella, plain, ago, type Page } from '../supabase/functions/_shared/story.ts';
+import { readAsk, searchStory, forBella, plain, ago, writtenIn, type Page } from '../supabase/functions/_shared/story.ts';
 
 const TZ = 'America/Los_Angeles', ME = 'm', DAN = 'd';
 const page = (at: string, who: string, text: string, shared = true): Page => ({ kind: 'page', at: `${at}T20:00:00Z`, who, text, shared, id: at + who });
@@ -92,4 +92,13 @@ test('four thousand pages are looked through in a blink', () => {
   const many = Array.from({ length: 4000 }, (_, i) => page(`2026-0${1 + (i % 9)}-1${i % 9}`, ME, `Coffee and a walk, number ${i}. The sun came out after lunch and we stayed until the lights went on along the water.`));
   const t = performance.now(); searchStory(many, readAsk({ words: ['number 3999', 'lights', 'water', 'walk'] }, '2026-12-26'), ME, TZ);
   assert.ok(performance.now() - t < 900, `${performance.now() - t} ms`);
+});
+
+test('the language they write in, so a question in another one still finds it', () => {
+  assert.equal(writtenIn(PAGES.slice(0, 12).map(p => p.text)), 'English');
+  assert.equal(writtenIn(['浅草で天ぷらを食べた。雨だったけど楽しかった。今日は一日中歩いて、夜はふたりで銭湯に行った。最高だった。']), 'Japanese');
+  assert.equal(writtenIn(['오늘은 한강에서 치킨 먹었다. 바람이 많이 불었다. 그래도 좋았다. 내일은 집에서 쉬자고 했다. 영화도 한 편 봤다.']), 'Korean');
+  assert.equal(writtenIn(['Hoy fuimos a la playa con los perros. El agua estaba fría pero nos metimos y luego comimos una paella que hizo su madre para todos.']), 'Spanish');
+  assert.equal(writtenIn(['Wir waren mit dem Rad am See und das Wasser war kalt, aber die Sonne schien und ich wollte nicht nach Hause.']), 'German');
+  assert.equal(writtenIn(['ok']), null);
 });

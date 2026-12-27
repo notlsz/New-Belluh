@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksPast, asksWeather, daysIn } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn } from '../supabase/functions/_shared/honest.ts';
 
 const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
 
@@ -53,4 +53,15 @@ test('looking is not doing: saying it is set after only looking is caught', () =
 test('a link is opened before anything is said about it', () => {
   assert.deepEqual(amiss('Is this any good? https://a.com/x', 'Looks great.', [])?.only, ['read_link']);
   assert.equal(amiss('Is this any good? https://a.com/x', 'Looks great.', ['read_link']), null);
+});
+
+test('big things are taken as big things; one table is not', () => each(asksBig, [
+  "It's Dan's birthday on January 14. Can you handle all of it?", 'Plan our whole Saturday, start to finish', "Plan Dan's birthday", 'plan a surprise weekend for us', 'Take care of everything', 'a trip to Lisbon, day by day',
+  '週末のプランを立てて', '全部おまかせ', '우리 기념일 준비해 줘', '帮我规划我们的周末', 'Occupe-toi de tout', 'Organise notre week-end', 'Pensa tu a tutto', 'Plane unseren ganzen Samstag', 'Encárgate de todo', 'Planea nuestro fin de semana', 'Organiza nosso sábado',
+], ['Book a table for Friday', 'Remind me tomorrow', 'What should we do tonight?', 'I planned something', 'Will it rain?', '明日の天気は?']));
+
+test('what is in the app opens', () => {
+  each(asksShow, ['Show me our longest kiss', 'play our song', "What's today's word?", 'open the museum', 'open settings', '曲かけて', '우리 노래 틀어 줘', '打开我们的博物馆', 'Montre-moi notre musée', 'Fammi vedere il nostro bacio', 'Spiel unser Lied', 'Pon nuestra canción', 'Toca nossa música'], ['Play it cool', 'I want to kiss her', 'show him this note', 'He opened up to me', 'Our song was on the radio']);
+  assert.deepEqual(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', [])?.only, ['in_app']);
+  assert.equal(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', ['in_app']), null);
 });
