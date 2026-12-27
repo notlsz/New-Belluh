@@ -468,16 +468,19 @@ export async function inTheMiddle(a: FoundPlace, b: FoundPlace, fetchImpl: typeo
   const xyz = (p: { lat: number; lng: number }) => { const la = p.lat * Math.PI / 180, ln = p.lng * Math.PI / 180; return [Math.cos(la) * Math.cos(ln), Math.cos(la) * Math.sin(ln), Math.sin(la)]; };
   const [p, q] = [xyz(a), xyz(b)], [x, y, z] = p.map((v, i) => v + q[i]), mid = { lat: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI, lng: Math.atan2(y, x) * 180 / Math.PI };
   const { around, names } = await readIndex(fetchImpl); regions = names.regions ?? {};
-  let best: (Spelled & { v: number }) | null = null;
-  for (let reach = Math.min(30_000, Math.max(2500, whole * 0.25)); !best && reach < 130_000; reach *= 2.2) {
+  const near: (Spelled & { v: number })[] = [];
+  for (let reach = Math.min(35_000, Math.max(2500, whole * 0.35)); !near.length && reach < 130_000; reach *= 2.2) {
     for (const rows of await read('around', blocksAround(around.starts!, mid.lat, mid.lng, reach).slice(0, 60), fetchImpl)) for (const r of rows as AroundRow[]) {
       const s: Spelled = { name: r[0], lat: r[1] / 1e4, lng: r[2] / 1e4, country: r[3], kind: r[4] as Kind, weight: r[5], parent: r[6] || null, region: r[7] || null };
-      if (s.kind === 'v' && s.weight < 3.4) continue;
-      const da = metres(s, a), dl = metres(s, b); if (metres(s, mid) > reach) continue;
-      const v = Math.min(s.weight, 5.5) - Math.abs(da - dl) / whole * 5 - (da + dl - whole) / whole * 3;
-      if (!best || v > best.v) best = { ...s, v };
+      if ((s.kind === 'v' && s.weight < 3.4) || metres(s, mid) > reach) continue;
+      const da = metres(s, a), dl = metres(s, b);
+      near.push({ ...s, v: Math.min(s.weight, 5.5) - Math.abs(da - dl) / whole * 7 - (da + dl - whole) / whole * 6 });
     }
   }
+  // Of the best few, the one with the most doors to open: nobody meets halfway to stand on a corner
+  near.sort((x, y) => y.v - x.v);
+  const some = near.slice(0, 24), doors = await Promise.all(some.map(s => spotsAround(s, 900, fetchImpl).then(l => l.filter(x => EVENING.has(x.kind)).length)));
+  const best = some.map((s, i) => ({ ...s, v: s.v + Math.min(1.6, Math.log10(1 + doors[i]) * 1.1) - (doors[i] ? 0 : 1) })).sort((x, y) => y.v - x.v)[0] ?? null;
   if (!best) return { ...a, ...mid, name: a.name, kind: 'c', rough: true };
   const r = region(best);
   return { ...best, rough: false, label: [best.name, best.parent && best.parent !== best.name ? best.parent : null, r && r !== best.name && r !== best.parent ? r : null, best.country].filter(Boolean).join(', ') };

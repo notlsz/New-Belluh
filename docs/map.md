@@ -41,6 +41,16 @@ About 390 MB in gzipped blocks. The index says where each block starts, so a loo
 - A street that isn't on the map is its city, and she says so (`rough`). A park, a museum or a station is where it is. What the map doesn't call by that name (下北沢, Wynwood) is looked up on Wikipedia, and believed only when the title has those words and it's in that city.
 - `node --experimental-strip-types` with `MAP_BASE` on a real build is how to try a hundred names; the ones that taught us something are in `tests/ownmap.test.ts`.
 
+## Halfway between two front doors
+
+`inTheMiddle` takes the point in the middle (over the globe, so also across the date line), looks at the towns and neighborhoods around it, and weighs how evenly far each is from both, how little of a detour, how much of a place it is and
+how many doors there are to open within 900 m: Oakland and San Jose meet in Union City, London and Oxford in Maidenhead, Shinjuku and Chiba in Urayasu, Milan and Turin in Vercelli. It's distance, not time: the map has no trains, so nobody is told how long it takes.
+
+## Hours, and days when they don't hold
+
+`hoursOn` gives a day's hours as pairs of minutes; the app writes them the way it's done where somebody lives ("Tue 5:00 – 10:00 PM", "火 17:00～21:30", `src/lib/openHours.ts`). `holidayOn` names the days on which places keep other hours or none, by country. On such a day a
+card shows no hours and an evening counts nothing as sure to be open but a park. The moon's holidays are counted a day wide on either side, because the calendar that's built into JavaScript is worked out from the sky and is now and then a day off the one on the wall.
+
 ## When it can't be reached
 
 The last answer for that place is used (`date_areas`, 180 days for a name, 30 for what's around it). Without one the open map's own servers are asked, and when they refuse, nobody has looked: the setup says to try again, never "not found",

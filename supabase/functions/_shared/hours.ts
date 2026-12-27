@@ -133,3 +133,39 @@ export function openAt(spec: string | null | undefined, a: At, stay = 90): Open 
 
 /** "22:00", "01:30": closing time as the model reads it */
 export const clock = (minutes: number): string => { const m = ((minutes % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+// ---------- Days when the hours on the door aren't the hours behind it ----------
+
+const CHRISTMAS = new Set('US CA MX GB IE FR DE AT CH IT ES PT NL BE LU DK SE NO FI IS PL CZ SK HU RO HR SI GR LT LV EE UA AU NZ BR AR CL CO PE EC UY PY BO VE CR PA GT DO PR PH ZA'.split(' '));
+const BOXING = new Set('GB IE CA AU NZ DE AT CH NL LU DK SE NO FI IS PL CZ SK HU HR IT ZA'.split(' ')), EASTER_MONDAY = new Set('GB IE FR DE AT CH IT NL BE LU DK SE NO FI IS PL CZ SK HU HR SI GR AU NZ ZA'.split(' '));
+const LUNAR: Record<string, string> = { CN: 'chinese', HK: 'chinese', MO: 'chinese', TW: 'chinese', SG: 'chinese', MY: 'chinese', VN: 'chinese', KR: 'dangi' };
+const dayNo = (day: string, plus = 0) => new Date(Date.parse(`${day}T12:00:00Z`) + plus * 86_400_000);
+/** Month and day on the moon's calendar: 101 is its first */
+const moonDay = (d: Date, calendar: string): number => { const p = Object.fromEntries(new Intl.DateTimeFormat(`en-u-ca-${calendar}`, { month: 'numeric', day: 'numeric', timeZone: 'UTC' }).formatToParts(d).map(x => [x.type, parseInt(x.value, 10)])); return p.month * 100 + p.day; };
+/** Easter Sunday, by the rule everybody west of the Orthodox churches keeps */
+function easter(y: number): string {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+  return `${y}-${String(Math.floor(n / 31)).padStart(2, '0')}-${String((n % 31) + 1).padStart(2, '0')}`;
+}
+/** What day it is there, when it's one on which places keep other hours or none. In English, for Bella. Null on an ordinary day. */
+export function holidayOn(country: string, day: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const y = +day.slice(0, 4), md = +day.slice(5, 7) * 100 + +day.slice(8), moon = LUNAR[country];
+  if (moon) {
+    // Counted a day wide on either side: the calendar in here is worked out from the sky, and in some years it's a day off the one on their wall
+    const m = moonDay(dayNo(day), moon);
+    if ((m >= 101 && m <= 104) || [1, 2].some(n => moonDay(dayNo(day, n), moon) === 101)) return 'part of Lunar New Year';
+    if (m >= 814 && m <= 816 && !['VN', 'SG', 'MY'].includes(country)) return country === 'KR' ? 'part of Chuseok' : 'part of the Mid-Autumn Festival';
+  }
+  if (country === 'JP' && (md === 1231 || (md >= 101 && md <= 103))) return 'part of the New Year holidays';
+  if (md === 1231) return "New Year's Eve";
+  if (md === 101) return "New Year's Day";
+  if (CHRISTMAS.has(country)) {
+    if (md === 1224) return 'Christmas Eve';
+    if (md === 1225) return 'Christmas Day';
+    if (md === 1226 && BOXING.has(country)) return 'the day after Christmas';
+    if (country !== 'GR' && country !== 'RO' && country !== 'UA') { const e = easter(y), monday = dayNo(e, 1).toISOString().slice(0, 10); if (day === e) return 'Easter Sunday'; if (day === monday && EASTER_MONDAY.has(country)) return 'Easter Monday'; }
+  }
+  if (country === 'US' && md >= 1122 && md <= 1128 && dayNo(day).getUTCDay() === 4) return 'Thanksgiving';
+  return null;
+}

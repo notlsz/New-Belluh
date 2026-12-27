@@ -163,6 +163,21 @@ test('What didn’t work isn’t tried again the same way, nor again and again a
   const three = [...await tried([ask('Hills'), ask('Bay'), ask('Cove'), ask('Point'), ask('Beach')].join(' >> '))]; assert.equal(three.length, 3); assert.ok(!three.some(t => /Point|Beach/.test(t)), 'three times is enough');
 });
 
+test('A day that wouldn’t hold is put right before anybody sees it, and says how far it is on foot', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), day = dayAt(3), out = parts => `[[lay_out ${JSON.stringify({ title: 'A slow Saturday', day, parts })}]]`;
+  const shut = [{ at: '15:00', what: 'Dolores Park', place: 'Dolores Park' }, { at: '19:00', what: 'Dinner', place: 'Closed Kitchen' }], good = [{ at: '15:00', what: 'Dolores Park', place: 'Dolores Park' }, { at: '19:00', what: 'Ramen', place: 'Taishoken' }];
+  const looks = ['ramen', 'Closed Kitchen', 'park'].map(what => `[[find_spots ${JSON.stringify({ what, where: 'Mission District, San Francisco', when: `${day}T12:30` })}]]`).join(' ');
+  const r = await say(me, `plan our Saturday ${looks} >> ${out(shut)} >> ${out(good)} says: All laid out.`), said = log().flatMap(x => x.body?.contents ?? []).flatMap(c => c.parts ?? []).filter(p => p.functionResponse?.name === 'lay_out').map(p => JSON.stringify(p.functionResponse.response));
+  assert.ok(said.some(t => /This day doesn't hold: Closed Kitchen is closed at 19:00 that day \(open 12:00 to 14:00\)/.test(t)), said.join(' '));
+  assert.deepEqual(r.last.meta.day.parts.map(p => [p.place, p.walk ?? null]), [['Dolores Park', null], ['Taishoken', 4]]);
+});
+
+test('Two who start from two places meet halfway, and two an ocean apart hear that it’s a trip', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), when = `${dayAt(3)}T19:00`, ask = (where, between) => say(me, `dinner in the middle? [[find_spots ${JSON.stringify({ what: 'noodles', where, between, when })}]]`);
+  const r = await ask('San Francisco', 'San Jose'); assert.equal(r.last.meta.spots[0].name, 'Noodles in the Middle'); assert.match(r.heard('find_spots').private_guidance, /All around Palo Alto, California, US\. That's about halfway: \d+ km from San Francisco, \d+ km from San Jose/);
+  assert.match(JSON.stringify((await ask('San Francisco', 'Le Marais, Paris')).heard('find_spots')), /km apart\. That's a trip, not a dinner halfway/);
+});
+
 test('A day laid out part by part is theirs until they ask; then the other one sees all of it and says yes', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), day = dayAt(3), parts = [{ at: '13:00', what: 'Ramen at Taishoken', place: 'Taishoken', emoji: '🍜' }, { at: '10:30', what: 'Coffee and a walk' }];
   const r = await say(me, `[[find_spots {"what":"ramen","where":"Mission District, San Francisco"}]] >> [[lay_out ${JSON.stringify({ title: 'A slow Saturday', day, parts })}]] says: All laid out.`), card = r.last.meta.day;

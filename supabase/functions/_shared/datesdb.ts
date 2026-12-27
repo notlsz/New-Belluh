@@ -17,6 +17,7 @@ import { eitherMayBeUnsafe } from './unsafe.ts';
 import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './prices.ts';
 import { payView, subsOf, covers, paymentsOn, remindNow, soldAt, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
+import { holidayOn } from './hours.ts';
 import { mapTurn } from './places.ts';
 import { areaPlaces, placeCalled, reachOf } from './ownmap.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
@@ -214,8 +215,9 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
   const at = onClock(e.starts_at, lead.tz), theirs = onClock(e.starts_at, other.tz);
   const list = (ps: Place[], on: typeof at, s: Side, start: number) => shortlist(ps, {
     at: on, been: [...been, ...o.tried], words, avoid: avoid.join(' '), seed: `${r.id}:${e.day}:${o.tried.length}`, start, eat: apart ? 22 : 34, rest: apart ? 14 : 20,
-    near: o.hint === 'closer' && s.lat !== null ? { lat: s.lat, lng: s.lng! } : null,
+    near: o.hint === 'closer' && s.lat !== null ? { lat: s.lat, lng: s.lng! } : null, holiday: !!holidayOn(s.country, on.date),
   });
+  const feast = holidayOn(lead.country, at.date) ?? (apart ? holidayOn(other.country, theirs.date) : null);
   const a = list(near, at, lead, 1), b = apart ? list(far, theirs, other, a.length + 1) : [];
   const lists: [Choice[], Choice[]] = [a, b];
 
@@ -227,7 +229,10 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
     names: [lead.name, other.name], clocks: [say(e.starts_at, lead.tz), apart ? say(e.starts_at, other.tz) : null], places: [lead.place ?? 'home', apart ? other.place : null], lists, apart,
     budget, currency: currencyOf(lead.country), avoid, shared: words, facts: factsBlock(all.filter(x => x.is_shared), names),
     past: past.slice(0, 8).map(n => ({ title: wordsIn(n.idea, 'en').title, felt: feltTogether(n.felt_a, n.felt_b) })), tried: o.tried.slice(-8),
-    near: anniversary === undefined ? null : anniversary === 0 ? 'It is their anniversary that day.' : `Their anniversary is ${Math.abs(anniversary)} day${Math.abs(anniversary) === 1 ? '' : 's'} ${anniversary > 0 ? 'after' : 'before'} it.`,
+    near: [
+      anniversary === undefined ? null : anniversary === 0 ? 'It is their anniversary that day.' : `Their anniversary is ${Math.abs(anniversary)} day${Math.abs(anniversary) === 1 ? '' : 's'} ${anniversary > 0 ? 'after' : 'before'} it.`,
+      feast ? `That day is ${feast}: many places keep other hours, are full or are closed, so the hours in the lists may not hold. Let the evening belong to that day, and prefer what works without a booking.` : null,
+    ].filter(Boolean).join(' ') || null,
     customs: KITS[lead.country]?.culture ?? '', language: LANGUAGE[id], hint: o.hint,
   }), PLAN_SCHEMA, [], { calm: o.calm }).catch(() => null);
   const good = readIdeas(raw, { lists, apart, budget, avoid, lang: id, start: at });

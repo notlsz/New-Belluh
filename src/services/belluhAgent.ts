@@ -13,7 +13,7 @@ export interface BellaPlanned { kind: 'reminder' | 'watch' | 'plan' | 'errand'; 
 /** What she's doing, told while she does it */
 export interface BellaStep { name: string; detail: string | null; state: 'start' | 'done' | 'failed' }
 /** One part of a day she's laid out (supabase/functions/_shared/moretools.ts) */
-export interface DayPart { at: string; day: string; what: string; place: string | null; why: string | null; emoji: string; map: string | null }
+export interface DayPart { at: string; day: string; what: string; place: string | null; why: string | null; emoji: string; map: string | null; /** Minutes on foot from the part before */ walk?: number }
 export interface DayCard { title: string; day: string; parts: DayPart[] }
 export type Proactivity = 'quiet' | 'normal' | 'more';
 export interface BellaWatch { id: string; kind: 'event' | 'price'; what: string; until_on: string; status: 'watching' | 'found'; found: { title: string; url: string; price: string | null } | null }

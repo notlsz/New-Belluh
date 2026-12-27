@@ -158,6 +158,19 @@ test('An idea is kept whole when every part of it stands up', () => {
   assert.equal(wordsIn(i, 'ja').title, good.title, 'another language falls back to the one it was written in');
 });
 
+test('A walk or a drink first, and no table named: the best one close by that is open after it, unless the evening is free or already has two stops', () => {
+  const walk = { ...good, title: 'A walk, then something warm', first: num('Dolores Park'), then: null, how: 'Up the hill first, then somewhere warm.' };
+  const [i] = read([walk]); assert.deepEqual(i.stops.map(s => s.name), ['Dolores Park', 'Taishoken']); assert.ok(i.walk! >= 1);
+  assert.deepEqual(read([{ ...walk, cost: 0 }], { budget: 0 })[0].stops.map(s => s.name), ['Dolores Park'], 'free things only means free things only');
+  assert.deepEqual(read([{ ...good, then: null }])[0].stops.map(s => s.name), ['Taishoken'], 'dinner alone is a whole evening');
+  assert.deepEqual(read([walk], { lists: [L.filter(c => c.n !== 'Taishoken' && c.n !== 'Up The Stairs' && c.n !== 'Big Chain'), []] })[0].stops.map(s => s.name), ['Dolores Park'], 'a table nobody knows the hours of is not promised');
+});
+
+test('On New Year’s Eve nobody swears by the hours on the door', () => {
+  assert.equal(list().find(c => c.n === 'Taishoken')!.sure, true); const eve = list({ holiday: true });
+  assert.equal(eve.find(c => c.n === 'Taishoken')!.sure, false); assert.equal(eve.find(c => c.n === 'Dolores Park')!.sure, true, 'a park is there');
+});
+
 test('A made-up place, a second stop across town, or more than they like to spend: the idea is dropped', () => {
   assert.equal(read([{ ...good, first: 999 }]).length, 0);
   assert.equal(read([{ ...good, then: L.find(c => c.n === 'Far Garden')?.i ?? 998 }]).length, 0);
