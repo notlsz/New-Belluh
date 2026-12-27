@@ -65,3 +65,9 @@ test('what is in the app opens', () => {
   assert.deepEqual(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', [])?.only, ['in_app']);
   assert.equal(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', ['in_app']), null);
 });
+
+test('what she set out to do, she does', () => {
+  const parts = ['A gift', 'A table', 'A reminder for the flowers'];
+  assert.match(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item'], '', parts)!.why, /3\) A reminder for the flowers.*only 1 \(buy_item\)/);
+  assert.equal(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item', 'find_table', 'remind_me'], '', parts), null);
+});

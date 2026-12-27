@@ -47,9 +47,11 @@ export interface Amiss { why: string; only: string[]; now?: boolean }      // no
 /** What can be insisted on: it's for them alone, reaches nobody else and costs nothing */
 const OWN = ['remind_me', 'do_later', 'write_entry', 'save_date', 'remember_fact'];
 
-/** What's wrong with an answer that's about to go out. `ran`: the tools that worked this turn; `given`: everything she was shown. */
-export function amiss(ask: string, said: string, ran: readonly string[], given = ''): Amiss | null {
-  const has = (t: string) => ran.includes(t), did = ran.some(t => !LOOKS.has(t));
+/** What's wrong with an answer that's about to go out. `ran`: the tools that worked this turn; `given`: everything she was shown; `parts`: what she set
+ *  out to do when she took time for it. */
+export function amiss(ask: string, said: string, ran: readonly string[], given = '', parts: readonly string[] = []): Amiss | null {
+  const has = (t: string) => ran.includes(t), did = ran.some(t => !LOOKS.has(t)), worked = ran.filter(t => t !== 'take_time').length;
+  if (parts.length && worked < parts.length) return { why: `You set out to do ${parts.length} things: ${parts.map((p, i) => `${i + 1}) ${p}`).join(' ')}. So far there ${worked === 1 ? 'is' : 'are'} only ${worked} (${ran.filter(t => t !== 'take_time').join(', ') || 'none'}). Do what's missing now, with your tools, then answer. If something can't be done from here, say so.`, only: [] };
   if (linksIn(ask).length && !has('read_link') && !did) return { why: 'They sent a link and you have not opened it. You know nothing about that page yet: open it now with read_link.', only: ['read_link'], now: true };
   if (asksAgain(ask) && !has('do_later') && !has('stop_doing') && !has('date_night') && !has('set_goal') && (has('remind_me') || (!did && saysDone(said)))) return { why: 'They asked for something that comes again and again. remind_me comes only once. Set it with do_later and its every, and do not say it is set before it is.', only: ['do_later'], now: true };
   if (!has('in_app') && !did && asksShow(ask)) return { why: 'They want to see or hear it, and it is in the app: open it with in_app, and answer in the same breath.', only: ['in_app'], now: true };

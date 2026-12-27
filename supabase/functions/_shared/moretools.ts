@@ -130,6 +130,16 @@ export function readDay(raw: Record<string, unknown>, today: string, maps: Recor
   return { title, day, parts: parts.sort((a, b) => order(a).localeCompare(order(b))) };
 }
 
+/** A small model writes this year on a day that has passed ("January 14", said in December). It means the one to come. */
+export function ahead(args: Record<string, unknown>, today: string): Record<string, unknown> {
+  const fix = (v: unknown): unknown => {
+    const m = typeof v === 'string' ? /^(\d{4})(-\d{2}-\d{2})(T.*)?$/.exec(v.trim()) : null; if (!m || `${m[1]}${m[2]}` >= today) return v;
+    const next = `${+m[1] + 1}${m[2]}`, days = (Date.parse(`${next}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000; return days >= 0 && days < 330 && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${m[1]}${m[2]}T00:00:00Z`)) / 86_400_000 > 30 ? `${next}${m[3] ?? ''}` : v;
+  };
+  const walk = (x: unknown): unknown => (Array.isArray(x) ? x.map(walk) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)])) : fix(x));
+  return walk(args) as Record<string, unknown>;
+}
+
 /** Which of her calls make sense at all; the rest is checked by whoever does it (story.ts, errands.ts, settle.ts…) */
 export function checkMore(name: string, a: Record<string, unknown>): { name: MoreName; args: Record<string, unknown> } | null {
   const ok = { read_link: () => str(a.url, 1500).length > 5, look_up: () => str(a.about, 120).length > 1, take_time: () => str(a.goal, 200).length > 1, lay_out: () => Array.isArray(a.parts), do_later: () => str(a.title, 90).length > 1 && str(a.at, 20).length > 9, settle: () => Array.isArray(a.options), stop_doing: () => str(a.which, 160).length > 0 || a.all === true } as Record<string, () => boolean>;

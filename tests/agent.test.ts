@@ -192,7 +192,7 @@ import { dayOf, rightNow, todayIs, whenSaid } from '../supabase/functions/_share
 test('the day is theirs, not London’s: an evening in Los Angeles isn’t tomorrow yet', () => {
   const now = new Date('2026-12-25T04:20:00Z'), LA = 'America/Los_Angeles';   // twenty past eight in the evening, on the 24th
   assert.equal(todayIs(LA, now), 'Thursday, December 24, 2026'); assert.equal(todayIs('Asia/Tokyo', now), 'Friday, December 25, 2026');
-  assert.equal(rightNow(LA, now), "It's 8:20 PM on Thursday, December 24, 2026, where they are (America/Los_Angeles). In a tool, today is 2026-12-24 and tomorrow is 2026-12-25 (Friday).");
+  assert.equal(rightNow(LA, now), "It's 8:20 PM on Thursday, December 24, 2026, where they are (America/Los_Angeles). In a tool, today is 2026-12-24 and tomorrow is 2026-12-25 (Friday). The days after: Saturday 2026-12-26, Sunday 2026-12-27, Monday 2026-12-28, Tuesday 2026-12-29, Wednesday 2026-12-30, Thursday 2026-12-31.");
   assert.match(rightNow('America/New_York', new Date('2027-01-01T04:59:00Z')), /today is 2026-12-31 and tomorrow is 2027-01-01 \(Friday\)/);
   assert.equal(dayOf('2026-12-25T04:10:00Z', LA, now), '2026-12-24 (today)'); assert.equal(dayOf('2026-12-24T03:00:00Z', LA, now), '2026-12-23 (yesterday)'); assert.equal(dayOf('2026-12-20T20:00:00Z', LA, now), '2026-12-20');
   assert.deepEqual(['2026-12-26T02:00:00Z', '2026-12-25T06:00:00Z', '2026-12-28T01:00:00Z', '2027-01-09T17:00:00Z'].map(x => whenSaid(x, LA, now).replace(/\u202f/g, ' ')), ['tomorrow at 6:00 PM', 'tonight at 10:00 PM', 'Sunday at 5:00 PM', 'Sat, Jan 9 at 9:00 AM']);

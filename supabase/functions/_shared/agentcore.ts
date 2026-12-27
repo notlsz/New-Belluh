@@ -7,7 +7,7 @@ import {
 import { chatWithTools, type GeminiContent, type Step } from './gemini.ts';
 import { amiss, asksBig, LOOKS } from './honest.ts';
 import { linksIn } from './outside.ts';
-import { readDay, type DayCard } from './moretools.ts';
+import { ahead, readDay, type DayCard } from './moretools.ts';
 import { keyOf } from './settle.ts';
 import { doLater, inApp, know, lookBack, lookOutside, readLink, settleIt, stopDoing, undoLast, whenFree, type Go, type PageCard, type Undo } from './abilities.ts';
 import { isoToday } from './busy.ts';
@@ -183,7 +183,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
   const spots: Spot[] = [];
   // What she looked at and made this turn: pages of theirs, where she read something, cards for the two of them, a day laid out, a place in the app
   const pages: PageCard[] = [], sources: ActionLink[] = [], undos: { id: string; action: string }[] = [];
-  let settle: string | null = null, go: Go | null = null, day: DayCard | null = null, quiet = false;
+  let parts: string[] = [], settle: string | null = null, go: Go | null = null, day: DayCard | null = null, quiet = false;
   const addProducts = (ps: ShopProduct[]) => { for (const p of ps) { if (products.length >= 4 || products.some(x => x.url === p.url)) continue; products.push(p); links.push({ label: `${p.title}, ${p.price} at ${p.seller}`, url: p.url }); } };
   let shape: Shape | null = null;
   const ran: string[] = [];
@@ -199,7 +199,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
   const own = t.errand ? [...TOOL_DECLARATIONS.filter((x: any) => !NOT_ALONE.has(x.name)), STAY_QUIET] : TOOL_DECLARATIONS;
   const reply = await chatWithTools({
     system, contents, tools: deviceOn ? [...own, DEVICE_TOOL_DECLARATION] : own, ran, looks: LOOKS, deeper: 'take_time', until: Date.now() + TIME, calm: !!t.errand, onStep: t.onStep,
-    ...(t.errand ? {} : { first: asksBig(text) && !crisis && !unsafe ? ['take_time'] : null, check: (said: string, did: readonly string[], given: string) => amiss(text, said, did, given) }),
+    ...(t.errand ? {} : { first: asksBig(text) && !crisis && !unsafe ? ['take_time'] : null, check: (said: string, did: readonly string[], given: string) => amiss(text, said, did, given, parts) }),
     ...(deviceOn && roundsDone < DEVICE_ROUNDS_MAX ? { pauseOn: DEVICE_TOOL, paused } : {}),
     runTool: async (name, args) => {
       // Only the phone can run it; here it means the lookups for this message are used up, or another tool ran first
@@ -222,7 +222,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
     return { ...o.said, ...(o.undo ? { undo: o.undo } : {}) };
   }
   async function runOne(name: string, args: Record<string, unknown>): Promise<any> {
-      const call = validateToolCall(name, args);
+      const call = validateToolCall(name, name === 'look_back' ? args : ahead(args, isoToday(ctx.timezone)));
       if (!call) return { ok: false, error: 'invalid arguments' };
       switch (call.name) {
         case 'remember_fact': {
@@ -542,17 +542,17 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
         case 'read_link': return took(await readLink(ctx, call.args, [...theySaid.flatMap(linksIn), ...spots.flatMap(x => (x.website ? [x.website] : []))]));
         case 'look_up': return took(await know(ctx, call.args));
         case 'when_free': return took(await whenFree(ctx, call.args));
-        case 'do_later': return took(await doLater(ctx, call.args));
+        case 'do_later': return took(await doLater(ctx, call.args, text));
         case 'stop_doing': return took(await stopDoing(ctx, call.args));
         case 'settle': return took(await settleIt(ctx, call.args, spots));
         case 'in_app': return took(await inApp(ctx, call.args, channel === 'app'));
         case 'undo': return took(await undoLast(ctx, call.args, id => planCancel(ctx, id)));
-        case 'take_time': return { ok: true, note: 'You have time now, up to twelve steps and more thought. Do the parts one after another, several looks at once where they don\'t depend on each other, and stop when it is really taken care of. A day or an evening ends with lay_out. Then say in two or three sentences what you did, what you would pick, and what waits for their yes.' };
+        case 'take_time': parts = (Array.isArray(call.args.parts) ? call.args.parts : []).filter((x): x is string => typeof x === 'string' && x.trim().length > 1).map(x => x.trim().slice(0, 120)).slice(0, 6); return { ok: true, note: 'You have time now, up to twelve steps and more thought. Do the parts one after another, several looks at once where they don\'t depend on each other, and stop when it is really taken care of. A day or an evening ends with lay_out. Then say in two or three sentences what you did, what you would pick, and what waits for their yes.' };
         case 'lay_out': {
           const d = readDay(call.args, isoToday(ctx.timezone), Object.fromEntries(spots.map(x => [keyOf(x.name), x.map])), keyOf);
           if (typeof d === 'string') return { ok: false, error: d };
           day = d;
-          return { ok: true, parts: d.parts.length, note: `It is laid out as a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again. ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
+          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again. ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
         }
       }
   }

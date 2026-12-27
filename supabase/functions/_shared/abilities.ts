@@ -10,6 +10,7 @@ import { forBella, readAsk, searchStory, writtenIn, type Page } from './story.ts
 import { forecastUrl, inF, lightOn, lookUp, openPage, readForecast, safeUrl, UA, weatherDays, WEATHER_CREDIT, WHY_NOT } from './outside.ts';
 import { calendarUrl, freeEvenings, freeForBella, isoToday, looksLikeCalendar, readCalendar, type Busy, type Side, type Taken } from './busy.ts';
 import { MOST, readErrand, rhythmSaid, whichOf, type Repeat, type Running } from './errands.ts';
+import { asksAgain } from './honest.ts';
 import { keyOf, readSettle } from './settle.ts';
 import { settleWords } from './settlewords.ts';
 import { isoDate, localDateParts } from './occasions.ts';
@@ -190,10 +191,12 @@ export async function runningFor(userId: string): Promise<Running[]> {
   return (data ?? []) as Running[];
 }
 
-export async function doLater(ctx: Ctx, args: Record<string, unknown>): Promise<Out> {
+export async function doLater(ctx: Ctx, args: Record<string, unknown>, said = ''): Promise<Out> {
   const e = readErrand(args, ctx.timezone);
   if (typeof e === 'string') return no(e);
-  const running = await runningFor(ctx.userId), again = running.find(r => keyOf(r.title) === keyOf(e.title) && r.every === e.every);
+  const running = await runningFor(ctx.userId), again = running.find(r => keyOf(r.title) === keyOf(e.title));
+  // "If it rains on Saturday" is this Saturday, not every one: the small model likes to repeat things nobody asked it to
+  if (e.every && /\b(?:the|me|us|if|to|and|at|on)\b/i.test(said) && !asksAgain(said)) return no('They did not say it repeats, so set it once: the same call without every. Only if they really mean again and again, ask them.');
   if (!again && running.length >= MOST) return no(`You already have ${MOST} of these going for them. Name a few and ask which one to stop.`);
   const row = { title: e.title, say: e.say, todo: e.todo, only_if: e.only_if, next_at: e.next_at, first_day: isoToday(ctx.timezone, new Date(e.next_at)), every: e.every, clock: e.clock, tz: ctx.timezone, until_on: e.until_on, status: 'waiting', tries: 0, updated_at: new Date().toISOString() };
   // Said again with another hour: it's the same one, changed, not a second one

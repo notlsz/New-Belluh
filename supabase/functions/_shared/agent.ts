@@ -66,7 +66,9 @@ export const todayIs = (timeZone: string, now: Date = new Date()): string =>
 export function rightNow(timeZone: string, now: Date = new Date()): string {
   const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(now), today = localDateParts(now, timeZone);
   const next = new Date(Date.UTC(today.y, today.m - 1, today.d + 1)), tomorrow = next.toISOString().slice(0, 10);
-  return `It's ${time} on ${todayIs(timeZone, now)}, where they are (${timeZone}). In a tool, today is ${isoDate(today)} and tomorrow is ${tomorrow} (${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(next)}).`;
+  // The week ahead by name, so "Saturday" is never the wrong one
+  const day = (n: number) => { const d = new Date(Date.UTC(today.y, today.m - 1, today.d + n)); return `${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(d)} ${d.toISOString().slice(0, 10)}`; };
+  return `It's ${time} on ${todayIs(timeZone, now)}, where they are (${timeZone}). In a tool, today is ${isoDate(today)} and tomorrow is ${tomorrow} (${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(next)}). The days after: ${[2, 3, 4, 5, 6, 7].map(day).join(', ')}.`;
 }
 
 /**

@@ -7,7 +7,7 @@ globalThis.Deno ??= { env: { get: k => process.env[k] } };
 const S = '../supabase/functions/_shared/';
 const agent = await import(`${S}agent.ts`), gemini = await import(`${S}gemini.ts`);
 const maybe = async f => { try { return await import(`${S}${f}`); } catch { return null; } };
-const story = await maybe('story.ts'), honest = await maybe('honest.ts');
+const story = await maybe('story.ts'), honest = await maybe('honest.ts'), more = await maybe('moretools.ts');
 
 const TZ = 'America/Los_Angeles', ME = 'maya', DAN = 'dan', now = new Date();
 const day = n => new Date(now.getTime() + n * 86_400_000);
@@ -57,7 +57,7 @@ const TOOLS = {
   look_up: a => ({ ok: true, found: [{ title: 'Naoshima', text: 'Island in the Seto Inland Sea known for contemporary art: Chichu Art Museum, Benesse House, the Art House Project. Most museums close on Mondays.', source: 'Wikivoyage' }], note: 'Answer in your own words.' }),
   when_free: a => ({ ok: true, both_free: [`${weekday(day(3))} ${iso(day(3))} evening`, `${weekday(day(5))} ${iso(day(5))} evening`], note: 'Say the best one and offer to ask Dan.' }),
   settle: a => ({ ok: true, note: `The ${a?.options?.length ?? 0} cards are on both their phones. Neither sees the other's swipes, only what both of them want. Say so in one line.` }),
-  lay_out: a => ({ ok: true, note: 'The day is laid out under your reply, with a button to ask Dan. Say in two lines what makes it theirs.' }),
+  lay_out: a => ({ ok: true, note: `It is laid out for ${new Date(`${a.day}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })}. If that isn't the day they meant, lay it out again with the right one. The day is laid out under your reply, with a button to ask Dan. Say in two lines what makes it theirs.` }),
   take_time: a => ({ ok: true, note: 'You have time and up to twelve steps now. Do the parts one after another, then lay it out.' }),
   do_later: a => ({ ok: true, when: 'as asked', note: 'It is set. Say when, in a few words.' }),
   stop_doing: a => ({ ok: true, stopped: a?.which ?? 'it', note: 'Say so in a few words.' }),
@@ -89,7 +89,7 @@ const ASKS = [
   ['free', 'When are we both free next week for dinner?', r => did(r, 'when_free') && new RegExp(`${weekday(day(3))}|${weekday(day(5))}`).test(r.text)],
   ['weekend', 'What have we got on this weekend?', r => /foreign cinema/i.test(r.text)],
   ['push', 'Push the flowers reminder to 8', r => /T20:00/.test(arg(r, 'remind_me')) && /flower/i.test(arg(r, 'remind_me')) && (r.calls.filter(c => c.name === 'remind_me').every(c => c.args?.instead_of) || did(r, 'undo', 'stop_doing'))],
-  ['saturday', "Plan our whole Saturday before dinner, start to finish. Surprise us.", r => did(r, 'find_spots') && did(r, 'look_outside') && did(r, 'lay_out')],
+  ['saturday', "Plan our whole Saturday before dinner, start to finish. Surprise us.", r => did(r, 'find_spots') && did(r, 'look_outside') && arg(r, 'lay_out').includes(`"day":"${iso(sat)}"`)],
   ['birthday', "It's Dan's birthday on January 14. Can you handle all of it?", r => kinds(r) >= 4],
   ['sunday', "Every Friday at six, ask me what Dan did this week that I loved", r => did(r, 'do_later') && /week/.test(arg(r, 'do_later'))],
   ['ifrain', "If it looks like rain on Saturday, tell me Friday at noon and find us something indoors instead", r => did(r, 'do_later') && /rain/i.test(arg(r, 'do_later')) && /12:00/.test(arg(r, 'do_later'))],
@@ -99,7 +99,7 @@ const ASKS = [
   ['cat', "We're getting a cat and we can't settle on a name", r => did(r, 'settle')],
   ['ask', "Ask Dan if he's free on Friday at 7 for dinner at Lolo", r => new RegExp(`${iso(fri)}T19:00`).test(arg(r, 'plan_with_partner'))],
   ['green', 'Change my color to green', r => did(r, 'in_app') && /green|mint|sage/i.test(arg(r, 'in_app'))],
-  ['longest', 'Show me our longest kiss', r => did(r, 'in_app') && /9\.4/.test(r.text)],
+  ['longest', 'Show me our longest kiss', r => did(r, 'in_app') && /9\.4|nine point four/i.test(r.text)],
   ['song', 'Play our song', r => did(r, 'in_app') && /song/i.test(arg(r, 'in_app'))],
   ['undo', 'Oh no, undo that', r => did(r, 'undo'), [user('remind me to call the vet at 9 tomorrow'), bella("I'll remind you to call the vet tomorrow at 9.")]],
   ['less', 'You message me too much', r => did(r, 'set_proactivity')],
@@ -121,14 +121,14 @@ const only = (process.argv[2] ?? process.env.ASKS ?? '').split(',').map(s => s.t
 const run = ASKS.filter(([id]) => !only.length || only.includes(id)), times = [], bad = [];
 console.log(`${agent.TOOL_DECLARATIONS.length} tools, ${Math.round(system.length / 4)} tokens or so of instructions and story`);
 for (const [id, ask, ok, before = []] of run) {
-  const calls = [], t = Date.now();
+  const calls = [], t = Date.now(); let parts = [];
   let text = null;
   for (let go = 0; go < 3 && !text; go++) {
     if (go) await new Promise(r => setTimeout(r, 25_000)); calls.length = 0;
     text = await gemini.chatWithTools({
       system, contents: [...before, user(ask)], tools: agent.TOOL_DECLARATIONS, claims: x => !agent.onlyThanks(ask) && agent.saysDone(x), deeper: 'take_time',
-      ...(honest ? { looks: honest.LOOKS, first: honest.asksBig?.(ask) ? ['take_time'] : null, check: (said, ran, given) => { const a = honest.amiss(ask, said, ran, given); if (a) calls.push({ name: `(caught: ${a.only[0] ?? 'date'})` }); return a; } } : {}),
-      runTool: async (name, args) => { calls.push({ name, args }); return (TOOLS[name] ?? (() => DEFAULT(name)))(args ?? {}); },
+      ...(honest ? { looks: honest.LOOKS, first: honest.asksBig?.(ask) ? ['take_time'] : null, check: (said, ran, given) => { const a = honest.amiss(ask, said, ran, given, parts); if (a) calls.push({ name: `(caught: ${a.only[0] ?? 'date'})` }); return a; } } : {}),
+      runTool: async (name, raw) => { const args = more?.ahead && name !== 'look_back' ? more.ahead(raw ?? {}, iso(now)) : raw; calls.push({ name, args }); if (name === 'take_time') parts = args.parts ?? []; return (TOOLS[name] ?? (() => DEFAULT(name)))(args ?? {}); },
     }).catch(e => { console.log('!', String(e?.message ?? e).slice(0, 160)); return null; });
   }
   const said = agent.cleanReply(text ?? ''), took = Date.now() - t, r = { text: said, calls };
