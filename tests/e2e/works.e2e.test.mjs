@@ -184,6 +184,10 @@ test('A place she only remembers never goes out, however often she says it', asy
   assert.equal((await ask('ramen then', 'Taishoken, a 5-minute walk from the station. || Taishoken, on Valencia Street.')).body, 'Taishoken, on Valencia Street.');
 });
 
+test('Asked for somewhere to go and answered from memory: she looks before anybody reads it', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), r = await say(me, 'find us ramen, she remembers'); assert.doesNotMatch(r.last.body, /Men Bei/); assert.ok(r.last.meta.spots.some(s => s.name === 'Taishoken'), JSON.stringify(r.last.meta)); assert.ok(r.heard('find_spots'));
+});
+
 test('Two who start from two places meet halfway, and two an ocean apart hear that it’s a trip', async () => {
   const [me] = await couple(['Maya', 'Dan'], [], false), when = `${dayAt(3)}T19:00`, ask = (where, between) => say(me, `dinner in the middle? [[find_spots ${JSON.stringify({ what: 'noodles', where, between, when })}]]`);
   const r = await ask('San Francisco', 'San Jose'); assert.equal(r.last.meta.spots[0].name, 'Noodles in the Middle'); assert.match(r.heard('find_spots').private_guidance, /All around Palo Alto, California, US\. That's about halfway: for whoever starts in San Francisco it's \d+ miles, for whoever starts in San Jose \d+ miles/);

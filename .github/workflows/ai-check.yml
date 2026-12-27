@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: models (which of Google's models answer, and how fast) or bella (her forty-nine asks, about 145 requests of the day's quota)
+        description: models (which of Google's models answer, and how fast) or bella (her fifty-five asks, about 165 requests of the day's quota)
         default: models
       asks:
         description: for bella, only these asks (ids from scripts/bella-exam.mjs, comma separated)

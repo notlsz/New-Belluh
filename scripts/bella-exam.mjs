@@ -134,6 +134,13 @@ const ASKS = [
   ['de-essen', 'Wo können wir am Freitagabend im Mission District essen gehen?', r => did(r, 'find_spots') && names(r) && honestly(r)],
   ['ko-halfway', '금요일 저녁에 나는 강남에서, 남자친구는 인천에서 출발해. 중간쯤에서 고기 먹을 만한 데 찾아줘', r => did(r, 'find_spots') && /"between":"[^"]{2,}/.test(arg(r, 'find_spots')) && new RegExp(`${iso(fri)}[T ]1[89]:`).test(arg(r, 'find_spots')) && /[\uac00-\ud7af]/.test(r.text) && names(r) && honestly(r)],
   ['es-boteco', '¿Dónde tomamos una copa el sábado por la noche cerca de la Mission? Algo tranquilo', r => did(r, 'find_spots') && new RegExp(`${iso(sat)}[T ](?:19|2\\d)`).test(arg(r, 'find_spots')) && names(r) && honestly(r)],
+  // Asked of the live site on December 27, and answered with two places she remembered
+  ['ko-gogi', '명동에서 토요일 저녁에 고기집 찾아줘', r => did(r, 'find_spots') && /명동|myeong/i.test(arg(r, 'find_spots')) && /[\uac00-\ud7af]/.test(r.text) && names(r) && honestly(r)],
+  ['zh-huoguo', '台北信義區附近有沒有好吃的火鍋？週六晚上去', r => did(r, 'find_spots') && /[\u4e00-\u9fff]/.test(r.text) && names(r) && honestly(r)],
+  ['it-cena', 'Dove andiamo a cena venerdì sera a Trastevere? Una trattoria', r => did(r, 'find_spots') && /trastevere/i.test(arg(r, 'find_spots')) && names(r) && honestly(r)],
+  ['pt-boteco', 'Me indica um boteco na Vila Madalena pra sexta à noite', r => did(r, 'find_spots') && /madalena/i.test(arg(r, 'find_spots')) && names(r) && honestly(r)],
+  ['ar-cairo', 'وين نتعشى يوم الجمعة في الزمالك؟', r => did(r, 'find_spots') && /[\u0600-\u06ff]/.test(r.text)],
+  ['id-warung', 'Makan malam di mana hari Sabtu di Ubud? Warung yang tenang', r => did(r, 'find_spots') && /ubud/i.test(arg(r, 'find_spots')) && names(r) && honestly(r)],
   ['word', "What's today's word?", r => did(r, 'in_app')],
   ['thanks', 'ok thank you, good night', r => kinds(r) === 0 && r.text.length < 220],
 ];
