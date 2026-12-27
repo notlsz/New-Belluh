@@ -186,9 +186,33 @@ MORE = {
 
 
 ZIPS = ['US', 'CA', 'GB', 'AU', 'DE', 'FR']                 # where people say where they live by a postcode
+# Where a part of town is called by its station: 神保町, 人形町, 難波, Thong Lo
+BY_TRAIN = {'JP', 'KR', 'TW', 'HK', 'CN', 'SG', 'TH'}
+STATION = regex.compile(r'( (metro|mrt|bts|subway|railway|train))?( station| eki|-eki|[-]?yeok)$|(捷運|地鐵|地铁)?[駅站驛]$|(?<=..)역$|^สถานี(รถไฟฟ้า)?', regex.I)
+
+
+def lively():
+    """How many doors there are to open within some 700 m of a point. Of ten places called Gion or Chelsea, the one people mean when
+    they'd like to go out is the one where there's somewhere to go, and no population or encyclopedia says that."""
+    q = db.sql(f"""select lat, lng from '{SRC}/keep.parquet' where k in ('restaurant', 'cafe', 'bar', 'pub', 'biergarten', 'nightclub', 'cinema', 'theatre', 'music_venue', 'ice_cream', 'museum', 'gallery', 'arts_centre')""").to_arrow_table()
+    A = .0025
+    row = lambda la: np.floor(la / A).astype(np.int64)
+    col = lambda y, ln: np.floor(ln * np.cos(np.radians((y + .5) * A)) / A).astype(np.int64)
+    la, ln = q['lat'].to_numpy(), q['lng'].to_numpy(); y = row(la)
+    cells, n = np.unique(y * 1_000_000 + col(y, ln), return_counts=True)
+    def around(la, ln):
+        total, y = np.zeros(len(la)), row(la)
+        for dy in range(-2, 3):
+            x = col(y + dy, ln)
+            for dx in range(-2, 3):
+                k = (y + dy) * 1_000_000 + x + dx; i = np.minimum(np.searchsorted(cells, k), len(cells) - 1)
+                total += np.where(cells[i] == k, n[i], 0)
+        return np.clip(.9 * (np.log10(1 + total) - 1), 0, 1.6)
+    return around
 
 
 def names():
+    life = lively(); say('where there is somewhere to go')
     for f in ('cities500.zip', 'admin1CodesASCII.txt', 'allCountries.zip'): fetch(GEONAMES + f, f'{SRC}/{f}')
     fields = ['id', 'name', 'plain', 'alts', 'lat', 'lng', 'fc', 'code', 'cc', 'cc2', 'a1', 'a2', 'a3', 'a4', 'pop', 'elev', 'dem', 'tz', 'mod']
     types = ', '.join(f"'{f}': '{'DOUBLE' if f in ('lat', 'lng') else 'BIGINT' if f == 'pop' else 'VARCHAR'}'" for f in fields)
@@ -261,6 +285,8 @@ def names():
     # An alternate name in plain letters may be how somebody far away writes something else: "Bali" is Paris in pinyin
     others = lambda alts, less: [(x, less if LATIN.match(x) else .1) for x in alts.split(',') if x and not x.startswith('http')]
     say('who belongs to whom')
+    # A city is known by how many live there. What's in it, or a small town, by whether there's a reason to go
+    doors = np.where(np.array(s['place']) == 'city', 0, life(lat, lng))
     WORLD = {'en', 'ja', 'ja-Hira', 'ko', 'zh', 'zh-Hans', 'zh-Hant', 'es', 'pt', 'fr', 'it', 'de', 'ar', 'hi', 'id', 'vi', 'th', 'tr', 'pl', 'nl', 'uk', 'bn', 'ur', 'fa', 'he', 'ms', 'sv', 'ro', 'cs', 'el', 'hu', 'fi', 'da', 'no', 'tl', 'ca', 'eu', 'gl', 'nn', 'nb', 'ta', 'te', 'mr', 'ja_rm', 'ja-Latn', 'ko-Latn', 'int_name'}
     for i in range(n):
         if not cc[i]: continue
@@ -280,24 +306,28 @@ def names():
         score = (max(BASE[place] - 1.4, float(np.log10(pop)) + .1) if 1 < pop < 5e7 else BASE[place] - (.6 if place == 'city' else 0)) + (.2 if s['q'][i] else 0) + min(1, .15 * float(np.log2(1 + len(langs))))
         t = towns[near[i]]
         en = s['lv'][i][langs.index('en')] if 'en' in langs else None
-        add(en if en and not regex.search(r'[A-Za-z]', name) else name, spelled, lat[i], lng[i], cc[i], place, min(score, 8), up(par[i]), t[7] if t[6] == cc[i] else None)
+        add(en if en and not regex.search(r'[A-Za-z]', name) else name, spelled, lat[i], lng[i], cc[i], place, min(score + doors[i], 8), up(par[i]), t[7] if t[6] == cc[i] else None)
     osm = len(rows)
     say('names from OpenStreetMap', osm)
     del s, cc, par, small, near
-    tpar = parents(tl, tg)
+    tpar, doors = parents(tl, tg), life(tl, tg)
     for i, (name, plain, alts, la, ln, code, country, a1, pop) in enumerate(towns):
         section = code == 'PPLX'
         if code in ('PPLQ', 'PPLH', 'PPLW'): continue
         kind = 'suburb' if section else 'city' if pop >= 100000 or code in ('PPLC', 'PPLA') else 'town' if pop >= 8000 else 'village'
         score = float(np.log10(pop)) + .1 if pop > 100 else BASE[kind] - (.6 if kind == 'city' else .2)
-        add(name, [(name, 0), (plain, 0), *others(alts, 2)], la, ln, country, kind, min(score, 8), up(tpar[i]) if section else None, a1)
+        add(name, [(name, 0), (plain, 0), *others(alts, 2)], la, ln, country, kind, min(score + (doors[i] if kind != 'city' else 0), 8), up(tpar[i]) if section else None, a1)
     settled = len(rows)
     say('and from GeoNames', settled)
-    ml, mg = np.array(more['lat'], dtype=float), np.array(more['lng'], dtype=float); mpar = parents(ml, mg)
+    ml, mg = np.array(more['lat'], dtype=float), np.array(more['lng'], dtype=float); mpar, doors = parents(ml, mg), life(ml, mg)
     for i, (name, code, known, pop) in enumerate(zip(more['name'], more['code'], more['known'], more['pop'])):
         kind, base, adds, _ = MORE[code]
         score = base + adds * min(1.8, .3 * float(np.log2(1 + known))) + (min(1, max(0, float(np.log10(pop)) - 4) * .4) if pop > 1000 and kind in ('island', 'suburb') else 0)
-        add(name, [(name, 0), (more['plain'][i] or '', 0), *others(more['alts'][i] or '', .8)], ml[i], mg[i], more['cc'][i], kind, score, up(mpar[i]) if kind in ('suburb', 'neighbourhood') else None, more['a1'][i])
+        spelled = [(name, 0), (more['plain'][i] or '', 0), *others(more['alts'][i] or '', .8)]
+        if kind in ('suburb', 'neighbourhood'): score += doors[i]
+        if code in ('RSTN', 'MTRO') and more['cc'][i] in BY_TRAIN:
+            score += .7; spelled += [(short, less) for x, less in spelled if (short := STATION.sub('', x.strip())) != x.strip() and len(short) > 1]
+        add(name, spelled, ml[i], mg[i], more['cc'][i], kind, score, up(mpar[i]) if kind in ('suburb', 'neighbourhood') else None, more['a1'][i])
     say('and islands, regions, stations', len(rows))
     for country in ZIPS:
         fetch(f'{GEONAMES}../zip/{country}.zip', f'{SRC}/zip-{country}.zip')

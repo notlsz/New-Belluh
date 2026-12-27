@@ -76,11 +76,11 @@ async function nominatim(q: string, country: string | null, limit = 1): Promise<
 }
 
 /** "Mission District, San Francisco" → a point, a radius to look within, and its clock. On our own map (ownmap.ts), and only if that can't be reached on the open map's. */
-export async function findArea(place: string, country: string | null, o: { tz?: string | null; home?: boolean } = {}): Promise<Found | null> {
+export async function findArea(place: string, country: string | null, o: { tz?: string | null; home?: boolean; /** Where they live, when it's known: "Fremont" is a part of Seattle and a city of its own */ near?: { lat: number; lng: number } | null } = {}): Promise<Found | null> {
   const p = place.replace(/\s+/g, ' ').trim().slice(0, 80);
   if (p.length < 2) return null;
-  return cached<Found>(`place:${o.home ? 'home:' : ''}${country ?? ''}:${o.tz ?? ''}:${p.toLowerCase()}`, 180, async () => {
-    const at = await placeCalled(p, { country, ...o }).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return undefined; });
+  return cached<Found>(`place:${o.home ? 'home:' : ''}${country ?? ''}:${o.tz ?? ''}:${o.near ? `~${Math.round(o.near.lat)},${Math.round(o.near.lng)}:` : ''}${p.toLowerCase()}`, 180, async () => {
+    const at = await placeCalled(p, { country, ...o, near: o.near ? { lat: o.near.lat, lng: o.near.lng } : null }).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return undefined; });
     if (at !== undefined) return at && { lat: +at.lat.toFixed(3), lng: +at.lng.toFixed(3), country: at.country, radius: reachOf(at.kind), tz: zoneAt(at.lat, at.lng, at.country), name: at.label, ...(at.rough ? { rough: true } : {}) };
     try {
       let hit = (await nominatim(p, country))[0];

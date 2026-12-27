@@ -8,6 +8,7 @@ import { toE164 } from './vapi.ts';
 import { openAt, holidayOn, hoursOn, clock, type At } from './hours.ts';
 import { metres, walkMinutes } from './dates.ts';
 import { zoneAt } from './zones.ts';
+import { doors, inEnglish } from './said.ts';
 import { mapLink } from './region.ts';
 import { placeCalled, reachOf, spotsAround, whereIs, inTheMiddle, fold, type FoundPlace, type Spotted, type Whereabouts } from './ownmap.ts';
 
@@ -147,58 +148,105 @@ const CUISINES: [RegExp, string[]][] = [
   [/\bramen\b/, ['ramen']], [/\b(sushi|omakase|sashimi)\b/, ['sushi', 'sashimi']], [/\bizakayas?\b/, ['izakaya', 'yakitori']], [/\b(yakitori)\b/, ['yakitori']], [/\b(udon|soba)\b/, ['udon', 'soba']], [/\btempura\b/, ['tempura']], [/\bokonomiyaki\b/, ['okonomiyaki']], [/\b(tonkatsu|katsu)\b/, ['tonkatsu', 'katsu']], [/\byakiniku\b/, ['yakiniku', 'barbecue']], [/\bjapanese\b/, ['japanese', 'sushi', 'ramen', 'izakaya', 'udon', 'soba', 'yakitori', 'tempura']],
   [/\bkorean (?:bbq|barbecue)\b/, ['korean_bbq', 'korean_barbecue', 'korean']], [/\b(korean|bibimbap)\b/, ['korean']], [/\b(dim ?sum)\b/, ['dim_sum', 'dimsum', 'cantonese']], [/\b(hot ?pot|shabu\w*)\b/, ['hotpot', 'hot_pot', 'shabu-shabu']], [/\b(dumplings?|jiaozi|gyoza)\b/, ['dumpling', 'dumplings', 'gyoza']], [/\b(sichuan|szechuan)\b/, ['sichuan', 'chinese']], [/\bcantonese\b/, ['cantonese', 'chinese']], [/\bchinese\b/, ['chinese', 'cantonese', 'sichuan', 'dim_sum', 'hotpot', 'dumpling', 'taiwanese']], [/\btaiwanese\b/, ['taiwanese']],
   [/\b(noodles?)\b/, ['noodle', 'noodles', 'ramen', 'udon', 'soba', 'pho']], [/\bthai\b/, ['thai']], [/\b(pho|banh mi)\b/, ['pho', 'vietnamese']], [/\bvietnamese\b/, ['vietnamese', 'pho']], [/\b(curry)\b/, ['curry', 'indian']], [/\bindian\b/, ['indian', 'curry', 'south_indian', 'north_indian']], [/\b(nepal(?:i|ese))\b/, ['nepalese', 'nepali']], [/\b(indonesian)\b/, ['indonesian']], [/\b(malaysian)\b/, ['malaysian']], [/\b(filipino)\b/, ['filipino']],
-  [/\bpizzas?|pizzerias?\b/, ['pizza']], [/\bpasta\b/, ['pasta', 'italian', 'italian_pizza']], [/\bitalian|trattorias?|osterias?\b/, ['italian', 'pasta', 'pizza', 'italian_pizza']], [/\b(french|bistros?|brasseries?)\b/, ['french', 'bistro', 'brasserie']], [/\b(tapas|pintxos)\b/, ['tapas', 'spanish']], [/\bspanish\b/, ['spanish', 'tapas']], [/\bportuguese\b/, ['portuguese']], [/\bgreek\b/, ['greek']], [/\bmediterranean\b/, ['mediterranean', 'greek']],
+  [/\bpizzas?|pizzerias?\b/, ['pizza']], [/\bpasta\b/, ['pasta', 'italian', 'italian_pizza']], [/\bitalian|trattorias?|osterias?\b/, ['italian', 'pasta', 'pizza', 'italian_pizza']], [/\bbistros?\b/, ['bistro', 'brasserie', 'french']], [/\bbrasseries?\b/, ['brasserie', 'french', 'bistro']], [/\bfrench\b/, ['french', 'bistro', 'brasserie']], [/\b(tapas|pintxos)\b/, ['tapas', 'spanish']], [/\bspanish\b/, ['spanish', 'tapas']], [/\bportuguese\b/, ['portuguese']], [/\bgreek\b/, ['greek']], [/\bmediterranean\b/, ['mediterranean', 'greek']],
   [/\b(kebabs?|d[oö]ner)\b/, ['kebab', 'turkish', 'doner']], [/\bturkish\b/, ['turkish', 'kebab']], [/\b(lebanese|middle eastern|falafel|hummus)\b/, ['lebanese', 'middle_eastern', 'arab', 'falafel']], [/\bmoroccan\b/, ['moroccan']], [/\b(ethiopian|eritrean)\b/, ['ethiopian', 'eritrean']], [/\b(persian|iranian)\b/, ['persian', 'iranian']], [/\bgeorgian\b/, ['georgian']],
   [/\b(mexican|taquerias?)\b/, ['mexican', 'tacos', 'tex-mex']], [/\b(tacos?|burritos?)\b/, ['tacos', 'taco', 'burrito', 'mexican']], [/\bperuvian|ceviche\b/, ['peruvian', 'ceviche']], [/\b(brazilian|churrascarias?)\b/, ['brazilian']], [/\b(argentin(?:e|ian))\b/, ['argentinian', 'argentine', 'steak_house']],
   [/\bburgers?\b/, ['burger']], [/\b(steaks?|steak ?houses?)\b/, ['steak_house', 'steak']], [/\b(bbq|barbecue|barbeque|grill)\b/, ['barbecue', 'bbq', 'grill']], [/\b(seafood|oysters?|lobster)\b/, ['seafood', 'oysters', 'fish']], [/\b(fish and chips)\b/, ['fish_and_chips']], [/\b(fried chicken|wings)\b/, ['chicken', 'wings', 'fried_chicken']], [/\bamerican\b/, ['american']], [/\b(soul food|southern)\b/, ['soul_food', 'southern']], [/\b(fondue|swiss)\b/, ['fondue', 'swiss']], [/\bgerman\b/, ['german', 'bavarian']],
   [/\b(brunch|breakfast|pancakes?)\b/, ['brunch', 'breakfast', 'pancake']], [/\b(cr[eê]pes?)\b/, ['crepe']], [/\bwaffles?\b/, ['waffle']], [/\b(donuts?|doughnuts?)\b/, ['donut', 'doughnut']], [/\bbagels?\b/, ['bagel']], [/\b(boba|bubble tea)\b/, ['bubble_tea']], [/\bsandwich(?:es)?\b/, ['sandwich']], [/\bsalads?\b/, ['salad']], [/\bpoke\b/, ['poke', 'hawaiian']],
+  // Kitchens the map writes and people ask for, by how often it has them
+  [/\b(regional|typical|home ?style|(?:local|traditional|authentic) (?:food|cuisine|kitchen|cooking|dishes|dish|specialit(?:y|ies)|specialt(?:y|ies)))\b/, ['regional', 'local', 'traditional']], [/\basian\b/, ['asian', 'chinese', 'japanese', 'thai', 'vietnamese', 'korean']], [/\bwestern\b/, ['western', 'italian', 'french', 'steak_house', 'european', 'american']], [/\bfine dining|gastronomic\b/, ['fine_dining']], [/\bbuffets?\b/, ['buffet']],
+  [/\btakoyaki\b/, ['takoyaki', 'okonomiyaki']], [/\b(unagi|eel)\b/, ['unagi', 'eel']], [/\bteppanyaki\b/, ['teppanyaki']], [/\b(kaiseki|kappo)\b/, ['kaiseki', 'japanese', 'fine_dining']], [/\b(gyudon|beef bowls?|donburi)\b/, ['beef_bowl', 'donburi', 'gyudon']], [/\b(gimbap|kimbap)\b/, ['gimbap', 'korean']], [/\b(malatang|mala)\b/, ['malatang', 'hotpot', 'sichuan']], [/\b(congee)\b/, ['congee']], [/\bbeef noodles?\b/, ['beef_noodle', 'noodle']],
+  [/\b(austrian|heurigen?|beisl)\b/, ['austrian', 'heuriger', 'buschenschank']], [/\b(british|english|sunday roast)\b/, ['british', 'english', 'pub']], [/\birish\b/, ['irish']], [/\bbelgian\b/, ['belgian', 'friture']], [/\b(nordic|scandinavian|swedish|danish|norwegian|finnish)\b/, ['scandinavian', 'nordic', 'swedish', 'danish', 'norwegian', 'finnish']], [/\bpolish\b/, ['polish']], [/\b(russian)\b/, ['russian']], [/\bukrainian\b/, ['ukrainian']],
+  [/\b(czech)\b/, ['czech']], [/\bhungarian\b/, ['hungarian']], [/\bromanian\b/, ['romanian']], [/\b(croatian|balkan|serbian|bosnian)\b/, ['croatian', 'balkan', 'serbian', 'bosnian']], [/\bbasque\b/, ['basque', 'basque_ciderhouse', 'tapas']], [/\bcatalan\b/, ['catalan', 'spanish']], [/\bgalician\b/, ['galician', 'spanish']], [/\b(gyros|souvlaki)\b/, ['gyros', 'souvlaki', 'greek']], [/\barmenian\b/, ['armenian']],
+  [/\b(syrian|shawarma)\b/, ['syrian', 'shawarma', 'middle_eastern', 'arab', 'lebanese']], [/\begyptian\b/, ['egyptian', 'middle_eastern', 'arab']], [/\b(afghan)\b/, ['afghan']], [/\b(pakistani)\b/, ['pakistani', 'indian']], [/\b(sri lankan)\b/, ['sri_lankan']], [/\b(uzbek)\b/, ['uzbek']], [/\b(tibetan)\b/, ['tibetan', 'nepalese']], [/\b(laotian|lao)\b/, ['lao']], [/\bcambodian|khmer\b/, ['cambodian', 'khmer']], [/\b(african|west african|nigerian|senegalese)\b/, ['african', 'west_african', 'nigerian', 'senegalese']],
+  [/\b(caribbean|jamaican|jerk)\b/, ['caribbean', 'jamaican', 'jerk']], [/\b(cuban)\b/, ['cuban']], [/\b(latin(?: american)?)\b/, ['latin_american', 'mexican', 'colombian', 'peruvian']], [/\b(colombian|venezuelan|arepas?)\b/, ['colombian', 'venezuelan', 'arepa']], [/\b(salvadoran|pupusas?)\b/, ['salvadoran', 'pupusa']], [/\bbolivian\b/, ['bolivian']], [/\bempanadas?\b/, ['empanada', 'argentinian']], [/\bcajun|creole\b/, ['cajun', 'creole']], [/\bhawaiian\b/, ['hawaiian', 'poke']],
+  [/\bchurros?\b/, ['churro', 'churros']], [/\bhot ?dogs?\b/, ['hot_dog', 'hotdog']], [/\b(juice(?: bars?)?|smoothies?|acai|a[cç]a[ií])\b/, ['juice', 'smoothie', 'açaí', 'acai']], [/\bsoups?\b/, ['soup']], [/\b(galettes?)\b/, ['crepe', 'savory_pancakes']],
 ];
 const DIETS: [RegExp, string][] = [[/\bvegan\b/, 'vegan'], [/\b(vegetarian|veggie)\b/, 'vegetarian'], [/\bhalal\b/, 'halal'], [/\bkosher\b/, 'kosher'], [/\bgluten.?free\b/, 'gluten free']];
 // What says nothing about which place: the rest of a request in words
-const PLAIN = new Set('a an the and or of for with in on at to near nearby around by me us we our two couple date night tonight evening tomorrow weekend good best nice great lovely cute romantic cozy cosy quiet calm cheap affordable inexpensive budget fancy upscale classy casual fun cool trendy hidden gem local authentic traditional real little small big new old open late early top rated popular famous favorite favourite outdoor outside indoor inside seating patio terrace place places spot spots somewhere something house shop shops store stores bar bars club room rooms style kind any some first second anniversary birthday walk drink drinks food dinner lunch'.split(' '));
+const PLAIN = new Set('a an the and or of for with in on at to near nearby around by me us we our two couple date night tonight evening tomorrow weekend good best nice great lovely cute romantic cozy cosy quiet calm cheap affordable inexpensive budget fancy upscale classy casual fun cool trendy hidden gem local authentic traditional real little small big new old open late early top rated popular famous favorite favourite outdoor outside indoor inside seating patio terrace place places spot spots somewhere something house shop shops store stores bar bars club room rooms style kind any some first second anniversary birthday walk drink drinks food dinner lunch classic modern lively vibrant intimate independent unique special perfect relaxed laid back chill aesthetic scenic pretty beautiful amazing excellent recommended highly view views with'.split(' '));
 
-export interface Want { kinds: string[]; cuisines: string[]; diets: string[]; wine: boolean; words: string[]; all: string }
+export interface Want { kinds: string[]; cuisines: string[]; diets: string[]; wine: boolean; words: string[]; all: string; /** Something in it that isn't a kind of place, however short */ left: boolean; /** In English, and what's written over the door of one */ en: string; doors: string[]; /** Their own word for it: trattoria, boteco, fado */ own: string[]; /** Dinner with a view, a cafe in the park: what the map can't promise */ near?: 'a view' | 'the water' | 'green' | null }
+const OUTSIDE: Record<string, NonNullable<Want['near']>> = { viewpoint: 'a view', beach: 'the water', beach_resort: 'the water', park: 'green', garden: 'green' };
+const EITHER = /(?<!\p{L})(?:or|oder|ou|oppure)(?!\p{L})|(?<!para|pra|com|sobre|até|em) o |または|それか|아니면|또는|이나|或者|还是|還是/iu;
+// Names that sound like it. No more than that: the map doesn't say who has a view.
+const SOUNDS = { 'a view': /\bsky|roof|view|vista|panoram|terrace|terrazza|terraza|terrasse|belvedere|top of|スカイ|天空|展望|空中|屋上|テラス|스카이|루프|전망|뷰|云顶|雲頂|天台|露台|观景|觀景/i, 'the water': /beach|sea|ocean|bay|pier|harbou?r|marina|water|lake|river|playa|plage|mer|mare|lido|strand|hafen|puerto|praia|海|湾|灣|港|浜|바다|비치|오션|해변/i, green: /garden|park|green|terrace|patio|jardin|garten|giardino|jard[ií]n|庭|森|公園|公园|정원|가든|숲/i };
+/** What a country cooks at home. There the map mostly writes "regional", and nobody asks for that. */
+const OWN: Record<string, string> = { IT: 'italian', FR: 'french', DE: 'german', AT: 'austrian', CH: 'swiss', BE: 'belgian', ES: 'spanish', PT: 'portuguese', GR: 'greek', JP: 'japanese', KR: 'korean', CN: 'chinese', TW: 'taiwanese', HK: 'cantonese', TH: 'thai', VN: 'vietnamese', IN: 'indian', ID: 'indonesian', MY: 'malaysian', PH: 'filipino', TR: 'turkish', LB: 'lebanese', MA: 'moroccan',
+  MX: 'mexican', BR: 'brazilian', AR: 'argentinian', PE: 'peruvian', CO: 'colombian', VE: 'venezuelan', BO: 'bolivian', CU: 'cuban', JM: 'jamaican', US: 'american', GB: 'british', IE: 'irish', PL: 'polish', CZ: 'czech', HU: 'hungarian', RO: 'romanian', HR: 'croatian', UA: 'ukrainian', RU: 'russian', SE: 'swedish', DK: 'danish', NO: 'norwegian', FI: 'finnish', AM: 'armenian', GE: 'georgian', ET: 'ethiopian', NP: 'nepalese', PK: 'pakistani' };
+const LOCAL = ['regional', 'local', 'traditional'];
+/** An Italian restaurant in Italy is "regional" on the map more often than not, and something local in Lisbon is Portuguese */
+export function there(want: Want, country: string): Want {
+  const own = OWN[country]; if (!own) return want;
+  const add = want.cuisines.includes(own) ? LOCAL : want.cuisines.includes('regional') ? [own] : [];
+  return add.length ? { ...want, cuisines: [...want.cuisines, ...add.filter(c => !want.cuisines.includes(c))] } : want;
+}
+// Said of half the places in a town, so it tells one from another as little as "nice" does
+const EVERYWHERE = new Set('restaurant restaurants ristorante ristoranti restaurante restaurantes resto cafe cafes coffee caffe kaffee kahve bars dinner diner lunch brunch breakfast cena pranzo jantar almoco comida comer essen abendessen museum museums museo musee museu park parks parque parc parco hotel hotels market shop shops store stores house food place places cinema movie movies film films casa casas maison haus salon sala theater theatre garden gardens walk art gallery music レストラン カフェ コーヒー 食堂 식당 맛집 카페 커피 餐厅 餐廳 餐馆 咖啡 咖啡馆 咖啡店 公園 公园 공원 美術館 博物館 박물관 미술관'.split(' '));
+const ownWords = (what: string, over: string[], cuisines: string[]): string[] => [...new Set(fold(what).split(' ').filter(x => !PLAIN.has(x) && !EVERYWHERE.has(x) && !over.includes(x) && !cuisines.includes(x) && inEnglish(x) !== '' && (/[\u0e00-\u0e7f\u2e80-\uffdc]/.test(x) ? x.length > 1 && x.length < 6 : x.length > 3)).flatMap(x => (/^[a-z]{4,}s$/.test(x) ? [x, x.slice(0, -1)] : [x])))];
 /** "a quiet wine bar", "ramen", "Zuni Cafe": kinds of place, cuisines, and what's left, which may be somebody's name */
 export function wanted(what: string): Want {
-  const w = ` ${what.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}&'-]+/gu, ' ').trim()} `, kinds: string[] = [], cuisines: string[] = [];
+  const en = inEnglish(what), w = ` ${en} `, kinds: string[] = [], cuisines: string[] = [];
   let rest = w;
   for (const [re, list] of CUISINES) if (re.test(w)) { cuisines.push(...list.filter(c => !cuisines.includes(c))); rest = rest.replace(new RegExp(re.source, 'g'), ' '); }
   for (const [re, list] of KINDS) if (re.test(rest) || (!cuisines.length && re.test(w))) { kinds.push(...list.filter(k => !kinds.includes(k))); rest = rest.replace(new RegExp(re.source, 'g'), ' '); }
   const diets = DIETS.filter(([re]) => re.test(w)).map(([re, d]) => { rest = rest.replace(new RegExp(re.source, 'g'), ' '); return d; });
   const wine = /\b(wine|vin|vino|enotecas?)\b/.test(w) && !kinds.includes('shop:wine');
   if (wine) { rest = rest.replace(/\b(wine|natural|vin|vino|enotecas?)\b/g, ' '); for (const k of ['bar', 'restaurant', 'cafe', 'pub']) if (!kinds.includes(k)) kinds.push(k); }
-  const words = fold(rest).split(' ').filter(x => x.length > 1 && !PLAIN.has(x));
-  return { kinds, cuisines, diets, wine, words, all: fold(what) };
+  // "A restaurant with a view" is a restaurant, not a viewpoint; "a park or a cafe" is either
+  let near: Want['near'] = null;
+  if ((cuisines.length || kinds.some(k => EATS.includes(k))) && kinds.some(k => OUTSIDE[k]) && !EITHER.test(what)) { near = OUTSIDE[kinds.find(k => OUTSIDE[k])!]; for (let i = kinds.length - 1; i >= 0; i--) if (OUTSIDE[kinds[i]] || kinds[i] === 'attraction') kinds.splice(i, 1); }
+  const over = fold(rest).split(' ').filter(x => x && !PLAIN.has(x)), words = over.filter(x => x.length > 1);
+  return { kinds, cuisines, diets, wine, words, near, en, doors: doors(en), own: ownWords(what, words, cuisines), all: fold(what), left: over.some(x => x.length > 1 || /[\u2e80-\uffdc]/.test(x)) };
 }
+
+/** The map's own word for a kitchen is mostly English, and now and then ラーメン, 川菜 or korean_food */
+const asked = new Map<string, string>();
+const kitchens = (l: string[]): string[] => (l.some(c => /[^\x00-\x7f]|_food$/.test(c)) ? l.flatMap(c => { if (!/[^\x00-\x7f]|_food$/.test(c)) return [c]; let en = asked.get(c); if (en === undefined) { en = inEnglish(c.replace(/_/g, ' ').replace(/ food$/, '')).replace(/ /g, '_'); if (asked.size < 5000) asked.set(c, en); } return en && en !== c ? [c, en === 'hot_pot' ? 'hotpot' : en] : [c]; }) : l);
+
+const QUICK = new Set(['ramen', 'beef_bowl', 'burger', 'kebab', 'sandwich', 'chicken', 'fried_chicken', 'noodle', 'udon', 'soba', 'donut', 'bagel', 'hot_dog', 'fish_and_chips', 'friture', 'pizza', 'tacos']);
+/** A word over the door: whole, or as German and Japanese build theirs ("Griechenbeisl", 炭火焼鳥) */
+function written(name: string, signs: string[]): boolean {
+  if (!signs.length) return false;
+  const words = name.split(' '), whole = words.join('');
+  return signs.some(d => (/[\u0e00-\u0e7f\u2e80-\uffdc]/.test(d) ? whole.includes(d) : words.some(w => w === d || w === `${d}s` || (d.length > 4 && w.endsWith(d)) || (d.length > 6 && w.startsWith(d)))));
+}
+
+/** Somewhere one goes in daylight: "Saturday" for a museum isn't seven in the evening */
+export const byDay = (what: string): boolean => { const w = wanted(what); return !w.cuisines.length && !w.wine && w.kinds.length > 0 && ['park', 'garden', 'museum', 'gallery', 'zoo', 'aquarium', 'beach', 'cafe', 'viewpoint', 'marketplace', 'shop:'].some(k => w.kinds[0].startsWith(k)); };
 
 const WINE = /\b(wine|wines|vin|vins|vino|vinos|vini|vinho|wein|enoteca|vinoteca|bodega|weinbar)\b|ワイン|와인|葡萄酒|红酒|紅酒/i;
 /** How well a place is what they asked for: nothing when it isn't */
 export function fits(s: Spotted, want: Want): number {
-  const name = ` ${fold(s.name)} ${s.en ? fold(s.en) : ''} `, eats = EATS.includes(s.kind);
-  // Somebody asked for it by name
-  const called = want.words.length && want.all.length > 3 && name.includes(` ${want.all} `) ? 14 : 0, said = want.words.filter(w => name.includes(` ${w} `) || (/[\u2e80-\uffdc]/.test(w) && name.replace(/ /g, '').includes(w))).length;
+  const name = ` ${fold(s.name)} ${s.en ? fold(s.en) : ''} `, eats = EATS.includes(s.kind), cuisine = kitchens(s.cuisine);
+  // Somebody asked for it by name. 寿司大 is a name in three letters; "La Taqueria" is one too, though each of its words is a kind of place.
+  const near = /[\u2e80-\uffdc]/.test(want.all), whole = want.all.length > (near ? 2 : 3) && (name.includes(` ${want.all} `) || (near && name.replace(/ /g, '').includes(want.all.replace(/ /g, '')))), called = whole && want.left ? 14 : 0, said = want.words.filter(w => name.includes(` ${w} `) || (/[\u2e80-\uffdc]/.test(w) && name.replace(/ /g, '').includes(w))).length;
   if (called) return called;
   if (want.diets.length && eats && !want.diets.some(d => s.tags.includes(d) || (d === 'vegetarian' && s.tags.includes('vegan')) || s.cuisine.includes(d))) return 0;
+  const theirs = written(name, want.own), over = theirs || written(name, want.doors);
   let v = 0;
+  if (whole && want.all.includes(' ') && !want.cuisines.length && !want.kinds.includes(s.kind)) return want.kinds.length ? 8 : 12;
   if (want.cuisines.length) {
     if (!eats && !s.kind.startsWith('shop:')) return 0;
-    const at = Math.min(...want.cuisines.map((c, i) => (s.cuisine.includes(c) ? i * 0.6 + s.cuisine.indexOf(c) * 0.5 : 99)));
-    v = at < 99 ? 9 - Math.min(at, 5) : want.cuisines.slice(0, 2).some(c => name.includes(` ${c.replace(/_/g, ' ')} `)) ? 7 : 0;
+    const at = Math.min(...want.cuisines.map((c, i) => (cuisine.includes(c) ? i * 0.6 + cuisine.indexOf(c) * 0.5 : 99)));
+    v = at < 99 ? 9 - Math.min(at, 5) : s.kind !== 'ice_cream' && (over || want.cuisines.slice(0, 2).some(c => name.includes(` ${c.replace(/_/g, ' ')} `))) ? 7 : 0;
     if (!v) return 0;
   } else if (want.wine) {
-    if (!eats || !(s.tags.includes('wine') || WINE.test(`${s.name} ${s.en ?? ''}`) || s.cuisine.some(c => /wine/.test(c)))) return 0;
+    if (!eats || !(s.tags.includes('wine') || WINE.test(`${s.name} ${s.en ?? ''}`) || cuisine.some(c => /wine/.test(c)))) return 0;
     v = (WINE.test(`${s.name} ${s.en ?? ''}`) ? 9 : 6) + (s.kind === 'bar' ? 2 : 0);
   } else if (want.kinds.length) {
     const i = want.kinds.indexOf(s.kind); if (i < 0) return 0;
     v = 9 - Math.min(i * 2.6, 7);
     // Jazz, karaoke: a bar only counts when it says so itself
-    if (/jazz|blues|live music|concert|gig|karaoke|board ?game/.test(want.all) && SITS.includes(s.kind) && !/jazz|blues|live|music|karaoke|board|game|ジャズ|재즈|爵士|カラオケ|노래/i.test(`${s.name} ${s.en ?? ''}`)) return 0;
+    if (/jazz|blues|live music|concert|gig|karaoke|board ?game/.test(want.en) && [...SITS, 'nightclub'].includes(s.kind) && !over && !/jazz|blues|live|music|karaoke|board|game|ジャズ|재즈|爵士|カラオケ|노래/i.test(`${s.name} ${s.en ?? ''}`)) return 0;
   } else if (want.diets.length && eats) v = 7;
   else {
     // Nothing on the lists: a cuisine nobody thought of, or a name
-    if (want.words.some(w => s.cuisine.includes(w))) v = 8; else if (!said || said < want.words.length) return 0;
+    if (want.words.some(w => cuisine.includes(w))) v = 8; else if (!said || said < want.words.length) return 0;
   }
-  return v + said * 3;
+  // Dinner with a view isn't had standing up
+  if (want.near === 'a view' && (s.kind === 'fast_food' || cuisine.some(c => QUICK.has(c)))) v -= 4;
+  return v + said * 3 + (v > 0 ? (theirs ? 4 : over ? 2 : 0) : 0) + (want.near && SOUNDS[want.near].test(`${s.name} ${s.en ?? ''}`) ? 4 : 0) + (whole && want.all.includes(' ') ? 3 : 0);
 }
 
 const LABEL: Record<string, string> = { 'shop:music': 'Record shop', 'shop:art': 'Art shop', 'shop:books': 'Bookshop', 'shop:wine': 'Wine shop', 'shop:jewelry': 'Jeweler', 'shop:gift': 'Gift shop', 'shop:tea': 'Tea shop', 'shop:coffee': 'Coffee shop', 'shop:confectionery': 'Sweet shop', 'shop:pastry': 'Pastry shop', 'shop:perfumery': 'Perfume shop', 'shop:games': 'Game shop', 'shop:toys': 'Toy shop', 'shop:cheese': 'Cheese shop', 'shop:pottery': 'Pottery', 'shop:chocolate': 'Chocolate shop', arts_centre: 'Arts center', public_bath: 'Bathhouse', biergarten: 'Beer garden', escape_game: 'Escape room', theatre: 'Theater', miniature_golf: 'Mini golf', amusement_arcade: 'Arcade', karaoke_box: 'Karaoke', fast_food: 'Street food' };
@@ -231,6 +279,8 @@ export function choose(list: Spotted[], want: Want, o: { at: At | null; radius: 
   return out;
 }
 
+/** What she's told to do with them. The exam (scripts/bella-exam.mjs) tells her the same. */
+export const spotsNote = (spots: Spot[], list: string): string => `${spots.length} real places are shown under your reply as cards with the address, hours and a ${spots.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${list}. Recommend the two or three that fit them best, a line each on why: what they like, and what is written here about it (what it is, which street, how late, how far). Name no place that isn't in this list. You haven't been there: nothing about the food being good, the crowd, the light or the nearest station. Never say anything is booked. Do not paste links.`;
 /** What Bella is told of what she found. Nobody looked, nothing there and no such place are three different things. */
 export async function spotsForBella(what: string, where: string, w: Whereabouts & { when?: string | null; between?: string | null } = {}): Promise<{ spots: Spot[]; list: string; near: string | null } | { why: string }> {
   let got: Looked;
@@ -246,7 +296,7 @@ export async function spotsForBella(what: string, where: string, w: Whereabouts 
   if (!got.spots.length) return { why: `Nothing on the map that is ${what} around ${got.near}${w.when ? ' and open then' : ''}. Try once more with a broader kind of place. The map misses some, so if you still find none, say that you didn't find one, not that there is none, and don't name places from memory as if you had looked.` };
   const list = got.spots.map((s, i) => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''}; ${got.notes[i]})`).join('; ');
   const far = (m: number) => (m < 1500 ? 'around the corner' : `${Math.round(m / 1000)} km`), halfway = got.each ? `. That's about halfway: ${far(got.each[0])} from ${where}, ${far(got.each[1])} from ${w.between}, as the crow flies. Say where it is and that it's about as far for both, and that you don't know how the trains or the traffic run` : '';
-  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${halfway}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}. The hours are what the map says for when they'd go${got.holiday ? `, and that day is ${got.holiday}: many places keep other hours then, or are full or closed. Say so in a few words, and that it's worth a call or a booking first` : ''}` };
+  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${halfway}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}${got.wish ? `. They asked for one that ${got.wish}, and the map doesn't say which of these does: say that, and that the pictures on its own page will tell` : ''}. The hours are what the map says for when they'd go${got.holiday ? `, and that day is ${got.holiday}: many places keep other hours then, or are full or closed. Say so in a few words, and that it's worth a call or a booking first` : ''}` };
 }
 
 /** Further apart than this, meeting halfway for the evening is no evening */
@@ -259,6 +309,8 @@ export interface Looked {
   each?: [number, number];
   /** The words that could have been somebody's name, when nothing there is called that */
   missed: string | null;
+  /** They asked for a view, the water or something green around it: which of these has it, the map doesn't know */
+  wish?: string | null;
 }
 /**
  * Real places for what they asked, around where they are, that are open when they'd go. `near` is null when the place they named isn't on any map.
@@ -273,11 +325,17 @@ export async function spotsFor(what: string, where: string, w: Whereabouts & { w
   // The middle between two cities a day apart is a field, or a sea
   if (other && metres(first, other) > FAR) return { spots: [], near: first.label, rough: false, notes: [], missed: null, each: [0, metres(first, other)] };
   const at: FoundPlace = other ? await inTheMiddle(first, other, fetchImpl) : first, each: [number, number] | undefined = other ? [metres(at, first), metres(at, other)] : undefined;
-  const want = wanted(what), us = at.country === 'US' || at.country === 'CA', tz = zoneAt(at.lat, at.lng, at.country), then = clockAt(w.when, tz), day = /^\d{4}-\d{2}-\d{2}/.exec(w.when ?? '')?.[0] ?? new Intl.DateTimeFormat('en-CA', { timeZone: tz ?? 'UTC' }).format(new Date());
+  const want = there(wanted(what), at.country), us = at.country === 'US' || at.country === 'CA', tz = zoneAt(at.lat, at.lng, at.country), then = clockAt(w.when, tz), day = /^\d{4}-\d{2}-\d{2}/.exec(w.when ?? '')?.[0] ?? new Intl.DateTimeFormat('en-CA', { timeZone: tz ?? 'UTC' }).format(new Date());
   const holiday = holidayOn(at.country, day);
   let radius = at.kind === 'c' || at.kind === 'v' ? 5000 : reachOf(at.kind), got: ReturnType<typeof choose> = [];
   // A few more a little further, and much further only when there's nothing at all
   for (let go = 0; go < 3 && got.length < (go < 2 ? Math.min(limit, 4) : 1); go++, radius *= 2.6) got = choose(await spotsAround(at, radius, fetchImpl), want, { at: then, radius, limit });
+  // "The Strand, Manhattan": somebody who says a name means that one, and a name is worth a longer way
+  const called = (s: Spotted) => { const n = ` ${fold(s.name)} ${fold(s.en ?? '')} `; return want.words.every(x => n.includes(` ${x}`) || (/[\u2e80-\uffdc]/.test(x) && n.replace(/ /g, '').includes(x))); };
+  if (/\p{Lu}|[\p{Script=Han}\p{Script=Katakana}\p{Script=Hangul}]{2}/u.test(what) && want.words.some(x => x.length > (/[\u2e80-\uffdc]/.test(x) ? 1 : 3)) && !got.some(x => called(x.s))) {
+    const there = choose((await spotsAround(at, 8000, fetchImpl)).filter(called), want, { at: null, radius: 8000, limit: 2 });
+    if (there.length) got = [...there, ...got].slice(0, limit);
+  }
   // Close by it's in the same city; further out, whatever town it's really in
   const city = at.parent ?? ('ctvb'.includes(at.kind) ? at.name : null), towns = await Promise.all(got.map(({ s }) => (s.away < (at.parent ? 2500 : 5000) ? city : whereIs(s.lat, s.lng, fetchImpl).then(h => h.city, () => null))));
   const spots = got.map(({ s }, i): Spot => ({
@@ -285,7 +343,7 @@ export async function spotsFor(what: string, where: string, w: Whereabouts & { w
     lat: s.lat, lng: s.lng, on: (h => (h && !holiday ? { day, spans: h } : null))(then && hoursOn(s.hours, then)), map: mapLink({ name: s.name, at: s.address, lat: s.lat, lng: s.lng }, at.country), bookable: SITS.includes(s.kind) || (us && s.kind === 'food_court'),
   }));
   const notes = got.map(({ s, open, until }) => [open && until ? `open until ${clock(until)}` : open ? 'open' : open === false ? 'closed at that time' : 'hours not on the map', s.away < 950 ? `${Math.max(50, Math.round(s.away / 50) * 50)} m away` : `${(s.away / 1000).toFixed(1)} km away`, ...s.tags.filter(t => t !== 'wine')].join(', '));
-  return { spots, near: at.label, rough: at.rough, notes, holiday, ...(each ? { each } : {}), missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
+  return { spots, near: at.label, rough: at.rough, notes, holiday, wish: want.near === 'a view' ? 'has a view' : want.near === 'the water' ? 'is by the water' : want.near ? 'is by a park or has a garden' : null, ...(each ? { each } : {}), missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
 }
 
 // ---------- A day that holds ----------

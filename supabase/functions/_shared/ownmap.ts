@@ -12,7 +12,8 @@
 // fold(), shorter(), shard() and zcode() must stay the same as in build.py: tests/ownmap.test.ts holds both to one list.
 
 import { readArea, metres, type Place } from './dates.ts';
-import { zoneAt } from './zones.ts';
+import { sameClock, zoneAt } from './zones.ts';
+import { knownAs, type Known } from './known.ts';
 
 const env = (k: string) => { try { return (globalThis as any).Deno?.env.get(k) ?? (globalThis as any).process?.env?.[k] ?? undefined; } catch { return undefined; } };
 /** Where the files are, best first. Any host that answers a request for part of a file will do. */
@@ -175,7 +176,7 @@ const SHORT: Record<string, string> = {
 };
 // Names many places share, and the one everybody means when they'd like to go there: its country, and the part of it where that matters
 const MEANT: Record<string, string> = {
-  bali: 'ID', lombok: 'ID', ubud: 'ID', phuket: 'TH', krabi: 'TH', 'hoi an': 'VN', kyoto: 'JP', nara: 'JP', hakone: 'JP', gion: 'JP.22', 祇園: 'JP.22', jeju: 'KR', maldives: 'MV', goa: 'IN', jaipur: 'IN', udaipur: 'IN', petra: 'JO', cappadocia: 'TR', marrakech: 'MA', zanzibar: 'TZ',
+  bali: 'ID', lombok: 'ID', ubud: 'ID', phuket: 'TH', krabi: 'TH', 'hoi an': 'VN', kyoto: 'JP', nara: 'JP', hakone: 'JP', jeju: 'KR', maldives: 'MV', goa: 'IN', jaipur: 'IN', udaipur: 'IN', petra: 'JO', cappadocia: 'TR', marrakech: 'MA', zanzibar: 'TZ',
   amalfi: 'IT', capri: 'IT', como: 'IT', 'lake como': 'IT', tuscany: 'IT', florence: 'IT', venice: 'IT', verona: 'IT', naples: 'IT', milan: 'IT', rome: 'IT', siena: 'IT', pisa: 'IT', sorrento: 'IT', positano: 'IT', athens: 'GR', santorini: 'GR', mykonos: 'GR', crete: 'GR', rhodes: 'GR', corfu: 'GR',
   provence: 'FR', nice: 'FR', paris: 'FR', versailles: 'FR', bordeaux: 'FR', cannes: 'FR', granada: 'ES', cordoba: 'ES', valencia: 'ES', seville: 'ES', toledo: 'ES', ibiza: 'ES', mallorca: 'ES', madrid: 'ES', barcelona: 'ES', porto: 'PT', sintra: 'PT', lisbon: 'PT', madeira: 'PT', bruges: 'BE', geneva: 'CH', lucerne: 'CH', dresden: 'DE', heidelberg: 'DE',
   cornwall: 'GB', bath: 'GB', york: 'GB', oxford: 'GB', london: 'GB', edinburgh: 'GB', dublin: 'IE', killarney: 'IE', oaxaca: 'MX', tulum: 'MX', cartagena: 'CO', havana: 'CU', ipanema: 'BR.21', copacabana: 'BR.21', leblon: 'BR.21', lima: 'PE', cusco: 'PE', sydney: 'AU', melbourne: 'AU', perth: 'AU', queenstown: 'NZ',
@@ -232,17 +233,39 @@ export interface Whereabouts {
   home?: boolean;
 }
 /** How likely somebody in this country, on this clock, or near this point, means this one */
-const likely = (s: Spelled, w: Whereabouts) => s.weight - (w.country && s.country !== w.country && 'sqn'.includes(s.kind) ? 0.8 : 0) + (w.country && s.country === w.country ? (w.home ? 1.4 : 0.8) + (w.tz && zoneAt(s.lat, s.lng, s.country) === w.tz ? (w.home ? 0.9 : 0.3) : 0) : 0) + (w.near ? Math.max(0, 1.6 - km(s, w.near) / 60) : 0);
+const likely = (s: Spelled, w: Whereabouts) => s.weight - (w.country && s.country !== w.country && 'sqn'.includes(s.kind) ? 0.8 : 0) + (w.country && s.country === w.country ? (w.home ? 1.4 : 0.8) + (w.tz && sameClock(zoneAt(s.lat, s.lng, s.country), w.tz) ? (w.home ? 0.9 : 0.3) : 0) : 0) + (w.near ? Math.max(0, 1.6 - km(s, w.near) / 60) : 0);
+
+/** The part of town everybody means by this name (known.ts), marked among what the map has, or put there when the map doesn't call anything that */
+type Meant = Spelled & { known?: Known };
+function andKnown(list: Spelled[], k: string): Meant[] {
+  const out: Meant[] = [...list];
+  knownAs(k).forEach((x, n) => {
+    // The first of them is the better known one. Not the city it's in, when that has the same name.
+    const at = out.reduce((a, s, i) => (s.country === x.country && !'car'.includes(s.kind) && !(s as Meant).known && km(s, x) < 3 && (a < 0 || s.weight > out[a].weight) ? i : a), -1), known = x, less = Math.min(.3, n * .02);
+    // "Seongsuyeok" is the station: it's called what they called it
+    if (at >= 0) out[at] = { ...out[at], ...(/(?:yeok|[ -]eki|station|[駅站驛역])$/i.test(out[at].name) ? { name: x.name } : {}), partly: undefined, weight: Math.max(out[at].weight, 5.3 - less), parent: out[at].parent ?? x.city, known };
+    else out.push({ name: x.name, lat: x.lat, lng: x.lng, country: x.country, kind: 'q', weight: 5.3 - less, parent: x.city, region: null, known });
+  });
+  return out;
+}
+/** How much that says about what these two mean: everything when it's in the city they live in, little when it's far from it */
+const common = (s: Meant, w: Whereabouts, list: Spelled[]) => {
+  if (!s.known || s.country !== w.country) return 0;
+  if (w.near) return km(s, w.near) < 120 ? 3 : .5;
+  if (w.tz && !sameClock(s.known.tz, w.tz)) return w.home ? 0 : .8;
+  // Fremont is a part of Seattle and a city of its own, and either may be theirs
+  return !w.home && list.some(o => o.kind === 'c' && o.weight >= 5 && o.country === w.country && km(o, s) > 45 && (!w.tz || sameClock(zoneAt(o.lat, o.lng, o.country), w.tz))) ? .4 : 2.4 + (s.known.tz === w.tz ? .2 : 0);
+};
 
 interface Best { place: Spelled; sure: number }
 async function best(parts: string[], w: Whereabouts, fetchImpl: typeof fetch): Promise<Best | null> {
-  const lists = await Promise.all(parts.map(p => called(p, fetchImpl)));
+  const lists: Meant[][] = await Promise.all(parts.map(p => called(p, fetchImpl).then(l => andKnown(l, fold(p)))));
   const folded = parts.map(fold), land = folded.map(countryNamed), [cc, part] = (parts.length === 1 && MEANT[folded[0]]?.split('.')) || [];
   let top: (Best & { v: number; at: number }) | null = null;
   for (let i = 0; i < parts.length; i++) {
     for (const s of lists[i]) {
       // At home it's only the part of their own country that counts: nobody in Florida goes out in the other Venice
-      let v = likely(s, w) + (cc === s.country && (part ? part === s.region : !w.home) ? 2 : 0), sure = 0;
+      let v = likely(s, w) + common(s, w, lists[i]) + (cc === s.country && (part ? part === s.region : !w.home) ? 2 : 0), sure = 0;
       for (let j = 0; j < parts.length; j++) {
         if (j === i) continue;
         const k = folded[j], other = SHORT[k] ?? k;
@@ -273,6 +296,9 @@ const region = (s: Spelled): string | null => (s.region ? regions[`${s.country}.
 
 /** Half a name that weighs less than this may well be another place */
 const DOUBT = 4.3;
+// "near Shibuya", "강남역 근처", "信義區附近": that's Shibuya, Gangnam station and Xinyi
+const NEAR = /^(?:somewhere |anywhere )?(?:near|around|by|in|at|close to|cerca del?|près d[eu]|autour d[eu]|in der nähe von|nähe|bei|vicino a|dalle parti di|perto d[aeo]) (?=.)/i;
+const NEARBY = /(?: ?(?:근처|근방|주변|쪽|일대)|の?(?:近く|周辺|あたり|辺り|付近|界隈)|附近|一带|一帶|周边|周邊|那边|那邊| area| neighbou?rhood| and around)$/i;
 const JOINED = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/;
 
 /**
@@ -280,7 +306,7 @@ const JOINED = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/;
  * Their own country comes first when a name is many places, unless one far away is much better known.
  */
 export async function findPlace(text: string, w: Whereabouts = {}, fetchImpl: typeof fetch = fetch): Promise<FoundPlace | null> {
-  const clean = text.normalize('NFC').replace(/\s+/g, ' ').replace(/\([^)]*\)/g, ' ').trim().slice(0, 90);
+  const said = text.normalize('NFC').replace(/\s+/g, ' ').replace(/\([^)]*\)/g, ' ').trim().slice(0, 90), clean = said.replace(NEAR, '').replace(NEARBY, '').trim() || said;
   if (clean.length < 2 && !JOINED.test(clean)) return null;
   regions = (await readIndex(fetchImpl)).names.regions ?? {};
   const parts = clean.split(/\s*[,，、/|;]\s*/).map(p => p.trim()).filter(Boolean).slice(0, 4);
@@ -292,7 +318,7 @@ export async function findPlace(text: string, w: Whereabouts = {}, fetchImpl: ty
     // No comma: does it come apart into two names that are near each other?
     const p = parts[0], words = p.split(' '), pairs: [string, string][] = [], signs = [...p];
     if (words.length > 1) for (let i = 1; i < Math.min(words.length, 6); i++) pairs.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
-    else if (JOINED.test(p)) for (let i = 2; i <= Math.min(signs.length - 2, 8); i++) pairs.push([signs.slice(0, i).join(''), signs.slice(i).join('')]);
+    else if (JOINED.test(p)) for (let i = 2; i <= Math.min(signs.length - 2, 8); i++) pairs.push([signs.slice(0, i).join('').replace(/[の的의]$/, ''), signs.slice(i).join('').replace(/^[の的의]/, '')]);
     const fit = (await Promise.all(pairs.map(x => best(x, w, fetchImpl)))).filter((t): t is NonNullable<typeof t> => !!t && t.sure > 0).sort((a, b) => likely(b.place, w) - likely(a.place, w))[0];
     if (fit) got = fit;
     else if (!got) for (const [a, b] of [...pairs].reverse()) { got = (await city(b, 4.6)) ?? (await city(a, 4.6)); if (got) { rough = true; break; } }
@@ -307,7 +333,7 @@ export async function findPlace(text: string, w: Whereabouts = {}, fetchImpl: ty
   }
   if (!got) return null;
   // The first of several is what they're after: when only the others were found, it's the city that was found
-  if (parts.length > 1 && got.sure && !(await called(parts[0], fetchImpl)).length) rough = true;
+  if (parts.length > 1 && got.sure && !knownAs(fold(parts[0])).length && !(await called(parts[0], fetchImpl)).length) rough = true;
   const s = got.place, r = region(s);
   return { ...s, rough, label: [s.name, s.parent && s.parent !== s.name ? s.parent : null, r && r !== s.name && r !== s.parent ? r : null, s.country].filter(Boolean).join(', ') };
 }
@@ -351,7 +377,8 @@ export async function fromWiki(text: string, w: Whereabouts = {}, city: FoundPla
 export async function placeCalled(text: string, w: Whereabouts = {}, fetchImpl: typeof fetch = fetch): Promise<FoundPlace | null> {
   const own = await findPlace(text, w, fetchImpl);
   // Half a name, or a hamlet on the other side of the world: somebody may well mean something better known
-  const unsure = !!own && !own.rough && (own.partly ? own.weight < DOUBT : !!w.country && own.country !== w.country && own.weight < 3.9);
+  // (and one at home, with nothing to go to: "Dadar" is a hamlet in Rajasthan on the map, and a part of Mumbai to everybody else)
+  const unsure = !!own && !own.rough && (own.partly ? own.weight < DOUBT : (!!w.country && own.country !== w.country && own.weight < 3.9) || (own.kind === 'v' && own.weight < 2.8));
   if (own && !own.rough && !unsure) return own;
   return (own?.rough ? await somewhereIn(text, own, fetchImpl) : null) ?? (await fromWiki(text, w, own?.rough ? own : null, fetchImpl)) ?? own;
 }

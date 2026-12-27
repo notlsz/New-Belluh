@@ -7,6 +7,8 @@ import fs from 'node:fs';
 import { fold, shorter, shard, zcode, blocksAround, called, countryNamed, findPlace, placeCalled, fromWiki, wikisFor, spotsAround, areaPlaces, whereIs, inTheMiddle, forget, readIndex, asTags } from '../supabase/functions/_shared/ownmap.ts';
 import { wanted, spotsFor, spotsForBella, clockAt, choose, minutesBetween, wontHold, type Spot } from '../supabase/functions/_shared/places.ts';
 import { holidayOn, hoursOn } from '../supabase/functions/_shared/hours.ts';
+import { allKnown } from '../supabase/functions/_shared/known.ts';
+import { sameClock, zoneAt } from '../supabase/functions/_shared/zones.ts';
 import { openLine } from '../src/lib/openHours.ts';
 import { ownCell, ownKind } from '../supabase/functions/_shared/memoryplaces.ts';
 import { findPlace as findPhone } from '../supabase/functions/_shared/vapi.ts';
@@ -81,7 +83,7 @@ test('The place people mean, however they say it', async () => {
     ['Mission District, San Francisco', US, 'Mission District, San Francisco, California, US'], ['the mission, san francisco', US, 'Mission District, San Francisco, California, US'], ['the mission sf', US, 'Mission District, San Francisco, California, US'], ['SF', US, 'San Francisco, California, US'],
     ['Paris', US, 'Paris, Île-de-France, FR'], ['Paris, Texas', US, 'Paris, Texas, US'], ['Paris, France', US, 'Paris, Île-de-France, FR'], ['巴黎', { country: 'CN' }, 'Paris, Île-de-France, FR'], ['Le Marais, Paris', US, 'Le Marais, Paris, Île-de-France, FR'],
     ['Kreuzberg, Berlin', US, 'Kreuzberg, Berlin, DE'], ['Berlin, Kreuzberg', US, 'Kreuzberg, Berlin, DE'], ['Berlin Kreuzberg', US, 'Kreuzberg, Berlin, DE'], ['Berlin, Germany', US, 'Berlin, DE'], ['Berlin, Deutschland', { country: 'DE' }, 'Berlin, DE'],
-    ['台北信義區', { country: 'TW' }, 'Xinyi, Taipei, TW'], ['渋谷', { country: 'JP' }, 'Shibuya, Tokyo, JP'], ['東京 渋谷区', { country: 'JP' }, 'Shibuya, Tokyo, JP'], ['Bali', US, 'Bali, ID'], ['Atlantis Heights', US, null], ['', US, null],
+    ['台北信義區', { country: 'TW' }, 'Xinyi, Taipei, TW'], ['渋谷', { country: 'JP' }, '渋谷, Tokyo, JP'], ['東京 渋谷区', { country: 'JP' }, 'Shibuya, Tokyo, JP'], ['Bali', US, 'Bali, ID'], ['Atlantis Heights', US, null], ['', US, null],
   ];
   for (const [say, who, label] of T) assert.equal((await findPlace(say, who, f))?.label ?? null, label, say);
 });
@@ -93,6 +95,16 @@ test('Where they live is near them; where they would like to go is where everybo
   assert.equal((await findPlace('Venice', { country: 'US', tz: 'America/New_York', home: true }, f))!.region, 'FL');
   assert.equal((await findPlace('Bali', { country: 'IN', tz: 'Asia/Kolkata' }, f))!.country, 'ID'); assert.equal((await findPlace('Bali', { country: 'IN', tz: 'Asia/Kolkata', home: true }, f))!.country, 'IN');
   assert.equal((await findPlace('Mission', { country: 'US', near: { lat: 37.77, lng: -122.42 } }, f))!.region, 'CA', 'the one round the corner');
+});
+
+test('A part of town everybody knows is that one, also when the map has ten others by that name, or none', async () => {
+  const f = on(), is = async (say: string, w: object) => (await findPlace(say, w, f))?.label ?? null, LA = { country: 'US', tz: 'America/Los_Angeles' }, JP = { country: 'JP', tz: 'Asia/Tokyo' };
+  assert.equal(await is('祇園', JP), '祇園, Kyoto, JP'); assert.equal(await is('Gion', US), 'Gion, Kyoto, JP', 'from far away too, when nothing there is called that'); assert.equal(await is('東京の代官山', JP), '代官山, Tokyo, JP');
+  assert.equal(await is('Wynwood', { country: 'US', tz: 'America/New_York' }), 'Wynwood, Miami, US'); assert.equal(await is('강남역 근처', { country: 'KR', tz: 'Asia/Seoul' }), '강남역, Seoul, KR'); assert.equal(await is('near Schanzenviertel', { country: 'DE', tz: 'Europe/Berlin' }), 'Schanzenviertel, Hamburg, DE');
+  // Several by one name: the one where they live, and their phone may call its clock something else
+  assert.equal(await is('Japantown', { ...LA, near: { lat: 37.33, lng: -121.89 } }), 'Japantown, San Jose, US'); assert.equal(await is('Japantown', { ...LA, near: { lat: 37.77, lng: -122.42 } }), 'Japantown, San Francisco, US');
+  assert.equal(await is('Bandra', { country: 'IN', tz: 'Asia/Calcutta' }), 'Bandra, Mumbai, IN'); assert.equal(await is('Fitzroy', { country: 'AU', tz: 'Australia/Melbourne' }), 'Fitzroy, Melbourne, AU'); assert.ok(sameClock('Asia/Saigon', 'Asia/Ho_Chi_Minh') && sameClock('Australia/Melbourne', 'Australia/Sydney') && !sameClock('America/Phoenix', 'America/Denver') && !sameClock(null, 'Asia/Tokyo'));
+  const all = allKnown(); assert.ok(all.length > 1900); for (const x of all) assert.ok(Math.abs(x.lat) < 72 && Math.abs(x.lng) <= 180 && /^[A-Z]{2}$/.test(x.country) && !/[•·—]/.test(x.name) && zoneAt(x.lat, x.lng, x.country), `${x.name}, ${x.city}`);
 });
 
 test('A street that is not on the map is its city, and says so; a park is where the park is', async () => {
@@ -109,8 +121,8 @@ test('An encyclopedia is only asked what the map does not know, and only believe
   const at = (title: string, lat: number, lon: number, more = {}) => ({ index: 1, title, coordinates: [{ lat, lon, ...more }] });
   const asked: string[] = [];
   assert.equal((await placeCalled('Mission District, San Francisco', US, wiki([], asked)))!.kind, 's'); assert.deepEqual(asked, []);
-  const got = (await placeCalled('下北沢', { country: 'JP' }, wiki([at('下北沢', 35.661, 139.668)], asked)))!;
-  assert.deepEqual([got.name, got.country, got.rough], ['下北沢', 'JP', false]); assert.deepEqual(asked, ['ja.wikipedia.org']);
+  const got = (await placeCalled('下高井戸', { country: 'JP' }, wiki([at('下高井戸', 35.666, 139.641)], asked)))!;
+  assert.deepEqual([got.name, got.country, got.rough], ['下高井戸', 'JP', false]); assert.deepEqual(asked, ['ja.wikipedia.org']);
   assert.equal(await fromWiki('Hayes Valley', US, null, wiki([at('Noe Valley, San Francisco', 37.75, -122.43)])), null, 'another valley');
   assert.equal(await fromWiki('The Gulch, San Francisco', US, (await findPlace('San Francisco', US, on()))!, wiki([at('The Gulch', 36.15, -86.78)])), null, 'in another city');
   assert.equal(await fromWiki('Rhine', US, null, wiki([at('Rhine', 52.5, 13.4, { type: 'river' })])), null, 'a river is not where two people meet');
@@ -126,7 +138,7 @@ test('What somebody asks for becomes kinds, cuisines and names', () => {
   const w = (s: string) => { const x = wanted(s); return [x.kinds[0] ?? null, x.cuisines[0] ?? null, x.words.join(' '), x.wine]; };
   assert.deepEqual(w('good ramen place'), [null, 'ramen', '', false]); assert.deepEqual(w('a quiet wine bar'), ['bar', null, '', true]); assert.deepEqual(w('florist'), ['shop:florist', null, '', false]);
   assert.deepEqual(w('movie theater'), ['cinema', null, '', false]); assert.deepEqual(w('Zuni Cafe'), ['cafe', null, 'zuni', false]); assert.deepEqual(w('somewhere romantic for dinner'), ['restaurant', null, '', false]);
-  assert.deepEqual(w('italian restaurant'), ['restaurant', 'italian', '', false]); assert.deepEqual(w('viewpoint for the sunset'), ['viewpoint', null, '', false]); assert.deepEqual(w('ice skating'), ['ice_rink', null, '', false]); assert.deepEqual(w('uzbek'), [null, null, 'uzbek', false]);
+  assert.deepEqual(w('italian restaurant'), ['restaurant', 'italian', '', false]); assert.deepEqual(w('viewpoint for the sunset'), ['viewpoint', null, '', false]); assert.deepEqual(w('ice skating'), ['ice_rink', null, '', false]); assert.deepEqual(w('mongolian'), [null, null, 'mongolian', false]);
   assert.deepEqual(wanted('vegan dinner').diets, ['vegan']); assert.deepEqual(wanted('korean bbq').cuisines[0], 'korean_bbq');
 });
 

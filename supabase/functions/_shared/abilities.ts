@@ -75,7 +75,7 @@ export async function lookBack(ctx: Ctx, args: Record<string, unknown>, us = fal
 // ---------- Looking outside ----------
 
 /** Where they are, when they don't say: where they said they go out, else what the clock says is near */
-async function around(ctx: Ctx): Promise<{ lat: number; lng: number; tz: string; name: string } | null> {
+export async function around(ctx: Ctx): Promise<{ lat: number; lng: number; tz: string; name: string } | null> {
   const { data } = await db.from('date_prefs').select('place, lat, lng').eq('user_id', ctx.userId).maybeSingle();
   return data?.lat && data?.lng ? { lat: data.lat, lng: data.lng, tz: ctx.timezone, name: data.place ?? 'where they live' } : null;
 }
@@ -92,7 +92,8 @@ const skyAt = (lat: number, lng: number, now: Date) => cached<any>(`sky:${lat.to
 export async function lookOutside(ctx: Ctx, args: Record<string, unknown>): Promise<Out> {
   const place = str(args.place, 80);
   let spot: { lat: number; lng: number; tz: string; name: string } | null;
-  try { spot = place ? await findArea(place, ctx.country, { tz: ctx.timezone }).then(a => (a ? { ...a, tz: a.tz ?? ctx.timezone, name: a.name && a.name !== place ? `${place} (${a.name})` : place } : null)) : await around(ctx); }
+  const home = await around(ctx).catch(() => null);
+  try { spot = place ? await findArea(place, ctx.country, { tz: ctx.timezone, near: home }).then(a => (a ? { ...a, tz: a.tz ?? ctx.timezone, name: a.name && a.name !== place ? `${place} (${a.name})` : place } : null)) : home; }
   catch { return no('The map could not be reached just now. Say in one short line that you can\'t look at the moment, never guess the weather, and don\'t try again in this reply.'); }
   if (!spot) return no(place ? `${place} isn't on the map. Try the city alone.` : 'Say which city, from what you know about them. If you don\'t know, ask in one short question.');
   const now = new Date(), today = localDateParts(now, spot.tz), { days, tooFar } = weatherDays(args.days ?? args.day, today), f = inF(ctx.country);

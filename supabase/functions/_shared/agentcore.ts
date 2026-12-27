@@ -9,7 +9,7 @@ import { amiss, asksBig, LOOKS } from './honest.ts';
 import { linksIn } from './outside.ts';
 import { ahead, readDay, type DayCard } from './moretools.ts';
 import { keyOf } from './settle.ts';
-import { doLater, inApp, know, lookBack, lookOutside, readLink, settleIt, stopDoing, undoLast, whenFree, type Go, type PageCard, type Undo } from './abilities.ts';
+import { around, doLater, inApp, know, lookBack, lookOutside, readLink, settleIt, stopDoing, undoLast, whenFree, type Go, type PageCard, type Undo } from './abilities.ts';
 import { isoToday } from './busy.ts';
 import { whichOf } from './errands.ts';
 import { db, addMessage, history, weekView, buildSystem, buildUsSystem, isGuest, loadCtx, type Ctx } from './agentdb.ts';
@@ -24,7 +24,8 @@ import { localized } from './localize.ts';
 import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, dateStatus } from './datesdb.ts';
 import type { DateView } from './dates.ts';
 import { whenText as dateWhen } from './datewords.ts';
-import { PLACES_CREDIT, minutesBetween, spotsForBella, wontHold, type Spot } from './places.ts';
+import { PLACES_CREDIT, byDay, minutesBetween, spotsForBella, spotsNote, wontHold, type Spot } from './places.ts';
+import { whenToGo } from './whentogo.ts';
 import { regionLinks, KITS } from './region.ts';
 import { playlistLinks } from './jarvis.ts';
 import { findResearch } from './research.ts';
@@ -399,12 +400,12 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           return { ok: true, note: `Real options are shown under your reply as cards with photos, each opening its checkout: ${found.map(p => `${p.piece}: ${p.title} (${p.price}, ${p.seller})`).join('; ')}. Compare in a few lines: your pick for each piece and why it fits them and their space, and the rough total of your picks. Do not paste links or list every card.` };
         }
         case 'find_spots': {
-          const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when, between: call.between });
+          const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, near: await around(ctx).catch(() => null), when: call.when ?? whenToGo(text, ctx.timezone, new Date(), byDay(call.what)), between: call.between });
           if ('why' in got) return { ok: false, error: got.why };
           const found = got.spots;
           for (const f of found) if (!spots.some(x => x.name === f.name)) spots.push(f);
           if (!sources.some(x => x.url === PLACES_CREDIT.url)) sources.push(PLACES_CREDIT);
-          return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${got.list}. Recommend the two or three that fit them best, a line each on why: what they like, and what is written here about it (what it is, which street, how late, how far). Name no place that isn't in this list. You haven't been there: nothing about the food being good, the crowd, the light or the nearest station. Never say anything is booked. Do not paste links.` };
+          return { ok: true, note: spotsNote(found, got.list) };
         }
         case 'gift_ideas': {
           // A gift for the partner comes from stores where they are
@@ -835,7 +836,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
         return looked.said;
       }
       if (call?.name === 'find_spots') {
-        const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when, between: call.between });
+        const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, near: await around(ctx).catch(() => null), when: call.when ?? whenToGo(text, ctx.timezone, new Date(), byDay(call.what)), between: call.between });
         if ('why' in got) return { ok: false, error: got.why };
         const found = got.spots;
         if (!usSources.some(x => x.url === PLACES_CREDIT.url)) usSources.push(PLACES_CREDIT);
