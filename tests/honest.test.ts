@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, strangers, wantsCards } from '../supabase/functions/_shared/honest.ts';
 import works from '../src/i18n/ui/works.ts';
 
 const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
@@ -107,4 +107,24 @@ test('She has no card of theirs, and what she has only read about is not ready f
   assert.equal(amiss('Book us a table at Lolo', 'I have the reservation for Lolo ready for you. Just tap to finish it.', ['find_table']), null); assert.equal(amiss('Send her flowers', 'The peonies are ready below. You pay on their page.', ['send_flowers']), null);
   assert.match(amiss('Book us a table at Lolo', 'I have a table ready at Lolo for Friday at 8.', ['find_table'])!.why, /whether it is free shows there/);
   assert.equal(amiss('We played cards', 'Who won?', []), null);
+});
+
+test('Every place she names is one she was shown, in any language, and what everybody writes large is not a place', () => {
+  const given = `You are Bella. Maya and Dan live in the Mission District, San Francisco. {"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road, Union City; open until 21:00, 200 m away); Mai's Kitchen (Vietnamese, 1630 Decoto Road; open until 23:00); Café Réveille (Cafe); 焼き鳥 鳥よし (Yakitori, 猫実4丁目). All around Union City, California, US."}`;
+  const none = [
+    'Meet in Union City around Alvarado Niles Road. Ramen Shu is easy, and Mai’s Kitchen is open until 11.', 'Since Saturday looks wet, Cafe Reveille first? Then Vietnamese at Mai\'s Kitchen, Dan would like that.', 'Try Ramen Shu on New Year’s Eve. I\'d call first, OK?',
+    'Ihr könnt euch in Union City treffen: Ramen Shu ist ein Restaurant für einen ruhigen Abend, und Mai\'s Kitchen hat bis 23 Uhr offen.', 'Rendez-vous à Union City : Ramen Shu, ouvert jusqu\'à 21 h.', '「鳥よし」なら23時まで開いてる。ふたりとも同じくらいの距離だよ。', 'Ramen Shu랑 Mai\'s Kitchen, 둘 중에 어디가 좋아?', 'A Negroni on Thursday, then Italian? Both are open.', 'Three of them are open. Which one sounds like you two?'];
+  for (const t of none) assert.deepEqual(strangers(t, given), [], t);
+  const some: [string, string[]][] = [['Men Bei in the Mission has rich broth, or you can grab seats at Mensho Tokyo just up on Geary.', ['Men Bei', 'Mensho Tokyo', 'Geary']], ['Ramen Shu is easy. If it is full, walk over to Din Tai Fung.', ['Din Tai Fung']], ['「一蘭」もいいよ。', ['一蘭']],
+    ['Ihr könnt euch bei Ramen Shu treffen oder im Café Einstein Stammhaus, das ist nicht weit.', ['Café Einstein Stammhaus']], ['Sinon, Le Comptoir Général est ouvert.', ['Le Comptoir Général']], ['Prova da Gino Sorbillo, è aperto.', ['Prova da Gino Sorbillo']], ['拉面的话,《大勝軒》不错', ['大勝軒']]];
+  for (const [t, who] of some) assert.deepEqual(strangers(t, given), who, t);
+  assert.match(amiss('ramen in the Mission?', 'Men Bei has seats at seven.', ['find_spots'], given)!.why, /You named Men Bei, and that is not among the places you found/);
+  assert.equal(amiss('ramen in the Mission?', 'Men Bei has seats at seven.', [], given), null, 'only once she has looked'); assert.equal(amiss('ramen?', 'Ramen Shu is open until nine.', ['find_spots'], given), null);
+});
+
+test('How far the station is and how long the train takes is nothing the map told her', () => {
+  const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 200 m away); 鳥よし. All around Union City"}', bad = ['Ramen Shu is right by the BART station.', "Ramen Shu, a 20-minute drive from each of you.", 'It is 25 minutes by train for both.', '鳥よしなら、駅からも近くて気軽に入れるよ。', '鳥よしは駅前。', '鳥よしまで電車で30分くらい', 'Ramen Shu, 역에서 가까워', 'Ramen Shu 지하철로 20분', 'Ramen Shu就在地铁站旁边', 'Ramen Shu est à deux pas du métro', 'Ramen Shu è vicino alla stazione', 'Ramen Shu liegt direkt am Bahnhof', 'Ramen Shu está cerca del metro', 'Ramen Shu fica perto do metrô'];
+  for (const t of bad) assert.match(amiss('dinner in the middle?', t, ['find_spots'], given)?.why ?? '', /how close it is to a station/, t);
+  for (const t of ['Ramen Shu is about as far for both of you, some 30 km. I don’t know how the trains run.', '鳥よしは二人とも同じくらいの距離。電車のことは分からない。', 'Ramen Shu is open until nine, 200 m away.', '이 지역에서 제일 늦게까지 하는 곳은 Ramen Shu']) assert.equal(amiss('dinner in the middle?', t, ['find_spots'], given), null, t);
+  assert.equal(amiss('something near the station?', 'Ramen Shu. I can’t see how far it is from the station.', ['find_spots'], given), null, 'they brought it up');
 });

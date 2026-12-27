@@ -599,8 +599,8 @@ export const TOOL_DECLARATIONS = [
     description: 'Find real places for a date, a plan or an errand, anywhere in the world: restaurants by cuisine, bars, cafes, museums, cinemas, parks, viewpoints, bowling, spas, florists, bakeries, jewelers, hotels, or one place by its name. Each comes with its address, phone, a way to book or get there, and whether it is open when they would go: places that are closed then are left out.',
     parameters: { type: 'OBJECT', properties: {
       what: { type: 'STRING', description: 'One cuisine or kind of place, in English, e.g. "ramen", "wine bar", "italian restaurant", "museum", "florist", or the name of one place as it is written there' },
-      where: { type: 'STRING', description: 'Neighborhood and city, as people there write it, e.g. "Mission District, San Francisco", "Brooklyn", "下北沢"' },
-      when: { type: 'STRING', description: 'When they would be there, on the clock there, as YYYY-MM-DDTHH:MM. Leave out for right now', nullable: true },
+      where: { type: 'STRING', description: 'Neighborhood and city, as people there write it, e.g. "Mission District, San Francisco", "Brooklyn", "下北沢". Exactly the one they named: somebody who says 新宿 starts in 新宿, not in 東京' },
+      when: { type: 'STRING', description: 'When they would be there, on the clock there, as YYYY-MM-DDTHH:MM. Always when they named a day or a time of day ("Friday evening" is that Friday at 19:00). Leave out only for right now', nullable: true },
       between: { type: 'STRING', description: 'Only when the two of them set out from two places and want to meet in the middle: where the other one starts, written the same way. What comes back is about as far for both', nullable: true },
     }, required: ['what', 'where'] },
   },

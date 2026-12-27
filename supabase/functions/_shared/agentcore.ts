@@ -404,7 +404,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           const found = got.spots;
           for (const f of found) if (!spots.some(x => x.name === f.name)) spots.push(f);
           if (!sources.some(x => x.url === PLACES_CREDIT.url)) sources.push(PLACES_CREDIT);
-          return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${got.list}. Recommend the two or three that fit them best, a line each on why. Never say anything is booked. Do not paste links.` };
+          return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${got.list}. Recommend the two or three that fit them best, a line each on why: what they like, and what is written here about it (what it is, which street, how late, how far). Name no place that isn't in this list. You haven't been there: nothing about the food being good, the crowd, the light or the nearest station. Never say anything is booked. Do not paste links.` };
         }
         case 'gift_ideas': {
           // A gift for the partner comes from stores where they are
@@ -840,7 +840,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
         const found = got.spots;
         if (!usSources.some(x => x.url === PLACES_CREDIT.url)) usSources.push(PLACES_CREDIT);
         for (const x of found) if (!usSpots.some(y => y.name === x.name)) usSpots.push(x);
-        return { ok: true, note: `Real places, for you to choose from: ${got.list}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why; their maps are under your reply.` };
+        return { ok: true, note: `Real places, for you to choose from: ${got.list}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why, from what is written here and what they like; name no place that isn't in this list, and nothing about the food, the crowd or the nearest station. Their maps are under your reply.` };
       }
       if (call?.name === 'plan_trip') {
         const l = tripLinks(call.args);

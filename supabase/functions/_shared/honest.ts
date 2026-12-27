@@ -6,6 +6,7 @@
 
 import { onlyThanks, saysDone } from './agent.ts';
 import { linksIn } from './outside.ts';
+import { fold } from './ownmap.ts';
 
 /** Only finding out: none of these saves, sets, sends or gets anything ready */
 export const LOOKS = new Set(['look_back', 'look_outside', 'look_up', 'read_link', 'when_free', 'find_spots', 'find_research', 'look_in_photos', 'take_time']);
@@ -53,6 +54,39 @@ export function daysIn(text: string): Set<string> {
   return out;
 }
 
+// ---------- Places in what she says ----------
+
+// Asked for ramen on December 27 and handed a list without any, she recommended two counters she remembered, "just up on Geary". One of them
+// may be there. So once she has looked, every place she names is one she was shown, and what she says of it is what the map says.
+
+/** Written large and naming no place: days, months, feasts, kitchens, drinks, what's in the app */
+const LARGE = new Set(`i im ill ive id ok okay pm am tv dj diy byob faq bella belluh duo reserve map maps google openstreetmap wikipedia wikivoyage uber lyft opentable resy tock whatsapp instagram bart caltrain muni mta tube metro
+  mr mrs ms dr new year years eve day christmas thanksgiving easter halloween valentine valentines hanukkah ramadan diwali lunar boxing
+  american mexican italian french spanish japanese korean chinese thai vietnamese indian greek turkish lebanese ethiopian eritrean peruvian mediterranean british english irish german austrian swiss persian iranian moroccan cuban brazilian argentinian argentine colombian
+  venezuelan filipino indonesian malaysian singaporean taiwanese hawaiian californian asian european african latin cantonese sichuan szechuan shanghainese neapolitan sicilian roman tuscan basque nordic scandinavian danish swedish norwegian finnish icelandic dutch belgian
+  portuguese polish russian ukrainian georgian israeli jewish middle eastern tex mex cajun creole southern nepalese nepali tibetan pakistani bangladeshi afghan burmese cambodian lao laotian hungarian czech romanian caribbean jamaican
+  negroni aperol spritz martini margarita champagne prosecco guinness manhattan sunday monday tuesday wednesday thursday friday saturday sundays mondays tuesdays wednesdays thursdays fridays saturdays`.split(/\s+/).filter(Boolean));
+const RUN = /(?<![\p{Script=Latin}\p{N}'’])(?=\p{Script=Latin})\p{Lu}[\p{Script=Latin}\p{N}'’.&-]*(?:[ \u00a0](?:(?:de|del|della|di|da|do|dos|das|du|des|la|le|les|el|los|las|of|the|and|&|y|e|et|van|von)[ \u00a0])*(?=[\p{Script=Latin}\p{N}])[\p{Lu}\p{N}][\p{Script=Latin}\p{N}'’.&-]*)*/gu;
+const QUOTED = /「([^「」。！？!?]{2,18})」|『([^『』。！？!?]{2,18})』|《([^《》。！？!?]{2,18})》/gu;
+// A language that writes every noun large, and one word alone in it says nothing
+const NOUNS_LARGE = /\b(?:ihr|euch|euer|eure|und|nicht|ist|sind|oder|für|mit|gibt|könnt|liegt|direkt|am|im|der|die|das|dem|den|ein|eine|einen|bei|habt|hat|offen|geöffnet|auf|zum|zur|noch|auch|wäre)\b/giu;
+
+/** The names of places in what she says that are nowhere in what she was shown. A name in Latin letters is found in any language's sentence, another only in its quotes. */
+export function strangers(said: string, given: string): string[] {
+  const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), nouns = (said.match(NOUNS_LARGE) ?? []).length > 1;
+  for (const m of said.matchAll(QUOTED)) { const q = m[1] ?? m[2] ?? m[3]; if (!joined.includes(fold(q).replace(/ /g, ''))) out.add(q); }
+  for (const m of said.matchAll(RUN)) {
+    const name = m[0].replace(/['’]s$|[.&'’-]+$/u, ''), parts = name.split(/[ \u00a0]+/).map(w => fold(w)).filter(Boolean), first = !m.index || /(?:^|[.!?:;…\n"“”‘(\p{Extended_Pictographic}\ufe0f–-]\s*)$/u.test(said.slice(0, m.index));
+    if (joined.includes(parts.join('').replace(/ /g, ''))) continue;
+    // The first word of a sentence is large whatever it is, so it's what comes with it that tells
+    const tells = (first || nouns ? parts.slice(1) : parts).flatMap(w => w.split(' ')).filter(w => w.length > 2 && !/^\d+$/.test(w) && !LARGE.has(w) && !MONTHS[w] && !seen.includes(` ${w} `));
+    if (tells.length) out.add(name);
+  }
+  return [...out].slice(0, 6);
+}
+// How close to a station, how long on the train: the map has distances between the place and where they asked about, and nothing else
+const CLOSE = /\b(?:near|by|beside|next to|close to|steps from|right (?:by|at|off)|across from|off|from) the (?:[\w-]+ )?(?:station|subway|metro|tube|train|bart|bus stop)\b|\b(?:an? |\d+[- ]?)(?:hour|min(?:ute)?s?)(?:['’]s?)? (?:by )?(?:walk|drive|ride|train|car|bus|subway|metro|away|from (?:each|both|you))\b|駅(?:から|に|まで|も)(?:も|すぐ|近|徒歩|歩|\d)|駅(?:前|近|チカ)|(?:電車|車|徒歩|バス)で?(?:約)?\d+分|(?:^|[^지구])역(?:에서|이랑| ?근처| ?앞)|(?:지하철|차|버스|걸어서)(?:로)? ?\d+분|(?:地铁|地鐵|车|捷運|捷运|火车)站(?:旁|附近|口|出来|出來|很近|走)|(?:地铁|开车|步行|走路|坐车)(?:大概|约)?\d+ ?分|(?:près|proche|à côté|à deux pas|en face) (?:du|de la|des) (?:métro|gare|station|rer)\b|\b(?:vicino|accanto|a due passi|di fronte) (?:alla|dalla) (?:stazione|metro|fermata)\b|\b(?:nahe|neben|direkt am|gleich am|nicht weit vom) (?:dem |der )?(?:\w+-)?(?:Bahnhof|U-Bahn|S-Bahn|Haltestelle)|\b(?:cerca|al lado|a dos pasos|enfrente) (?:de la|del) (?:metro|estaci[oó]n|parada)\b|\b(?:perto|ao lado|pertinho|em frente) (?:do|da|à|ao) (?:metr[oô]|esta[cç][aã]o)(?!\p{L})/iu;
+
 // ---------- The answer, held against it ----------
 
 export interface Amiss { why: string; only: string[]; now?: boolean }      // now: she's given nothing but the tool, straight away
@@ -75,6 +109,11 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
   if (CARD.test(said)) return { why: "You wrote about a card of theirs. You have none, and you can't pay: they pay on the shop's own page, after their tap. Say it again without that.", only: [] };
   if (!did && HELD.test(said)) return { why: 'You wrote that something is ready or held for them, and all you did was look. Nothing is. Say what it is and that the link is how they get it, or get it ready with a tool that can.', only: [] };
   if (has('find_table') && HELD.test(said) && !/\b(?:tap|finish|confirm|link|below|book it|reserve it)\b/i.test(said)) return { why: 'You wrote as if a table were theirs. What is ready is the page to book it, with the day and the people filled in; whether it is free shows there. Say that, and that one tap opens it.', only: [] };
+  if (has('find_spots') && given) {
+    const who = strangers(said, given);
+    if (who.length) return { why: `You named ${who.join(' and ')}, and that is not among the places you found, nor in anything you were shown. It may have closed, or never have been there. Name only places that are in the list you got. If none of them is what they asked for, say that in a few words and offer the closest one, or look again with other words.`, only: [] };
+    if (CLOSE.test(said) && !CLOSE.test(ask) && !CLOSE.test(given.slice(Math.max(0, given.search(/real places are shown|Real places, for you/))))) return { why: 'You wrote how close it is to a station, or how long it takes to get there. You were not told that, and the map does not know it. Say it again without it: what it is, which street, how late it is open, and how far it is when the list says so.', only: [] };
+  }
   if (asksPast(ask) && given) {
     const known = daysIn(given), made = [...daysIn(said)].filter(d => !known.has(d));
     if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [] };

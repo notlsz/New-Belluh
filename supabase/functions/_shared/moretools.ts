@@ -74,7 +74,7 @@ export const MORE_TOOLS = [
     description: "Help the two of them decide when they can't agree or don't know: what to eat, what to watch, where to go, a name for the cat or the baby, a color for the wall. You deal three to ten real cards. They swipe theirs, their partner gets the same ones the moment they begin, each swipes alone, and only what both want comes out. For food or places tonight, find real ones first with find_spots.",
     parameters: { type: 'OBJECT', properties: {
       question: { type: 'STRING', description: 'Short, in their language: "What do we eat tonight?"' },
-      options: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, line: { type: 'STRING', description: 'A few words on why or what it is, in their language' }, emoji: { type: 'STRING', description: 'One emoji that shows it' } }, required: ['title', 'emoji'] }, description: 'Different from each other, from what they both like, never what one of them cannot have' },
+      options: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, line: { type: 'STRING', description: 'A few words on why or what it is, in their language. For a place you found: only what you were shown about it (what it is, which street, how late), never how good the food is' }, emoji: { type: 'STRING', description: 'One emoji that shows it' } }, required: ['title', 'emoji'] }, description: 'Different from each other, from what they both like, never what one of them cannot have' },
       one: { type: 'BOOLEAN', description: 'true when one answer is enough (dinner tonight), false when they want every match (names)' },
     }, required: ['question', 'options'] },
   },
