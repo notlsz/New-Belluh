@@ -38,7 +38,7 @@ import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
 import { chat, underLimit, sendNote, planRespond, planCancel, checkin, ownPhoto, usHistory, usSend, offerRespond, bookingDone, placeCall, bookingAnswer, proposeDay, type Result } from '../_shared/agentcore.ts';
 import { ideasFor, goalLog, goalStop, watchStop, errandStop, goalStep, activityFor } from '../_shared/goalsdb.ts';
-import { calendarIn, linkCalendar, sendCards, tellSettled, undoLast } from '../_shared/abilities.ts';
+import { calendarIn, linkCalendar, sees, sendCards, tellSettled, undoLast } from '../_shared/abilities.ts';
 import { activityDetail } from '../_shared/activity.ts';
 import { pushTo } from '../_shared/notify.ts';
 import { datesView, startDates, answerDate, feltDate, pauseDates, bookedDate, callForDate, lookAround } from '../_shared/datesdb.ts';
@@ -92,6 +92,8 @@ function live(userId: string, go: (onStep: Told) => ReturnType<typeof chat>): Re
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // Can she see outside from here? Three yeses or noes, for whoever has just released something
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('sees')) return json(await sees());
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   // Identify the caller from their own login token

@@ -17,6 +17,7 @@ const seeEvening = async p => { await btn(p, 'Your tickets').click(); await tick
   await sheet.getByLabel('Where you go out').fill('Nowhere At All');
   await sheet.getByRole('button', { name: 'Plan our first date' }).click();
   check('A place that isn’t on the map is said so, beside the field', await says(sheet, 'That isn’t on the map'));
+  await sheet.locator('#date-place').fill('the mission sf'); await sheet.locator('#date-place').blur(); check('What she understood is read back under what was typed', await says(sheet, 'Mission District, San Francisco') && await gone(sheet, 'That isn’t on the map')); await pic(p, '1-read-back');
   await sheet.getByLabel('Where you go out').fill(SF); await sheet.getByLabel('Anything to avoid?').fill('shellfish');
   for (const d of ['Sunday', 'Monday', 'Tuesday', 'Wednesday']) await sheet.getByRole('button', { name: d }).click();
   await sheet.getByRole('button', { name: 'Plan our first date' }).click();

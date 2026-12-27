@@ -185,6 +185,8 @@ export async function chatWithTools(opts: {
   };
   // A small model sometimes asks for the very thing it has just done. It isn't done twice: one line in a journal, one reminder, one note.
   const did = new Set<string>(), same = (p: GeminiPart) => `${p.functionCall!.name}:${JSON.stringify(p.functionCall!.args ?? {}).toLowerCase().replace(/[\s\p{P}]+/gu, '')}`;
+  // And what didn't work isn't tried again the same way, nor a fourth time in any way: somebody is waiting
+  const missed = new Set<string>(), misses = new Map<string, number>(), tired = (p: GeminiPart) => missed.has(same(p)) || (misses.get(p.functionCall!.name) ?? 0) > 2;
   const ran = opts.ran ?? [];
   // Only visible words count as the answer (never hidden thoughts)
   const words = (c: GeminiContent) => (c.parts ?? []).filter(p => !(p as any).thought && !p.functionCall).map(p => p.text ?? '').join('').trim();
@@ -203,11 +205,13 @@ export async function chatWithTools(opts: {
   const given = () => `${opts.system}\n${contents.map(c => c.parts.map(p => p.text ?? (p.functionResponse ? JSON.stringify(p.functionResponse) : '')).join(' ')).join('\n')}`;
   const run = async (p: GeminiPart): Promise<GeminiPart> => {
     const { name, args } = p.functionCall!, key = same(p), again = did.has(key), step = { name, args: args ?? {} };
+    if (!again && tired(p)) return { functionResponse: { name, response: { ok: false, error: "That was tried already and didn't work. Don't try it again. Go on without it, and say in a few words what you couldn't do." } } };
     if (!again) opts.onStep?.({ ...step, state: 'start' });
     const result = again ? { ok: true, note: 'You have just done this. Now talk to them.' } : await opts.runTool(name, args).catch(e => { console.error('tool', name, String(e?.message ?? e).slice(0, 200)); return { ok: false, error: 'That did not work just now.' } as Record<string, unknown>; });
     const ok = result?.ok !== false && !result?.error;
     if (!again) opts.onStep?.({ ...step, state: ok ? 'done' : 'failed' });
     if (!again && ok) { did.add(key); ran.push(name); if (name === opts.deeper) deep = true; }
+    if (!ok) { missed.add(key); misses.set(name, (misses.get(name) ?? 0) + 1); }
     return { functionResponse: { name, response: forModel(result) } };
   };
   let told = 0, only: string[] | null = opts.first?.filter(n => has.has(n)) ?? null; if (!only?.length) only = null;
@@ -224,7 +228,7 @@ export async function chatWithTools(opts: {
       const may = wrong.only.filter(n => has.has(n)); if (may.length && (wrong.now || told > 1)) only = may;
       continue;
     }
-    if (calls.every(p => did.has(same(p)))) return finish(null);
+    if (calls.every(p => did.has(same(p)) || tired(p))) return finish(null);
     if (opts.pauseOn && opts.paused && !usedTools && calls.some(p => p.functionCall!.name === opts.pauseOn)) { opts.paused.parts = reply.parts; return null; }
     // The model's parts go back verbatim (Gemini 3 needs its thought signatures)
     contents.push({ role: 'model', parts: reply.parts });

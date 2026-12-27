@@ -3,7 +3,7 @@
 // later, pauses it, and keeps the evenings you've had.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Lock, X } from 'lucide-react';
+import { ChevronDown, Lock, MapPin, X } from 'lucide-react';
 import BelluhOrb from '../BelluhOrb';
 import { Emoji } from '../../lib/emoji3d';
 import { useI18n, useUi } from '../../i18n';
@@ -79,7 +79,8 @@ const DateSetup: React.FC<{ me: string; view: DateView; name: string; onClose: (
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null);
-  const asked = useRef('');
+  const asked = useRef<Record<string, string>>({});
+  const [read, setRead] = useState<Record<'place' | 'their_place', string | null>>({ place: null, their_place: null });
 
   // Escape closes it, the page behind stays where it was, and the keyboard starts in it
   const leave = useRef(onClose); leave.current = busy ? () => {} : onClose;
@@ -99,13 +100,18 @@ const DateSetup: React.FC<{ me: string; view: DateView; name: string; onClose: (
   }, []);
 
   // As soon as the place is typed: is it there? The answer gets what's around it ready, so the evening comes sooner.
+  // What she understood is read back when it isn't simply what was typed: "soho" is SoHo, New York City.
   const check = async (v: string, which: 'place' | 'their_place') => {
-    const p = v.trim();
-    if (p.length < 2 || asked.current === `${which}:${p}`) return;
-    asked.current = `${which}:${p}`;
-    const found = await dates.place(p);
-    if (asked.current === `${which}:${p}`) setBad(b => (found === false ? which : b === which ? null : b));
+    const p = v.trim(), plain = (x: string) => x.normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
+    if (p.length < 2 || asked.current[which] === p) return;
+    asked.current[which] = p;
+    const got = await dates.place(p);
+    if (asked.current[which] !== p) return;
+    setBad(b => (got.found === false ? which : b === which ? null : b));
+    setRead(r => ({ ...r, [which]: got.found && got.name && /\p{Script=Latin}/u.test(p) && plain(got.name) !== plain(p) ? got.name : null }));
   };
+  const typed = (which: 'place' | 'their_place') => { if (bad === which) setBad(null); if (read[which]) setRead(r => ({ ...r, [which]: null })); asked.current[which] = ''; };
+  const readBack = (which: 'place' | 'their_place') => (read[which] && bad !== which ? <p role="status" className="mt-2 flex items-center gap-1.5 text-[14px] leading-snug text-slate-600"><MapPin size={16} className="shrink-0" /><bdi>{read[which]}</bdi></p> : null);
 
   const hours = useMemo(() => {
     const at = (h: string) => { const [x, m] = h.split(':').map(Number); return new Date(Date.UTC(2026, 0, 4, x, m)).toLocaleTimeString(tag, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }); };
@@ -154,14 +160,16 @@ const DateSetup: React.FC<{ me: string; view: DateView; name: string; onClose: (
           </div>
           <div className="overflow-y-auto px-6 md:px-8 pt-5 pb-7 space-y-7">
             <Field label={T.where} htmlFor="date-place" bad={bad === 'place' ? T.notFound : null}>
-              <input ref={field} id="date-place" value={place} onChange={e => { setPlace(e.target.value); if (bad === 'place') setBad(null); }} onBlur={() => check(place, 'place')} placeholder={T.wherePlaceholder} autoComplete="off" maxLength={120} className={INPUT} />
+              <input ref={field} id="date-place" value={place} onChange={e => { setPlace(e.target.value); typed('place'); }} onBlur={() => check(place, 'place')} placeholder={T.wherePlaceholder} autoComplete="off" maxLength={120} className={INPUT} />
+              {readBack('place')}
               <label className="mt-3 inline-flex items-center gap-2.5 min-h-[2.75rem] text-[15px] text-slate-700 cursor-pointer">
                 <input type="checkbox" checked={apart} onChange={e => setApart(e.target.checked)} className="w-5 h-5 accent-slate-900" />{T.apart}
               </label>
               {apart && (
                 <div className="mt-2">
                   <label htmlFor="date-their-place" className="block text-[15px] font-semibold text-slate-900">{f(T.theirCity, { name })}</label>
-                  <input id="date-their-place" value={theirs} onChange={e => { setTheirs(e.target.value); if (bad === 'their_place') setBad(null); }} onBlur={() => check(theirs, 'their_place')} placeholder={T.cityPlaceholder} autoComplete="off" maxLength={120} className={`${INPUT} mt-2.5`} />
+                  <input id="date-their-place" value={theirs} onChange={e => { setTheirs(e.target.value); typed('their_place'); }} onBlur={() => check(theirs, 'their_place')} placeholder={T.cityPlaceholder} autoComplete="off" maxLength={120} className={`${INPUT} mt-2.5`} />
+                  {readBack('their_place')}
                   {bad === 'their_place' && <p role="alert" className="mt-2 text-[14px] leading-snug text-[#9a3f7a]">{T.notFound}</p>}
                 </div>
               )}

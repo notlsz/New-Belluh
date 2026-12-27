@@ -1,0 +1,51 @@
+# Belluh's own map (docs/map.md): the whole planet as open files, once a month, and what a couple needs of it into the release "map".
+# By hand: Actions, "The map", Run workflow.
+name: The map
+on:
+  schedule:
+    - cron: '23 4 5 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/map/**', '.github/workflows/map.yml']
+concurrency:
+  group: map
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: python3 -m pip install --quiet --break-system-packages duckdb==2.0.1 numpy scipy pyarrow regex && npm i --no-save --no-package-lock --prefix scripts/map @rapideditor/country-coder
+      # The runner has 14 GB: each big file goes as soon as it has been read
+      - run: python3 scripts/map/build.py --in /tmp/map-in --out /tmp/map-out --memory 9GB --tidy
+      # A map that has lost a city isn't one: last month's stays
+      - run: |
+          node scripts/map/serve.mjs /tmp/map-out 4300 &
+          sleep 1
+          MAP_BASE=http://127.0.0.1:4300 node --experimental-strip-types --no-warnings scripts/map/check.mjs
+      # The files first, then the index that names them, then what nobody reads any more. Their names carry the day of the data, so a lookup never meets half of two months.
+      - run: |
+          gh release view map > /dev/null 2>&1 || gh release create map --latest=false --title "Belluh's own map" --notes-file /tmp/map-out/NOTICE.txt
+          gh release download map --pattern index.json --dir /tmp/map-was > /dev/null 2>&1 || true
+          gh release upload map /tmp/map-out/*.bin --clobber
+          gh release upload map /tmp/map-out/NOTICE.txt /tmp/map-out/index.json --clobber
+          keep=$(jq -r .stamp /tmp/map-out/index.json); was=$(jq -r .stamp /tmp/map-was/index.json 2>/dev/null || echo none)
+          gh release view map --json assets --jq '.assets[].name' | grep '\.bin$' | grep -v -e "-$keep-" -e "-$was-" | while read -r f; do gh release delete-asset map "$f" --yes; done
+      # And from where Belluh's server stands
+      - run: |
+          for i in 1 2 3 4; do
+            r=$(curl -s -m 40 "https://${SUPABASE_PROJECT_REF:-ctbsycrlakdanfzbaqmz}.supabase.co/functions/v1/belluh-agent?sees" || true); echo "$r"
+            echo "$r" | jq -e .map > /dev/null 2>&1 && exit 0; sleep 40
+          done
+          echo "::warning::The live server can't read the map: $r"
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}

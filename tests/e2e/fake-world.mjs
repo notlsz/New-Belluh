@@ -1,8 +1,9 @@
-// Stand-ins for the outside world the standing date touches: OpenStreetMap (its search, and the places around a point)
-// and Stripe (products, checkouts, subscriptions). Used by fake-gemini.mjs, on the same port, so there is one server to
+// Stand-ins for the outside world the standing date touches: Belluh's own map (fake-map.mjs), OpenStreetMap's servers for when
+// that one can't be reached (its search, and the places around a point) and Stripe (products, checkouts, subscriptions). Used by fake-gemini.mjs, on the same port, so there is one server to
 // start. The model's part is here too: it answers a request for ideas from the numbered places it was given, like the
 // real one must.
 import crypto from 'node:crypto';
+import { packMap, serveMap } from './fake-map.mjs';
 
 const json = (res, body, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); return true; };
 
@@ -24,6 +25,19 @@ const around = t => [
   element(7, t.names[6], { shop: 'books', opening_hours: 'Mo-Su 10:00-22:00' }, t.lat + 0.001, t.lng + 0.001),
   element(8, t.names[7], { amenity: 'restaurant', cuisine: 'french', opening_hours: 'Mo-Su 12:00-14:00' }, t.lat, t.lng + 0.001),
 ];
+
+// The same four towns on our own map, and a few that are only a name
+const ownPlace = e => ({ name: e.tags.name, kind: e.tags.amenity ?? e.tags.leisure ?? `shop:${e.tags.shop}`, lat: e.lat, lng: e.lon, worth: e.tags.website ? 5 : 3, cuisine: e.tags.cuisine, hours: e.tags.opening_hours, address: e.tags['addr:street'] && `${e.tags['addr:street']}|${e.tags['addr:housenumber']}`, site: e.tags.website?.replace('https://', ''), phone: e.tags.phone, tags: e.tags['diet:vegetarian'] ? ['vegetarian'] : [] });
+const MAP = packMap({
+  regions: { 'US.CA': 'California', 'US.NY': 'New York', 'JP.40': 'Tokyo', 'FR.11': 'Île-de-France', 'DE.16': 'Berlin' },
+  places: TOWNS.flatMap(t => around(t).map(ownPlace)),
+  towns: [
+    { name: 'San Francisco', lat: 37.775, lng: -122.419, cc: 'US', kind: 'c', weight: 6.1, region: 'CA' }, { name: 'Mission District', lat: 37.76, lng: -122.42, cc: 'US', kind: 's', weight: 4.7, parent: 'San Francisco', region: 'CA' }, { name: 'Castro', lat: 37.762, lng: -122.43, cc: 'US', kind: 's', weight: 4, parent: 'San Francisco', region: 'CA' },
+    { name: 'San Jose', lat: 37.34, lng: -121.89, cc: 'US', kind: 'c', weight: 6.2, region: 'CA' }, { name: 'Palo Alto', lat: 37.44, lng: -122.14, cc: 'US', kind: 't', weight: 4.9, region: 'CA' }, { name: 'New York', also: ['New York City', 'NYC'], lat: 40.71, lng: -74.01, cc: 'US', kind: 'c', weight: 7.1, region: 'NY' }, { name: 'Brooklyn', lat: 40.65, lng: -73.95, cc: 'US', kind: 'b', weight: 6.4, parent: 'New York', region: 'NY' },
+    { name: 'Tokyo', also: ['東京'], lat: 35.68, lng: 139.76, cc: 'JP', kind: 'c', weight: 7.3, region: '40' }, { name: 'Nakameguro', also: ['中目黒'], lat: 35.64, lng: 139.7, cc: 'JP', kind: 'q', weight: 4.2, parent: 'Tokyo', region: '40' },
+    { name: 'Paris', lat: 48.85, lng: 2.35, cc: 'FR', kind: 'c', weight: 7, region: '11' }, { name: 'Le Marais', lat: 48.86, lng: 2.36, cc: 'FR', kind: 's', weight: 4.1, parent: 'Paris', region: '11' }, { name: 'Berlin', lat: 52.52, lng: 13.4, cc: 'DE', kind: 'c', weight: 7.2, region: '16' },
+  ],
+});
 
 /** Ideas from the numbers in the prompt: the first open table and a place after it, then a film, then an evening in */
 export function ideasFrom(prompt) {
@@ -72,6 +86,7 @@ function outside(u, req, res, log) {
 export function world(req, res, raw, log) {
   const u = new URL(req.url, 'http://x');
   if (outside(u, req, res, log)) return true;
+  if (u.pathname.startsWith('/map/')) { log({ url: req.url, map: req.headers.range ?? 'all' }); return serveMap(MAP, u.pathname.slice(5), req.headers.range, res); }
   if (u.pathname === '/osm/search') {
     const q = u.searchParams.get('q') ?? '', cc = u.searchParams.get('countrycodes'), t = TOWNS.find(x => x.re.test(q) && (!cc || cc === x.cc));
     log({ url: req.url, osm: q, agent: req.headers['user-agent'] });

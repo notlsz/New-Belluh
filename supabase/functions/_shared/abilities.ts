@@ -19,7 +19,7 @@ import { wordsIn, type Idea } from './dates.ts';
 import { notify } from './notify.ts';
 import { readerTag } from './localize.ts';
 import type { ActionLink } from './actions.ts';
-import type { Spot } from './places.ts';
+import { spotsFor, type Spot } from './places.ts';
 
 /** How to take something back. Always the person's own rows, checked again when it's done (undoLast). */
 export interface Undo { t: string; id?: string; do: 'del' | 'set' | 'add' | 'plan'; set?: Record<string, unknown>; rows?: Record<string, unknown>[] }
@@ -80,18 +80,24 @@ async function around(ctx: Ctx): Promise<{ lat: number; lng: number; tz: string;
   return data?.lat && data?.lng ? { lat: data.lat, lng: data.lng, tz: ctx.timezone, name: data.place ?? 'where they live' } : null;
 }
 
+/** The forecast for a square kilometre, asked at most every three hours */
+const skyAt = (lat: number, lng: number, now: Date) => cached<any>(`sky:${lat.toFixed(2)},${lng.toFixed(2)}`, 0.13, async () => {
+  const r = await fetch(forecastUrl(lat, lng), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`weather ${r.status}`);
+  // Only what's read is kept
+  const j = await r.json(), slots = (j?.properties?.timeseries ?? []).map((s: any) => ({ time: s.time, data: { instant: { details: { air_temperature: s.data?.instant?.details?.air_temperature, wind_speed: s.data?.instant?.details?.wind_speed } }, next_1_hours: s.data?.next_1_hours, next_6_hours: s.data?.next_1_hours ? undefined : s.data?.next_6_hours } }));
+  return slots.length ? { at: now.getTime(), properties: { timeseries: slots } } : null;
+});
+
 export async function lookOutside(ctx: Ctx, args: Record<string, unknown>): Promise<Out> {
-  const place = str(args.place, 80), spot = place ? await findArea(place, ctx.country).then(a => (a ? { ...a, tz: a.tz ?? ctx.timezone, name: place } : null)) : await around(ctx);
+  const place = str(args.place, 80);
+  let spot: { lat: number; lng: number; tz: string; name: string } | null;
+  try { spot = place ? await findArea(place, ctx.country, { tz: ctx.timezone }).then(a => (a ? { ...a, tz: a.tz ?? ctx.timezone, name: a.name && a.name !== place ? `${place} (${a.name})` : place } : null)) : await around(ctx); }
+  catch { return no('The map could not be reached just now. Say in one short line that you can\'t look at the moment, never guess the weather, and don\'t try again in this reply.'); }
   if (!spot) return no(place ? `${place} isn't on the map. Try the city alone.` : 'Say which city, from what you know about them. If you don\'t know, ask in one short question.');
   const now = new Date(), today = localDateParts(now, spot.tz), { days, tooFar } = weatherDays(args.days ?? args.day, today), f = inF(ctx.country);
   const sun = Object.fromEntries([...days, ...tooFar].slice(0, 7).map(d => [d, lightOn(d, spot.lat, spot.lng, spot.tz)]));
-  const json = WEATHER && days.length ? await cached<any>(`sky:${spot.lat.toFixed(2)},${spot.lng.toFixed(2)}`, 0.13, async () => {
-    const r = await fetch(forecastUrl(spot.lat, spot.lng), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error(`weather ${r.status}`);
-    // Only what's read is kept
-    const j = await r.json(), slots = (j?.properties?.timeseries ?? []).map((s: any) => ({ time: s.time, data: { instant: { details: { air_temperature: s.data?.instant?.details?.air_temperature, wind_speed: s.data?.instant?.details?.wind_speed } }, next_1_hours: s.data?.next_1_hours, next_6_hours: s.data?.next_1_hours ? undefined : s.data?.next_6_hours } }));
-    return slots.length ? { at: now.getTime(), properties: { timeseries: slots } } : null;
-  }) : null;
+  const json = WEATHER && days.length ? await skyAt(spot.lat, spot.lng, now) : null;
   // When it can't be read just now, this morning's will do; yesterday's won't
   const sky = json && now.getTime() - (json.at ?? 0) < 12 * 3600_000 ? readForecast(json, spot.tz, days, f) : [];
   return {
@@ -101,6 +107,26 @@ export async function lookOutside(ctx: Ctx, args: Record<string, unknown>): Prom
     },
     ...(sky.length ? { links: [WEATHER_CREDIT] } : {}),
   };
+}
+
+/**
+ * What she can see from where the server stands: our map, the weather, the encyclopedia. From a laptop all of them always answer, and for days the live
+ * server couldn't find a single neighborhood while every test passed. So it's asked there, after every release (supabase-deploy.yml). It tells nothing about anybody.
+ */
+let seen: { until: number; got: Promise<Record<'map' | 'weather' | 'wiki', boolean>> } | null = null;
+export function sees(now = new Date()): Promise<Record<'map' | 'weather' | 'wiki', boolean>> {
+  if (seen && Date.now() < seen.until) return seen.got;
+  const ok = (p: Promise<boolean>) => p.catch(() => false), got = (async () => {
+    const [map, weather, wiki] = await Promise.all([
+      ok(spotsFor('dinner', 'Mission District, San Francisco', { country: 'US', when: `${isoDate(localDateParts(new Date(now.getTime() + 86_400_000), 'America/Los_Angeles'))}T19:00` }).then(r => r.spots.length > 2)),
+      ok(skyAt(37.76, -122.42, now).then(s => !!s && now.getTime() - (s.at ?? 0) < 12 * 3600_000)), ok(lookUp('Naoshima', false, 'en').then(l => l.length > 0)),
+    ]);
+    return { map, weather, wiki };
+  })(), mine = { until: Date.now() + 10 * 60_000, got };
+  // Good news keeps for ten minutes, bad news for one
+  got.then(r => { if (!(r.map && r.weather && r.wiki)) mine.until = Date.now() + 60_000; });
+  seen = mine;
+  return got;
 }
 
 /** Only an address they wrote themselves, or one of a place she has just found for them */

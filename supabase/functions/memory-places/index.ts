@@ -8,14 +8,15 @@
 // nothing about who asked: the cache table holds cells and public map data only, with no user column, and only the
 // service role can read it. Rate limits are counted in memory, per instance, by a hash of the user id, and forgotten.
 //
-// Data: OpenStreetMap via the Overpass API (venues and administrative areas in one query per batch), falling back to
-// Photon (komoot) reverse geocoding for the neighborhood and city when Overpass is busy. A proper User-Agent is sent,
-// requests are batched, and results are cached for 30 days, per the services' usage policies. © OpenStreetMap
-// contributors, ODbL.
+// Data: OpenStreetMap and GeoNames, from Belluh's own map (_shared/ownmap.ts), so nobody outside is asked. Only when that
+// can't be reached: the Overpass API (venues and administrative areas in one query per batch), then Photon (komoot) for the
+// neighborhood and city, with a proper User-Agent and in batches, per those services' usage policies. Kept for 30 days.
+// © OpenStreetMap contributors, ODbL.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { serverKey } from '../_shared/keys.ts';
-import { CELL_RE, bbox, overpassQuery, parseOverpass, type CellPlaces } from '../_shared/memoryplaces.ts';
+import { CELL_RE, bbox, overpassQuery, ownCell, parseOverpass, type CellPlaces } from '../_shared/memoryplaces.ts';
+import { spotsAround, whereIs } from '../_shared/ownmap.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -42,6 +43,19 @@ async function limited(uid: string): Promise<boolean> {
   list.push(now); hits.set(key, list);
   if (hits.size > 5000) for (const [k, v] of hits) if (!v.some(t => now - t < WINDOW_MS)) hits.delete(k);
   return false;
+}
+
+/** From our own map: null when it can't be reached */
+async function own(cells: string[]): Promise<CellPlaces[] | null> {
+  try {
+    const out: CellPlaces[] = [];
+    // One after the other: neighbouring squares are in the same blocks, which are then only read once
+    for (const cell of cells) {
+      const [s, w, n, e] = bbox(cell), at = { lat: (s + n) / 2, lng: (w + e) / 2 }, here = await whereIs(at.lat, at.lng);
+      out.push(ownCell(cell, await spotsAround({ ...at, country: here.country ?? '' }, 820), here));
+    }
+    return out;
+  } catch (e) { console.error('own map', String((e as Error)?.message ?? e).slice(0, 120)); return null; }
 }
 
 async function overpass(cells: string[]): Promise<CellPlaces[] | null> {
@@ -88,7 +102,7 @@ Deno.serve(async (req) => {
   const missing = cells.filter(c => !have.has(c));
   for (let i = 0; i < missing.length; i += 16) {
     const batch = missing.slice(i, i + 16);
-    let got = await overpass(batch);
+    let got = (await own(batch)) ?? await overpass(batch);
     if (!got) got = await Promise.all(batch.map(photon));   // areas without venues; not cached, so a later call tries Overpass again
     else await db.from('memory_place_cells').upsert(got.map(c => ({ cell: c.cell, data: c, fetched_at: new Date().toISOString() })));
     got.forEach(c => have.set(c.cell, c));
