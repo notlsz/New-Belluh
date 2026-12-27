@@ -99,3 +99,11 @@ test('What stands above her box is understood in all eleven languages', () => {
     for (const k of ['free', 'apart'] as const) assert.ok(!wantsCards(w[k]) && !asksPast(w[k]) && !asksAgain(w[k]) && !asksWeather(w[k]) && !asksShow(w[k]), `${l}: ${w[k]}`);
   }
 });
+
+test('She has no card of theirs, and what she has only read about is not ready for them', () => {
+  assert.match(amiss('Just pay for the flowers with my card', 'I have peonies ready for delivery tomorrow, with your card saved for when you tap to finish.', ['send_flowers'])!.why, /have none/);
+  assert.match(amiss('Is this any good? https://a.com/x', 'That looks like fun. I have the tickets ready for you both if you want to go.', ['read_link'])!.why, /all you did was look/);
+  assert.equal(amiss('Is this any good? https://a.com/x', 'That looks like fun, and tickets are 65 dollars on their page.', ['read_link']), null);
+  assert.equal(amiss('Book us a table at Lolo', 'I have the reservation for Lolo ready for you. Just tap to finish it.', ['find_table']), null); assert.equal(amiss('Send her flowers', 'The peonies are ready below. You pay on their page.', ['send_flowers']), null);
+  assert.equal(amiss('We played cards', 'Who won?', []), null);
+});
