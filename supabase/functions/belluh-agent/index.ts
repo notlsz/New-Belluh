@@ -13,6 +13,7 @@
 //            { action: 'calendar_in' } / { action: 'calendar_link', url } / { action: 'calendar_unlink' }   their own calendar, read for when they're taken
 //            { action: 'react', entry_id: string }
 //            { action: 'drew', day, what?: 'drew' | 'bought' }   today's drawing hangs, or theirs was bought: tells the other one's phone, once
+//            { action: 'far_call' }   this one's thumb is there, on another phone (docs/afar.md): the other one's phone says so, once in ten minutes
 //            { action: 'word', what: 'caught' | 'looked', id }   they were heard saying today's word (which slip), or this one has seen it (which day): the same
 //            { action: 'send_note', draft_id: string, text?: string }
 //            { action: 'discard_note', draft_id: string }
@@ -30,7 +31,7 @@
 
 import { tellDrew } from '../_shared/drawtell.ts';
 import { tellWord } from '../_shared/wordtell.ts';
-import { notToday } from '../_shared/kisscall.ts';
+import { notToday, callFar } from '../_shared/kisscall.ts';
 import { cleanReply, REACT_INSTRUCTION } from '../_shared/agent.ts';
 import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
@@ -127,6 +128,7 @@ Deno.serve(async (req) => {
       case 'calendar_link': return out(await linkCalendar(ctx, String(body.url ?? '')));
       case 'calendar_unlink': await db.from('calendar_links').delete().eq('user_id', user.id); return json({ calendar: null });
       case 'word': return json({ told: await tellWord(ctx.userId, ctx.partnerId, String(body.id ?? ''), body.what === 'looked' ? 'looked' : 'caught') });
+      case 'far_call': return json(await callFar(ctx.userId, ctx.partnerId));
       case 'drew': return json({ told: await tellDrew(ctx.userId, ctx.partnerId, String(body.day ?? ''), body.what === 'bought' ? 'bought' : 'drew') });
       case 'react': return json(await react(ctx, String(body.entry_id ?? '')));
       case 'offer_respond': return out(await offerRespond(ctx, String(body.message_id ?? ''), body.accept === true));

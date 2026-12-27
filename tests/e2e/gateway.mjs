@@ -1,6 +1,7 @@
-// Stand-in for Supabase's API gateway: /rest/v1 -> PostgREST, /auth/v1/user -> JWT check, /functions/v1/<name> -> Deno
+// Stand-in for Supabase's API gateway: /realtime/v1 -> realtime.mjs, /rest/v1 -> PostgREST, /auth/v1/user -> JWT check, /functions/v1/<name> -> Deno
 import http from 'node:http';
 import crypto from 'node:crypto';
+import { realtime } from './realtime.mjs';
 const SECRET = process.env.JWT_SECRET;
 const FN = { 'belluh-agent': 8101, 'gemini-proxy': 8102, 'belluh-weekly': 8103, 'whatsapp-webhook': 8104, 'occasion-reminders': 8105, 'belluh-calendar': 8106, 'sms-webhook': 8107, 'belluh-push': 8108, 'belluh-nudges': 8109, 'telegram-webhook': 8110, 'linq-webhook': 8111, 'vapi-webhook': 8112,
   'belluh-pay': 8113, 'stripe-webhook': 8114, 'delete-account': 8115, 'paid-agent': 8116, 'paid-nudges': 8117, 'belluh-gift': 8118, 'free-gift': 8119, 'belluh-half': 8120, 'belluh-ask': 8121, 'belluh-draw': 8122 };   // paid-*: the same functions with payments on
@@ -28,7 +29,7 @@ const forward = (req, res, port, path) => {
   });
 };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type, prefer, accept-profile, content-profile, range, x-supabase-api-version, x-upsert, cache-control', 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': 'content-range' };
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   // Like Supabase's gateway: answer browser preflights and allow cross-origin calls
   const wh = res.writeHead.bind(res);
   res.writeHead = (code, headers = {}) => wh(code, { ...headers, ...CORS });
@@ -137,4 +138,5 @@ http.createServer((req, res) => {
     return forward(req, res, FN[m[1]], '/' + u.search);
   }
   res.writeHead(404); res.end('no route');
-}).listen(3000, () => console.log('gateway on 3000'));
+});
+realtime(server); server.listen(3000, () => console.log('gateway on 3000'));

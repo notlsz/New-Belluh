@@ -49,6 +49,12 @@ export function lineOf(side: Side, d: number, bend: { phase: number[]; size: num
 export const RIDGES = [.15, .29, .43, .57, .69] as const;
 export const RIDGE = .052;
 
+// ---------- Held from afar (docs/afar.md) ----------
+/** How far apart the two halves are, as a part of the paper's width: wider with every day since they last were in one room, and never so wide that there's no picture left */
+export const apartOf = (days: number | undefined): number => (days === undefined ? 0 : .06 + .2 * (1 - Math.exp(-Math.max(0, days) / 14)));
+/** What's between them: nothing of either */
+export const BETWEEN = '#ffffff';
+
 // ---------- On a canvas ----------
 type C2 = CanvasRenderingContext2D;
 const trace = (c: C2, p: Float32Array, x: number, y: number, z: number) => {
@@ -63,17 +69,18 @@ export const scaleOf = (n: number, p: Paper): number => { const room = p.room ??
 /**
  * All of it, as it stood after `t` seconds. `beat`, 0 to 1: how far into a heartbeat it is. `down`: which thumbs are there (the other half waits, paler).
  */
-export function paint(c: C2, k: Pick<Kiss, 'ms' | 'at' | 'shake'>, seed: number, p: Paper, t = k.ms / 1000, extra: { beat?: number; down?: readonly [boolean, boolean]; min?: number } = {}): void {
-  const secs = Math.min(t, k.ms / 1000), full = Math.floor(secs + 1e-6), part = secs - full, n = Math.max(extra.min ?? 0, full + ease(part * 1.5) * (part > .02 ? 1 : 0)), gap = gapAt(n), z = scaleOf(n, p) * (1 + (extra.beat ?? 0) * .035), x = p.w / 2, y = p.h * (p.at ?? .5) - LIFT(n) * z;
-  if (!p.bare) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = p.tones[0].ground; c.fillRect(0, 0, Math.ceil(p.w / 2), p.h); c.fillStyle = p.tones[1].ground; c.fillRect(Math.ceil(p.w / 2), 0, p.w, p.h); }
+export function paint(c: C2, k: Pick<Kiss, 'ms' | 'at' | 'shake' | 'far'>, seed: number, p: Paper, t = k.ms / 1000, extra: { beat?: number; down?: readonly [boolean, boolean]; min?: number; /** How open the gap still is, 1 to 0, while it closes */ open?: number } = {}): void {
+  const secs = Math.min(t, k.ms / 1000), full = Math.floor(secs + 1e-6), part = secs - full, n = Math.max(extra.min ?? 0, full + ease(part * 1.5) * (part > .02 ? 1 : 0)), gap = gapAt(n), gone = apartOf(k.far) * (extra.open ?? 1) * p.w, z = scaleOf(n, gone ? { ...p, w: p.w - gone } : p) * (1 + (extra.beat ?? 0) * .035), mid = p.w / 2, y = p.h * (p.at ?? .5) - LIFT(n) * z;
+  if (!p.bare) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = p.tones[0].ground; c.fillRect(0, 0, Math.ceil(mid), p.h); c.fillStyle = p.tones[1].ground; c.fillRect(Math.ceil(mid), 0, p.w, p.h); if (gone) { c.fillStyle = BETWEEN; c.fillRect(mid - gone / 2, 0, gone, p.h); } }
   let two = sheets.get(c); const W = c.canvas.width, H = c.canvas.height; if (!two) { two = [document.createElement('canvas'), document.createElement('canvas')]; sheets.set(c, two); }
   const m = c.getTransform();
   for (const side of [0, 1] as Side[]) {
-    const cv = two[side]; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const d = cv.getContext('2d')!; d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, W, H); d.setTransform(m); d.lineJoin = 'round'; const b = bendsOf(k, side, full + 1, seed), of = (i: number) => ({ phase: b.phase[i], size: b.size[i] }), there = extra.down ? extra.down[side] : true;
+    const cv = two[side]; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const d = cv.getContext('2d')!; d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, W, H); d.setTransform(m); d.lineJoin = 'round'; const x = mid + (side ? 1 : -1) * gone / 2; if (gone) { d.save(); d.beginPath(); d.rect(side ? x : -1, -1, side ? p.w - x + 1 : x + 1, p.h + 2); d.clip(); } const b = bendsOf(k, side, full + 1, seed), of = (i: number) => ({ phase: b.phase[i], size: b.size[i] }), there = extra.down ? extra.down[side] : true;
     d.globalAlpha = there ? 1 : .42; d.fillStyle = d.strokeStyle = p.tones[side].ink; trace(d, lineOf(side, 0, of(0), k.at[side]), x, y, z); d.fill();
     d.globalCompositeOperation = 'destination-out'; d.globalAlpha = 1; d.lineWidth = RIDGE * z; for (const r of RIDGES) { trace(d, lineOf(side, -r, of(0), k.at[side]), x, y, z); d.stroke(); } d.globalCompositeOperation = 'source-over';
     for (let i = 1; i <= full; i++) { d.lineWidth = thickAt(n) * z; trace(d, lineOf(side, i * gap, of(i), k.at[side]), x, y, z); d.stroke(); }
     if (part > .02) { const g = ease(part * 1.5); d.lineWidth = thickAt(n) * z * g; d.globalAlpha = g; trace(d, lineOf(side, (full + g) * gap, of(full + 1), k.at[side]), x, y, z); d.stroke(); d.globalAlpha = 1; }
+    if (gone) d.restore();
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(cv, 0, 0); c.restore();
   }
 }
