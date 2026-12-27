@@ -16,6 +16,7 @@ import type { Hint, NightView } from '../../../supabase/functions/_shared/dates'
 import type { Face } from '../dates/DateCard';
 import type { Pastel } from '../../lib/colors';
 import { Macaron } from '../Macaron';
+import { tails } from '../../lib/tails';
 
 export const Label: React.FC<{ tone: Tone; children: React.ReactNode }> = ({ tone, children }) => <p className="text-[15px] font-semibold leading-snug" style={{ color: groundInk(tone) }}>{children}</p>;
 const Who: React.FC<{ who: Face | null; title: React.ReactNode; sub?: React.ReactNode; light?: boolean }> = ({ who, title, sub, light }) => (
@@ -216,7 +217,7 @@ export const BellaFace: React.FC<{ label: string; body: string; children?: React
 export const PlanFace: React.FC<{ label: string; title: string; details: string | null; /** A day in parts: the hour, and what it is */ parts?: { emoji: string; at: string; what: string }[]; options: { id: string; text: string }[]; picked: string; onPick: (id: string) => void }> = ({ label, title, details, parts, options, picked, onPick }) => (
   <div className="deck-face">
     <Label tone="mint">{label}</Label>
-    {parts?.length ? <h2 className="mt-1.5 font-display text-[2.2rem] leading-[1.03] text-slate-900 line-clamp-2 [text-wrap:balance]">{title}</h2> : <div className="flex-1 min-h-0 mt-2 mb-4 overflow-hidden"><Fit text={title} max={40} min={22} /></div>}
+    {parts?.length ? <h2 className={`mt-1.5 font-display text-[2.2rem] leading-[1.03] text-slate-900 [text-wrap:balance] ${tails(title)}`}>{title}</h2> : <div className="flex-1 min-h-0 mt-2 mb-4 overflow-hidden"><Fit text={title} max={40} min={22} /></div>}
     {parts?.length ? (
       <ol className="flex-1 min-h-0 overflow-hidden mt-4 mb-4 flex flex-col justify-evenly gap-1.5" data-testid="plan-parts">
         {parts.slice(0, 5).map((p, i) => <li key={i} className="flex items-center gap-3 text-slate-900"><Emoji e={p.emoji} size={30} className="shrink-0" /><span className="min-w-0"><span className="block text-[14px] leading-tight font-semibold text-slate-600 tabular-nums">{p.at}</span><span className="block text-[16.5px] leading-[1.22] font-semibold line-clamp-2 [text-wrap:pretty]">{p.what}</span></span></li>)}

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, listed, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { spotsNote } from '../supabase/functions/_shared/places.ts';
 import works from '../src/i18n/ui/works.ts';
 
 const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
@@ -50,6 +51,12 @@ test('looking is not doing: saying it is set after only looking is caught', () =
   assert.equal(amiss('remind me to bring a coat', "I've set a reminder.", ['remind_me']), null);
   assert.equal(amiss('thanks!', 'All set, sleep well.', []), null);
   assert.equal(amiss('I had a bad day', 'That sounds heavy. What happened?', []), null);
+});
+
+test('“Undo that” undoes it, and nothing is said to be gone before it is', () => {
+  for (const t of ['Oh no, undo that', 'undo', 'take that back', 'さっきの元に戻して', '撤销', 'annule ça', 'mach das rückgängig', 'deshazlo']) { const a = amiss(t, "I've removed that reminder for you.", []); assert.deepEqual([a?.only, a?.now], [['undo'], true], t); assert.notDeepEqual(amiss(t, 'It is gone.', ['undo'])?.only, ['undo']); }
+  for (const t of ["I've removed that reminder for you.", 'Done. I cancelled it.', 'リマインドを削除しました。', '알림을 취소했어요.', '已经帮你取消了。', "J'ai annulé le rappel.", 'Ho cancellato il promemoria.', 'Ich habe die Erinnerung gelöscht.', 'He borrado el recordatorio.', 'Cancelei o lembrete.']) assert.ok(amiss('forget the vet on Monday', t, []), t);
+  assert.equal(amiss('Cancel our Friday', 'Do you want me to tell Dan?', []), null, 'a question back is fine');
 });
 
 test('a link is opened before anything is said about it', () => {
@@ -123,7 +130,7 @@ test('Every place she names is one she was shown, in any language, and what ever
 });
 
 test('How far the station is and how long the train takes is nothing the map told her', () => {
-  const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 200 m away); 鳥よし. All around Union City"}', bad = ['Ramen Shu is right by the BART station.', "Ramen Shu, a 20-minute drive from each of you.", 'It is 25 minutes by train for both.', 'Union City is about thirty minutes down the interstate from Ramen Shu.', '鳥よしなら、駅からも近くて気軽に入れるよ。', '鳥よしは駅前。', '鳥よしまで電車で30分くらい', 'Ramen Shu, 역에서 가까워', 'Ramen Shu 지하철로 20분', 'Ramen Shu就在地铁站旁边', 'Ramen Shu est à deux pas du métro', 'Ramen Shu è vicino alla stazione', 'Ramen Shu liegt direkt am Bahnhof', 'Ramen Shu está cerca del metro', 'Ramen Shu fica perto do metrô'];
+  const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 200 m away); 鳥よし (Yakitori, 300 m away). All around Union City"}', bad = ['Ramen Shu is right by the BART station.', "Ramen Shu, a 20-minute drive from each of you.", 'It is 25 minutes by train for both.', 'Union City is about thirty minutes down the interstate from Ramen Shu.', '鳥よしなら、駅からも近くて気軽に入れるよ。', '鳥よしは駅前。', '鳥よしまで電車で30分くらい', 'Ramen Shu, 역에서 가까워', 'Ramen Shu 지하철로 20분', 'Ramen Shu就在地铁站旁边', 'Ramen Shu est à deux pas du métro', 'Ramen Shu è vicino alla stazione', 'Ramen Shu liegt direkt am Bahnhof', 'Ramen Shu está cerca del metro', 'Ramen Shu fica perto do metrô', 'Ramen Shu, c’est à cinq minutes.', 'Ramen Shu è a dieci minuti.', 'Ramen Shu ist zehn Minuten weg.'];
   for (const t of bad) assert.match(amiss('dinner in the middle?', t, ['find_spots'], given)?.why ?? '', /how close it is to a station/, t);
   for (const t of ['Ramen Shu is about as far for both of you, some 30 km. I don’t know how the trains run.', '鳥よしは二人とも同じくらいの距離。電車のことは分からない。', 'Ramen Shu is open until nine, 200 m away.', '이 지역에서 제일 늦게까지 하는 곳은 Ramen Shu']) assert.equal(amiss('dinner in the middle?', t, ['find_spots'], given), null, t);
   const address = given.replace('鳥よし', 'や台ずし 一之江駅前町'); assert.equal(amiss('dinner?', 'や台ずし 一之江駅前町がよさそう。', ['find_spots'], address), null, 'that is its name'); assert.match(amiss('dinner?', '駅の近くのや台ずし 一之江駅前町がよさそう。', ['find_spots'], address)?.why ?? '', /how close it is to a station/);
@@ -149,4 +156,11 @@ test('Asking about a place is not living there', () => {
   for (const t of ['Where should we have dinner in Reykjavik tomorrow night?', '금요일 저녁에 나는 강남에서, 남자친구는 인천에서 출발해', 'We are going to Japan in May', 'Book us a table in Paris', 'What time is it in Seoul?']) assert.ok(!saysHome(t), t);
   assert.ok(saysHome('Tokyo', 'Where do you two live?')); assert.ok(!saysHome('Tokyo', 'Where would you like to go?'));
   assert.match(amiss('Book us a table at Lolo for Friday at 8', 'Got the table at Lolo for Friday at 8 ready for you.', ['find_table'])!.why, /as if a table were theirs/);
+});
+
+test('She found places, so she names one', () => {
+  const given = `{"note":"${spotsNote([{ bookable: true } as never, { bookable: false } as never], '寿司居酒屋 や台ずし (Sushi, 江戸川区; open until 23:00, 200 m away); Mai\'s Kitchen (Vietnamese, 1630 Decoto Road; open until 23:00, around the corner). All around Urayasu, Chiba, JP')}"}`;
+  assert.deepEqual(listed(given), ['寿司居酒屋 や台ずし', "Mai's Kitchen"]);
+  assert.match(amiss('金曜の夜どこ行く?', '浦安あたりがちょうど真ん中ですね。いくつか見つかりました。', ['find_spots'], given)!.why, /named none of them/); assert.equal(amiss('金曜の夜どこ行く?', 'や台ずしなら23時まで開いてる。', ['find_spots'], given), null);
+  assert.equal(amiss('dinner?', 'I found a few in Urayasu. Noodles or fish?', ['find_spots'], given), null, 'she may ask first'); assert.equal(amiss('dinner?', 'Mai’s is open until eleven.', ['find_spots'], given), null, 'the way people say a name');
 });

@@ -17,7 +17,7 @@ The result is a database made from OpenStreetMap, so it is under the ODbL too: N
 
 Needs: duckdb numpy scipy pyarrow regex (pip), and @rapideditor/country-coder (npm) for the borders.
 """
-import argparse, gzip, json, os, subprocess, sys, time, zipfile
+import argparse, gzip, hashlib, json, os, subprocess, sys, time, zipfile
 import duckdb, numpy as np, regex
 from scipy.spatial import cKDTree
 from keys import SHARDS, fold, sample, shard, shorter, zcode
@@ -82,9 +82,10 @@ class Blocks:
 
 
 fetch(f'{LAYERS}settlements.parquet', f'{SRC}/settlements.parquet')
-# The day the data is from is written in it: its newest change
+# The day the data is from is written in it: its newest change. And what it was made with, in four letters: the same day made another way is
+# another map, and a file never changes while somebody reads it
 db = duckdb.connect()
-STAMP = db.sql(f"select strftime(max(timestamp), '%Y%m%d') from '{SRC}/settlements.parquet'").fetchall()[0][0]
+STAMP = db.sql(f"select strftime(max(timestamp), '%Y%m%d') from '{SRC}/settlements.parquet'").fetchall()[0][0] + hashlib.sha1(b''.join(open(f'{HERE}/{f}', 'rb').read() for f in ('build.py', 'keys.py'))).hexdigest()[:4]
 db.sql(f"set memory_limit='{args.memory}'; set preserve_insertion_order=false; set temp_directory='{SRC}/tmp'")
 
 # ---------- Where two people might go ----------
@@ -392,7 +393,7 @@ def names():
 
 index, old = {'v': 1}, f'{OUT}/index.json'
 if args.only and os.path.exists(old): index = json.load(open(old))
-index |= {'made': f'{STAMP[:4]}-{STAMP[4:6]}-{STAMP[6:]}', 'stamp': STAMP}
+index |= {'made': f'{STAMP[:4]}-{STAMP[4:6]}-{STAMP[6:8]}', 'stamp': STAMP}
 if args.only != 'names': index['places'] = places()
 if args.only != 'places': index['names'], index['around'] = names()
 json.dump(index, open(old, 'w'), ensure_ascii=False, separators=(',', ':'))

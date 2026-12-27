@@ -25,7 +25,7 @@ import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, date
 import type { DateView } from './dates.ts';
 import { whenText as dateWhen } from './datewords.ts';
 import { PLACES_CREDIT, byDay, minutesBetween, spotsForBella, spotsNote, wontHold, type Spot } from './places.ts';
-import { whenToGo } from './whentogo.ts';
+import { onTheirClock, sameHalf, whenToGo } from './whentogo.ts';
 import { regionLinks, KITS } from './region.ts';
 import { playlistLinks } from './jarvis.ts';
 import { findResearch } from './research.ts';
@@ -291,6 +291,8 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           const { data: set } = await db.from('personal_reminders').select('id, body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(40);
           // Moved: the one it replaces goes, so it doesn't come twice
           const old = typeof call.args.instead_of === 'string' && set?.length ? whichOf(set.map(x => ({ ...x, title: x.body })), call.args.instead_of) : null, gone = old && !Array.isArray(old) ? old : null;
+          // "Push it to 8" is eight in the evening when it was at six
+          if (gone && typeof call.args.at === 'string') { const at = sameHalf(call.args.at, onTheirClock(gone.due_at, ctx.timezone), text), again = at !== call.args.at && validateReminder({ ...call.args, at }, ctx.timezone); if (again) r.due_at = again.due_at; }
           // Asked for again in other words: it's one reminder
           if (!gone && set?.some(x => x.due_at && Date.parse(x.due_at) === Date.parse(r.due_at) && alike(x.body, r.body))) return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'It was set already, and is set once. Say when, in a few words.' };
           const { data: made, error } = await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at }).select('id').single();

@@ -22,7 +22,7 @@ const PARTS: [RegExp, number, 'am' | 'pm'][] = ([
   [/\b(?:late|nightcap|after midnight|midnight)\b|深夜|夜遅く|밤늦게|늦은 밤|심야|宵夜|夜宵|\btard\b|\btardi\b|\bspät|\btarde da noite\b/iu, 22 * 60, 'pm'], [/\b(?:evening|night|tonight|dinner|supper|sunset)\b|夜|晩|夕方|夕食|ディナー|저녁|밤|晚|夜|傍晚|\b(?:soir|soirée|dîner|dîne|nuit)\b|\b(?:sera|stasera|cena|cenare|notte)\b|abend|nacht|\b(?:noche|cena|cenar)\b|\b(?:noite|jantar)\b/iu, 19 * 60, 'pm'],
 ] as [RegExp, number, 'am' | 'pm'][]).map(([re, m, half]) => [w(re), m, half]);
 const HAN: Record<string, number> = { 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
-const FRENCH = w(/\b(?:à|vers|pour) (\d{1,2}) ?h(?:eures?)?([0-5]\d)?\b|\b(\d{1,2})h([0-5]\d)?\b/iu), PLAIN = w(/\b(?:at|around|by|um|gegen|ab|alle|verso le|per le|a las|sobre las|às|as|umas) (halb )?(\d{1,2})(?::([0-5]\d))?(?: uhr)?\b(?! ?(?:%|€|\$|people|of|personas|persone|personen|pessoas|km|min))/iu);
+const FRENCH = w(/\b(?:à|vers|pour) (\d{1,2}) ?h(?:eures?)?([0-5]\d)?\b|\b(\d{1,2})h([0-5]\d)?\b/iu), PLAIN = w(/\b(?:at|around|by|um|gegen|ab|alle|verso le|per le|to|until|a las|sobre las|às|as|umas|para as|zu|auf) (halb )?(\d{1,2})(?::([0-5]\d))?(?: uhr)?\b(?! ?(?:%|€|\$|people|of|personas|persone|personen|pessoas|km|min))/iu);
 /** Minutes after midnight, and whether that's as good as it was said: "7" is not yet seven in the evening */
 function hourIn(t: string): { m: number; sure: boolean } | null {
   let x = /\b(\d{1,2})(?::|\.|h)?([0-5]\d)? ?(a|p)\.?m\b\.?/iu.exec(t); if (x) { const h = (+x[1] % 12) + (x[3].toLowerCase() === 'p' ? 12 : 0); return +x[1] <= 12 ? { m: h * 60 + +(x[2] ?? 0), sure: true } : null; }
@@ -52,4 +52,14 @@ export function whenToGo(text: string, tz: string, now = new Date(), daytime = f
   if (plus === 0 && m < minute - 30) { if (named.length) plus = 7; else if (TODAY.test(t)) return null; else plus = 1; }
   const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + plus)).toISOString().slice(0, 10);
   return `${d}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/** An instant on their own clock, as YYYY-MM-DDTHH:MM */
+export const onTheirClock = (iso: string, tz: string): string => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`; };
+/** "Push it to 8": eight in the evening when it was at six in the evening. The half of the day nobody said is the one it was in. Times as YYYY-MM-DDTHH:MM on their clock. */
+export function sameHalf(at: string, was: string, text: string): string {
+  const said = hourIn(text.normalize('NFC')), on = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(at), old = /T(\d{2}):(\d{2})/.exec(was);
+  if (!on || !old || !said || said.sure || PARTS.some(([re]) => re.test(text.replace(TOMORROW, ' ')))) return at;
+  const h = +on[2], other = (h + 12) % 24, m = +old[1] * 60 + +old[2], far = (x: number) => Math.abs(x * 60 + +on[3] - m);
+  return far(other) < far(h) ? `${on[1]}T${String(other).padStart(2, '0')}:${on[3]}` : at;
 }

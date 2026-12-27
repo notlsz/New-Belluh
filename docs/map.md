@@ -41,6 +41,18 @@ About 390 MB in gzipped blocks. The index says where each block starts, so a loo
 - A street that isn't on the map is its city, and she says so (`rough`). A park, a museum or a station is where it is. What the map doesn't call by that name (下北沢, Wynwood) is looked up on Wikipedia, and believed only when the title has those words and it's in that city.
 - `node --experimental-strip-types` with `MAP_BASE` on a real build is how to try a hundred names; the ones that taught us something are in `tests/ownmap.test.ts`.
 
+## Which Chelsea
+
+On December 27 three hundred parts of town that people go out in were asked of the map by the name alone, each by somebody in that country. **52 were somewhere else**: 祇園 was in Hiroshima, 명동 in Changwon, Chelsea in Massachusetts, 梅田 in Tokyo. Nothing had shown it: the list the map was checked with
+had 43 names on it, chosen by whoever wrote the code. Three things came of it:
+
+- **`lively` in `build.py`.** A part of town weighs more the more doors there are to open within 700 m of it. Of ten places called Gion, the one people mean when they'd like to go out is the one where there's somewhere to go, and neither a population nor an encyclopedia says that. In Japan, Korea, Taiwan, Hong Kong, China, Singapore and Thailand a station is what the streets around it are called.
+- **`_shared/known.ts`.** Two thousand names people use for parts of town in 60 countries, with about where they are: also the ones no map has (Wynwood, Schanzenviertel, 해방촌, "the mission"). Written from memory and then held against the map: 1,450 are on it too, all but 50 within 1.8 km, and each of those was looked at. A name in here counts for somebody in that country and most of all near where they live
+  (`around` in `abilities.ts`: the place in their standing date); far away it's a hint. "Fremont" is a part of Seattle to somebody in Seattle and a city to somebody in San Jose.
+- **`check.mjs`** asks a new map for all of them, and for 141 more that are written down nowhere (`heldout.mjs`). In December 2026: 2,030 of 2,035 and 138 of 141. When one of the held out is wrong, find out why; don't write it into `known.ts`.
+
+A phone in Melbourne, Salvador or Mumbai has another name for its clock than our list of zones (`Asia/Calcutta`): `sameClock` compares the hours, not the names.
+
 ## Halfway between two front doors
 
 `inTheMiddle` takes the point in the middle (over the globe, so also across the date line), looks at the towns and neighborhoods around it, and weighs how evenly far each is from both, how little of a detour, how much of a place it is and

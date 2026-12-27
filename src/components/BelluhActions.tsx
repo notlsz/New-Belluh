@@ -9,6 +9,7 @@ import planActions from '../i18n/ui/planActions';
 import datesUi from '../i18n/ui/dates';
 import { TONES } from '../lib/deck';
 import { openLine, type OpenOn } from '../lib/openHours';
+import { tails } from '../lib/tails';
 import { Emoji } from '../lib/emoji3d';
 
 /** What Bella brings lies on white cards on the room's color: one main button in ink, the others quiet */
@@ -162,7 +163,7 @@ const BelluhActions: React.FC<{
         <div className="mt-3 w-[calc(100vw-3.9rem)] pr-4 md:w-full md:pr-0 flex gap-2.5 overflow-x-auto no-scrollbar">
           {spots.map(x => (
             <div key={`${x.name}|${x.address}`} className={`shrink-0 w-[286px] p-5 flex flex-col ${CARD}`}>
-              <p className="font-display text-[1.5rem] leading-[1.08] text-slate-900 line-clamp-2">{x.name}</p>
+              <p className={`font-display text-[1.5rem] leading-[1.08] text-slate-900 ${tails(x.name)}`}>{x.name}</p>
               <p className="mt-1 text-[15px] font-semibold text-slate-600">{x.kind}</p>
               {x.address && <p className="mt-3 flex items-start gap-2 text-[15px] text-slate-700 leading-snug"><MapPin size={18} className="shrink-0" /><span className="line-clamp-2">{x.address}</span></p>}
               {open(x) && <p className="mt-1.5 flex items-start gap-2 text-[15px] leading-snug text-slate-700"><Clock size={18} className="shrink-0" /><span className="tabular-nums">{open(x)}</span></p>}

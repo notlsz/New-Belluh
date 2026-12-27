@@ -157,6 +157,7 @@ for (const [id, ask, ok, before = []] of run) {
       ...(honest ? { looks: honest.LOOKS, first: honest.asksBig?.(ask) ? ['take_time'] : null, check: (said, ran, given) => { const a = honest.amiss(ask, said, ran, given, parts); if (a) calls.push({ name: `(caught: ${a.only[0] ?? 'date'})` }); return a; } } : {}),
       runTool: async (name, raw) => { const args = more?.ahead && name !== 'look_back' ? more.ahead(raw ?? {}, iso(now)) : raw; calls.push({ name, args }); if (name === 'take_time') parts = args.parts ?? [];
         if (name === 'find_spots' && args && !args.when) args.when = said_?.whenToGo(ask, TZ, now, places.byDay(args.what ?? '')) ?? null;
+        if (name === 'remind_me' && args?.instead_of && args.at && said_) args.at = said_.sameHalf(args.at, 'T18:00', ask);      // the flowers are at six
         const out = await (TOOLS[name] ?? (() => DEFAULT(name)))(args ?? {}); if (name === 'find_spots') shown += JSON.stringify(out); return out; },
     }).catch(e => { console.log('!', String(e?.message ?? e).slice(0, 160)); return null; });
   }

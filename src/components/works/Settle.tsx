@@ -11,6 +11,7 @@ import Burst from '../Burst';
 import { Big } from '../../lib/emoji3d';
 import { ground, type Tone } from '../../lib/deck';
 import { buzz } from '../../lib/buzz';
+import { tails } from '../../lib/tails';
 import { trackEvent } from '../../services/analytics';
 import { belluhAgent } from '../../services/belluhAgent';
 import { cardsLeft, settle, type Choice, type Settle as It } from '../../services/settle';
@@ -21,7 +22,7 @@ const H = 'font-display text-slate-900 [text-wrap:balance]';
 const Face: React.FC<{ o: Choice }> = ({ o }) => (
   <div className="absolute inset-0 flex flex-col px-7 pt-7 pb-8 bg-white">
     <div className="flex-1 min-h-0 flex items-center justify-center"><Big e={o.emoji} size="min(44vw, 24dvh, 13rem)" /></div>
-    <p className={`${H} text-[2.55rem] lg:text-[3rem] leading-[1.03] line-clamp-3`}>{o.title}</p>
+    <p className={`${H} text-[2.55rem] lg:text-[3rem] leading-[1.03] ${tails(o.title, 36, 'line-clamp-3')}`}>{o.title}</p>
     {o.line && <p className="mt-2.5 text-[17.5px] leading-[1.4] text-slate-700 line-clamp-3 [text-wrap:pretty]">{o.line}</p>}
   </div>
 );

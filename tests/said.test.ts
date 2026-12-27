@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inEnglish } from '../supabase/functions/_shared/said.ts';
 import { byDay, fits, there, wanted } from '../supabase/functions/_shared/places.ts';
-import { whenToGo } from '../supabase/functions/_shared/whentogo.ts';
+import { onTheirClock, sameHalf, whenToGo } from '../supabase/functions/_shared/whentogo.ts';
 import type { Spotted } from '../supabase/functions/_shared/ownmap.ts';
 
 const spot = (name: string, kind: string, cuisine: string[] = [], more: Partial<Spotted> = {}): Spotted => ({ name, en: null, kind, lat: 0, lng: 0, worth: 3, cuisine, hours: null, address: null, site: null, phone: null, tags: [], away: 100, ...more });
@@ -43,4 +43,11 @@ test('When they’d go, in their own words', () => {
     ['el viernes por la noche', '2027-01-01T19:00'], ['mañana por la mañana', '2026-12-28T10:00'], ['cenar mañana a las 9', '2026-12-28T21:00'], ['sábado à noite', '2027-01-02T19:00'], ['sexta às 20h', '2027-01-01T20:00'], ['jantar amanhã', '2026-12-28T19:00'], ['na quinta à tarde', '2026-12-31T15:00']];
   for (const [said, at] of T) assert.equal(whenToGo(said, 'America/Los_Angeles', now), at, said);
   assert.equal(whenToGo('Saturday', 'America/Los_Angeles', now, true), '2027-01-02T14:00', 'a museum is for the afternoon');
+});
+
+test('“Push it to 8” stays in the half of the day it was in', () => {
+  const f = (text: string, at: string, was = '2026-12-28T18:00') => sameHalf(at, was, text);
+  assert.equal(f('Push the flowers reminder to 8', '2026-12-28T08:00'), '2026-12-28T20:00'); assert.equal(f('verschieb es auf 8', '2026-12-28T08:00'), '2026-12-28T20:00'); assert.equal(f('8時にして', '2026-12-28T08:00'), '2026-12-28T20:00');
+  assert.equal(f('push it to 8am', '2026-12-28T08:00'), '2026-12-28T08:00'); assert.equal(f('to 8 in the morning', '2026-12-28T08:00'), '2026-12-28T08:00'); assert.equal(f('to 20:00', '2026-12-28T20:00'), '2026-12-28T20:00'); assert.equal(f('push it to 8', '2026-12-28T08:00', '2026-12-28T07:00'), '2026-12-28T08:00', 'it was in the morning');
+  assert.equal(f('an hour later', '2026-12-28T19:00'), '2026-12-28T19:00'); assert.equal(onTheirClock('2026-12-29T02:00:00Z', 'America/Los_Angeles'), '2026-12-28T18:00');
 });
