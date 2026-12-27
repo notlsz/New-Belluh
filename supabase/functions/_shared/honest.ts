@@ -6,6 +6,7 @@
 
 import { onlyThanks, saysDone } from './agent.ts';
 import { linksIn } from './outside.ts';
+import { fold } from './ownmap.ts';
 
 /** Only finding out: none of these saves, sets, sends or gets anything ready */
 export const LOOKS = new Set(['look_back', 'look_outside', 'look_up', 'read_link', 'when_free', 'find_spots', 'find_research', 'look_in_photos', 'take_time']);
@@ -27,7 +28,12 @@ const HEAVY = /\b(?:have|having|want|another) (?:a )?(?:kids?|child(?:ren)?|bab(
 const CARDS = /\bswip(?:e|es|ing)\b|\bcards\b|スワイプ|カード|스와이프|카드|넘겨|滑(?:动|一|卡)|卡片|发牌|\bcartes\b|gliss(?:e|ez|er)\b|\bcarte\b|scorr(?:i|ete|ere)\b|\bKarten\b|wisch|\bcartas\b|desli[zc]|\bcartões\b/iu;
 // What she can't have done, ever: she has no card of theirs. And what she hasn't done when all she did was look: hold a table, or tickets.
 const CARD = /\b(?:your|the|his|her) (?:\w+ )?card (?:is |was |has been |all )*(?:saved|on file|ready|charged|used|stored|attached)\b|\bwith your card (?:saved|on file|ready)\b|\b(?:charged?|put) (?:it |that |them )?(?:to|on) your card\b|\b(?:tu|ta) (?:tarjeta|carte) (?:está |est )?(?:guardad|enregistr)|\bdeine karte (?:ist )?(?:gespeichert|hinterlegt)|\bla tua carta (?:è )?salvata|\bseu cartão (?:está |foi )?salvo|カードは(?:保存|登録)済み|카드(?:가|는) 저장|(?:你的)?卡已(?:经)?(?:保存|绑定)/iu;
-const HELD = /\bi(?:['’]ve| have)? (?:got|have|put|set aside|reserved|held|secured|grabbed) (?:the |your |you |a |an |two |both |some )*(?:tickets?|tables?|seats?|spots?|reservations?|bookings?|rooms?)\b|\bi have (?:the |your |you |a |two )*(?:tickets?|table|seats?|reservation|booking)\b|\b(?:tickets?|table|seats?|reservation|booking) (?:is|are) (?:all )?(?:ready|held|waiting|set aside|reserved|yours)\b/i;
+const HELD = /(?:^|[.!?]\s+)(?:got|booked|reserved|grabbed|secured) (?:you |us |the |your |a |an |that |two )*(?:table|tickets?|seats?|spot|reservation|booking)\b|\bi(?:['’]ve| have)? (?:got|have|put|set aside|reserved|held|secured|grabbed) (?:the |your |you |a |an |two |both |some )*(?:tickets?|tables?|seats?|spots?|reservations?|bookings?|rooms?)\b|\bi have (?:the |your |you |a |two )*(?:tickets?|table|seats?|reservation|booking)\b|\b(?:tickets?|table|seats?|reservation|booking) (?:is|are) (?:all )?(?:ready|held|waiting|set aside|reserved|yours)\b/i;
+// "Oh no, undo that": what she did last, taken back. "Cancel our Friday" is something else.
+const UNDO = /\bundo\b(?: (?:that|it|this|the last (?:one|thing)))?|^(?:oh |no,? |oh no,? |wait,? )*take (?:that|it) back\b|元に戻して|^(?:やっぱり?)?取り消して|되돌려|撤销|撤銷|撤回|\bannule (?:ça|cela)\b|\bdéfais\b|\bannullal[oa]\b|\brückgängig\b|\bdeshaz|\bdeshacer\b|\bdesfa(?:z|ça|zer)\b/iu;
+// "I can't find that in your journal": after one look with one set of words, in whatever language came to mind
+const NOT_FOUND = /\b(?:can(?:['’]|no)?t|cannot|could(?:n['’]t| not)|do(?:n['’]t| not)|did(?:n['’]t| not)) (?:\w+ )?(?:find|see|have)\b|\bno (?:mention|trace|record|sign)\b|\bnothing (?:about|in|on)\b|見つ(?:から|かり|けら)|見当たら|ありませんでした|찾을 수 없|못 찾|찾지 못|안 보여|找不到|(?:没|沒|没有|沒有)找到|\bne (?:trouve|vois|retrouve)|\bn['’]ai rien|\brien trouvé|\bnon (?:trovo|ho trovato|vedo|c['’]è)|\bnichts? (?:gefunden|finden)|\bfinde (?:ich )?(?:nichts|das nicht|keine)|\bno (?:encuentro|he encontrado|veo|encontré|hay nada)|\bnão (?:encontro|encontrei|achei|vejo|há nada)/iu;
+export const asksUndo = (t: string): boolean => t.length < 60 && UNDO.test(t);
 export const asksBig = (t: string) => BIG.test(t);
 export const asksShow = (t: string) => SHOW.test(t);
 export const asksWeather = (t: string) => WEATHER.test(t);
@@ -53,6 +59,85 @@ export function daysIn(text: string): Set<string> {
   return out;
 }
 
+// ---------- Places in what she says ----------
+
+// Asked for ramen on December 27 and handed a list without any, she recommended two counters she remembered, "just up on Geary". One of them
+// may be there. So once she has looked, every place she names is one she was shown, and what she says of it is what the map says.
+
+/** Written large and naming no place: days, months, feasts, kitchens, drinks, what's in the app */
+const LARGE = new Set(`i im ill ive id ok okay pm am tv dj diy byob faq bella belluh duo reserve map maps google openstreetmap wikipedia wikivoyage uber lyft opentable resy tock whatsapp instagram bart caltrain muni mta tube metro
+  mr mrs ms dr new year years eve day christmas thanksgiving easter halloween valentine valentines hanukkah ramadan diwali lunar boxing
+  american mexican italian french spanish japanese korean chinese thai vietnamese indian greek turkish lebanese ethiopian eritrean peruvian mediterranean british english irish german austrian swiss persian iranian moroccan cuban brazilian argentinian argentine colombian
+  venezuelan filipino indonesian malaysian singaporean taiwanese hawaiian californian asian european african latin cantonese sichuan szechuan shanghainese neapolitan sicilian roman tuscan basque nordic scandinavian danish swedish norwegian finnish icelandic dutch belgian
+  portuguese polish russian ukrainian georgian israeli jewish middle eastern tex mex cajun creole southern nepalese nepali tibetan pakistani bangladeshi afghan burmese cambodian lao laotian hungarian czech romanian caribbean jamaican
+  negroni aperol spritz martini margarita champagne prosecco guinness manhattan sunday monday tuesday wednesday thursday friday saturday sundays mondays tuesdays wednesdays thursdays fridays saturdays`.split(/\s+/).filter(Boolean));
+const RUN = /(?<![\p{Script=Latin}\p{N}'’])(?=\p{Script=Latin})\p{Lu}[\p{Script=Latin}\p{N}'’.&-]*(?:[ \u00a0](?:(?:de|del|della|di|da|do|dos|das|du|des|la|le|les|el|los|las|of|the|and|&|y|e|et|van|von)[ \u00a0])*(?=[\p{Script=Latin}\p{N}])[\p{Lu}\p{N}][\p{Script=Latin}\p{N}'’.&-]*)*/gu;
+const QUOTED = /「([^「」。！？!?]{2,18})」|『([^『』。！？!?]{2,18})』|《([^《》。！？!?]{2,18})》/gu;
+// A language that writes every noun large, and one word alone in it says nothing
+const NOUNS_LARGE = /\b(?:ihr|euch|euer|eure|und|nicht|ist|sind|oder|für|mit|gibt|könnt|liegt|direkt|am|im|der|die|das|dem|den|ein|eine|einen|bei|habt|hat|offen|geöffnet|auf|zum|zur|noch|auch|wäre)\b/gu;
+
+/** The names of places in what she says that are nowhere in what she was shown. A name in Latin letters is found in any language's sentence, another only in its quotes. */
+export function strangers(text: string, given: string): string[] {
+  // A sentence ends at "Street.", and not at "St."
+  const said = text.replace(/([\p{L}\p{N}]{4,})([.!?]) /gu, '$1$2\n');
+  const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), german = (said.match(NOUNS_LARGE) ?? []).length, nouns = german > 1 || /[äöüß]/iu.test(said) || (german === 1 && !/\b(?:the|is|are|and|or|of|to|for|with|you|has|have|on|at|it|up|from)\b/i.test(said));
+  for (const m of said.matchAll(QUOTED)) { const q = m[1] ?? m[2] ?? m[3]; if (!joined.includes(fold(q).replace(/ /g, ''))) out.add(q); }
+  for (const m of said.matchAll(RUN)) {
+    const name = m[0].replace(/['’]s$|[.&'’-]+$/u, ''), parts = name.split(/[ \u00a0]+/).map(w => fold(w)).filter(Boolean), first = !m.index || /(?:^|[.!?:;…\n"“”‘(\p{Extended_Pictographic}\ufe0f–-]\s*)$/u.test(said.slice(0, m.index));
+    if (joined.includes(parts.join('').replace(/ /g, ''))) continue;
+    // The first word of a sentence is large whatever it is, so it's what comes with it that tells
+    const tells = (first || nouns ? parts.slice(1) : parts).flatMap(w => w.split(' ')).filter(w => w.length > 2 && !/^\d+$/.test(w) && !LARGE.has(w) && !MONTHS[w] && !seen.includes(` ${w} `));
+    if (tells.length) out.add(name);
+  }
+  return [...out].slice(0, 6);
+}
+// How close to a station, how long on the train: the map has distances between the place and where they asked about, and nothing else
+const CLOSE = /(?<!\p{L})à (?:cinq|dix|quinze|vingt|trente|\d{1,3}) min(?:utes?)?\b|\ba (?:cinque|dieci|quindici|venti|trenta|\d{1,3}) minuti\b|\ba (?:cinco|diez|dez|quince|quinze|veinte|vinte|treinta|trinta|\d{1,3}) min(?:utos)?\b|\b(?:fünf|zehn|fünfzehn|zwanzig|dreißig|\d{1,3}) Min(?:uten)?\b|\b(?:five|ten|fifteen|twenty(?:[- ]five)?|thirty|forty(?:[- ]five)?|sixty|\d{1,3})[- ](?:minutes?|mins?)\b|\bhalf an hour\b|\b(?:near|by|beside|next to|close to|steps from|right (?:by|at|off)|across from|off|from) the (?:[\w-]+ )?(?:station|subway|metro|tube|train|bart|bus stop)\b|\b(?:an? |\d+[- ]?)(?:hour|min(?:ute)?s?)(?:['’]s?)? (?:by )?(?:walk|drive|ride|train|car|bus|subway|metro|away|from (?:each|both|you))\b|駅(?:から|に|まで|も)(?:も|すぐ|近|徒歩|歩|\d)|駅の(?:近|そば|すぐ|目の前)|駅(?:前|近|チカ)|(?:電車|車|徒歩|バス)で?(?:約)?\d+分|(?:^|[^지구])역(?:에서|이랑| ?근처| ?앞)|(?:지하철|차|버스|걸어서)(?:로)? ?\d+분|(?:地铁|地鐵|车|捷運|捷运|火车)站(?:旁|附近|口|出来|出來|很近|走)|(?:地铁|开车|步行|走路|坐车)(?:大概|约)?\d+ ?分|(?:près|proche|à côté|à deux pas|en face) (?:du|de la|des) (?:métro|gare|station|rer)\b|\b(?:vicino|accanto|a due passi|di fronte) (?:alla|dalla) (?:stazione|metro|fermata)\b|\b(?:nahe|neben|direkt am|gleich am|nicht weit vom) (?:dem |der )?(?:\w+-)?(?:Bahnhof|U-Bahn|S-Bahn|Haltestelle)|\b(?:cerca|al lado|a dos pasos|enfrente) (?:de la|del) (?:metro|estaci[oó]n|parada)\b|\b(?:perto|ao lado|pertinho|em frente) (?:do|da|à|ao) (?:metr[oô]|esta[cç][aã]o)(?!\p{L})/iu;
+
+// How good it is, how it feels in there: nobody has told her, and she hasn't been. In the languages she's asked in.
+const PRAISE = /\b(?:incredible|amazing|delicious|excellent|fantastic|legendary|outstanding|superb|perfect|rich|great|best|killer|top-notch) (?:[\w-]+ ){0,2}(?:broth|bowls?|food|noodles?|ramen|pizzas?|pasta|dumplings?|tacos?|sushi|coffee|cocktails?|drinks|wines?|desserts?|pastries|atmosphere|ambian[cs]e|vibes?|service|views?|music|patio|courtyard)\b|\b(?:cozy|cosy|lively|buzzy|buzzing|intimate|charming|laid-back|candlelit|quiet|romantic|relaxed|vibrant) (?:[\w-]+ ){0,2}(?:spot|place|room|atmosphere|ambian[cs]e|vibe|feel|setting|corner|space|bar|restaurant)\b|\bhas (?:a |an )?(?:great|lovely|nice|good|warm|cozy|cosy|lively) (?:feel|vibe|atmosphere|energy)\b|super ambiance|\bmerveill|\bchaleureu|\bconvivial|\b(?:ambiance|cadre|atmosphère) (?:(?:plus|très|assez|bien|vraiment) )?(?:chaleureu|cosy|intim|romantiq|anim|convivial|décontract|feutr)|\bdélicieu(?:x|se)|valeur sûre|\batmosfera \p{L}+|\bdelizios[oaie]|\bbuonissim|\bsquisit|\baccoglient|(?:gemütlich|lebhaft|romantisch|toll|entspannt|lebendig|besonder)\p{L}* (?:\p{L}+ )?(?:atmosphäre|stimmung|küche|ambiente)|\blecker|großartig|köstlich|hervorragend|\bgemütlich|\bambiente (?:acogedor|íntimo|tranquilo|romántico|animado|relajado|aconchegante|romântico|gostoso|descontraído)|\bdelicios[oa]s?\b|riqu[ií]sim|buen[ií]sim|\bacogedor|\bacolhedor|\baconchegante|\bmaravil(?:l|h)os|美味し|おいし|絶品|雰囲気(?:が|の|も)(?:良|い|よ|落|素敵)|落ち着いた|隠れ家|맛있|분위기(?:가|도|이)? ?(?:좋|아늑|조용|있)|아늑한|好吃|美味|氛围(?:很|也)?(?:好|浪漫|安静|不错)|环境(?:很|也)?(?:好|安静|不错)|氣氛/iu;
+
+// ---------- The language they wrote in ----------
+
+const LETTERS_OF: [string, RegExp][] = [['Japanese', /[\u3040-\u30ff]/gu], ['Korean', /[\uac00-\ud7af]/gu], ['Chinese', /[\u4e00-\u9fff]/gu], ['Arabic', /[\u0600-\u06ff]/gu], ['Hebrew', /[\u0590-\u05ff]/gu], ['Hindi', /[\u0900-\u097f]/gu], ['Bengali', /[\u0980-\u09ff]/gu], ['Thai', /[\u0e00-\u0e7f]/gu], ['Russian', /[\u0400-\u04ff]/gu], ['Greek', /[\u0370-\u03ff]/gu]];
+const SMALL: Record<string, Set<string>> = Object.fromEntries(Object.entries({
+  English: 'the and is are was we you your it its to for in on of at with that this can could what where how do does would i my our if or be have has want will not so but from they there here when',
+  French: 'le les un une des du est et on nous vous dans pour avec où ce ça qui que je tu sur pas plus au aux serait bien moi toi mon ma notre votre quoi quand comment peut avez es suis sont chez cette elle il',
+  Spanish: 'el los las una es y nos con para por qué que dónde donde cómo cuando cuándo yo tú mi tu muy está están somos hay algo quiero queremos podemos puedo cerca nuestro nuestra sábado mañana pero como lo se del al',
+  Italian: 'il lo gli una è e ci con per che dove come quando io tu mio mia noi voi sono siamo abbiamo vorrei possiamo qualcosa vicino questa questo sera nostro nostra del della di da al alla non più anche',
+  German: 'der die das ein eine einen ist und wir ihr ich du mit für wo wie was wann können kann essen gehen am im uns euch nicht auch oder es zu den dem von bei haben hat möchte wollen heute',
+  Portuguese: 'o os as um uma é e nos com para por que onde como quando eu você vocês meu minha nosso nossa são somos temos queria podemos algo perto não sim do da no na em ao à mais também',
+  Dutch: 'de het een is en wij we jullie ik jij met voor waar hoe wat wanneer kunnen kan niet ook of te van bij hebben heeft vanavond onze mijn iets',
+  Turkish: 've bir bu için nerede ne nasıl biz siz ben sen ile çok var mı mi bize bizim akşam bugün yarın gibi de da',
+  Vietnamese: 'và là của ở đâu chúng mình tôi em anh có không cho với một này tối nay ngày đi ăn gì thế nào được',
+  Indonesian: 'dan yang di ke dari untuk dengan ini itu kita kami aku kamu saya mau bisa apa mana malam nanti ada tidak yuk makan',
+  Polish: 'i w na z do się jest nie to że gdzie jak co kiedy my wy ja ty dla czy mamy możemy dziś wieczorem chcemy',
+  Swedish: 'och är att vi ni jag du med för var hur vad när kan inte också en ett det som på till av ikväll oss',
+}).map(([k, v]) => [k, new Set(v.split(' '))]));
+const small = (t: string): [string, number][] => { const w = t.toLowerCase().normalize('NFC').match(/[\p{Script=Latin}'’]+/gu) ?? []; return Object.entries(SMALL).map(([k, set]): [string, number] => [k, w.filter(x => set.has(x)).length]).sort((a, b) => b[1] - a[1]); };
+/** The language a message is in, by its letters or its small words. Null when there's too little to tell. */
+export function tongue(t: string): string | null {
+  const all = (t.match(/\p{L}/gu) ?? []).length; if (!all) return null;
+  const kana = LETTERS_OF[0][1], own = LETTERS_OF.map(([k, re]): [string, number] => [k, t.match(re)?.length ?? 0]).sort((a, b) => b[1] - a[1])[0];
+  if (own[1] / all > .3) return own[0] === 'Chinese' && (t.match(kana)?.length ?? 0) > 1 ? 'Japanese' : own[0];
+  const [a, b] = small(t); return a[1] >= 2 && a[1] > b[1] ? a[0] : null;
+}
+/** Asked in one language and answered in English, which a small model slips into when the couple's own pages are in it */
+const slipped = (ask: string, said: string): string | null => {
+  const theirs = tongue(ask); if (!theirs || theirs === 'English') return null;
+  const now = tongue(said); return now === 'English' ? theirs : null;
+};
+
+// ---------- Where they live ----------
+
+const LIVES = /\b(?:live|lives|living|moved|moving|relocat\w*|based in|resid\w*|our (?:new )?(?:home|place|apartment|city))\b|住(?:んで|み|む|ん)|引っ?越|暮らし|在住|移住|살(?:아|고|게|아요|았)|이사|거주|住在|搬(?:到|去|家|来)|定居|\bhabit|\bvi(?:s|vons|t) (?:à|en|au|aux)\b|déménag|\bviv(?:o|iamo|e|imos) (?:a|in|en)\b|\babit|trasferi|\bwohn|\bleb(?:e|en|t) (?:in|auf)\b|gezogen|umzieh|\bmudad|\bmudamos|\bmudei|\bmor(?:o|amos|a|ando) (?:em|no|na)\b|\bvivemos\b|نعيش|أعيش|نسكن|أسكن|انتقل|sống ở|chuyển (?:đến|tới)|tinggal di|pindah ke|yaşıyo|taşın|oturuyo|อยู่ที่|ย้าย|жив(?:ем|ём|у)|переехал|mieszka|przeprowadz|\bwoon|verhuisd|\bbor i\b|flyttat/iu;
+/** Asking for a table in Reykjavik isn't moving to Iceland. `asked`: what she'd just written, so that "Tokyo" can answer "where do you live?" */
+export const saysHome = (t: string, asked = ''): boolean => LIVES.test(t) || (t.trim().split(/\s+/).length <= 5 && LIVES.test(asked) && /[?？]/.test(asked));
+
+/** The places she was handed, by name: "…: Ramen Shu (Noodle, 34308 Alvarado-Niles Road; open until 21:00); Delfina (…" */
+export const listed = (given: string): string[] => { const at = given.search(/real places are shown|Real places, for you/); return at < 0 ? [] : [...given.slice(at).split(/ All around /)[0].matchAll(/(?::|\);) ([^;(]{2,70}) \(/g)].map(m => m[1].replace(/^.*: /, '').trim()); };
+const mentions = (said: string, name: string): boolean => { const s = ` ${fold(said)} `, n = fold(name); return s.replace(/ /g, '').includes(n.replace(/ /g, '')) || n.split(' ').some(w => (/[\u2e80-\uffdc]/.test(w) ? w.length > 1 && s.replace(/ /g, '').includes(w) : w.length > 3 && !LARGE.has(w) && !/^(?:cafe|restaurant|ristorante|trattoria|bistro|kitchen|house|taqueria|gelateria|bar)$/.test(w) && s.includes(` ${w} `))); };
+
 // ---------- The answer, held against it ----------
 
 export interface Amiss { why: string; only: string[]; now?: boolean }      // now: she's given nothing but the tool, straight away
@@ -66,15 +151,28 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
   if (parts.length && worked < parts.length) return { why: `You set out to do ${parts.length} things: ${parts.map((p, i) => `${i + 1}) ${p}`).join(' ')}. So far there ${worked === 1 ? 'is' : 'are'} only ${worked} (${ran.filter(t => t !== 'take_time').join(', ') || 'none'}). Do what's missing now, with your tools, then answer. If something can't be done from here, say so.`, only: [] };
   if (linksIn(ask).length && !has('read_link') && !did) return { why: 'They sent a link and you have not opened it. You know nothing about that page yet: open it now with read_link.', only: ['read_link'], now: true };
   if (asksAgain(ask) && !has('do_later') && !has('stop_doing') && !has('date_night') && !has('set_goal') && (has('remind_me') || (!did && saysDone(said)))) return { why: 'They asked for something that comes again and again. remind_me comes only once. Set it with do_later and its every, and do not say it is set before it is.', only: ['do_later'], now: true };
+  if (!has('undo') && !did && asksUndo(ask)) return { why: 'They want what you did last taken back, and nothing has been yet. Call undo now, and say what is gone in a few words.', only: ['undo'], now: true };
   if (!has('in_app') && !did && asksShow(ask)) return { why: 'They want to see or hear it, and it is in the app: open it with in_app, and answer in the same breath.', only: ['in_app'], now: true };
   if (!ran.length && asksWeather(ask)) return { why: 'You cannot see the weather or the sun from here, and you wrote as if you could. Look now with look_outside.', only: ['look_outside'], now: true };
   if (!ran.length && asksPast(ask)) return { why: 'You are only shown their last pages, and this is about earlier. You have not looked, so you do not know. Look now with look_back.', only: ['look_back'], now: true };
+  if (ran.filter(t => t === 'look_back').length === 1 && !did && NOT_FOUND.test(said)) return { why: 'You looked once and gave up. Look again, with other words: short ones, the thing itself rather than the feeling, in the language their pages are written in, and without from and to unless they named a day. If it still is not there, say so.', only: ['look_back'], now: true };
   if (!has('settle') && !did && wantsCards(ask)) return { why: 'The two of them cannot decide, and you picked for them or gave a list. That does not settle it. Deal cards with settle now, three to ten of them, the real places you just found among them if you looked; each of them swipes alone, and what both want is it.', only: ['settle'], now: true };
   if (!has('settle') && !did && isStuck(ask) && CARDS.test(said)) return { why: 'You wrote about cards, and there are none yet: nothing has been dealt. Deal them now with settle, three to ten of them, each something they could really pick.', only: ['settle'], now: true };
   if (!did && !onlyThanks(ask) && saysDone(said)) return { why: 'It says something is done, but no tool did it this time, so nothing has been saved, set or sent. If their last message asks for it, call the tool now, and if it cannot be done, say so plainly. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.', only: OWN };
   if (CARD.test(said)) return { why: "You wrote about a card of theirs. You have none, and you can't pay: they pay on the shop's own page, after their tap. Say it again without that.", only: [] };
   if (!did && HELD.test(said)) return { why: 'You wrote that something is ready or held for them, and all you did was look. Nothing is. Say what it is and that the link is how they get it, or get it ready with a tool that can.', only: [] };
   if (has('find_table') && HELD.test(said) && !/\b(?:tap|finish|confirm|link|below|book it|reserve it)\b/i.test(said)) return { why: 'You wrote as if a table were theirs. What is ready is the page to book it, with the day and the people filled in; whether it is free shows there. Say that, and that one tap opens it.', only: [] };
+  if (has('find_spots') && given) {
+    const who = strangers(said, given);
+    if (who.length) return { why: `You named ${who.join(' and ')}, and that is not among the places you found, nor in anything you were shown. It may have closed, or never have been there. Name only places that are in the list you got. If none of them is what they asked for, say that in a few words and offer the closest one, or look again with other words.`, only: [] };
+    // "駅前町" in an address she was given is an address
+    const told = given.slice(Math.max(0, given.search(/real places are shown|Real places, for you/))), far = [...said.matchAll(new RegExp(CLOSE.source, 'giu'))].some(m => !told.includes(m[0]));
+    if (far && !CLOSE.test(ask)) return { why: 'You wrote how close it is to a station, or how long it takes to get there. You were not told that, and the map does not know it. Say it again without it: what it is, which street, how late it is open, and how far it is when the list says so.', only: [] };
+  }
+  if (has('find_spots') && !did && !has('look_up') && !has('read_link') && !/[?？]/.test(said)) { const l = listed(given); if (l.length && !l.some(n => mentions(said, n))) return { why: `You found places and named none of them. Name the two or three that fit these two best, from the list you got (${l.slice(0, 6).join(', ')}).`, only: [] }; }
+  if (has('find_spots') && !has('look_up') && !has('read_link') && PRAISE.test(said)) return { why: `You wrote how good it is or how it feels there ("${PRAISE.exec(said)![0]}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
+  const theirs = slipped(ask, said);
+  if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [] };
   if (asksPast(ask) && given) {
     const known = daysIn(given), made = [...daysIn(said)].filter(d => !known.has(d));
     if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [] };

@@ -36,3 +36,12 @@ export function countryOfZone(tz: string | null | undefined): string | null {
   const one = ONE.split(' ').find(x => x.slice(3) === tz);
   return one ? one.slice(0, 2) : Object.keys(MANY).find(c => MANY[c].some(([zone]) => zone === tz)) ?? null;
 }
+
+const shown = new Map<string, string>();
+const hoursOf = (tz: string): string => {
+  let h = shown.get(tz);
+  if (h === undefined) { try { h = [1, 7].map(m => new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(Date.UTC(2026, m - 1, 15)).find(p => p.type === 'timeZoneName')?.value).join(); } catch { h = tz; } shown.set(tz, h); }
+  return h;
+};
+/** The same hour, winter and summer: a phone in Melbourne, in Salvador or in Mumbai ("Asia/Calcutta") goes by another name than the list above does */
+export const sameClock = (a: string | null | undefined, b: string | null | undefined): boolean => !!a && !!b && (a === b || hoursOf(a) === hoursOf(b));

@@ -57,7 +57,9 @@ test('Tool calls: shop_style and find_spots are checked before Bella acts', () =
   assert.deepEqual(validateToolCall('shop_style', { pieces: ['sofa', '', 'lounge chair', 'rug', 'lamp', 'desk'], style: 'mid-century', budget_each: 800 }),
     { name: 'shop_style', pieces: ['sofa', 'lounge chair', 'rug', 'lamp'], style: 'mid-century', budgetEach: 800 });
   assert.equal(validateToolCall('shop_style', { pieces: [] }), null);
-  assert.deepEqual(validateToolCall('find_spots', { what: 'ramen', where: 'Mission, San Francisco' }), { name: 'find_spots', what: 'ramen', where: 'Mission, San Francisco', when: null });
-  assert.deepEqual(validateToolCall('find_spots', { what: 'ramen', where: 'Mission', when: '2026-12-29T19:30:00-08:00' }), { name: 'find_spots', what: 'ramen', where: 'Mission', when: '2026-12-29T19:30' });
+  assert.deepEqual(validateToolCall('find_spots', { what: 'ramen', where: 'Mission, San Francisco' }), { name: 'find_spots', what: 'ramen', where: 'Mission, San Francisco', when: null, between: null });
+  assert.deepEqual(validateToolCall('find_spots', { what: 'ramen', where: 'Mission', when: '2026-12-29T19:30:00-08:00' }), { name: 'find_spots', what: 'ramen', where: 'Mission', when: '2026-12-29T19:30', between: null });
+  assert.deepEqual(validateToolCall('find_spots', { what: 'dinner', where: 'Oakland', between: 'San Jose' }), { name: 'find_spots', what: 'dinner', where: 'Oakland', when: null, between: 'San Jose' }, 'two front doors');
+  assert.equal((validateToolCall('find_spots', { what: 'dinner', where: 'Oakland', between: ' ' }) as { between: string | null }).between, null);
   assert.equal(validateToolCall('find_spots', { what: 'ramen' }), null);
 });

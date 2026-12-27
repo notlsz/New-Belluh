@@ -8,6 +8,8 @@ import { useI18n, useUi } from '../i18n';
 import planActions from '../i18n/ui/planActions';
 import datesUi from '../i18n/ui/dates';
 import { TONES } from '../lib/deck';
+import { openLine, type OpenOn } from '../lib/openHours';
+import { tails } from '../lib/tails';
 import { Emoji } from '../lib/emoji3d';
 
 /** What Bella brings lies on white cards on the room's color: one main button in ink, the others quiet */
@@ -29,7 +31,7 @@ const BelluhActions: React.FC<{
   onAsk?: (prompt: string) => void;
   onBusy?: (busy: boolean) => void;
 }> = ({ msg, partnerName, onAdded, onCompose, onAsk, onBusy }) => {
-  const { d, f } = useI18n(); const A = d.app.acts;
+  const { d, f, tag } = useI18n(); const A = d.app.acts;
   const T = useUi(planActions).acts, { yours: yourDates, duo } = useUi(datesUi);
   const [status, setStatus] = useState<string | undefined>(msg.meta?.status);
   const [busy, setBusy] = useState(false);
@@ -41,7 +43,8 @@ const BelluhActions: React.FC<{
   const links: { label: string; url: string }[] = (Array.isArray(msg.meta?.links) ? msg.meta.links : []).filter((l: any) => !products.some(p => p.url === l.url));
   const kind = msg.meta?.kind;
   // Real places Bella found for a plan, each one tap from booking or directions
-  type SpotCard = { name: string; kind: string; address: string | null; phone: string | null; website: string | null; hours: string | null; map: string; bookable: boolean };
+  type SpotCard = { name: string; kind: string; address: string | null; phone: string | null; website: string | null; map: string; bookable: boolean; on?: OpenOn | null };
+  const open = (x: SpotCard) => openLine(x.on, tag);
   const spots: SpotCard[] = Array.isArray(msg.meta?.spots) ? msg.meta.spots.filter((x: any) => typeof x?.name === 'string' && typeof x?.map === 'string' && x.map.startsWith('https://')) : [];
   // What Belluh got ready, waiting for "I booked it" so it can go in the calendar, the reminders and the journal
   type Card = {
@@ -160,10 +163,10 @@ const BelluhActions: React.FC<{
         <div className="mt-3 w-[calc(100vw-3.9rem)] pr-4 md:w-full md:pr-0 flex gap-2.5 overflow-x-auto no-scrollbar">
           {spots.map(x => (
             <div key={`${x.name}|${x.address}`} className={`shrink-0 w-[286px] p-5 flex flex-col ${CARD}`}>
-              <p className="font-display text-[1.5rem] leading-[1.08] text-slate-900 line-clamp-2">{x.name}</p>
+              <p className={`font-display text-[1.5rem] leading-[1.08] text-slate-900 ${tails(x.name)}`}>{x.name}</p>
               <p className="mt-1 text-[15px] font-semibold text-slate-600">{x.kind}</p>
               {x.address && <p className="mt-3 flex items-start gap-2 text-[15px] text-slate-700 leading-snug"><MapPin size={18} className="shrink-0" /><span className="line-clamp-2">{x.address}</span></p>}
-              {x.hours && <p className="mt-1.5 flex items-center gap-2 text-[15px] text-slate-700"><Clock size={18} className="shrink-0" /><span className="truncate">{x.hours}</span></p>}
+              {open(x) && <p className="mt-1.5 flex items-start gap-2 text-[15px] leading-snug text-slate-700"><Clock size={18} className="shrink-0" /><span className="tabular-nums">{open(x)}</span></p>}
               <div className="mt-auto pt-4 flex flex-wrap items-center gap-1.5">
                 {x.bookable && onAsk && (
                   <button onClick={() => { trackEvent('belluh_spot_reserve', {}); onAsk(x.address ? f(T.bookAtAddress, { name: x.name, address: x.address }) : f(T.bookAt, { name: x.name })); }}

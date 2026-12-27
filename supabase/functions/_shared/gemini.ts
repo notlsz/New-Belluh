@@ -202,7 +202,9 @@ export async function chatWithTools(opts: {
     return retry && !looksLikeToolEcho(retry) ? retry : null;
   };
   const has = new Set((opts.tools as { name?: string }[]).map(t => t?.name));
-  const given = () => `${opts.system}\n${contents.map(c => c.parts.map(p => p.text ?? (p.functionResponse ? JSON.stringify(p.functionResponse) : '')).join(' ')).join('\n')}`;
+  // What she wrote and nobody saw is not something she was shown, and neither is being told what was wrong with it
+  const unsaid = new Set<GeminiContent>();
+  const given = () => `${opts.system}\n${contents.filter(c => !unsaid.has(c)).map(c => c.parts.map(p => p.text ?? (p.functionResponse ? JSON.stringify(p.functionResponse) : '')).join(' ')).join('\n')}`;
   const run = async (p: GeminiPart): Promise<GeminiPart> => {
     const { name, args } = p.functionCall!, key = same(p), again = did.has(key), step = { name, args: args ?? {} };
     if (!again && tired(p)) return { functionResponse: { name, response: { ok: false, error: "That was tried already and didn't work. Don't try it again. Go on without it, and say in a few words what you couldn't do." } } };
@@ -223,7 +225,8 @@ export async function chatWithTools(opts: {
     if (!calls.length) {
       const wrong = told < 2 ? opts.check?.(words(reply), ran, given()) : null;
       if (!wrong) return finish(reply);
-      told++; contents.push({ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_SO(wrong.why) }] });
+      const back: GeminiContent[] = [{ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_SO(wrong.why) }] }];
+      told++; back.forEach(c => unsaid.add(c)); contents.push(...back);
       // Told once, she does it or says something else. If she only says it again, or couldn't have known, she's given nothing but the tools for it.
       const may = wrong.only.filter(n => has.has(n)); if (may.length && (wrong.now || told > 1)) only = may;
       continue;

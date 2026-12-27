@@ -57,13 +57,15 @@ marked Sensitive can't be read back and have to come from where they were made.
 ## The domain
 
 belluh.com's DNS is at IONOS (`ns1023.ui-dns.de` and three more) and its mail is Zoho (MX `mx.zoho.com` 10,
-`mx2.zoho.com` 20, `mx3.zoho.com` 50, SPF `v=spf1 include:zohomail.com ~all`). Pages can serve the bare belluh.com
-only when the domain's DNS is on Cloudflare, so:
+`mx2.zoho.com` 20, `mx3.zoho.com` 50, SPF `v=spf1 include:zohomail.com ~all`, and Zoho's signature, the TXT at
+`zoho._domainkey.belluh.com`: 415 characters, copy it whole from `dig TXT zoho._domainkey.belluh.com`, not from a
+list that cuts it short). There is no `_dmarc`, `mail`, `autodiscover` or `send` record (looked up on 2026-12-27). Pages
+can serve the bare belluh.com only when the domain's DNS is on Cloudflare, so:
 
 1. Cloudflare, Add a domain, `belluh.com`, Free plan. Cloudflare copies the records it finds.
 2. Before going on, compare its list with IONOS's (IONOS, Domains & SSL, belluh.com, DNS) and add anything missing,
-   above all the mail records: the three Zoho MX, the SPF TXT, Zoho's DKIM TXT (`<selector>._domainkey`, the
-   selector is in Zoho Mail Admin, Domains, Email Configuration) and any verification TXT. Delete the two Vercel
+   above all the mail records: the three Zoho MX, the SPF TXT and Zoho's DKIM TXT at `zoho._domainkey`. Cloudflare's
+   own look often misses that last one, and without it mail from belluh.com lands in spam. Delete the two Vercel
    records (the apex A `216.198.79.1` and the `www` CNAME to `vercel-dns-017.com`).
 3. IONOS, belluh.com, Name servers: use custom name servers, the two Cloudflare names.
 4. Once Cloudflare shows the domain Active: Workers & Pages, belluh, Custom domains, add `belluh.com` and

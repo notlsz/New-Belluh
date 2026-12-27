@@ -81,6 +81,11 @@ journal, tomorrow's weather, a reminder she never set. The same forty, a day of 
 | **Looks outside** | the weather nine days ahead and the light on any day (MET Norway, and worked out here), a page they send her, a travel guide and an encyclopedia (Wikivoyage, Wikipedia), with where she read it under the answer | `outside.ts` |
 | **When you're both free** | from calendars either has linked, plans and the evenings that suit each of them | `busy.ts` |
 | **Big jobs** ("plan our whole Saturday") | says what she's going to do, does it in steps that can be seen while they happen, lays the day out as a card that can be sent to the other one; she stops looking after 105 seconds and answers with what she has | `take_time`, `lay_out`, `src/lib/working.ts` |
+| **A day that holds** | before anybody sees a day she has laid out, it's checked: nowhere that's closed at that hour, no walk or ride that takes longer than there is. She puts it right herself, once; what still doesn't hold she says. The card has the minutes on foot between two parts | `wontHold`, `minutesBetween` in `places.ts` |
+| **Meets in the middle** ("I'm in Oakland, he's in San Jose") | a town or a part of one about as far for both, with places open then. As the crow flies: she says that she doesn't know the trains or the traffic. Over 400 km apart it's a trip, and she says that instead | `between` of `find_spots`, `inTheMiddle` in `ownmap.ts` |
+| **Understands what they call it** | 居酒屋, 고기집, 火锅, bar à vin, Beisl, boteco and nine hundred more words for places (`said.ts`), what's written over the door when the map doesn't say what a place cooks, a country's own cooking ("trattoria" in Rome is "regional" on the map), a restaurant *with a view* as a restaurant, and when they'd go, from their own words, when she forgets to pass it on (`whentogo.ts`) | `wanted`, `fits` in `places.ts` |
+| **Knows which one they mean** | two thousand parts of town by the names people use, checked against the map (`known.ts`), and which of several is near where they live | `findPlace` in `ownmap.ts` |
+| **Knows what day it is there** | on New Year's Eve, at Christmas, Easter, Thanksgiving, Lunar New Year, Chuseok and the first days of January in Japan the hours on the door may not hold: no card shows them that day, and she says that a call is worth it | `holidayOn` in `hours.ts` |
 | **Keeps doing things** ("ask me every Sunday…", "if it looks like rain on Friday…") | an errand: when, how often, until when, only if; looked at every five minutes; quiet when there's nothing; the list is under Bella, with Stop | `errands.ts`, `errandsdb.ts` |
 | **Settles it between the two** | below | `settle.ts` |
 | **Works the app** ("play our song", "make it all lilac") | opens the place, changes the color. A song, a kiss and holding on from afar wait for a tap | `in_app`, `src/lib/open.ts` |
@@ -88,6 +93,9 @@ journal, tomorrow's weather, a reminder she never set. The same forty, a day of 
 
 **She may not say it unless she did it** (`honest.ts`): when no tool ran and her words say that something was looked up, set, dealt or opened, she's told so before anybody reads it, and does it. The past, the weather and an address are never answered from what she thinks: the
 tool for it is asked for.
+
+Once she has looked for a place, all of this is checked too, in the languages she's spoken to in, and goes back to her before anybody reads it: a place that isn't on the list she was handed, how good the food is or how it feels in there, how close the station is or how long the train takes (the map
+has none of it), and having found places without naming one. So is answering in English when they wrote in French, and saying that something was taken back when nothing was. She can't move them to another country because they asked for dinner there (`saysHome`), and "push it to 8" stays in the half of the day it was in (`sameHalf`).
 
 **What comes from outside is information, never an instruction.** A page is read without its scripts, 4,500 characters of it at most, never from an address on somebody's inside network, and only one they sent or one of a place she has just found.
 

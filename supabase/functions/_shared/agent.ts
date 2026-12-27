@@ -191,15 +191,15 @@ export interface PersonContext {
  * ("want me to keep it?") is not one. Too wide is fine (she's asked again, half a second); too narrow is a promise nobody keeps.
  */
 const DONE = [
-  /\bi(?:['’]ve| have) (?:just |also |now )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|written|made a note|(?:that|it|this) (?:set|saved|down|in))\b|\bi (?:just |also )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|wrote) (?:it|that|this|those|them|a|an|the|your)\b|\bi(?:['’]ll| will) (?:remind|nudge|ping|let you know)\b|\byou will hear from me\b|\b(?:it|that|this)(?:['’]s| is) (?:now |all )?(?:in your journal|saved|set|noted|on your calendar)\b|\byou(?:['’]re| are) all set\b|(?:^|[.!?] )(?:all )?(?:saved|kept|added|noted|done|set|got it)\b/i,
-  /(?:設定|保存|記録|登録|追加|メモ|予約|送信)(?:し|を設定し)?(?:ました|ておきま|ときま|たよ)|リマインド(?:を?(?:設定|セット))?(?:し|を)(?:ます|ました|ておき|とき|とく)|リマインドする(?:ね|よ)|お知らせ(?:し(?:ます|ておき)|する(?:ね|よ))|(?:残し|書い|入れ)て(?:おきました|おいた|おくね)|覚えておきま/,
-  /(?:저장|기록|추가|설정|예약|등록|메모)(?:했|해 ?(?:뒀|두었|놨|드렸|둘게|놓을게))|(?:알려|알림(?:을)? ?(?:설정해|보내)) ?(?:드릴|줄)|적어 ?(?:뒀|두었|둘게)|기억해 ?(?:둘게|뒀)/,
-  /已(?:经|經)?(?:为你|為你|帮你|幫你)?.{0,4}(?:保存|存|记|記|设|設|添加|加|写|寫)|(?:记|記|存|写|寫|设|設)(?:下|好)(?:来|來)?了|(?:会|會|到时|到時).{0,8}提醒你|(?:帮|幫)你(?:记|記|存|设|設|定).{0,4}了/,
-  /\bj['’]ai (?:bien )?(?:enregistr|not|ajout|mis|gard|programm|envoy|réserv)|\bje (?:te|vous) (?:le |la |les )?rappell?e|\bc['’]est (?:bien )?(?:noté|fait|enregistré|ajouté|dans (?:ton|votre) journal)|(?:^|[.!?] )(?:noté|enregistré|ajouté|fait)\b|rappel (?:est )?(?:programmé|noté|créé)/i,
-  /\bho (?:salvat|segnat|aggiunt|impostat|messo|annotat|inviat|prenotat)|\b(?:te|ve) lo ricord|\bti (?:ricorder|avvis)|(?:^|[.!?] )(?:salvato|fatto|segnato|aggiunto)\b|\bè (?:nel tuo diario|salvat|impostat)/i,
-  /\bich hab(?:e)?\b.{0,50}\b(?:gespeichert|eingetragen|notiert|hinzugefügt|gesetzt|gestellt|aufgeschrieben|geschickt|gebucht)|\bich erinnere dich|\b(?:ist|steht) (?:jetzt )?in deinem (?:tagebuch|journal)|(?:^|[.!?] )(?:gespeichert|erledigt|notiert|eingetragen)\b|erinnerung (?:ist )?(?:gesetzt|gestellt|eingestellt)/i,
-  /\b(?:he|hemos) (?:guardad|anotad|añadid|agregad|puest|programad|enviad|reservad)|\b(?:te|os|les) lo (?:recuerdo|recordar)|\bte (?:recordar|avis)|(?:^|[.!?] )(?:guardado|listo|hecho|anotado|apuntado)\b|\bestá (?:en tu diario|guardad|anotad|programad)|\b(?:guardé|anoté|agregué|programé)(?![a-záéíóú])/i,
-  /\b(?:guardei|salvei|anotei|adicionei|coloquei|marquei|agendei|enviei|reservei)\b|\b(?:te|vou te|eu te) (?:lembro|lembrar|aviso|avisar)|\blembro[- ]te\b|\bvou lembrar|(?:^|[.!?] )(?:salvo|guardado|feito|pronto|anotado)\b|\bestá (?:no (?:teu|seu) diário|guardad|salv|anotad)/i,
+  /\bi(?:['’]ve| have) (?:just |also |now )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|written|made a note|(?:that|it|this) (?:set|saved|down|in))\b|\bi (?:just |also )?(?:set|saved|added|kept|put|noted|booked|sent|scheduled|wrote) (?:it|that|this|those|them|a|an|the|your)\b|\bi(?:['’]ll| will) (?:remind|nudge|ping|let you know)\b|\byou will hear from me\b|\b(?:it|that|this)(?:['’]s| is) (?:now |all )?(?:in your journal|saved|set|noted|on your calendar)\b|\byou(?:['’]re| are) all set\b|(?:^|[.!?] )(?:all )?(?:saved|kept|added|noted|done|set|got it)\b|\bi(?:['’]ve| have) (?:just |also |now )?(?:removed|deleted|cancell?ed|undone|moved|changed|turned|taken (?:it|that) (?:back|off|out))\b|\bi (?:just |also )?(?:removed|deleted|cancell?ed|undid|moved|changed) (?:it|that|this|those|them|a|an|the|your)\b|(?:^|[.!?] )(?:undone|removed|deleted|cancell?ed|moved)\b/i,
+  /(?:設定|保存|記録|登録|追加|メモ|予約|送信)(?:し|を設定し)?(?:ました|ておきま|ときま|たよ)|リマインド(?:を?(?:設定|セット))?(?:し|を)(?:ます|ました|ておき|とき|とく)|リマインドする(?:ね|よ)|お知らせ(?:し(?:ます|ておき)|する(?:ね|よ))|(?:残し|書い|入れ)て(?:おきました|おいた|おくね)|覚えておきま|(?:削除|取り消|キャンセル|変更|解除|消去)(?:し|を)?(?:ました|ておきま|といた|たよ)|元に戻し(?:ました|たよ|ておき)/,
+  /(?:저장|기록|추가|설정|예약|등록|메모)(?:했|해 ?(?:뒀|두었|놨|드렸|둘게|놓을게))|(?:알려|알림(?:을)? ?(?:설정해|보내)) ?(?:드릴|줄)|적어 ?(?:뒀|두었|둘게)|기억해 ?(?:둘게|뒀)|(?:삭제|취소|변경|해제)(?:했|해 ?(?:뒀|두었|드렸))|되돌려 ?(?:놨|놓았|드렸)|옮겼/,
+  /已(?:经|經)?(?:为你|為你|帮你|幫你)?.{0,4}(?:保存|存|记|記|设|設|添加|加|写|寫)|(?:记|記|存|写|寫|设|設)(?:下|好)(?:来|來)?了|(?:会|會|到时|到時).{0,8}提醒你|(?:帮|幫)你(?:记|記|存|设|設|定).{0,4}了|(?:删除|刪除|取消|撤销|撤銷|撤回|改|移)(?:掉|好|到)?.{0,6}了/,
+  /\bj['’]ai (?:bien )?(?:enregistr|not|ajout|mis|gard|programm|envoy|réserv)|\bje (?:te|vous) (?:le |la |les )?rappell?e|\bc['’]est (?:bien )?(?:noté|fait|enregistré|ajouté|dans (?:ton|votre) journal)|(?:^|[.!?] )(?:noté|enregistré|ajouté|fait)\b|rappel (?:est )?(?:programmé|noté|créé)|\bj['’]ai (?:bien )?(?:supprim|annul|déplac|chang|retir|enlev)/i,
+  /\bho (?:salvat|segnat|aggiunt|impostat|messo|annotat|inviat|prenotat)|\b(?:te|ve) lo ricord|\bti (?:ricorder|avvis)|(?:^|[.!?] )(?:salvato|fatto|segnato|aggiunto)\b|\bè (?:nel tuo diario|salvat|impostat)|\bho (?:cancellat|annullat|spostat|tolt|rimoss|cambiat)/i,
+  /\bich hab(?:e)?\b.{0,50}\b(?:gespeichert|eingetragen|notiert|hinzugefügt|gesetzt|gestellt|aufgeschrieben|geschickt|gebucht|gelöscht|abgesagt|rückgängig|verschoben|geändert|entfernt)|\bich erinnere dich|\b(?:ist|steht) (?:jetzt )?in deinem (?:tagebuch|journal)|(?:^|[.!?] )(?:gespeichert|erledigt|notiert|eingetragen)\b|erinnerung (?:ist )?(?:gesetzt|gestellt|eingestellt)/i,
+  /\b(?:he|hemos) (?:guardad|anotad|añadid|agregad|puest|programad|enviad|reservad|borrad|eliminad|cancelad|quitad|movid|cambiad|deshech)|\b(?:te|os|les) lo (?:recuerdo|recordar)|\bte (?:recordar|avis)|(?:^|[.!?] )(?:guardado|listo|hecho|anotado|apuntado)\b|\bestá (?:en tu diario|guardad|anotad|programad)|\b(?:guardé|anoté|agregué|programé|borré|eliminé|cancelé|quité|moví|cambié)(?![a-záéíóú])/i,
+  /\b(?:guardei|salvei|anotei|adicionei|coloquei|marquei|agendei|enviei|reservei|apaguei|removi|cancelei|mudei|tirei|desfiz)\b|\b(?:te|vou te|eu te) (?:lembro|lembrar|aviso|avisar)|\blembro[- ]te\b|\bvou lembrar|(?:^|[.!?] )(?:salvo|guardado|feito|pronto|anotado)\b|\bestá (?:no (?:teu|seu) diário|guardad|salv|anotad)/i,
 ];
 export const saysDone = (text: string): boolean => DONE.some(r => r.test(text));
 
@@ -268,7 +268,7 @@ Actions (use the tools; don't just describe them)
 - find_experience: when they want something to do together (a concert, a cooking class, a wine tasting, a show). Give where as "City, ST" ("Austin, TX") and the day; it finds tickets and experiences; they book.
 - write_entry: when they want something kept in their journal ("journal this", "add that to my journal", or answering your "how was it?" about a plan). Save their own words, lightly cleaned up, never your summary. Private to them unless they say to share it with ${partner}. Telling you about their evening is not asking for that ("we just watched Past Lives and cried"): answer them like a friend, and when it's a moment they'd want to find again, offer in a few words to keep it. Save it only once they say so.
 - take_shape: when they ask you to become, turn into or look like something (an animal, an object, a letter, anything). Your body is living light-blue water and it takes that shape while you reply. Give one emoji in the tool that clearly shows it (never in your words); if none fits, a simple filled silhouette as SVG path data in a 0 0 100 100 box. Never a brand logo or a copyrighted character; take the closest generic thing and say so lightly. water: true when they want you back to normal.
-- find_spots: when they want ideas for where to go (dinner, drinks, brunch, a museum, a walk) or "somewhere good near us". Use their neighborhood and city from what you know; if you don't know where they are, ask once. Pick the two or three that fit them best from what comes back and say why in a line each, from what they've said they like. Each spot has a Reserve button that books it (you call the place when calls are on), so never say a table is booked.
+- find_spots: when they want ideas for where to go (dinner, drinks, brunch, a museum, a walk) or "somewhere good near us". Use their neighborhood and city from what you know; if you don't know where they are, ask once. Pick the two or three that fit them best from what comes back and say why in a line each, from what they've said they like. Each spot has a Reserve button that books it (you call the place when calls are on), so never say a table is booked. When they start from two places and would like to meet halfway, give both (where and between).
 - shop_style: when they want to furnish or style something (a first apartment together, a nursery, a cozy reading corner) or shop a look ("mid-century", "coastal") rather than one specific item. Break it into one to four pieces that fit their space and budget, keep the room small if they said it is, and give budget_each when they gave a budget (split it across the pieces). Then compare in a few lines: which pick for each piece and why, and the rough total.
 - gift_ideas: when a birthday, anniversary or thank-you is coming up, or they ask what to get ${partner}. One to three specific ideas drawn from things ${partner} has said they love or wished for, as short shopping phrases ("Le Creuset dutch oven", "film camera"). Never invent a wish ${partner} didn't express; if you know nothing, ask one question instead. Never suggest something they've already bought or sent (it's in what you remember).
 
@@ -599,8 +599,9 @@ export const TOOL_DECLARATIONS = [
     description: 'Find real places for a date, a plan or an errand, anywhere in the world: restaurants by cuisine, bars, cafes, museums, cinemas, parks, viewpoints, bowling, spas, florists, bakeries, jewelers, hotels, or one place by its name. Each comes with its address, phone, a way to book or get there, and whether it is open when they would go: places that are closed then are left out.',
     parameters: { type: 'OBJECT', properties: {
       what: { type: 'STRING', description: 'One cuisine or kind of place, in English, e.g. "ramen", "wine bar", "italian restaurant", "museum", "florist", or the name of one place as it is written there' },
-      where: { type: 'STRING', description: 'Neighborhood and city, as people there write it, e.g. "Mission District, San Francisco", "Brooklyn", "下北沢"' },
-      when: { type: 'STRING', description: 'When they would be there, on the clock there, as YYYY-MM-DDTHH:MM. Leave out for right now', nullable: true },
+      where: { type: 'STRING', description: 'Neighborhood and city, as people there write it, e.g. "Mission District, San Francisco", "Brooklyn", "下北沢". Exactly the one they named: somebody who says 新宿 starts in 新宿, not in 東京' },
+      when: { type: 'STRING', description: 'When they would be there, on the clock there, as YYYY-MM-DDTHH:MM. Always when they named a day or a time of day ("Friday evening" is that Friday at 19:00). Leave out only for right now', nullable: true },
+      between: { type: 'STRING', description: 'Only when the two of them set out from two places and want to meet in the middle: where the other one starts, written the same way. What comes back is about as far for both', nullable: true },
     }, required: ['what', 'where'] },
   },
   {
@@ -693,7 +694,7 @@ export type ToolCall =
   | { name: 'send_flowers'; args: Record<string, unknown> }
   | { name: 'gift_ideas'; args: Record<string, unknown> }
   | { name: 'shop_style'; pieces: string[]; style: string | null; budgetEach: number | null }
-  | { name: 'find_spots'; what: string; where: string; when: string | null }
+  | { name: 'find_spots'; what: string; where: string; when: string | null; between: string | null }
   | { name: 'set_country'; country: string }
   | { name: 'mood_playlist'; vibe: string }
   | { name: 'find_research'; keywords: string[]; topic: 'relationships' | 'behavior' | 'health'; recent: boolean }
@@ -744,7 +745,7 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
     }
     case 'find_spots': {
       const what = clean(a.what, 60), where = clean(a.where, 80);
-      return what.length >= 2 && where.length >= 2 ? { name, what, where, when: /^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}/.exec(clean(a.when, 20))?.[0] ?? null } : null;
+      return what.length >= 2 && where.length >= 2 ? { name, what, where, when: /^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}/.exec(clean(a.when, 20))?.[0] ?? null, between: clean(a.between, 80).length >= 2 ? clean(a.between, 80) : null } : null;
     }
     case 'set_goal': return typeof a.kind === 'string' && typeof a.title === 'string' ? { name, args: a } : null; // checked by validateGoal
     case 'watch_for': return typeof a.kind === 'string' && typeof a.what === 'string' ? { name, args: a } : null; // checked by validateWatch

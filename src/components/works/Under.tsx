@@ -5,6 +5,7 @@ import { MapPin } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
 import '../../lib/emojiMore';
 import works from '../../i18n/ui/works';
+import card from '../../i18n/ui/dateCard';
 import { belluhAgent, type AgentMessage, type DayCard as Day } from '../../services/belluhAgent';
 import { cardsLeft, settle, type Settle } from '../../services/settle';
 import { isPlace, openPlace, opensByItself } from '../../lib/open';
@@ -20,12 +21,13 @@ const atNoon = (day: string) => new Date(`${day}T12:00:00`);
 
 /** A day, part by part: the time, what it is, and the few words that make it theirs. A place she really found opens on the map. */
 export const DayParts: React.FC<{ parts: Day['parts']; day: string }> = ({ parts, day }) => {
-  const { d, date, tag } = useI18n(), clock = (at: string) => { const x = new Date(`2026-01-01T${at}:00`); try { return x.toLocaleTimeString(tag, { hour: 'numeric', minute: '2-digit' }); } catch { return at; } }, many = parts.some(p => p.day !== day);
+  const { d, date, tag, f } = useI18n(), C = useUi(card), clock = (at: string) => { const x = new Date(`2026-01-01T${at}:00`); try { return x.toLocaleTimeString(tag, { hour: 'numeric', minute: '2-digit' }); } catch { return at; } }, many = parts.some(p => p.day !== day);
   return (
     <ol className="space-y-4" data-testid="day-parts">
       {parts.map((p, i) => (
         <li key={i}>
           {many && (i === 0 || parts[i - 1].day !== p.day) && <p className="mb-3 mt-1 font-display text-[1.3rem] leading-tight text-slate-900">{date(atNoon(p.day), { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
+          {!!p.walk && <p className="-mt-1 mb-3 pl-11 text-[14.5px] text-slate-500">{f(C.walk, { n: String(p.walk) })}</p>}
           <div className="flex items-start gap-3">
             <span className="w-8 shrink-0 pt-0.5" aria-hidden="true"><Emoji e={p.emoji} size={30} /></span>
             <div className="min-w-0 flex-1">

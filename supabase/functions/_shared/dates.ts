@@ -233,7 +233,7 @@ export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.t
  * The places worth offering the model for this evening: never one that's closed then, or that they've been to; the ones
  * the map knows are open first; what they've written about before the rest; and no wall of one cuisine.
  */
-export function shortlist(places: Place[], o: { at: At; been: string[]; words: string; avoid: string; seed: string; start?: number; eat?: number; rest?: number; near?: { lat: number; lng: number } | null }): Choice[] {
+export function shortlist(places: Place[], o: { at: At; been: string[]; words: string; avoid: string; seed: string; start?: number; eat?: number; rest?: number; near?: { lat: number; lng: number } | null; /** A day on which the hours on the door may not hold */ holiday?: boolean }): Choice[] {
   const words = o.words.toLowerCase(), avoid = o.avoid.toLowerCase();
   const wants = (re: RegExp, tag: string) => (re.test(avoid) ? tag : null);
   const needs = [wants(/vegan/, 'vegan'), wants(/vegetarian|veggie|no meat|végétarien|vegetar|ベジ|채식|素食/, 'vegetarian'), wants(/halal|ハラル|할랄|清真/, 'halal'), wants(/kosher|casher/, 'kosher'), wants(/gluten|celiac|coeliac/, 'gluten free'), wants(/wheelchair|step.?free|stairs|crutch|車椅子|휠체어|轮椅/, 'step free')].filter(Boolean) as string[];
@@ -253,7 +253,7 @@ export function shortlist(places: Place[], o: { at: At; been: string[]; words: s
     if (open === null && p.s === 'do' && !p.h && o.at.minutes >= 17 * 60 && /museum|gallery|aquarium|bookshop/.test(p.k)) continue;
     const said = [p.n, ...p.k.split(', ')].some(w => w.length > 3 && !/^(restaurant|cafe|bar|park|garden|museum)$/.test(w) && words.includes(w.toLowerCase()));
     const v = p.r + (open ? 3 : p.s === 'out' ? 3 : 0) + (said ? 6 : 0) + needs.filter(x => p.t.includes(x) || (x === 'vegetarian' && p.t.includes('vegan'))).length * 5 + jitter(o.seed, p.n) * 4 - (o.near ? metres(p, o.near) / 1500 : 0);
-    scored.push({ c: { ...p, i: 0, until: then.until ?? now.until, sure: open === true || (p.s === 'out' && !p.h) }, v });
+    scored.push({ c: { ...p, i: 0, until: then.until ?? now.until, sure: (open === true && !o.holiday) || (p.s === 'out' && !p.h) }, v });
   }
   scored.sort((a, b) => b.v - a.v);
   const take = (sorts: Sort[], n: number, each: number) => {
@@ -384,6 +384,10 @@ export function leaks(text: string, avoid: string[]): boolean {
   return avoid.some(a => (a.replace(/^[^:]{1,40}:/, '').toLowerCase().match(/[\p{L}]{4,}|[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]{2,}/gu) ?? []).some(w => !common.has(w) && said.includes(w)));
 }
 
+/** Somewhere to eat close by that's surely open after the first stop */
+const tableAfter = (first: Choice, list: Choice[], start: At): Choice | null => list.filter(c => c.s === 'eat' && !sameName(c.n, first.n) && metres(first, c) <= WALK && openAt(c.h, { ...start, minutes: Math.min(start.minutes + 75, 1439) }, 60).open === true)
+  .sort((a, b) => b.r - metres(first, b) / 300 - (a.r - metres(first, a) / 300))[0] ?? null;
+
 /**
  * Keeps an idea only if every part of it stands up: the numbers are on the list, the second stop is a walk away and
  * still open, it's inside what they like to spend, and no place is named that wasn't picked.
@@ -393,7 +397,9 @@ export function readIdeas(raw: unknown, o: { lists: [Choice[], Choice[]]; apart:
   const all = [...o.lists[0], ...o.lists[1]];
   const at = (from: Choice[], v: unknown) => (v === null || v === undefined || v === '' ? null : from.find(c => c.i === Number(v)) ?? undefined);   // undefined: a number that isn't there
   for (const x of list) {
-    const first = at(o.lists[0], x?.first), then = o.apart ? null : at(o.lists[0], x?.then), theirs = o.apart ? at(o.lists[1], x?.theirs) : null;
+    const first = at(o.lists[0], x?.first), named = o.apart ? null : at(o.lists[0], x?.then), theirs = o.apart ? at(o.lists[1], x?.theirs) : null;
+    // A bookshop at seven "and then something to eat" leaves two hungry people on a corner: when no table is named, it's the best one close by
+    const then = named === null && first && first.s !== 'eat' && !o.apart && o.budget !== 0 ? tableAfter(first, o.lists[0], o.start) : named;
     if (first === undefined || then === undefined || theirs === undefined) continue;
     if (o.apart && !!first !== !!theirs) continue;                                          // one table, not one table and an empty chair
     if (then && (!first || then.i === first.i)) continue;

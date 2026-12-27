@@ -17,6 +17,7 @@ import { eitherMayBeUnsafe } from './unsafe.ts';
 import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './prices.ts';
 import { payView, subsOf, covers, paymentsOn, remindNow, soldAt, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
+import { holidayOn } from './hours.ts';
 import { mapTurn } from './places.ts';
 import { areaPlaces, placeCalled, reachOf } from './ownmap.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
@@ -75,11 +76,11 @@ async function nominatim(q: string, country: string | null, limit = 1): Promise<
 }
 
 /** "Mission District, San Francisco" → a point, a radius to look within, and its clock. On our own map (ownmap.ts), and only if that can't be reached on the open map's. */
-export async function findArea(place: string, country: string | null, o: { tz?: string | null; home?: boolean } = {}): Promise<Found | null> {
+export async function findArea(place: string, country: string | null, o: { tz?: string | null; home?: boolean; /** Where they live, when it's known: "Fremont" is a part of Seattle and a city of its own */ near?: { lat: number; lng: number } | null } = {}): Promise<Found | null> {
   const p = place.replace(/\s+/g, ' ').trim().slice(0, 80);
   if (p.length < 2) return null;
-  return cached<Found>(`place:${o.home ? 'home:' : ''}${country ?? ''}:${o.tz ?? ''}:${p.toLowerCase()}`, 180, async () => {
-    const at = await placeCalled(p, { country, ...o }).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return undefined; });
+  return cached<Found>(`at:${o.home ? 'home:' : ''}${country ?? ''}:${o.tz ?? ''}:${o.near ? `~${Math.round(o.near.lat)},${Math.round(o.near.lng)}:` : ''}${p.toLowerCase()}`, 180, async () => {
+    const at = await placeCalled(p, { country, ...o, near: o.near ? { lat: o.near.lat, lng: o.near.lng } : null }).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return undefined; });
     if (at !== undefined) return at && { lat: +at.lat.toFixed(3), lng: +at.lng.toFixed(3), country: at.country, radius: reachOf(at.kind), tz: zoneAt(at.lat, at.lng, at.country), name: at.label, ...(at.rough ? { rough: true } : {}) };
     try {
       let hit = (await nominatim(p, country))[0];
@@ -214,8 +215,9 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
   const at = onClock(e.starts_at, lead.tz), theirs = onClock(e.starts_at, other.tz);
   const list = (ps: Place[], on: typeof at, s: Side, start: number) => shortlist(ps, {
     at: on, been: [...been, ...o.tried], words, avoid: avoid.join(' '), seed: `${r.id}:${e.day}:${o.tried.length}`, start, eat: apart ? 22 : 34, rest: apart ? 14 : 20,
-    near: o.hint === 'closer' && s.lat !== null ? { lat: s.lat, lng: s.lng! } : null,
+    near: o.hint === 'closer' && s.lat !== null ? { lat: s.lat, lng: s.lng! } : null, holiday: !!holidayOn(s.country, on.date),
   });
+  const feast = holidayOn(lead.country, at.date) ?? (apart ? holidayOn(other.country, theirs.date) : null);
   const a = list(near, at, lead, 1), b = apart ? list(far, theirs, other, a.length + 1) : [];
   const lists: [Choice[], Choice[]] = [a, b];
 
@@ -227,7 +229,10 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
     names: [lead.name, other.name], clocks: [say(e.starts_at, lead.tz), apart ? say(e.starts_at, other.tz) : null], places: [lead.place ?? 'home', apart ? other.place : null], lists, apart,
     budget, currency: currencyOf(lead.country), avoid, shared: words, facts: factsBlock(all.filter(x => x.is_shared), names),
     past: past.slice(0, 8).map(n => ({ title: wordsIn(n.idea, 'en').title, felt: feltTogether(n.felt_a, n.felt_b) })), tried: o.tried.slice(-8),
-    near: anniversary === undefined ? null : anniversary === 0 ? 'It is their anniversary that day.' : `Their anniversary is ${Math.abs(anniversary)} day${Math.abs(anniversary) === 1 ? '' : 's'} ${anniversary > 0 ? 'after' : 'before'} it.`,
+    near: [
+      anniversary === undefined ? null : anniversary === 0 ? 'It is their anniversary that day.' : `Their anniversary is ${Math.abs(anniversary)} day${Math.abs(anniversary) === 1 ? '' : 's'} ${anniversary > 0 ? 'after' : 'before'} it.`,
+      feast ? `That day is ${feast}: many places keep other hours, are full or are closed, so the hours in the lists may not hold. Let the evening belong to that day, and prefer what works without a booking.` : null,
+    ].filter(Boolean).join(' ') || null,
     customs: KITS[lead.country]?.culture ?? '', language: LANGUAGE[id], hint: o.hint,
   }), PLAN_SCHEMA, [], { calm: o.calm }).catch(() => null);
   const good = readIdeas(raw, { lists, apart, budget, avoid, lang: id, start: at });

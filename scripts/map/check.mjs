@@ -1,7 +1,9 @@
 // Is this a map? Asked of a new one before it replaces the last (.github/workflows/map.yml), with MAP_BASE where its files are.
 // Names people use in every part of the world, the places around them, and that nothing has shrunk against the map that's out now.
 //   MAP_BASE=http://127.0.0.1:4300 node --experimental-strip-types scripts/map/check.mjs
-import { areaPlaces, findPlace, readIndex, whereIs } from '../../supabase/functions/_shared/ownmap.ts';
+import { areaPlaces, findPlace, fold, readIndex, whereIs } from '../../supabase/functions/_shared/ownmap.ts';
+import { allKnown, knownAs } from '../../supabase/functions/_shared/known.ts';
+import { HELD_OUT } from './heldout.mjs';
 import { spotsFor } from '../../supabase/functions/_shared/places.ts';
 
 const HOME = { US: 'America/Los_Angeles', JP: 'Asia/Tokyo', FR: 'Europe/Paris' };
@@ -19,6 +21,12 @@ for (const [say, country, lat, lng, least] of NAMES) {
   if (!at || at.rough || Math.abs(at.lat - lat) > 0.04 || Math.abs(at.lng - lng) > 0.06) { wrong.push(`${say} is ${at ? `${at.label} ${at.lat},${at.lng}` : 'nowhere'}`); continue; }
   const n = (await areaPlaces(at, 3000)).length; if (n < least) wrong.push(`${say} has ${n} places, not ${least}`);
 }
+// Two thousand names people use for parts of town, each asked by somebody in that country; and some that are written down nowhere, for how well the rest is understood
+const off = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos(b.lat * Math.PI / 180)) * 111.2, missed = [], strayed = [], all = allKnown();
+for (const x of all) { const at = await findPlace(x.name, { country: x.country, tz: x.tz }); if (!at || !knownAs(fold(x.name)).some(k => k.country === x.country && off(at, k) < 4)) missed.push(`${x.name} (${x.city}) is ${at ? at.label : 'nowhere'}`); }
+for (const [say, country, lat, lng, tz] of HELD_OUT) { if (knownAs(fold(say.split(',')[0])).some(k => k.country === country)) { wrong.push(`${say} is in known.ts: it can't be held out`); continue; } const at = await findPlace(say, { country, tz }); if (!at || at.rough || off(at, { lat, lng }) > 5) strayed.push(`${say} (${country}) is ${at ? at.label : 'nowhere'}`); }
+console.log(`${all.length} known names, ${missed.length} missed; ${HELD_OUT.length} held out, ${strayed.length} missed`); for (const m of [...missed, ...strayed]) console.log('  ', m);
+if (missed.length > all.length * .01) wrong.push(`${missed.length} of the known names`); if (strayed.length > HELD_OUT.length * .06) wrong.push(`${strayed.length} of the names held out`);
 const zuni = (await spotsFor('Zuni Cafe', 'San Francisco', { country: 'US' })).spots[0]; if (zuni?.name !== 'Zuni Café' || !zuni.phone || !zuni.address) wrong.push(`Zuni Café is ${JSON.stringify(zuni)}`);
 const here = await whereIs(37.7599, -122.4148); if (here.city !== 'San Francisco' || here.country !== 'US' || !here.neighborhood) wrong.push(`the Mission is called ${JSON.stringify(here)}`);
 
