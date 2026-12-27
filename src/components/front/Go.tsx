@@ -5,6 +5,6 @@ import { useI18n } from '../../i18n';
 
 const Go: React.FC<{ /** '/draw#new', or an address of the app like '/signup' */ to: string; onGo: () => void; className?: string; testid?: string; children: React.ReactNode }> = ({ to, onGo, className, testid, children }) => {
   const { at } = useI18n(), [path, part] = to.split('#');
-  return <a href={`${path === '/signup' ? path : at(path)}${part ? `#${part}` : ''}`} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onGo(); }} className={className} data-testid={testid}>{children}</a>;
+  return <a href={`${path === '/signup' || path === '/try' ? path : at(path)}${part ? `#${part}` : ''}`} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onGo(); }} className={className} data-testid={testid}>{children}</a>;
 };
 export default Go;

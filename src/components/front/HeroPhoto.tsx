@@ -18,7 +18,7 @@ import { calm } from '../../lib/useSeen';
 /** How wide the whole photo is drawn, crop included (scripts/prerender.mjs asks for it ahead with the same words) */
 export const FIRST_SIZES = '(min-width: 1024px) and (min-aspect-ratio: 5/4) max(64vw, 81vh), max(100vw, 54vh)';
 
-const HeroPhoto: React.FC<{ onKiss: () => void; onStart: () => void }> = ({ onKiss, onStart }) => {
+const HeroPhoto: React.FC<{ onKiss: () => void; onStart: () => void; /** All of it, with two people we made up (docs/try.md) */ onTry: () => void }> = ({ onKiss, onStart, onTry }) => {
   const T = useUi(hero), { d, f, country, lang, place, own } = useI18n(), X = useUi(kissFront), [i, setI] = useState(0), app = leadingApp(country, lang), lines = sentences(app ? f(T.brand, { app }) : T.generic);
   const glass = useRef<HTMLCanvasElement>(null);
   // Where a kiss isn't talked about, the first thing said is another one of the three
@@ -42,6 +42,7 @@ const HeroPhoto: React.FC<{ onKiss: () => void; onStart: () => void }> = ({ onKi
           <Go to="/kiss" onGo={onKiss} className="deck-btn sm:px-7 bg-white text-slate-900 hover:bg-white/90" testid="hero-kiss">{X.look[i]}</Go>
           <Go to="/signup" onGo={onStart} className="deck-btn sm:px-5 text-white hover:opacity-70">{d.common.startFree}</Go>
         </div>
+        <Go to="/try" onGo={onTry} className="first-try" testid="hero-try">{X.all}</Go>
         <ul className="first-chips">{chips.map(([e, x]) => <li key={e} className="inline-flex items-center gap-2"><Emoji e={e} size={17} now />{x}</li>)}</ul>
       </div>
     </section>

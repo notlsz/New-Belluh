@@ -5,6 +5,8 @@ Belluh is for two, so nobody could see most of it alone: the museum, what the ot
 One tap on `/try` opens the whole app with two people we made up already living in it, a month behind them, and whoever is holding the phone is both: "Be Dan" at the bottom of the
 screen, and it's Dan's phone. No account, nothing to fill in, no second phone.
 
+Since 2026-12-27 the front page leads here too: one line under its two buttons, "Or try the whole app first" (`hero-try` in `src/components/front/HeroPhoto.tsx`), which the founder asked for.
+
 ## How it works
 
 - `src/lib/try.ts` makes two guests like anybody's (docs/one-tap.md) and connects them with an ordinary invitation. Their month (12 kisses, 8 portraits, 7 slips, 7 lines, two days worth remembering) goes in through the

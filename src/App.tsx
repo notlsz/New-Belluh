@@ -1540,6 +1540,7 @@ const App: React.FC = () => {
                 <LandingPage 
                     onGetStarted={() => { setAuthMode('signup'); setAuthView('auth'); }} 
                     onLogin={() => { setAuthMode('login'); setAuthView('auth'); }} 
+                    onTry={() => window.location.assign('/try')}
                 />
                 {legalModalOpen && <LegalModal type={legalModalOpen} onClose={() => setLegalModalOpen(null)} />}
                 {notification && <Toast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}

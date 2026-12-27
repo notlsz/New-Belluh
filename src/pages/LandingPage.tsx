@@ -62,9 +62,9 @@ const FaqItem: React.FC<{ q: string; a: string; open: boolean; onToggle: () => v
 );
 const LEAD = 'text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-600 [text-wrap:pretty]';
 
-interface Props { onGetStarted: () => void; onLogin: () => void }
+interface Props { onGetStarted: () => void; onLogin: () => void; onTry: () => void }
 
-const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
+const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin, onTry }) => {
   const { d, f, country, lang, textApps } = useI18n();
   const T = useUi(hero), L = useUi(dates), K = useUi(deckUi), LS = useUi(logoStrip), SC = useUi(science), app = leadingApp(country, lang);
   const price = usePrices(), says = { apps: textApps, month: price.month, year: price.year };
@@ -90,7 +90,7 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin }) => {
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroPhoto onKiss={() => { trackEvent('kiss_cta', { from: 'hero' }); go('/kiss'); }} onStart={start('hero')} />
+      <HeroPhoto onKiss={() => { trackEvent('kiss_cta', { from: 'hero' }); go('/kiss'); }} onStart={start('hero')} onTry={() => { trackEvent('try_cta', { from: 'hero' }); onTry(); }} />
 
       <KissIt />
 
