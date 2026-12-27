@@ -164,3 +164,8 @@ test('She found places, so she names one', () => {
   assert.match(amiss('金曜の夜どこ行く?', '浦安あたりがちょうど真ん中ですね。いくつか見つかりました。', ['find_spots'], given)!.why, /named none of them/); assert.equal(amiss('金曜の夜どこ行く?', 'や台ずしなら23時まで開いてる。', ['find_spots'], given), null);
   assert.equal(amiss('dinner?', 'I found a few in Urayasu. Noodles or fish?', ['find_spots'], given), null, 'she may ask first'); assert.equal(amiss('dinner?', 'Mai’s is open until eleven.', ['find_spots'], given), null, 'the way people say a name');
 });
+
+test('She doesn’t give up after one look', () => {
+  for (const t of ["I can't find that in your journal.", 'There is no mention of Paris.', '日記には見つかりませんでした。', '일기에서 찾을 수 없어요.', '在你们的日记里找不到。', 'Je ne trouve rien là-dessus.', 'Non trovo niente su Roma.', 'Dazu finde ich nichts.', 'No encuentro nada sobre Roma.', 'Não encontrei nada sobre isso.']) { assert.deepEqual(amiss('what was that place called?', t, ['look_back'])?.only, ['look_back'], t); assert.equal(amiss('what was that place called?', t, ['look_back', 'look_back']), null, 'twice is enough'); }
+  assert.equal(amiss('what was that place called?', 'Trattoria Lilla, in October.', ['look_back']), null);
+});

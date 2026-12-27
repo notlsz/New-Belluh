@@ -31,6 +31,8 @@ const CARD = /\b(?:your|the|his|her) (?:\w+ )?card (?:is |was |has been |all )*(
 const HELD = /(?:^|[.!?]\s+)(?:got|booked|reserved|grabbed|secured) (?:you |us |the |your |a |an |that |two )*(?:table|tickets?|seats?|spot|reservation|booking)\b|\bi(?:['’]ve| have)? (?:got|have|put|set aside|reserved|held|secured|grabbed) (?:the |your |you |a |an |two |both |some )*(?:tickets?|tables?|seats?|spots?|reservations?|bookings?|rooms?)\b|\bi have (?:the |your |you |a |two )*(?:tickets?|table|seats?|reservation|booking)\b|\b(?:tickets?|table|seats?|reservation|booking) (?:is|are) (?:all )?(?:ready|held|waiting|set aside|reserved|yours)\b/i;
 // "Oh no, undo that": what she did last, taken back. "Cancel our Friday" is something else.
 const UNDO = /\bundo\b(?: (?:that|it|this|the last (?:one|thing)))?|^(?:oh |no,? |oh no,? |wait,? )*take (?:that|it) back\b|元に戻して|^(?:やっぱり?)?取り消して|되돌려|撤销|撤銷|撤回|\bannule (?:ça|cela)\b|\bdéfais\b|\bannullal[oa]\b|\brückgängig\b|\bdeshaz|\bdeshacer\b|\bdesfa(?:z|ça|zer)\b/iu;
+// "I can't find that in your journal": after one look with one set of words, in whatever language came to mind
+const NOT_FOUND = /\b(?:can(?:['’]|no)?t|cannot|could(?:n['’]t| not)|do(?:n['’]t| not)|did(?:n['’]t| not)) (?:\w+ )?(?:find|see|have)\b|\bno (?:mention|trace|record|sign)\b|\bnothing (?:about|in|on)\b|見つ(?:から|かり|けら)|見当たら|ありませんでした|찾을 수 없|못 찾|찾지 못|안 보여|找不到|(?:没|沒|没有|沒有)找到|\bne (?:trouve|vois|retrouve)|\bn['’]ai rien|\brien trouvé|\bnon (?:trovo|ho trovato|vedo|c['’]è)|\bnichts? (?:gefunden|finden)|\bfinde (?:ich )?(?:nichts|das nicht|keine)|\bno (?:encuentro|he encontrado|veo|encontré|hay nada)|\bnão (?:encontro|encontrei|achei|vejo|há nada)/iu;
 export const asksUndo = (t: string): boolean => t.length < 60 && UNDO.test(t);
 export const asksBig = (t: string) => BIG.test(t);
 export const asksShow = (t: string) => SHOW.test(t);
@@ -72,13 +74,13 @@ const LARGE = new Set(`i im ill ive id ok okay pm am tv dj diy byob faq bella be
 const RUN = /(?<![\p{Script=Latin}\p{N}'’])(?=\p{Script=Latin})\p{Lu}[\p{Script=Latin}\p{N}'’.&-]*(?:[ \u00a0](?:(?:de|del|della|di|da|do|dos|das|du|des|la|le|les|el|los|las|of|the|and|&|y|e|et|van|von)[ \u00a0])*(?=[\p{Script=Latin}\p{N}])[\p{Lu}\p{N}][\p{Script=Latin}\p{N}'’.&-]*)*/gu;
 const QUOTED = /「([^「」。！？!?]{2,18})」|『([^『』。！？!?]{2,18})』|《([^《》。！？!?]{2,18})》/gu;
 // A language that writes every noun large, and one word alone in it says nothing
-const NOUNS_LARGE = /\b(?:ihr|euch|euer|eure|und|nicht|ist|sind|oder|für|mit|gibt|könnt|liegt|direkt|am|im|der|die|das|dem|den|ein|eine|einen|bei|habt|hat|offen|geöffnet|auf|zum|zur|noch|auch|wäre)\b/giu;
+const NOUNS_LARGE = /\b(?:ihr|euch|euer|eure|und|nicht|ist|sind|oder|für|mit|gibt|könnt|liegt|direkt|am|im|der|die|das|dem|den|ein|eine|einen|bei|habt|hat|offen|geöffnet|auf|zum|zur|noch|auch|wäre)\b/gu;
 
 /** The names of places in what she says that are nowhere in what she was shown. A name in Latin letters is found in any language's sentence, another only in its quotes. */
 export function strangers(text: string, given: string): string[] {
   // A sentence ends at "Street.", and not at "St."
   const said = text.replace(/([\p{L}\p{N}]{4,})([.!?]) /gu, '$1$2\n');
-  const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), german = (said.match(NOUNS_LARGE) ?? []).length, nouns = german > 1 || /[äöüß]/iu.test(said) || (german === 1 && !/\b(?:the|is|are|and|of|to|for|with|you)\b/i.test(said));
+  const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), german = (said.match(NOUNS_LARGE) ?? []).length, nouns = german > 1 || /[äöüß]/iu.test(said) || (german === 1 && !/\b(?:the|is|are|and|or|of|to|for|with|you|has|have|on|at|it|up|from)\b/i.test(said));
   for (const m of said.matchAll(QUOTED)) { const q = m[1] ?? m[2] ?? m[3]; if (!joined.includes(fold(q).replace(/ /g, ''))) out.add(q); }
   for (const m of said.matchAll(RUN)) {
     const name = m[0].replace(/['’]s$|[.&'’-]+$/u, ''), parts = name.split(/[ \u00a0]+/).map(w => fold(w)).filter(Boolean), first = !m.index || /(?:^|[.!?:;…\n"“”‘(\p{Extended_Pictographic}\ufe0f–-]\s*)$/u.test(said.slice(0, m.index));
@@ -153,6 +155,7 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
   if (!has('in_app') && !did && asksShow(ask)) return { why: 'They want to see or hear it, and it is in the app: open it with in_app, and answer in the same breath.', only: ['in_app'], now: true };
   if (!ran.length && asksWeather(ask)) return { why: 'You cannot see the weather or the sun from here, and you wrote as if you could. Look now with look_outside.', only: ['look_outside'], now: true };
   if (!ran.length && asksPast(ask)) return { why: 'You are only shown their last pages, and this is about earlier. You have not looked, so you do not know. Look now with look_back.', only: ['look_back'], now: true };
+  if (ran.filter(t => t === 'look_back').length === 1 && !did && NOT_FOUND.test(said)) return { why: 'You looked once and gave up. Look again, with other words: short ones, the thing itself rather than the feeling, in the language their pages are written in, and without from and to unless they named a day. If it still is not there, say so.', only: ['look_back'], now: true };
   if (!has('settle') && !did && wantsCards(ask)) return { why: 'The two of them cannot decide, and you picked for them or gave a list. That does not settle it. Deal cards with settle now, three to ten of them, the real places you just found among them if you looked; each of them swipes alone, and what both want is it.', only: ['settle'], now: true };
   if (!has('settle') && !did && isStuck(ask) && CARDS.test(said)) return { why: 'You wrote about cards, and there are none yet: nothing has been dealt. Deal them now with settle, three to ten of them, each something they could really pick.', only: ['settle'], now: true };
   if (!did && !onlyThanks(ask) && saysDone(said)) return { why: 'It says something is done, but no tool did it this time, so nothing has been saved, set or sent. If their last message asks for it, call the tool now, and if it cannot be done, say so plainly. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.', only: OWN };
