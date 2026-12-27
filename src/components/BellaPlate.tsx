@@ -260,28 +260,6 @@ const BellaPlate: React.FC<{
           {view === 'activity' && (
             <div className="space-y-2.5">
               <div className={card}>
-                {title(A.dial)}
-                <div role="radiogroup" aria-label={A.dial} className="mt-3 grid grid-cols-3 bg-slate-100 rounded-full p-1">
-                  {(['quiet', 'normal', 'more'] as Proactivity[]).map(l => (
-                    <button key={l} role="radio" aria-checked={level === l} onClick={() => pickLevel(l)}
-                      className={`min-h-[2.75rem] px-2 rounded-full text-[15px] leading-tight font-semibold transition-colors ${level === l ? 'bg-slate-900 text-white' : 'text-slate-700 hover:text-slate-900'}`}>{A[l]}</button>
-                  ))}
-                </div>
-                <p className="mt-3 text-[16px] text-slate-700 leading-[1.45] [text-wrap:pretty]">{A[`${level}Body` as const]}</p>
-              </div>
-
-              <div className={card}>
-                {title(A.asks)}
-                {([[Send, f(A.askSend, { partner })], [CreditCard, A.askPay], [CalendarCheck, A.askBook], [Phone, A.askCall], [BrainIcon, A.askMemory]] as [React.ElementType, string][]).map(([Icon, label]) => (
-                  <div key={label} className={row}>
-                    <Icon size={28} className="shrink-0" />
-                    <span className="flex-1 text-[16.5px] leading-snug text-slate-900">{label}</span>
-                    <Lock size={20} className="shrink-0" />
-                  </div>
-                ))}
-              </div>
-
-              <div className={card}>
                 {title(A.lined)}
                 {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.planned.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingLined}</p> : acts.planned.map(x => {
                   const Icon = x.kind === 'reminder' ? Bell : x.kind === 'watch' ? Eye : x.kind === 'errand' ? Repeat : CalendarClock, E = W.doing;
@@ -315,6 +293,28 @@ const BellaPlate: React.FC<{
                     </div>
                   );
                 })}
+              </div>
+
+              <div className={card}>
+                {title(A.dial)}
+                <div role="radiogroup" aria-label={A.dial} className="mt-3 grid grid-cols-3 bg-slate-100 rounded-full p-1">
+                  {(['quiet', 'normal', 'more'] as Proactivity[]).map(l => (
+                    <button key={l} role="radio" aria-checked={level === l} onClick={() => pickLevel(l)}
+                      className={`min-h-[2.75rem] px-2 rounded-full text-[15px] leading-tight font-semibold transition-colors ${level === l ? 'bg-slate-900 text-white' : 'text-slate-700 hover:text-slate-900'}`}>{A[l]}</button>
+                  ))}
+                </div>
+                <p className="mt-3 text-[16px] text-slate-700 leading-[1.45] [text-wrap:pretty]">{A[`${level}Body` as const]}</p>
+              </div>
+
+              <div className={card}>
+                {title(A.asks)}
+                {([[Send, f(A.askSend, { partner })], [CreditCard, A.askPay], [CalendarCheck, A.askBook], [Phone, A.askCall], [BrainIcon, A.askMemory]] as [React.ElementType, string][]).map(([Icon, label]) => (
+                  <div key={label} className={row}>
+                    <Icon size={28} className="shrink-0" />
+                    <span className="flex-1 text-[16.5px] leading-snug text-slate-900">{label}</span>
+                    <Lock size={20} className="shrink-0" />
+                  </div>
+                ))}
               </div>
             </div>
           )}

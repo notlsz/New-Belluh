@@ -34,7 +34,7 @@ import { shotForBella, type ShotPlan } from '../lib/memory/screenshots';
 import { FromPhotosPanel, CitedPhotos } from '../components/memory/FromPhotos';
 import { Sheet, fillT } from '../components/memory/bits';
 import { Emoji, Big } from '../lib/emoji3d';
-import { TONES } from '../lib/deck';
+import { TONES, ground as groundOf } from '../lib/deck';
 import { useAutosize } from '../lib/useAutosize';
 import Page from '../components/deck/Sheet';
 
@@ -454,7 +454,8 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
   const toastEl = toast && <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-28 z-[95] px-5 py-3 rounded-full bg-slate-900 text-white text-[15px] font-semibold shadow-lg">{toast}</div>;
 
   // Mediating is a different conversation, and the room says so
-  const ground = isConflictMode ? TONES.lilac.bg : TONES.sky.bg;
+  // The color they wear, here too ("make it all lilac" has to show where it's said)
+  const ground = groundOf(isConflictMode ? 'lilac' : 'sky');
   const closeBtn = inSheet && onClose ? (
     <button aria-label={T.close} onClick={onClose} className="ml-auto w-11 h-11 -mr-2 flex items-center justify-center text-slate-900 hover:opacity-60"><X size={22} /></button>
   ) : null;
@@ -465,7 +466,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
 
   if (mode === 'agent' && partnerName && space === 'us') {
     return <UsThread partnerName={partnerName} myName={userName} header={
-      <div className="sticky top-0 z-10" style={{ background: TONES.rose.bg }}>
+      <div className="sticky top-0 z-10" style={{ background: groundOf('rose') }}>
         <div className="max-w-3xl mx-auto px-4 md:px-6 py-3 flex items-center gap-2">
           {spaceSwitch}
           <div className="ml-auto flex items-center gap-1">{ideasBtn}{closeBtn}</div>

@@ -4,6 +4,7 @@
 // except that "settle it" puts the cards on the other one's phone, which is what they asked for.
 
 import { db, type Ctx } from './agentdb.ts';
+import { PLACES } from './moretools.ts';
 import { hideUnansweredDaily, sharedBetween, visibleEntries, type EntryRow } from './agent.ts';
 import { cached, findArea } from './datesdb.ts';
 import { forBella, readAsk, searchStory, writtenIn, type Page } from './story.ts';
@@ -259,8 +260,6 @@ export async function tellSettled(ctx: Ctx, id: string): Promise<{ told: boolean
 
 // ---------- The app itself ----------
 
-/** Every place in Belluh she can open (src/lib/open.ts goes there) */
-export const PLACES = ['home', 'journal', 'write', 'museum', 'map', 'kiss', 'song', 'word', 'picks', 'draw', 'date', 'colors', 'goals', 'activity', 'memory', 'calendar', 'notifications', 'settings', 'invite', 'afterglow', 'dates'] as const;
 /** The box of colors by the words people use for them; anything else is a place on the wheel, 0 to 359 */
 const HUES: Record<string, string> = { red: 'strawberry', pink: 'ballet', hotpink: 'bubblegum', orange: 'apricot', coral: 'grapefruit', yellow: 'butter', gold: 'goldenhour', green: 'mint', lime: 'pistachio', olive: 'matcha', teal: 'seafoam', turquoise: 'soda', cyan: 'soda', blue: 'sky', navy: 'blueberry', indigo: 'periwinkle', purple: 'lavender', violet: 'ube', lilac: 'lavender', magenta: 'candyfloss', beige: 'oat', brown: 'cashmere', cream: 'vanilla', white: 'cloud', grey: 'cloud', gray: 'cloud' };
 const BOX = new Set(['ballet', 'rose', 'bubblegum', 'strawberry', 'grapefruit', 'peach', 'apricot', 'butter', 'lemon', 'vanilla', 'pistachio', 'matcha', 'sage', 'mint', 'seafoam', 'soda', 'sky', 'blueberry', 'periwinkle', 'lavender', 'ube', 'candyfloss', 'oat', 'cloud']);
@@ -280,7 +279,7 @@ export async function inApp(ctx: Ctx, args: Record<string, unknown>, onPhone: bo
     undo = { t: 'profiles', id: ctx.userId, do: 'set', set: { color: was?.color ?? null } };
   }
   return {
-    said: { ok: true, ...(color ? { now_wearing: color } : {}), ...(place ? { opening: place } : {}), note: `${color ? `Their color is changed${ctx.partnerId ? `, and ${ctx.partnerName} sees it on them` : ''}. ` : ''}${place ? (onPhone ? 'It opens on their screen as your reply appears. ' : 'They are texting, so say it is there when they open Belluh. ') : ''}Say one short line; answer what they asked if you know it.` },
+    said: { ok: true, ...(color ? { now_wearing: color } : {}), ...(place ? { opening: place } : {}), note: `${color ? `Their color is changed${ctx.partnerId ? `, and ${ctx.partnerName} sees it on them` : ''}. ` : ''}${place ? (onPhone ? 'It opens on their screen as your reply appears. ' : 'They are texting, so say it is there when they open Belluh. ') : ''}Say one short line, never only "there it is": what they asked about is in it, from what you were shown (the longest kiss: how long it was and when; their song: how far it has come; a page: what it says).` },
     go: { ...(place ? { to: place } : {}), ...(color ? { color } : {}) }, ...(undo ? { undo } : {}),
   };
 }

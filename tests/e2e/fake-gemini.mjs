@@ -16,11 +16,14 @@ function toolsIn(text) {
   }
   return { rounds, says: /says: ([^\n]+)/.exec(rest)?.[1].trim() };
 }
+/** What she does when a message says this, told beforehand (POST /script {when, does, wait}): for the walks in a browser, where the message has to read like one */
+const scripts = [];
 http.createServer((req, res) => {
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
     const rawBody = Buffer.concat(chunks).toString();
     // No model anywhere: neither Google's nor the backup
     if (rawBody.toLowerCase().includes('nobody answers')) { fs.appendFileSync(LOG, JSON.stringify({ url: req.url, silent: true }) + '\n'); res.writeHead(503); return res.end('{}'); }
+    if (req.url === '/script') { scripts.unshift(JSON.parse(rawBody)); res.writeHead(204); return res.end(); }
     if (world(req, res, rawBody, x => fs.appendFileSync(LOG, JSON.stringify(x) + '\n'))) return;
     // Stand-in for a browser push service: record the encrypted message and its headers
     if (req.url.startsWith('/push/')) {
@@ -114,11 +117,11 @@ http.createServer((req, res) => {
     }
     const said = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').join(' ').toLowerCase();
     // A test says itself which tools she calls, and in which round: "[[look_back {"words":["Rome"]}]] [[when_free {}]] >> [[lay_out {...}]] says: …"
-    const asked = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').filter(t => t.includes('[[')).at(-1);
+    const known = t => scripts.find(x => t.includes(x.when)), asked = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').filter(t => t.includes('[[') || known(t)).at(-1);
     if (asked && body.tools) {
-      const from = (body.contents ?? []).findLastIndex(c => c.role === 'user' && c.parts?.some(p => p.text === asked)), round = body.contents.slice(from + 1).filter(c => c.parts?.some(p => p.functionResponse)).length, plan = toolsIn(asked);
-      if (plan.rounds[round]?.length) return reply(res, plan.rounds[round].map(functionCall => ({ functionCall })));
-      return reply(res, [{ text: plan.says || 'That is all done.' }]);
+      const from = (body.contents ?? []).findLastIndex(c => c.role === 'user' && c.parts?.some(p => p.text === asked)), round = body.contents.slice(from + 1).filter(c => c.parts?.some(p => p.functionResponse)).length, line = known(asked), plan = toolsIn(line?.does ?? asked);
+      const say = plan.rounds[round]?.length ? plan.rounds[round].map(functionCall => ({ functionCall })) : [{ text: plan.says || 'That is all done.' }];
+      return void setTimeout(() => reply(res, say), line?.wait ?? 0);
     }
     if (lastText.includes('in your own words')) return reply(res, [{ text: said.includes('mute') ? '{"ok":true}' : "Pho is ready to order below, from the place you both loved. You just check out." }]);
     if (body.tools && !hasToolResult) {

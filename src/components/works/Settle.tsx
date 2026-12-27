@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X, ArrowUpRight } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
+import '../../lib/emojiMore';
 import works from '../../i18n/ui/works';
 import datesUi from '../../i18n/ui/dates';
 import Deck, { DeckButtons, type DeckHandle, type DeckItem } from '../deck/Deck';

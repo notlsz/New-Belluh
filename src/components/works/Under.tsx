@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
+import '../../lib/emojiMore';
 import works from '../../i18n/ui/works';
 import { belluhAgent, type AgentMessage, type DayCard as Day } from '../../services/belluhAgent';
 import { cardsLeft, settle, type Settle } from '../../services/settle';

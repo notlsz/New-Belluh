@@ -90,6 +90,9 @@ export const MORE_TOOLS = [
   },
 ];
 
+/** What she can open in Belluh; the app says the same (src/lib/open.ts), and tests/moretools.test.ts holds them together */
+export const PLACES = ['home', 'journal', 'write', 'museum', 'map', 'kiss', 'song', 'word', 'picks', 'draw', 'date', 'colors', 'goals', 'activity', 'memory', 'calendar', 'notifications', 'settings', 'invite', 'afterglow', 'dates'] as const;
+
 export type MoreName = 'look_back' | 'look_outside' | 'read_link' | 'look_up' | 'when_free' | 'take_time' | 'lay_out' | 'do_later' | 'stop_doing' | 'settle' | 'in_app' | 'undo';
 export const MORE_NAMES: readonly string[] = MORE_TOOLS.map(t => t.name);
 

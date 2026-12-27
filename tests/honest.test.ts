@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck } from '../supabase/functions/_shared/honest.ts';
 
 const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
 
@@ -70,4 +70,14 @@ test('what she set out to do, she does', () => {
   const parts = ['A gift', 'A table', 'A reminder for the flowers'];
   assert.match(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item'], '', parts)!.why, /3\) A reminder for the flowers.*only 1 \(buy_item\)/);
   assert.equal(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item', 'find_table', 'remind_me'], '', parts), null);
+});
+
+test('Cards she speaks of have been dealt', () => {
+  for (const t of ["We're getting a cat and we can't settle on a name", 'He never decides what to eat', "I don't know, you pick", 'ふたりとも決められない', '둘이 정하지 못했어', '我们定不下来', 'On n’arrive pas à se mettre d’accord', 'Non riusciamo a deciderci', 'Wir können uns nicht einigen', 'No nos ponemos de acuerdo', 'Não conseguimos decidir']) assert.ok(isStuck(t), t);
+  for (const t of ['What do we eat tonight?', 'Will it rain?', 'I settled in fine', 'Remind me to pick up milk']) assert.ok(!isStuck(t), t);
+  const ask = "We can't settle on a name for the cat", said = 'Settle it with cards so you both swipe on your favorites.';
+  assert.deepEqual([amiss(ask, said, [])?.only, amiss(ask, said, [])?.now], [['settle'], true]); assert.equal(amiss(ask, 'The cards are dealt. Swipe yours.', ['settle']), null);
+  // What two people disagree about for real isn't a card game: nothing makes her deal then
+  assert.equal(amiss("We can't agree on whether to have kids", 'That is a big one. What are you each afraid of?', []), null);
+  assert.equal(amiss('Did he swipe yet?', 'Not yet. The cards are still waiting for him.', []), null);
 });
