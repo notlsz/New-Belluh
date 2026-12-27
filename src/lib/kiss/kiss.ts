@@ -12,7 +12,11 @@ export interface Kiss {
   /** Who let go first. Null: both at once, or nobody held anything (it was started and stopped with a tap). */ let: Side | null;
   /** Where on its half each thumb lay, -8 to 8 from where it's drawn */ at: [[number, number], [number, number]];
   /** How much each thumb moved, second by second, 0 to 9 */ shake: [number[], number[]];
+  /** Held from afar, a thumb each on two phones (docs/afar.md): how many days it had been since their last one in the same room. That's how far apart its two halves are, until the
+   *  next one closes it. Not there when both thumbs were on one phone. */ far?: number;
 }
+/** Longer than this makes no difference to how wide a gap is */
+export const FARTHEST = 999;
 /** Shorter than this was a tap. Longer than ten minutes, and somebody put the phone down. */
 export const LEAST = 500, MOST = 600_000, KEPT = 99;
 const c36 = (n: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(n))).toString(36);
@@ -21,14 +25,14 @@ const digits = (a: number[], n: number) => Array.from({ length: n }, (_, i) => M
 
 export function write(k: Kiss): string {
   const n = Math.max(1, Math.min(KEPT, Math.ceil(k.ms / 1000)));
-  return ['k1', c36(k.ms, 1, MOST), `${ACTS.indexOf(k.act)}${side(k.first)}${side(k.let)}`, c36(k.wait / 100, 0, 9999), k.at.flat().map(v => c36(v + 8, 0, 16)).join(''), digits(k.shake[0], n), digits(k.shake[1], n)].join('-');
+  return ['k1', c36(k.ms, 1, MOST), `${ACTS.indexOf(k.act)}${side(k.first)}${side(k.let)}`, c36(k.wait / 100, 0, 9999), k.at.flat().map(v => c36(v + 8, 0, 16)).join(''), digits(k.shake[0], n), digits(k.shake[1], n), ...(k.far === undefined ? [] : [c36(k.far, 0, FARTHEST)])].join('-');
 }
-const LINE = /^k1-([0-9a-z]{1,4})-([0-2])([0-2])([0-2])-([0-9a-z]{1,3})-([0-9a-g]{4})-(\d{1,99})-(\d{1,99})$/;
+const LINE = /^k1-([0-9a-z]{1,4})-([0-2])([0-2])([0-2])-([0-9a-z]{1,3})-([0-9a-g]{4})-(\d{1,99})-(\d{1,99})(?:-([0-9a-z]{1,2}))?$/;
 /** Null for anything that isn't one of ours. What's read here may have come from a stranger. */
 export function read(line: unknown): Kiss | null {
   const m = typeof line === 'string' ? LINE.exec(line) : null; if (!m) return null; const ms = parseInt(m[1], 36), at = [...m[6]].map(c => parseInt(c, 36) - 8);
   if (!(ms >= LEAST && ms <= MOST) || at.some(v => v > 8)) return null;
-  return { ms, act: ACTS[+m[2]], first: sideOf(m[3]), let: sideOf(m[4]), wait: parseInt(m[5], 36) * 100, at: [[at[0], at[1]], [at[2], at[3]]], shake: [[...m[7]].map(Number), [...m[8]].map(Number)] };
+  return { ms, act: ACTS[+m[2]], first: sideOf(m[3]), let: sideOf(m[4]), wait: parseInt(m[5], 36) * 100, at: [[at[0], at[1]], [at[2], at[3]]], shake: [[...m[7]].map(Number), [...m[8]].map(Number)], ...(m[9] === undefined ? {} : { far: Math.min(FARTHEST, parseInt(m[9], 36)) }) };
 }
 /** Whole seconds: a ring each, and what's owed is paid by the second. Never less than one: a quick one is still one. */
 export const whole = (ms: number): number => Math.max(1, Math.floor(ms / 1000));

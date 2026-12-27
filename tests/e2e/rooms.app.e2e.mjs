@@ -20,16 +20,16 @@ const goal = (await must(service.from('couple_goals').insert({ created_by: sam.i
 // ---------- just you and Bella ----------
 const p = await open(sam); await p.locator('nav').waitFor({ timeout: 25000 });
 await tab(p, 'Us'); await p.getByRole('tab', { name: 'Just you' }).click();
-const ways = p.getByRole('button', { name: /on Maya's mind lately|Help me say something to Maya|small for us this weekend|We had a fight/ }).filter({ visible: true });
+const ways = p.getByRole('button', { name: /decide what to eat tonight|Plan our whole S|Help me say something to Maya|We had a fight/ }).filter({ visible: true });
 check('A first talk with Bella opens on four ways in', await until(async () => await ways.count() === 4)); await pic(p, '1-bella');
 const sizes = await ways.evaluateAll(x => x.map(b => { const r = b.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }));
 check('All the same size', new Set(sizes).size === 1, sizes.join(' '));
 const calm = await ground(p, 195, 74); await btn(p, 'We had a fight').click();
 check('After a fight she asks what happened, and the room changes color', await says(p, 'What happened? Be honest') && await until(async () => await ground(p, 195, 74) !== calm)); await pic(p, '2-fight');
 await btn(p, 'Mediating, tap to stop').click(); check('And back', await gone(p, 'What happened? Be honest') && await until(async () => await ground(p, 195, 74) === calm));
-await btn(p, 'Plan something small for us this weekend').click();
+await p.getByRole('button', { name: /^Plan our whole S/ }).filter({ visible: true }).click();
 const said = async (who, role) => (await must(service.from('agent_messages').select('body, role').eq('user_id', who.id))).filter(m => m.role === role);
-check('A way in is one tap: it’s sent, and she answers', await until(async () => (await said(sam, 'user')).some(m => /small for us this weekend/.test(m.body)) && (await said(sam, 'belluh')).length > 0, 25000)); await p.waitForTimeout(1500); await pic(p, '3-answer');
+check('A way in is one tap: it’s sent, and she answers', await until(async () => (await said(sam, 'user')).some(m => /Plan our whole S/.test(m.body)) && (await said(sam, 'belluh')).length > 0, 25000)); await p.waitForTimeout(1500); await pic(p, '3-answer');
 await p.getByRole('button', { name: 'Memory', exact: true }).click(); check('What she remembers is there to read', await says(p.getByRole('dialog'), 'Maya loves peonies')); await pic(p, '4-memory');
 await p.getByRole('dialog').getByRole('button', { name: /Forget/ }).first().click();
 check('And to take back', await until(async () => (await must(service.from('agent_memories').select('fact').eq('user_id', sam.id))).length === 1)); await p.keyboard.press('Escape');

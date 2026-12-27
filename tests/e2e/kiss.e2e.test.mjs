@@ -14,7 +14,7 @@ const slip = (p, n = 1, x = {}) => sql(`insert into slips (owner, day, lang, wor
 const nudge = at => fetch(`${API}/functions/v1/belluh-nudges?force=kiss&at=${encodeURIComponent(at)}`, { method: 'POST', headers: { 'x-cron-secret': 'cron-test' } }).then(r => r.json());
 
 test('It hangs where both of them see it, once however often it’s sent, and a stranger sees nothing', async () => {
-  const [sam, maya] = await couple(['Sam', 'Maya'], [], false, false), [eve] = await people(['Eve']); assert.deepEqual({ ...(await see(sam, maya)), now: 0 }, { now: 0, n: 0, best: null, today: [], call: null, owed: { me: 0, them: 0 } });
+  const [sam, maya] = await couple(['Sam', 'Maya'], [], false, false), [eve] = await people(['Eve']); assert.deepEqual({ ...(await see(sam, maya)), now: 0 }, { now: 0, n: 0, best: null, today: [], call: null, apart: false, away: false, far: null, days: null, gaps: 0, owed: { me: 0, them: 0 } });
   const id = crypto.randomUUID(), first = await keep(sam, maya, 6.4, { id }); assert.ifError(first.error); assert.equal(first.data.n, 1); assert.equal(first.data.best, 6400); assert.equal(first.data.paid, 0); await keep(sam, maya, 6.4, { id });
   const hers = await see(maya, sam); assert.equal(hers.n, 1); assert.deepEqual([hers.today[0].id, hers.today[0].owner, hers.today[0].line], [id, sam.id, line(6.4)]); await keep(maya, sam, 2.2); assert.equal((await see(sam, maya)).today.length, 2); assert.equal((await see(sam, maya)).best, 6400);
   assert.equal((await see(eve, sam)).n, 0); assert.deepEqual((await eve.db.rpc('kisses_all', { p_partner: sam.id, p_before: null, p_n: 50 })).data, []); assert.equal((await eve.db.rpc('kiss_drop', { p_id: id })).data, false); assert.deepEqual((await eve.db.from('kisses').select('*')).data, []);
@@ -67,9 +67,9 @@ test('Once a day, when nobody knows, both at once: evenings in the week, and fro
   const [a, b] = pairs[0], at = new Date(sql(`select at from kiss_calls where day = '${wed.d}' and a in ('${a.id}', '${b.id}')`)).getTime(); assert.equal(is(await due(new Date(at - 60_000).toISOString()), a, b), 0); assert.equal(is(await due(new Date(at + 60_000).toISOString()), a, b), 1); assert.equal(is(await due(new Date(at + 120_000).toISOString()), a, b), 0, 'and once');
   const seen = await see(a, b, wed.d); assert.ok(seen.call > 0); assert.equal((await see(b, a, wed.d)).call, seen.call, 'on both of them');
 });
-test('Nobody is told who asked for quiet, who’s far away, who has kissed already, or who said not tonight', async () => {
+test('Nobody is told who asked for quiet, who has kissed already, or who said not tonight', async () => {
   const mon = when('08:30', 1), late = when('21:40', 1), go = async (names, settings, before = async () => {}) => { const [a, b] = await couple(names, settings, false, false); await before(a, b); await due(mon.iso); await due(late.iso); return [a, b, calls(a, b)]; };
-  assert.equal((await go(['A', 'B'], [{ reminders_enabled: false }, {}]))[2], ''); assert.equal((await go(['C', 'D'], [{}, { proactivity: 'quiet' }]))[2], ''); assert.equal((await go(['E', 'F'], [{}, { timezone: 'Asia/Tokyo' }]))[2], '', 'one kiss apart keeps until they aren’t');
+  assert.equal((await go(['A', 'B'], [{ reminders_enabled: false }, {}]))[2], ''); assert.equal((await go(['C', 'D'], [{}, { proactivity: 'quiet' }]))[2], ''); assert.equal((await go(['E', 'F'], [{ reminders_enabled: false }, { timezone: 'Asia/Tokyo' }]))[2], '', 'nor from afar (far.e2e.test.mjs)');
   assert.equal((await go(['G', 'H'], [], async (a, b) => { sql(`update partner_connections set created_at = now() - interval '40 days' where user_id = '${a.id}'`); }))[2], '', 'and who doesn’t know what it is isn’t told to');
   const [k, l] = await couple(['K', 'L'], [], false, false); assert.equal((await k.db.rpc('kiss_hush', { p_day: TODAY, p_partner: l.id })).data, true); assert.equal((await see(l, k)).call, null, 'she isn’t told that he’d rather not'); assert.match(calls(k, l), /true$/); assert.equal((await k.db.rpc('kiss_hush', { p_day: plus(TODAY, 9), p_partner: l.id })).data, false);
   // They've kissed that day: there's nothing left to say

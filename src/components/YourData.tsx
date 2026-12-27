@@ -35,6 +35,7 @@ const TABLES: [string, Filter][] = [
   ['agent_memories', { eq: 'user_id' }],
   ['agent_activity', { eq: 'user_id' }],
   ['personal_reminders', { eq: 'user_id' }],
+  ['errands', { eq: 'user_id' }],
   ['watches', { eq: 'user_id' }],
   ['whatsapp_links', { eq: 'user_id' }],
   ['whatsapp_messages', { eq: 'user_id' }],
@@ -80,6 +81,8 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
     const { data } = await supabase.from('guide_places').select('*').in('guide_id', guideIds);
     tables.guide_places = data ?? [];
   }
+  // What the two were settling: their own swipes. The other one's are nobody's to read, not even here.
+  { const { data } = await supabase.rpc('settle_list'); if (Array.isArray(data) && data.length) tables.settles = data; }
   out.tables = tables;
   try { out.this_browser = { privacy_choices: JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null') }; } catch { /* storage off */ }
   return out;

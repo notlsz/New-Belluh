@@ -51,5 +51,12 @@ const w: OwnWords = {
     docTitle: 'Öpücüğünüzün sesi nasıl?', docLine: 'Tek telefon, birer başparmak. Öpüşün, sürdüğü kadar şarkınız çalsın. Yarın kaldığı yerden devam eder.', askB: 'Biriniz bırakana kadar çalar. Altıncı saniyede herkes girer.', text: ['Bizim öpücüğümüzün sesi böyle. Sizinki nasıl?', 'Bizim sarılmamızın sesi böyle. Sizinki nasıl?', 'Biz el ele böyle duyuluyoruz. Ya siz?'], yours: 'Sizin sesiniz nasıl?', ready: 'Hazır. Paylaş', send: 'Gönder', everyB: 'Günde bir kez, kimsenin bilmediği bir saatte, iki telefon da aynı şeyi söyler: şimdi. Birbirinizi bulur, aynı telefona birer başparmak koyarsınız, şarkınız kaldığı yerden devam eder. Bir ayda tam bir şarkı olur.',
     open: ['Öpücüğünüzün sesi nasıl?', 'Sarılmanızın sesi nasıl?', 'El ele olunca sesiniz nasıl?'], openB: 'Tek telefon, birer başparmak. Çalan sizsiniz.', openGo: 'Sesi açın', hear: 'Tekrar dinle', play: 'Dinle', hush0: 'Durdur', skip: 'Geç', turn: 'Sıra sizde', sent: '{a} ve {b} kulağa böyle geliyor.', sentOne: ['Bir öpücüğün sesi böyle.', 'Bir sarılmanın sesi böyle.', 'El ele tutuşmanın sesi böyle.'], song: 'Şarkınız {t} oldu.', whole: '{n}. şarkı tamamlandı.', more: ['{n} saniye daha, ilk kıta başlıyor.', '{n} saniye daha, nakarat geliyor.', '{n} saniye daha, ikinci kıta başlıyor.', '{n} saniye daha, nakarat geri geliyor.', '{n} saniye daha, sakin bölüm geliyor.', '{n} saniye daha, son nakarat geliyor.', '{n} saniye daha, şarkı tamam.'],
   },
+  far: {
+    go: 'Uzaktan', ask: 'Uzakta da olsa, el ele.', askB: 'İki telefon, her birinde bir başparmak. İkiniz de bırakmadıkça çalar.', tell: 'Bağlantıyı gönder',
+    tellText: 'Başparmağım burada. Seninki nerede?', stay: 'Bu sayfa açık kalsın. İkiniz de gelince başlar.', both: 'İkiniz de buradasınız. Başparmağını koy.', yours: 'Öbür başparmak yerinde. Sıra seninkinde.',
+    on: 'Bırakma.', shut: 'Gözler kapalı. İlk bırakan bitirir.', keys: 'Dokunmatik ekran yok mu? Boşluk tuşunu basılı tut.', gap: 'Ortada bir boşluk var, çünkü aynı odada değilsiniz.',
+    full: 'Burada zaten iki kişi var.', off: 'Bağlantı yok. Yeniden deneniyor.', back: 'Aslında aynı odadayız', link: '{name} uzakta, başparmağını koymuş bekliyor.',
+    linkOne: 'Uzakta biri, başparmağını koymuş bekliyor.', post: 'Uzaktan el ele, biz böyle duyuluyoruz. Ya sen, kiminle?',
+  },
 };
 export default w;

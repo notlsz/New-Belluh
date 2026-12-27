@@ -105,6 +105,7 @@ test('What both phones say gives nothing away', () => {
 test('Bella knows the numbers, whose thumb it was, and when to say nothing', () => {
   const names = { a: 'Sam', b: 'Maya' }, row = (owner: string, day: string, ms: number, let_: 0 | 1 | null, act: Kiss['act'] = 'kiss') => ({ owner, day, ms, line: write(K({ ms, let: let_, act })) }), today = row('a', '2027-02-10', 6400, 1), long = row('b', '2027-02-09', 14_300, 0, 'hug');
   const t = kissLine([today, long], 23, long, [{ name: 'Sam', n: 3 }, { name: 'Maya', n: 0 }], names, '2027-02-10')!; assert.match(t, /23 so far/); assert.match(t, /Today: 6\.4 seconds, Maya let go first\./); assert.match(t, /The longest: 14\.3 seconds \(a hug\), Maya let go first, on 2027-02-09/, 'the left thumb is whoever held the phone'); assert.match(t, /Still owed[^.]*: Sam 3\./); assert.match(t, /Never grade it, never tell them to/);
+  const far = kissLine([today], 23, null, [], names, '2027-02-10', { open: 4, last: row('a', '2027-02-09', 14_200, 0, 'hands') })!; assert.match(far, /The last time: 14\.2 seconds \(holding hands\), Sam let go first, on 2027-02-09/); assert.match(far, /Open now: 4\./); assert.match(kissLine([], 0, null, [], names, '2027-02-10', { open: 0, last: row('a', '2027-02-09', 4000, null) })!, /None is open/);
   assert.match(kissLine([row('a', '2027-02-08', 2000, null)], 1, null, [], names, '2027-02-10')!, /None yet today/); assert.equal(kissLine([], 0, null, [], names, '2027-02-10'), null);
 });
 test('Where a name on a lock screen can put somebody in danger, there is none', () => {

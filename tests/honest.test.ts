@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import works from '../src/i18n/ui/works.ts';
+
+const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
+
+test('the weather and the light, asked about in nine languages', () => each(asksWeather, [
+  'Will it rain on Saturday?', "what's the weather like in Lisbon next week", 'What time does the sun go down tonight?', 'when is sunset', 'do we need an umbrella',
+  '土曜日の天気は?', '明日雨降る?', '토요일에 비 와?', '내일 날씨 어때', '周六会下雨吗', '日落是几点', 'Il va pleuvoir samedi ?', 'Quelle est la météo ?', 'Che tempo fa domani?', 'Pioverà sabato?', 'Wie wird das Wetter?', 'Wird es am Samstag regnen?', '¿Va a llover el sábado?', '¿Qué tiempo hará?', 'Vai chover no sábado?', 'A que horas é o pôr do sol?',
+], ['We watched Singin in the Rain', 'He was cold to me today', 'Plan our Saturday', "Tell Dan I'm sorry", '今日は疲れた']));
+
+test('what was, asked about in nine languages', () => each(asksPast, [
+  'What was that little place in Rome?', 'When did he first say I love you?', 'How many times did we go to the beach?', 'Did we ever go to Paris?', 'What were we doing a year ago today?', 'where did we have that ramen',
+  'ローマのあの店、何だったっけ', '初めて会ったのいつだっけ', '去年の夏どこ行ったっけ', '우리 언제 처음 만났지', '작년에 뭐 했지', '那家店叫什么来着', '我们去过巴黎吗', '去年夏天我们去了哪', "C'était quoi ce resto à Rome ?", 'On a déjà été à Paris ?', 'Come si chiamava quel posto?', 'Quando siamo andati a Roma?', 'Wie hieß das Restaurant?', 'Wann haben wir uns kennengelernt?', '¿Cómo se llamaba aquel sitio?', '¿Cuándo fuimos a Roma?', 'Como se chamava aquele restaurante?', 'Quantas vezes fomos à praia?',
+  'Quand est-ce qu’on s’est rencontrés ?', 'Wann haben wir uns kennengelernt?', 'Quando ci siamo conosciuti?', '¿Cuándo nos conocimos?', 'Quando a gente se conheceu?',
+], ['Wann haben wir beide Zeit?', 'Wann sind wir beide frei?', 'Quand est-ce qu’on est libres ?', 'Quando siamo liberi entrambi?', '¿Cuándo nos va bien a los dos?', 'Quando a gente pode esta semana?', 'Plan our whole Saturday', 'What should we eat tonight?', 'I miss her', 'Book a table for Friday', '来週どうする?', 'Was machen wir heute?']));
+
+test('again and again, in nine languages', () => each(asksAgain, [
+  'Remind me every Friday at six', 'on the first of every month', 'Every Sunday evening ask me', 'daily at 8', 'ask us something on Sundays', '毎週日曜に聞いて', '매주 금요일에 알려줘', '每周日晚上提醒我', 'chaque dimanche', 'tous les vendredis', 'ogni venerdì', 'jeden Sonntag', 'cada viernes', 'todos los domingos', 'todo domingo', 'todas as sextas',
+], ['Remind me on Friday', 'Every time he does that I smile', 'demain à 8h', '明日の朝', 'It was everything']));
+
+test('days, however they are written', () => {
+  assert.deepEqual([...daysIn('2025-10-12, October 12, Dec. 8th, the 3rd of May, 12 ottobre, 8 de diciembre, 10月12日, 5월 3일, 1. März')].sort(), ['03-01', '05-03', '10-12', '12-08']);
+  assert.equal(daysIn('dinner at 8:00, 41 kisses, May I?').size, 0);
+});
+
+test('a dry Saturday nobody looked up does not go out', () => {
+  const a = amiss('Will it rain on Saturday?', 'It will be clear and cool on Saturday.', []);
+  assert.deepEqual(a?.only, ['look_outside']); assert.ok(a?.now);
+  assert.equal(amiss('Will it rain on Saturday?', 'Rain from two.', ['look_outside']), null);
+});
+
+test('a memory nobody looked up does not go out, nor a date that is nowhere', () => {
+  assert.deepEqual(amiss('How many times did we go to the beach?', 'Once, on September 16.', [])?.only, ['look_back']);
+  assert.equal(amiss('How many times did we go to the beach?', 'Five times, the last on September 16.', ['look_back'], '{"day":"2026-09-16"}'), null);
+  assert.match(amiss('How many times did we go to the beach?', 'Five times, the last on September 17.', ['look_back'], '{"day":"2026-09-16"}')!.why, /09-17/);
+});
+
+test('"every Friday" set as once is not every Friday', () => {
+  assert.deepEqual(amiss('Remind me every Friday', "I'll remind you every Friday.", ['remind_me'])?.only, ['do_later']);
+  assert.deepEqual(amiss('Remind me every Friday', "I'll remind you every Friday.", [])?.only, ['do_later']);
+  assert.equal(amiss('Remind me every Friday', "I'll remind you every Friday.", ['do_later']), null);
+  assert.equal(amiss('Stop asking me every Sunday', 'Done.', ['stop_doing']), null);
+  assert.equal(amiss('We should go out every week', 'Which evenings suit you?', []), null, 'a question back is fine');
+});
+
+test('looking is not doing: saying it is set after only looking is caught', () => {
+  assert.ok(amiss('remind me to bring a coat if it is cold', "I've set a reminder.", ['look_outside']));
+  assert.equal(amiss('remind me to bring a coat', "I've set a reminder.", ['remind_me']), null);
+  assert.equal(amiss('thanks!', 'All set, sleep well.', []), null);
+  assert.equal(amiss('I had a bad day', 'That sounds heavy. What happened?', []), null);
+});
+
+test('a link is opened before anything is said about it', () => {
+  assert.deepEqual(amiss('Is this any good? https://a.com/x', 'Looks great.', [])?.only, ['read_link']);
+  assert.equal(amiss('Is this any good? https://a.com/x', 'Looks great.', ['read_link']), null);
+});
+
+test('big things are taken as big things; one table is not', () => each(asksBig, [
+  "It's Dan's birthday on January 14. Can you handle all of it?", 'Plan our whole Saturday, start to finish', "Plan Dan's birthday", 'plan a surprise weekend for us', 'Take care of everything', 'a trip to Lisbon, day by day',
+  '週末のプランを立てて', '全部おまかせ', '우리 기념일 준비해 줘', '帮我规划我们的周末', 'Occupe-toi de tout', 'Organise notre week-end', 'Pensa tu a tutto', 'Plane unseren ganzen Samstag', 'Encárgate de todo', 'Planea nuestro fin de semana', 'Organiza nosso sábado',
+], ['Book a table for Friday', 'Remind me tomorrow', 'What should we do tonight?', 'I planned something', 'Will it rain?', '明日の天気は?']));
+
+test('what is in the app opens', () => {
+  each(asksShow, ['Show me our longest kiss', 'play our song', "What's today's word?", 'open the museum', 'open settings', '曲かけて', '우리 노래 틀어 줘', '打开我们的博物馆', 'Montre-moi notre musée', 'Fammi vedere il nostro bacio', 'Spiel unser Lied', 'Pon nuestra canción', 'Toca nossa música'], ['Play it cool', 'I want to kiss her', 'show him this note', 'He opened up to me', 'Our song was on the radio']);
+  assert.deepEqual(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', [])?.only, ['in_app']);
+  assert.equal(amiss('Show me our longest kiss', '9.4 seconds, on November 2.', ['in_app']), null);
+});
+
+test('what she set out to do, she does', () => {
+  const parts = ['A gift', 'A table', 'A reminder for the flowers'];
+  assert.match(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item'], '', parts)!.why, /3\) A reminder for the flowers.*only 1 \(buy_item\)/);
+  assert.equal(amiss("It's his birthday, handle all of it", 'All set.', ['take_time', 'buy_item', 'find_table', 'remind_me'], '', parts), null);
+});
+
+test('Cards she speaks of have been dealt', () => {
+  for (const t of ["We're getting a cat and we can't settle on a name", 'He never decides what to eat', "I don't know, you pick", 'ふたりとも決められない', '둘이 정하지 못했어', '我们定不下来', 'On n’arrive pas à se mettre d’accord', 'Non riusciamo a deciderci', 'Wir können uns nicht einigen', 'No nos ponemos de acuerdo', 'Não conseguimos decidir']) assert.ok(isStuck(t), t);
+  for (const t of ['What do we eat tonight?', 'Will it rain?', 'I settled in fine', 'Remind me to pick up milk']) assert.ok(!isStuck(t), t);
+  const ask = "We can't settle on a name for the cat", said = 'Settle it with cards so you both swipe on your favorites.';
+  assert.deepEqual([amiss(ask, said, [])?.only, amiss(ask, said, [])?.now], [['settle'], true]); assert.equal(amiss(ask, 'The cards are dealt. Swipe yours.', ['settle']), null);
+  // What two people disagree about for real isn't a card game: nothing makes her deal then
+  assert.equal(amiss("We can't agree on whether to have kids", 'That is a big one. What are you each afraid of?', []), null);
+  assert.equal(amiss('Did he swipe yet?', 'Not yet. The cards are still waiting for him.', []), null);
+});
+
+test('Two who can’t decide what to eat get cards, not her opinion; whether to have children is a talk', () => {
+  each(wantsCards, ["We can't agree on what to eat tonight. Help.", "We're getting a cat and we can't settle on a name", 'He never decides what to watch', '映画が決められない', '저녁 메뉴를 못 정하겠어', '看什么电影我们定不了'], [
+    "We can't agree on having kids", 'We can’t decide whether to get married', "I can't decide what to eat", "We can't agree on money", 'What should we eat tonight?', '子どもを持つか決められない', "She can't decide where we stand"]);
+  assert.deepEqual(amiss('We can’t decide what to eat tonight', 'I would go to Lolo or Beretta.', ['find_spots'])?.only, ['settle']); assert.equal(amiss('We can’t decide what to eat tonight', 'The cards are dealt.', ['find_spots', 'settle']), null);
+  assert.equal(amiss("We can't agree on having kids", 'That is a big one. What scares you about it?', []), null);
+});
+
+test('What stands above her box is understood in all eleven languages', () => {
+  const day: Record<string, string> = { en: 'Saturday', ja: '土曜日', ko: '토요일', zh: '星期六', fr: 'samedi', it: 'sabato', de: 'Samstag', es: 'sábado', 'es-MX': 'sábado', pt: 'sábado', 'pt-PT': 'sábado' };
+  for (const [l, name] of Object.entries(day)) {
+    const base = (works as any)[l === 'es-MX' ? 'es' : l].ways, w = { ...base, ...(works as any)[l].ways };
+    assert.ok(wantsCards(w.eat), `${l}: ${w.eat}`); assert.ok(asksPast(w.year), `${l}: ${w.year}`); assert.ok(asksPast(w.back), `${l}: ${w.back}`); assert.ok(asksAgain(w.sunday), `${l}: ${w.sunday}`); assert.ok(asksBig(w.day.replace('{day}', name)), `${l}: ${w.day}`);
+    for (const k of ['free', 'apart'] as const) assert.ok(!wantsCards(w[k]) && !asksPast(w[k]) && !asksAgain(w[k]) && !asksWeather(w[k]) && !asksShow(w[k]), `${l}: ${w[k]}`);
+  }
+});
+
+test('She has no card of theirs, and what she has only read about is not ready for them', () => {
+  assert.match(amiss('Just pay for the flowers with my card', 'I have peonies ready for delivery tomorrow, with your card saved for when you tap to finish.', ['send_flowers'])!.why, /have none/);
+  assert.match(amiss('Is this any good? https://a.com/x', 'That looks like fun. I have the tickets ready for you both if you want to go.', ['read_link'])!.why, /all you did was look/);
+  assert.equal(amiss('Is this any good? https://a.com/x', 'That looks like fun, and tickets are 65 dollars on their page.', ['read_link']), null);
+  assert.equal(amiss('Book us a table at Lolo', 'I have the reservation for Lolo ready for you. Just tap to finish it.', ['find_table']), null); assert.equal(amiss('Send her flowers', 'The peonies are ready below. You pay on their page.', ['send_flowers']), null);
+  assert.match(amiss('Book us a table at Lolo', 'I have a table ready at Lolo for Friday at 8.', ['find_table'])!.why, /whether it is free shows there/);
+  assert.equal(amiss('We played cards', 'Who won?', []), null);
+});

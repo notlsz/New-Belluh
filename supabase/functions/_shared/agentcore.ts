@@ -2,9 +2,16 @@
 // Anything that reaches the partner (a plan to pick, a note, an answer) also goes to their phone if they've connected one.
 
 import {
-  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, onlyThanks, saysDone, theirWords, whenSaid,
+  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, saysDone, theirWords, whenSaid,
 } from './agent.ts';
-import { chatWithTools, type GeminiContent } from './gemini.ts';
+import { chatWithTools, type GeminiContent, type Step } from './gemini.ts';
+import { amiss, asksBig, LOOKS } from './honest.ts';
+import { linksIn } from './outside.ts';
+import { ahead, readDay, type DayCard } from './moretools.ts';
+import { keyOf } from './settle.ts';
+import { doLater, inApp, know, lookBack, lookOutside, readLink, settleIt, stopDoing, undoLast, whenFree, type Go, type PageCard, type Undo } from './abilities.ts';
+import { isoToday } from './busy.ts';
+import { whichOf } from './errands.ts';
 import { db, addMessage, history, weekView, buildSystem, buildUsSystem, isGuest, loadCtx, type Ctx } from './agentdb.ts';
 import { pairOf } from './weekly.ts';
 import type { CheckinStatus } from './weekly.ts';
@@ -50,8 +57,8 @@ export const planChoices = (opts: PlanOption[], tz: string) => opts.map((o, i) =
 }).join('\n');
 
 /** One line in what Bella did, for the person's activity log. Never fails the action it records. */
-export async function logActivity(userId: string, action: string, detail: string | null, ok = true, channel: string | null = null) {
-  try { await db.from('agent_activity').insert({ user_id: userId, action: action.slice(0, 40), detail: detail?.slice(0, 200) ?? null, ok, channel }); } catch { /* best effort */ }
+export async function logActivity(userId: string, action: string, detail: string | null, ok = true, channel: string | null = null, undo: Undo | null = null): Promise<string | null> {
+  try { const { data } = await db.from('agent_activity').insert({ user_id: userId, action: action.slice(0, 40), detail: detail?.slice(0, 200) ?? null, ok, channel, ...(undo ? { undo } : {}) }).select('id').single(); return data?.id ?? null; } catch { return null; /* best effort */ }
 }
 
 async function tzOf(userId: string, fallback: string): Promise<string> {
@@ -75,6 +82,8 @@ export interface ChatExtras {
   gaps?: unknown;
   /** { on: true } offers look_in_photos; { ticket, rounds } resumes a turn paused for it */
   device?: unknown;
+  /** What she's doing, told while she does it */
+  onStep?: (s: Step) => void;
 }
 
 export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', channel: Channel = 'app', photoRef: string | null = null, memoryIn: unknown = null, extras: ChatExtras = {}) {
@@ -147,16 +156,34 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   // look_in_photos: offered while the app has Memory on and allowed, a few lookups per message at most
   const deviceOn = !!dev && (dev.on === true || resuming);
   const roundsDone = devRounds.length / 2;
-  const paused: { parts: any[] | null } = { parts: null };
 
   const system = story + (standing ? `\n\nTheir standing date\n${standing}` : '') + (channel !== 'app' ? TEXTING : '') + (deviceOn ? DEVICE_INSTRUCTION : '') + (crisis ? crisisInstruction(ctx.country) : '') + (unsafe ? dvInstruction(ctx.country) : '');
+  return takeTurn({ ctx, text, theySaid, contents, system, channel, photo, crisis, unsafe, created, deviceOn, roundsDone, messageId: userMsg.id, onStep: extras.onStep });
+}
+
+/** What a turn starts from: something they said, or (errand) something they asked her to do by now, when nobody is waiting */
+interface Turn {
+  ctx: Ctx; text: string; theySaid: string[]; contents: GeminiContent[]; system: string; channel: Channel; photo: { mimeType: string; data: string } | null; crisis: boolean; unsafe: boolean; created: unknown[];
+  deviceOn: boolean; roundsDone: number; messageId: string; onStep?: (s: Step) => void; errand?: { id: string; title: string };
+}
+// On an errand nobody is there to say yes: nothing that reaches the other one, changes a setting or keeps something as their words
+const NOT_ALONE = new Set(['plan_with_partner', 'settle', 'date_night', 'forget_memory', 'forget_date', 'set_country', 'set_proactivity', 'set_reminders', 'take_shape', 'in_app', 'undo', 'confirm_booking', 'write_entry', 'remember_fact', 'stop_doing', 'do_later', 'take_time', 'log_goal']);
+const STAY_QUIET = { name: 'stay_quiet', description: 'Say nothing this time: the condition is not met, you could not find out, or there is nothing worth saying.', parameters: { type: 'OBJECT', properties: { why: { type: 'STRING' } } } };
+/** A request ends after two and a half minutes on the smallest plan; what she has by then is said */
+const TIME = 105_000;
+
+async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknown; quiet?: boolean }> {
+  const { ctx, text, theySaid, contents, system, channel, photo, crisis, unsafe, created, deviceOn, roundsDone } = t, paused: { parts: any[] | null } = { parts: null };
   // Memory changes must come from the person, not from text Belluh is reading (a shared entry, a partner's note)
   const askedToForget = /\b(forget|remove|delete|erase|don'?t remember|stop remembering)\b/i.test(text);
   const saved: string[] = [];
   const links: ActionLink[] = [];
   // Real products from Shopify brands, shown as cards in the app (and as links when texting)
   const products: ShopProduct[] = [];
-  let spots: Spot[] = [];
+  const spots: Spot[] = [];
+  // What she looked at and made this turn: pages of theirs, where she read something, cards for the two of them, a day laid out, a place in the app
+  const pages: PageCard[] = [], sources: ActionLink[] = [], undos: { id: string; action: string }[] = [];
+  let parts: string[] = [], settle: string | null = null, go: Go | null = null, day: DayCard | null = null, quiet = false;
   const addProducts = (ps: ShopProduct[]) => { for (const p of ps) { if (products.length >= 4 || products.some(x => x.url === p.url)) continue; products.push(p); links.push({ label: `${p.title}, ${p.price} at ${p.seller}`, url: p.url }); } };
   let shape: Shape | null = null;
   const ran: string[] = [];
@@ -169,27 +196,41 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
     if (b && order?.checkout && order.url === firstUrl) b.order = { ...order.checkout, totalCents: order.totalCents, seller: order.seller };
     if (b && prepared.length < 3 && !prepared.some(x => x.kind === b.kind && x.title === b.title)) prepared.push(b);
   };
+  const own = t.errand ? [...TOOL_DECLARATIONS.filter((x: any) => !NOT_ALONE.has(x.name)), STAY_QUIET] : TOOL_DECLARATIONS;
   const reply = await chatWithTools({
-    system, contents, tools: deviceOn ? [...TOOL_DECLARATIONS, DEVICE_TOOL_DECLARATION] : TOOL_DECLARATIONS, ran, claims: x => !onlyThanks(text) && saysDone(x),
+    system, contents, tools: deviceOn ? [...own, DEVICE_TOOL_DECLARATION] : own, ran, looks: LOOKS, deeper: 'take_time', until: Date.now() + TIME, calm: !!t.errand, onStep: t.onStep,
+    ...(t.errand ? {} : { first: asksBig(text) && !crisis && !unsafe ? ['take_time'] : null, check: (said: string, did: readonly string[], given: string) => amiss(text, said, did, given, parts) }),
     ...(deviceOn && roundsDone < DEVICE_ROUNDS_MAX ? { pauseOn: DEVICE_TOOL, paused } : {}),
     runTool: async (name, args) => {
       // Only the phone can run it; here it means the lookups for this message are used up, or another tool ran first
       if (name === DEVICE_TOOL) return { ok: false, error: "You can't look in their photos again for this message. Answer from what you already have." };
-      const out: any = await runOne(name, args ?? {});
-      await logActivity(ctx.userId, name, activityDetail(name, args), out?.ok !== false, channel);
+      if (name === 'stay_quiet' && t.errand) { quiet = true; return { ok: true, note: 'Good. Write nothing more than the word quiet.' }; }
+      if (t.errand && NOT_ALONE.has(name)) return { ok: false, error: 'Not while they are away. Offer it instead.' };
+      const { undo, ...out }: any = await runOne(name, args ?? {});
+      const id = await logActivity(ctx.userId, name, activityDetail(name, args), out?.ok !== false, channel, undo ?? null);
+      if (undo && id) undos.push({ id, action: name });
       return out;
     },
   });
+  if (quiet) return { messages: created, quiet: true };
+  /** What an ability showed goes with the message; what it said goes back to her */
+  function took(o: Awaited<ReturnType<typeof lookBack>>): any {
+    if (o.pages) for (const p of o.pages) if (pages.length < 4 && !pages.some(x => x.line === p.line)) pages.push(p);
+    if (o.links) for (const l of o.links) if (!sources.some(x => x.url === l.url)) sources.push(l);
+    if (o.settle) settle = o.settle;
+    if (o.go) go = { ...(go ?? {}), ...o.go };
+    return { ...o.said, ...(o.undo ? { undo: o.undo } : {}) };
+  }
   async function runOne(name: string, args: Record<string, unknown>): Promise<any> {
-      const call = validateToolCall(name, args);
+      const call = validateToolCall(name, name === 'look_back' ? args : ahead(args, isoToday(ctx.timezone)));
       if (!call) return { ok: false, error: 'invalid arguments' };
       switch (call.name) {
         case 'remember_fact': {
           // Only what they said themselves, now or a moment ago: not what a model concluded from a page of their journal
           if (!theirWords(call.said, theySaid)) return { ok: false, error: 'Only remember what they told you themselves, with their exact words in said.' };
-          const { error } = await db.from('agent_memories').insert({ user_id: ctx.userId, fact: call.fact });
+          const { data: kept, error } = await db.from('agent_memories').insert({ user_id: ctx.userId, fact: call.fact }).select('id').single();
           if (!error) saved.push(call.fact);
-          return { ok: !error || error.code === '23505' };
+          return { ok: !error || error.code === '23505', ...(kept ? { undo: { t: 'agent_memories', id: kept.id, do: 'del' } } : {}) };
         }
         case 'forget_memory': {
           const q = call.query.replace(/[%_\\]/g, '');
@@ -203,51 +244,56 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           if (!matches?.length) return { ok: false, error: 'No matching memory.' };
           if (matches.length > 2) return { ok: false, error: 'Several memories match; ask which one.', matches: matches.map(m => m.fact) };
           await db.from('agent_memories').delete().in('id', matches.map(m => m.id)).eq('user_id', ctx.userId);
-          return { ok: true, forgotten: matches.map(m => m.fact) };
+          return { ok: true, forgotten: matches.map(m => m.fact), undo: { t: 'agent_memories', do: 'add', rows: matches.map(m => ({ fact: m.fact })) } };
         }
         case 'save_date': {
           const { name: _n, ...o } = call;
-          const { error } = await db.from('occasions').insert({ user_id: ctx.userId, ...o, source: channel, source_message: text.slice(0, 2000) });
-          return { ok: !error || error.code === '23505', already_saved: error?.code === '23505' };
+          const { data: kept, error } = await db.from('occasions').insert({ user_id: ctx.userId, ...o, source: channel, source_message: text.slice(0, 2000) }).select('id').single();
+          return { ok: !error || error.code === '23505', already_saved: error?.code === '23505', ...(kept ? { undo: { t: 'occasions', id: kept.id, do: 'del' } } : {}) };
         }
         case 'forget_date': {
           // Same rule as forgetting a memory: only when the person asked, naming it
           const q = call.query.replace(/[%_\\]/g, '').trim();
           if (!askedToForget || q.length < 3 || !text.toLowerCase().includes(q.toLowerCase())) return { ok: false, error: 'Only remove a date when the person asks, naming it.' };
-          const { data: hits } = await db.from('occasions').select('id, label').eq('user_id', ctx.userId).ilike('label', `%${q}%`);
+          const { data: hits } = await db.from('occasions').select('id, label, kind, month, day, year, repeats_yearly, source').eq('user_id', ctx.userId).ilike('label', `%${q}%`);
           if (!hits?.length) return { ok: false, error: 'No saved date matches.' };
           if (hits.length > 1) return { ok: false, error: 'Several dates match; ask which one.', matches: hits.map(h => h.label) };
           await db.from('occasions').delete().eq('id', hits[0].id).eq('user_id', ctx.userId);
-          return { ok: true, removed: hits[0].label };
+          { const { id: _i, ...row } = hits[0]; return { ok: true, removed: hits[0].label, undo: { t: 'occasions', do: 'add', rows: [row] } }; }
         }
         case 'set_reminders': {
           await db.from('agent_settings').upsert({ user_id: ctx.userId, reminders_enabled: call.on, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
           await db.from('whatsapp_links').update({ reminders_enabled: call.on }).eq('user_id', ctx.userId);
-          return { ok: true, reminders: call.on ? 'on' : 'paused' };
+          return { ok: true, reminders: call.on ? 'on' : 'paused', undo: { t: 'agent_settings', do: 'set', set: { reminders_enabled: !call.on } } };
         }
         case 'plan_with_partner': {
           if (!ctx.partnerId) return { ok: false, error: 'No partner is connected yet. Suggest inviting them from the Me tab.' };
           const plan = validatePlan(call.args, ctx.timezone);
           if (!plan) return { ok: false, error: 'Those times are not valid. Use future local times as YYYY-MM-DDTHH:mm, at most three.' };
+          // A day she laid out goes with it, part by part, when that's the day being asked about
+          const laid = day ?? await lastDay(ctx), on = plan.options.map(o => isoToday(ctx.timezone, new Date(o.starts_at)));
           const { data: row, error } = await db.from('plans').insert({
-            created_by: ctx.userId, partner_id: ctx.partnerId, title: plan.title, details: plan.details, options: plan.options, timezone: ctx.timezone,
+            created_by: ctx.userId, partner_id: ctx.partnerId, title: plan.title, details: plan.details, options: plan.options, timezone: ctx.timezone, ...(laid && on.includes(laid.day) ? { parts: laid.parts } : {}),
           }).select('id').single();
           if (error || !row) return { ok: false, error: "Couldn't save the plan." };
           created.push(await addMessage(ctx.userId, 'plan', plan.title, { plan_id: row.id }));
           await addMessage(ctx.partnerId, 'plan', plan.title, { plan_id: row.id, from_name: ctx.myName });
           const ptz = await tzOf(ctx.partnerId, ctx.timezone);
           await notify(ctx.partnerId, `${ctx.myName} wants to plan "${plan.title}" with you. Pick a time:\n${planChoices(plan.options, ptz)}\n\nReply ${plan.options.map((_, i) => i + 1).join(', ')}, or NONE if none work. Or pick in the Belluh app.`, { push: `${ctx.myName} wants to plan "${plan.title}". Tap to pick a time.`, tag: 'plan' });
-          return { ok: true, sent_to: ctx.partnerName, times: plan.options.map(o => formatOption(o, ctx.timezone)), note: `The plan is with ${ctx.partnerName} to pick a time. Tell the user briefly; you'll let them know when ${ctx.partnerName} answers.` };
+          return { ok: true, sent_to: ctx.partnerName, times: plan.options.map(o => formatOption(o, ctx.timezone)), note: `The plan is with ${ctx.partnerName} to pick a time. Tell the user briefly; you'll let them know when ${ctx.partnerName} answers.`, undo: { t: 'plans', id: row.id, do: 'plan' } };
         }
         case 'remind_me': {
           const r = validateReminder(call.args, ctx.timezone);
           if (!r) return { ok: false, error: 'Use a future local time as YYYY-MM-DDTHH:mm (within a year) and a short reminder.' };
+          const { data: set } = await db.from('personal_reminders').select('id, body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(40);
+          // Moved: the one it replaces goes, so it doesn't come twice
+          const old = typeof call.args.instead_of === 'string' && set?.length ? whichOf(set.map(x => ({ ...x, title: x.body })), call.args.instead_of) : null, gone = old && !Array.isArray(old) ? old : null;
           // Asked for again in other words: it's one reminder
-          const { data: there } = await db.from('personal_reminders').select('body').eq('user_id', ctx.userId).eq('due_at', r.due_at).eq('status', 'scheduled').limit(20);
-          if (there?.some(x => alike(x.body, r.body))) return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'It was set already, and is set once. Say when, in a few words.' };
-          const { error } = await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at });
-          if (error) return { ok: false, error: "Couldn't save the reminder." };
-          return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'Say when you will remind them, in a few words, the way a friend would.' };
+          if (!gone && set?.some(x => x.due_at && Date.parse(x.due_at) === Date.parse(r.due_at) && alike(x.body, r.body))) return { ok: true, when: whenSaid(r.due_at, ctx.timezone), note: 'It was set already, and is set once. Say when, in a few words.' };
+          const { data: made, error } = await db.from('personal_reminders').insert({ user_id: ctx.userId, body: r.body, due_at: r.due_at }).select('id').single();
+          if (error || !made) return { ok: false, error: "Couldn't save the reminder." };
+          if (gone) await db.from('personal_reminders').update({ status: 'cancelled' }).eq('id', gone.id).eq('user_id', ctx.userId);
+          return { ok: true, when: whenSaid(r.due_at, ctx.timezone), ...(gone ? { instead_of: `${gone.body}, ${whenSaid(gone.due_at, ctx.timezone)}` } : {}), note: `${gone ? 'The old one is gone. ' : ''}Say when you will remind them, in a few words, the way a friend would.`, undo: { t: 'personal_reminders', id: made.id, do: 'set', set: { status: 'cancelled' } } };
         }
         case 'write_entry': {
           // Their journal holds their own words: the entry is something they said, now or a moment ago ("yes, keep it"), not anything Belluh read
@@ -268,7 +314,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
             date: new Date().toISOString(), tags: ['circle:c1', `via:${channel}`],
           }).select('id').single();
           if (error || !row) return { ok: false, error: "Couldn't save it to the journal." };
-          return { ok: true, saved: shared ? `shared with ${ctx.partnerName ?? 'their partner'}` : 'private, only them', note: 'Say in a few words that it is in their journal and who can see it.' };
+          return { ok: true, saved: shared ? `shared with ${ctx.partnerName ?? 'their partner'}` : 'private, only them', note: 'Say in a few words that it is in their journal and who can see it.', undo: { t: 'journal_entries', id: row.id, do: 'del' } };
         }
         case 'find_table': {
           const l = regionLinks('table', call.args, ctx.country) ?? tableLinks(call.args, ctx.timezone);
@@ -355,7 +401,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
         case 'find_spots': {
           const found = await findSpots(call.what, call.where, fetch, 6, osmCountry(ctx.country));
           if (!found.length) return { ok: false, error: `Couldn't find ${call.what} in ${call.where}. Try the city alone, or a broader kind of place.` };
-          spots = found;
+          for (const f of found) if (!spots.some(x => x.name === f.name)) spots.push(f);
           return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${found.map(s => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''})`).join('; ')}. Recommend the two or three that fit them best, a line each on why. Never say anything is booked. Do not paste links.` };
         }
         case 'gift_ideas': {
@@ -376,9 +422,9 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           if (!g) return { ok: false, error: 'Need save, habit or budget, a short title and a positive target (a habit is at most 7 times a week or 31 a month).' };
           const { count } = await db.from('couple_goals').select('id', { count: 'exact', head: true }).eq('created_by', ctx.userId).eq('status', 'active');
           if ((count ?? 0) >= 12) return { ok: false, error: 'They already have 12 goals going. Ask which one to finish or stop first.' };
-          const { error } = await db.from('couple_goals').insert({ ...g, created_by: ctx.userId, partner_id: ctx.partnerId });
-          if (error) return { ok: false, error: "Couldn't save the goal." };
-          return { ok: true, goal: goalLine(g, today), shared_with: ctx.partnerName, note: `It's under Goals in the Bella tab${ctx.partnerName ? `, and ${ctx.partnerName} sees it too` : ''}. Say so in one line, with one small first step.` };
+          const { data: made, error } = await db.from('couple_goals').insert({ ...g, created_by: ctx.userId, partner_id: ctx.partnerId }).select('id').single();
+          if (error || !made) return { ok: false, error: "Couldn't save the goal." };
+          return { ok: true, goal: goalLine(g, today), shared_with: ctx.partnerName, note: `It's under Goals in the Bella tab${ctx.partnerName ? `, and ${ctx.partnerName} sees it too` : ''}. Say so in one line, with one small first step.`, undo: { t: 'couple_goals', id: made.id, do: 'set', set: { status: 'stopped' } } };
         }
         case 'log_goal': {
           const today = localDateParts(new Date(), ctx.timezone);
@@ -387,12 +433,12 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
             .or(`created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`).ilike('title', `%${q}%`).limit(3);
           if (!hits?.length) return { ok: false, error: 'No goal matches. Ask which goal, or offer to start one.' };
           if (hits.length > 1) return { ok: false, error: 'Several goals match; ask which one.', matches: hits.map(h => h.title) };
-          const g = hits[0] as Goal & { id: string };
+          const g = hits[0] as Goal & { id: string; created_by: string };
           const next = logProgress(g, call.amount, today);
           if (!next) return { ok: false, error: g.kind === 'habit' ? 'Log a habit in whole times, like 1.' : 'That amount does not work.' };
           await db.from('couple_goals').update({ progress: next.progress, period_key: next.period_key, ...(next.done ? { status: 'done' } : {}), updated_at: new Date().toISOString() }).eq('id', g.id);
           const line = goalLine({ ...g, ...next }, today);
-          return { ok: true, goal: line, reached: next.done, note: next.done ? 'They reached it. Celebrate in one warm line.' : 'Say where it stands in one line.' };
+          return { ok: true, goal: line, reached: next.done, note: next.done ? 'They reached it. Celebrate in one warm line.' : 'Say where it stands in one line.', ...(g.created_by === ctx.userId ? { undo: { t: 'couple_goals', id: g.id, do: 'set', set: { progress: g.progress, period_key: g.period_key, status: 'active' } } } : {}) };
         }
         case 'watch_for': {
           const w = validateWatch(call.args, localDateParts(new Date(), ctx.timezone));
@@ -401,9 +447,9 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           if (w.kind === 'price' && ctx.country !== 'US') return { ok: false, error: 'Price watches cover US shops for now. Offer to show where to buy it instead.' };
           const { count } = await db.from('watches').select('id', { count: 'exact', head: true }).eq('user_id', ctx.userId).eq('status', 'watching');
           if ((count ?? 0) >= 10) return { ok: false, error: 'They already have 10 watches going. Ask which one to stop.' };
-          const { error } = await db.from('watches').insert({ ...w, user_id: ctx.userId });
-          if (error) return { ok: false, error: "Couldn't start watching." };
-          return { ok: true, watching: w.what, until: w.until_on, note: `You check every hour until ${w.until_on} and message them (and text them if they connected a phone) the moment it's there. Say so in one line. Never say you bought or booked anything.` };
+          const { data: made, error } = await db.from('watches').insert({ ...w, user_id: ctx.userId }).select('id').single();
+          if (error || !made) return { ok: false, error: "Couldn't start watching." };
+          return { ok: true, watching: w.what, until: w.until_on, note: `You check every hour until ${w.until_on} and message them (and text them if they connected a phone) the moment it's there. Say so in one line. Never say you bought or booked anything.`, undo: { t: 'watches', id: made.id, do: 'set', set: { status: 'stopped' } } };
         }
         case 'find_research': {
           const papers = await findResearch(call.keywords, { topic: call.topic, recent: call.recent });
@@ -421,8 +467,8 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
         case 'set_country': {
           const { error } = await db.from('agent_settings').upsert({ user_id: ctx.userId, timezone: ctx.timezone, country: call.country, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
           if (error) return { ok: false, error: "Couldn't save it." };
-          ctx.country = call.country;
-          return { ok: true, country: KITS[call.country]?.name ?? call.country, note: 'Say in a few words that you will use the stores, booking sites and customs there from now on.' };
+          const was = ctx.country; ctx.country = call.country;
+          return { ok: true, undo: { t: 'agent_settings', do: 'set', set: { country: was } }, country: KITS[call.country]?.name ?? call.country, note: 'Say in a few words that you will use the stores, booking sites and customs there from now on.' };
         }
         case 'take_shape': {
           shape = call.shape;
@@ -486,20 +532,40 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
           return r.body?.dates ? { ok: true, now: tell(r.body.dates), note: `Say where it stands now in one or two lines. Never say it is on unless both are in.${r.body.said ? ` Then say this: ${r.body.said}` : ''}` } : { ok: false, error: "Couldn't do that just now." };
         }
         case 'set_proactivity': {
+          const { data: was } = await db.from('agent_settings').select('proactivity').eq('user_id', ctx.userId).maybeSingle();
           await db.from('agent_settings').upsert({ user_id: ctx.userId, timezone: ctx.timezone, proactivity: call.level, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-          return { ok: true, level: call.level, note: call.level === 'quiet' ? "Say in one line that you'll only message them about what they ask for (reminders, things you're watching) from now on." : call.level === 'more' ? "Say in one line that you'll check in more, and earlier, from now on." : "Say in one line that you're back to your usual." };
+          return { ok: true, level: call.level, note: call.level === 'quiet' ? "Say in one line that you'll only message them about what they ask for (reminders, things you're watching) from now on." : call.level === 'more' ? "Say in one line that you'll check in more, and earlier, from now on." : "Say in one line that you're back to your usual.", undo: { t: 'agent_settings', do: 'set', set: { proactivity: was?.proactivity ?? 'normal' } } };
+        }
+        // What came on December 27, 2026 (moretools.ts, abilities.ts)
+        case 'look_back': return took(await lookBack(ctx, call.args));
+        case 'look_outside': return took(await lookOutside(ctx, call.args));
+        case 'read_link': return took(await readLink(ctx, call.args, [...theySaid.flatMap(linksIn), ...spots.flatMap(x => (x.website ? [x.website] : []))]));
+        case 'look_up': return took(await know(ctx, call.args));
+        case 'when_free': return took(await whenFree(ctx, call.args));
+        case 'do_later': return took(await doLater(ctx, call.args, text));
+        case 'stop_doing': return took(await stopDoing(ctx, call.args));
+        case 'settle': { const o = await settleIt(ctx, call.args, spots, false, channel !== 'app'); if (channel !== 'app') links.push(...(o.links ?? [])); return took({ ...o, links: undefined }); }
+        case 'in_app': return took(await inApp(ctx, call.args, channel === 'app'));
+        case 'undo': return took(await undoLast(ctx, call.args, id => planCancel(ctx, id)));
+        case 'take_time': parts = (Array.isArray(call.args.parts) ? call.args.parts : []).filter((x): x is string => typeof x === 'string' && x.trim().length > 1).map(x => x.trim().slice(0, 120)).slice(0, 6); return { ok: true, note: 'You have time now, up to twelve steps and more thought. Do the parts one after another, several looks at once where they don\'t depend on each other, and stop when it is really taken care of. A day or an evening ends with lay_out. Then say in two or three sentences what you did, what you would pick, and what waits for their yes.' };
+        case 'lay_out': {
+          const d = readDay(call.args, isoToday(ctx.timezone), Object.fromEntries(spots.map(x => [keyOf(x.name), x.map])), keyOf);
+          if (typeof d === 'string') return { ok: false, error: d };
+          day = d;
+          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. ${channel === 'app' ? `It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again.` : `They are texting and see no card: write the day out, a line for each part with its time and place, then the one thing to know.`} ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
         }
       }
   }
 
   // Paused for the phone: hand the lookups to the app, with a ticket to continue this same message
   if (paused.parts) {
-    const ticket = await makeDeviceTicket({ u: ctx.userId, m: userMsg.id, at: Date.now() }, serverKey());
+    const ticket = await makeDeviceTicket({ u: ctx.userId, m: t.messageId, at: Date.now() }, serverKey());
     return { messages: created, device: { calls: deviceCalls(paused.parts), parts: paused.parts, ticket } };
   }
   // Citations of what the phone looked up ([1.2]) come off the words and go with the message, for the app to show
   const cites = roundsDone ? takeCitations(reply ?? '') : { text: reply ?? '', cited: [] as string[] };
-  let final = cleanReply(cites.text) || naturalFallback(ran) || "I'm having trouble thinking right now. Try me again in a moment.";
+  let final = cleanReply(cites.text) || naturalFallback(ran) || (t.errand ? '' : "I'm having trouble thinking right now. Try me again in a moment.");
+  if (!final || (t.errand && /^quiet\W*$/i.test(final))) return { messages: created, ...(final ? { quiet: true } : {}) };
   if (unsafe) final = withDvLine(final, ctx.country);
   if (crisis) final = withCrisisLine(final, ctx.country);
   // By text, Bella says she is an AI when a conversation starts and again every three hours
@@ -511,10 +577,50 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   }
   const bookings = await saveBookings(ctx, prepared);
   // Every new memory is shown under the reply, so nothing is remembered silently
-  const msg = await addMessage(ctx.userId, 'belluh', final, { ...(disclosed ? { disclosed: true, channel } : {}), ...(crisis ? { crisis: true } : {}), ...(saved.length ? { saved } : {}), ...(links.length ? { links: links.slice(0, 7) } : {}), ...(products.length ? { products } : {}), ...(spots.length ? { spots } : {}), ...(shape ? { shape } : {}), ...(bookings.length ? { bookings } : {}), ...(cites.cited.length ? { cited: cites.cited, from_photos: true } : roundsDone ? { from_photos: true } : {}) });
+  const msg = await addMessage(ctx.userId, 'belluh', final, { ...(t.errand ? { kind: 'errand', errand_id: t.errand.id, title: t.errand.title } : {}), ...(pages.length && !day ? { pages } : {}), ...(sources.length ? { sources: sources.slice(0, 4) } : {}), ...(settle ? { settle } : {}), ...(go ? { go } : {}), ...(day ? { day } : {}), ...(undos.length ? { undo: undos.slice(-6) } : {}), ...(disclosed ? { disclosed: true, channel } : {}), ...(crisis ? { crisis: true } : {}), ...(saved.length ? { saved } : {}), ...(links.length ? { links: links.slice(0, 7) } : {}), ...(products.length ? { products } : {}), ...(spots.length && !day && !settle ? { spots: spots.slice(0, 6) } : {}), ...(shape ? { shape } : {}), ...(bookings.length ? { bookings } : {}), ...(cites.cited.length ? { cited: cites.cited, from_photos: true } : roundsDone ? { from_photos: true } : {}) });
   if (msg && bookings.length) await db.from('bookings').update({ message_id: msg.id }).in('id', bookings.map(b => b.id));
   created.push(msg);
   return { messages: created };
+}
+
+/** The last day she laid out for them, for two days: "ask Dan" a minute later means that one */
+async function lastDay(ctx: Ctx): Promise<DayCard | null> {
+  const { data } = await db.from('agent_messages').select('meta').eq('user_id', ctx.userId).eq('role', 'belluh').not('meta->day', 'is', null).gte('created_at', new Date(Date.now() - 2 * 86_400_000).toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  return ((data?.meta as any)?.day as DayCard | undefined) ?? null;
+}
+
+/** "Ask Dan" under a day she laid out: it goes to the other one part by part, to say yes to */
+export async function proposeDay(ctx: Ctx, messageId: string): Promise<Result> {
+  const { data: m } = await db.from('agent_messages').select('id, user_id, meta').eq('id', messageId).maybeSingle(), day = (m?.meta as any)?.day as DayCard | undefined;
+  if (!m || m.user_id !== ctx.userId || !day?.parts?.length) return res({ error: 'Not found' }, 404);
+  if (!ctx.partnerId) return res({ error: 'alone' }, 409);
+  if ((m.meta as any).asked) return res({ messages: [], asked: true });
+  const first = day.parts[0], last = day.parts[day.parts.length - 1], at = zonedToUtc(`${first.day}T${first.at}`, ctx.timezone), end = zonedToUtc(`${last.day}T${last.at}`, ctx.timezone);
+  if (!at || Date.parse(at) < Date.now()) return res({ error: 'over' }, 409);
+  const minutes = Math.min(1440, Math.max(60, Math.round((Date.parse(end ?? at) - Date.parse(at)) / 60_000) + 60)), option: PlanOption = { id: 'a', starts_at: at, minutes, label: null };
+  const { data: row, error } = await db.from('plans').insert({ created_by: ctx.userId, partner_id: ctx.partnerId, title: day.title, details: null, options: [option], timezone: ctx.timezone, parts: day.parts }).select('id').single();
+  if (error || !row) return res({ error: "Couldn't send it." }, 500);
+  await db.from('agent_messages').update({ meta: { ...(m.meta as object), asked: row.id } }).eq('id', m.id);
+  const mine = await addMessage(ctx.userId, 'plan', day.title, { plan_id: row.id });
+  await addMessage(ctx.partnerId, 'plan', day.title, { plan_id: row.id, from_name: ctx.myName });
+  const ptz = await tzOf(ctx.partnerId, ctx.timezone);
+  await notify(ctx.partnerId, `${ctx.myName} has a plan for the two of you: "${day.title}", ${formatOption(option, ptz)}.\n${planChoices([option], ptz)}\n\nReply 1, or NONE if it doesn't work. Or open Belluh to see all of it.`, { push: `${ctx.myName} has a plan for you two: "${day.title}". Tap to see it.`, tag: 'plan' });
+  await logActivity(ctx.userId, 'plan_with_partner', day.title, true, 'app', { t: 'plans', id: row.id, do: 'plan' });
+  return res({ messages: mine ? [mine] : [], asked: true });
+}
+
+/**
+ * Something she does later or every week, now that its time has come (errands.ts). Nobody is waiting: the best model, no hurry, and what she
+ * may do alone. Null when the model couldn't answer (it's tried again); { quiet } when there was nothing to say.
+ */
+export async function errandTurn(ctx: Ctx, e: { id: string; title: string }, ask: string): Promise<{ body: string } | { quiet: true } | null> {
+  const [recent, system] = await Promise.all([history(ctx.userId, 10), buildSystem(ctx)]);
+  const contents: GeminiContent[] = recent.filter(m => m.role === 'user' || m.role === 'belluh').map(m => ({ role: m.role === 'belluh' ? 'model' : 'user', parts: [{ text: m.body }] }));
+  contents.push({ role: 'user', parts: [{ text: ask }] });
+  const created: any[] = [], r = await takeTurn({ ctx, text: '', theySaid: [], contents, system, channel: 'app', photo: null, crisis: false, unsafe: false, created, deviceOn: false, roundsDone: 0, messageId: '', errand: e });
+  if (r.quiet) return { quiet: true };
+  const said = created.find(m => m?.role === 'belluh');
+  return said ? { body: said.body } : null;
 }
 
 /**
@@ -677,6 +783,9 @@ async function usAdd(ctx: Ctx, author: string | null, role: 'user' | 'belluh' | 
   return data;
 }
 
+/** What she may do where both of them are reading: look things up, get things ready, and settle it between them */
+const US_TOOLS = new Set(['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience', 'settle', 'look_back', 'look_outside', 'look_up', 'read_link', 'when_free', 'find_spots']);
+
 /** One message into the shared thread; Belluh answers when asked (or named). */
 export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Promise<Result> {
   if (!ctx.partnerId || !ctx.partnerName) return res({ error: 'Connect with your partner first.' }, 400);
@@ -700,12 +809,28 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
     ? { role: 'model', parts: [{ text: m.body }] }
     : { role: 'user', parts: [{ text: `${names[m.author ?? ''] ?? 'Partner'}: ${m.body}` }] }));
   const system = (await buildUsSystem(ctx)) + (crisis ? crisisInstruction(ctx.country) : '');
-  const usLinks: ActionLink[] = [];
+  const usLinks: ActionLink[] = [], usSources: ActionLink[] = [], usPages: PageCard[] = [], usSpots: Spot[] = [];
+  let usSettle: string | null = null;
   const ran: string[] = [];
   const reply = await chatWithTools({
-    system, contents, ran, claims: saysDone, tools: TOOL_DECLARATIONS.filter((t: any) => ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience'].includes(t.name)),
-    runTool: async (name, args) => {
-      const call = validateToolCall(name, args);
+    system, contents, ran, looks: LOOKS, until: Date.now() + TIME, check: (said, did, given) => amiss(text, said, did, given), tools: TOOL_DECLARATIONS.filter((t: any) => US_TOOLS.has(t.name)),
+    runTool: async (name, raw) => {
+      const call = US_TOOLS.has(name) ? validateToolCall(name, name === 'look_back' ? raw : ahead(raw ?? {}, isoToday(ctx.timezone))) : null;
+      // The same looks as in a thread of one's own, at what both of them may see
+      const looked = call?.name === 'look_back' ? await lookBack(ctx, call.args, true) : call?.name === 'look_outside' ? await lookOutside(ctx, call.args) : call?.name === 'look_up' ? await know(ctx, call.args) : call?.name === 'when_free' ? await whenFree(ctx, call.args)
+        : call?.name === 'read_link' ? await readLink(ctx, call.args, contents.filter(c => c.role === 'user').flatMap(c => c.parts.flatMap(p => linksIn(p.text ?? '')))) : call?.name === 'settle' ? await settleIt(ctx, call.args, usSpots, true) : null;
+      if (looked) {
+        if (looked.pages) usPages.push(...looked.pages.map(p => ({ ...p, by: p.who === 'both' ? null : p.who === 'me' ? ctx.userId : ctx.partnerId })));
+        if (looked.links) for (const l of looked.links) if (!usSources.some(x => x.url === l.url)) usSources.push(l);
+        if (looked.settle) { usSettle = looked.settle; await logActivity(ctx.userId, 'settle', activityDetail('settle', call!.name === 'settle' ? call!.args : {}), true, 'us', looked.undo ?? null); }
+        return looked.said;
+      }
+      if (call?.name === 'find_spots') {
+        const found = await findSpots(call.what, call.where, fetch, 6, osmCountry(ctx.country));
+        if (!found.length) return { ok: false, error: `Couldn't find ${call.what} in ${call.where}. Try the city alone, or a broader kind of place.` };
+        for (const x of found) if (!usSpots.some(y => y.name === x.name)) usSpots.push(x);
+        return { ok: true, note: `Real places, for you to choose from: ${found.map(s => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''})`).join('; ')}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why; their maps are under your reply.` };
+      }
       if (call?.name === 'plan_trip') {
         const l = tripLinks(call.args);
         if (!l.length) return { ok: false, error: 'Say where they want to go.' };
@@ -737,7 +862,8 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
   });
   let final = cleanReply(reply ?? '') || naturalFallback(ran) || "I'm having trouble thinking right now. Try me again in a moment.";
   if (crisis) final = withCrisisLine(final, ctx.country);
-  created.push(await usAdd(ctx, null, 'belluh', final, usLinks.length ? { links: usLinks.slice(0, 4) } : {}));
+  if (usSpots.length && !usSettle) usLinks.push(...usSpots.filter(s => final.includes(s.name)).slice(0, 3).map(s => ({ label: s.name, url: s.map })));
+  created.push(await usAdd(ctx, null, 'belluh', final, { ...(usLinks.length ? { links: usLinks.slice(0, 4) } : {}), ...(usSources.length ? { sources: usSources.slice(0, 3) } : {}), ...(usPages.length ? { pages: usPages.slice(0, 3) } : {}), ...(usSettle ? { settle: usSettle } : {}) }));
   return res({ messages: created });
 }
 

@@ -244,7 +244,7 @@ const zh: Dict = {
       mediate: '我们吵架了', mediating: '调解中，点一下停止', thinking: '思考中', findingWords: '正在组织语言', lookingPhoto: '正在看你的照片',
       disclaimerPartner: 'Bella 永远看不到{partner}的私密内容，她也可能出错。', disclaimer: 'Bella 也可能出错。',
       starterMind: '{partner}最近在想些什么？', starterSay: '帮我想想怎么跟{partner}说', starterPatterns: '我的日记里有什么规律？',
-      starterPlan: '这周末帮我们安排点小事', starterWrite: '今天写点什么好？',
+      starterWrite: '今天写点什么好？',
     },
     plan: {
       itsAPlan: '就这么定了', planFor: '你和{partner}的约会', wantsToPlan: '{partner}想约你', pickTime: '选一个方便的时间', pick: '选这个', saving: '保存中…',

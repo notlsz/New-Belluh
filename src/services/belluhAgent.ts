@@ -1,4 +1,5 @@
 import { signedIn, supabase, supabaseUrl } from '../lib/supabaseClient';
+import { supabaseKey } from '../lib/supabaseUrl';
 import type { PlanOption } from '../../supabase/functions/_shared/plans';
 import type { Idea } from '../../supabase/functions/_shared/ideas';
 import type { Goal } from '../../supabase/functions/_shared/goals';
@@ -7,8 +8,13 @@ export type { Idea };
 import type { DeviceStep } from '../lib/memory/devicechat';
 export interface ChatExtras { screenshot?: { intent: string; subject: string; text: string } | null; gaps?: string | null; device?: Record<string, unknown> | null }
 export type CoupleGoal = Goal & { id: string; created_by: string; partner_id: string | null; status: 'active' | 'done' | 'stopped' };
-export interface BellaActivity { id: string; action: string; detail: string | null; ok: boolean; channel: string | null; created_at: string }
-export interface BellaPlanned { kind: 'reminder' | 'watch' | 'plan'; id: string; detail: string; at: string | null }
+export interface BellaActivity { id: string; action: string; detail: string | null; ok: boolean; channel: string | null; created_at: string; /** She can still take it back */ can_undo?: boolean; undone?: boolean }
+export interface BellaPlanned { kind: 'reminder' | 'watch' | 'plan' | 'errand'; id: string; detail: string; at: string | null; /** What she does again and again, and what depends on something */ every?: string | null; iffy?: boolean }
+/** What she's doing, told while she does it */
+export interface BellaStep { name: string; detail: string | null; state: 'start' | 'done' | 'failed' }
+/** One part of a day she's laid out (supabase/functions/_shared/moretools.ts) */
+export interface DayPart { at: string; day: string; what: string; place: string | null; why: string | null; emoji: string; map: string | null }
+export interface DayCard { title: string; day: string; parts: DayPart[] }
 export type Proactivity = 'quiet' | 'normal' | 'more';
 export interface BellaWatch { id: string; kind: 'event' | 'price'; what: string; until_on: string; status: 'watching' | 'found'; found: { title: string; url: string; price: string | null } | null }
 
@@ -20,6 +26,8 @@ export interface Plan {
   id: string; created_by: string; partner_id: string; title: string; details: string | null;
   options: PlanOption[]; status: 'proposed' | 'confirmed' | 'declined' | 'cancelled';
   chosen_option: string | null; partner_note: string | null; created_at: string;
+  /** The day part by part, when Bella laid it out */
+  parts?: DayPart[];
 }
 
 export interface AgentMessage {
@@ -67,6 +75,43 @@ async function call<T>(body: Record<string, unknown>): Promise<T | null> {
   }
 }
 
+/**
+ * The same, answered a line at a time while she works: each step as it begins and ends, and then the answer. She finishes what she began even if
+ * the line breaks (a tunnel, a phone put away), so then her answer is looked for in the thread instead of being called lost.
+ */
+async function callLive<T extends { messages: AgentMessage[] }>(body: Record<string, unknown>, onStep: (s: BellaStep) => void): Promise<T | null> {
+  const began = Date.now() - 2000; let heard = false;
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    const res = await fetch(`${supabaseUrl}/functions/v1/belluh-agent`, {
+      method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, apikey: supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, live: true, timezone: tz() }),
+    });
+    if (!res.ok) return null;
+    let done: T | null = null, failed = false;
+    const read = (line: string) => {
+      if (!line.trim()) return;
+      let o: any; try { o = JSON.parse(line); } catch { return; }
+      heard = true;
+      if (o.step) onStep(o.step); else if (o.done) done = o.done; else if (o.messages) done = o; else if (o.error) failed = true;
+    };
+    if (res.body?.getReader) {
+      const from = res.body.getReader(), text = new TextDecoder(); let rest = '';
+      for (;;) { const { value, done: end } = await from.read(); rest += text.decode(value ?? new Uint8Array(), { stream: !end }); const lines = rest.split('\n'); rest = lines.pop() ?? ''; lines.forEach(read); if (end) { read(rest); break; } }
+    } else (await res.text()).split('\n').forEach(read);
+    if (done || failed) return done;
+  } catch { /* the line broke: she may still be at it */ }
+  return heard ? afterwards<T>(began) : null;
+}
+async function afterwards<T>(since: number): Promise<T | null> {
+  for (let i = 0; i < 24; i++) {
+    await new Promise(r => setTimeout(r, i < 4 ? 2500 : 5000));
+    const h = await call<{ messages: AgentMessage[] }>({ action: 'history' }), got = (h?.messages ?? []).filter(m => Date.parse(m.created_at) >= since);
+    if (got.some(m => m.role === 'belluh')) return { messages: got } as T;
+  }
+  return null;
+}
+
 export const belluhAgent = {
   history: () => call<{ messages: AgentMessage[]; partner_name: string | null; week: WeekView | null }>({ action: 'history' }),
   usHistory: () => call<{ messages: UsMessage[]; partner_name: string | null; partner_id?: string }>({ action: 'us_history' }),
@@ -78,11 +123,31 @@ export const belluhAgent = {
    * extras, from the app only and each after the person's yes: a screenshot turned into a plan (its words, never the
    * image), what happened since the last date, and device (look_in_photos: { on: true }, or { ticket, rounds } to go on)
    */
-  chat: (message: string, mode: 'chat' | 'mediate' = 'chat', photo: string | null = null, memory: { question: string; answer: string } | null = null, extras: ChatExtras = {}) =>
-    call<{ messages: AgentMessage[]; device?: DeviceStep }>({ action: 'chat', message, mode, ...(photo ? { photo } : {}), ...(memory ? { memory } : {}),
-      ...(extras.screenshot ? { screenshot: extras.screenshot } : {}), ...(extras.gaps ? { gaps: extras.gaps } : {}), ...(extras.device ? { device: extras.device } : {}) }),
+  chat: (message: string, mode: 'chat' | 'mediate' = 'chat', photo: string | null = null, memory: { question: string; answer: string } | null = null, extras: ChatExtras = {}, onStep?: (s: BellaStep) => void) => {
+    const body = { action: 'chat', message, mode, ...(photo ? { photo } : {}), ...(memory ? { memory } : {}),
+      ...(extras.screenshot ? { screenshot: extras.screenshot } : {}), ...(extras.gaps ? { gaps: extras.gaps } : {}), ...(extras.device ? { device: extras.device } : {}) };
+    return onStep ? callLive<{ messages: AgentMessage[]; device?: DeviceStep }>(body, onStep) : call<{ messages: AgentMessage[]; device?: DeviceStep }>(body);
+  },
+  /** Take back something she did (within a day, once). `go`: what changes on the screen with it, a color say */
+  undo: (id: string) => call<{ ok: boolean; go?: { color?: string } }>({ action: 'undo', id }),
+  /** "Ask Dan", under a day she laid out: it goes to the other one's phone, part by part */
+  proposeDay: (messageId: string) => call<{ messages: AgentMessage[]; asked: boolean }>({ action: 'propose_day', message_id: messageId }),
+  errandStop: (errandId: string) => call<{ ok: boolean }>({ action: 'errand_stop', errand_id: errandId }),
+  /** Both have swiped: the other one's phone hears it, once, and here's how it's said */
+  settleGo: (id: string) => call<{ sent: boolean }>({ action: 'settle_go', id }),
+  settled: (id: string) => call<{ told: boolean; line: string | null }>({ action: 'settled', id }),
+  calendarIn: () => call<{ calendar: { host: string; ok: boolean } | null }>({ action: 'calendar_in' }),
+  /** Reads their own calendar for when they're taken. Says what was wrong with the link when it can't. */
+  async calendarLink(url: string): Promise<{ host?: string; error?: string }> {
+    const { data, error } = await supabase.functions.invoke('belluh-agent', { body: { action: 'calendar_link', url, timezone: tz() } });
+    if (!error) return data ?? {};
+    try { return await (error as any).context.json(); } catch { return { error: 'calendar' }; }
+  },
+  calendarUnlink: () => call<{ calendar: null }>({ action: 'calendar_unlink' }),
   /** Today's drawing hangs, or theirs was bought: the other one's phone is told, once (docs/draw-me.md) */
   drew: (day: string, what: 'drew' | 'bought' = 'drew') => call<{ told: boolean }>({ action: 'drew', day, what }),
+  /** This one's thumb is there, on another phone (docs/afar.md): the other one's phone says so, unless it's the middle of the night there */
+  farCall: () => call<{ told: boolean; asleep?: string }>({ action: 'far_call' }),
   /** Don't say it: the other one's phone hears that they were caught (which one), or that this one has looked at today's word. Never the word. */
   word: (what: 'caught' | 'looked', id: string) => call<{ told: boolean }>({ action: 'word', what, id }),
   react: (entryId: string) => call<{ message: AgentMessage | null }>({ action: 'react', entry_id: entryId }),
@@ -197,7 +262,7 @@ export const belluhAgent = {
       supabase.from('agent_messages').select('id, role, body, meta, created_at').eq('role', 'belluh').or('meta->>kind.is.null,meta->>kind.neq.date').order('created_at', { ascending: false }).limit(1),
       // Something Belluh is waiting on you for (an offer, a plan to pick, how last night went, a reminder) stays on Home for a few days
       supabase.from('agent_messages').select('id, role, body, meta, created_at').eq('role', 'belluh').gte('created_at', since)
-        .in('meta->>kind', ['offer', 'plan_nudge', 'after_plan', 'remind']).order('created_at', { ascending: false }).limit(12),
+        .in('meta->>kind', ['offer', 'plan_nudge', 'after_plan', 'remind', 'errand']).order('created_at', { ascending: false }).limit(12),
     ]);
     if (last.error) return { live: false, message: null, waiting: [] };
     let dismissed: string[] = [];
@@ -212,7 +277,7 @@ export const belluhAgent = {
     let since = '';
     try { since = localStorage.getItem(SEEN_KEY) ?? ''; } catch { /* ignore */ }
     let q = supabase.from('agent_messages').select('id', { count: 'exact', head: true })
-      .or('role.eq.plan,and(role.eq.belluh,meta->>kind.in.(weekly,checkin,reminder,plan_confirmed,plan_declined,plan_cancelled,offer,remind,plan_nudge,after_plan))');
+      .or('role.eq.plan,and(role.eq.belluh,meta->>kind.in.(weekly,checkin,reminder,plan_confirmed,plan_declined,plan_cancelled,offer,remind,plan_nudge,after_plan,errand,settled))');
     if (since) q = q.gt('created_at', since);
     const { count, error } = await q;
     return !error && (count ?? 0) > 0;

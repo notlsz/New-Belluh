@@ -1,4 +1,5 @@
 // Belluh reaching out on its own. Every 5 minutes:
+//   what somebody asked her to do later or again and again (../_shared/errandsdb.ts): "every Sunday", "only if it rains";
 //   reminders Belluh set when someone asked ("remind me to call his mom Sunday at 5"), sent when they're due;
 //   hourly, the things Bella is watching for (tickets going on sale, a price drop), told the first time they're there;
 //   and, checked hourly in the daytime (each sent once), an offer to plan a birthday or anniversary 10 to 14 days out, one nudge on a plan
@@ -16,7 +17,7 @@
 // Deploy with: supabase functions deploy belluh-nudges --no-verify-jwt
 // Called by pg_cron with the x-cron-secret header (see docs/belluh-agent.md).
 // Testing: ?force=daily&user=<uuid> ignores the time of day; ?force=dates does the standing dates only, ?force=halves
-// only drops what Other Half kept long enough.
+// only drops what Other Half kept long enough, ?force=errands only does what's due of the errands.
 
 import { readyForFollowUp, followUpText } from '../_shared/bookings.ts';
 import { cleanReply } from '../_shared/agent.ts';
@@ -43,6 +44,7 @@ import { sweepWords } from '../_shared/words.ts';
 import { newWords } from '../_shared/wordtell.ts';
 import { emptyFrames } from '../_shared/drawtell.ts';
 import { callThem } from '../_shared/kisscall.ts';
+import { runErrands, sweepWorks } from '../_shared/errandsdb.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -243,6 +245,11 @@ Deno.serve(async (req) => {
   const force = url.searchParams.get('force');
   const onlyUser = url.searchParams.get('user');
 
+  // Thinking takes its time, and nothing else waits for it
+  const errands = !force || force === 'errands' ? runErrands(onlyUser).catch(e => { console.error('errands', String((e as Error)?.message ?? e).slice(0, 160)); return {}; }) : null;
+  if (errands) (globalThis as any).EdgeRuntime?.waitUntil?.(errands);
+  if (force === 'errands') return Response.json({ people: 0, ...(await errands) });
+
   const results: Record<string, number> = { reminders_sent: await dueReminders(onlyUser) };
 
   // Once a day both phones say so, at a moment nobody knows
@@ -261,6 +268,7 @@ Deno.serve(async (req) => {
   if (!onlyUser) { try { results.draws_dropped = await sweepDraws(db); } catch (e) { console.error('sweep draws', String((e as Error)?.message ?? e).slice(0, 160)); } }
   if (!onlyUser) { try { results.tables_dropped = await sweepWords(db); } catch (e) { console.error('sweep words', String((e as Error)?.message ?? e).slice(0, 160)); } }
   if (!onlyUser) { try { results.asks_dropped = await sweepAsks(db); } catch (e) { console.error('sweep asks', String((e as Error)?.message ?? e).slice(0, 160)); } }
+  if (!onlyUser) { try { results.works_dropped = await sweepWorks(); } catch (e) { console.error('sweep works', String((e as Error)?.message ?? e).slice(0, 160)); } }
   // Someone who came in with a tap, left nothing and never came back
   if (!onlyUser) { const { data } = await db.rpc('sweep_guests'); results.guests_dropped = Number(data ?? 0); }
   if (force === 'halves') return Response.json({ people: 0, ...results });

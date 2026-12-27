@@ -52,5 +52,12 @@ const w: OwnWords = {
     docTitle: 'Hur låter er kyss?', docLine: 'En tumme var på samma telefon. Kyss varandra, och ni spelar en låt så länge det varar. I morgon fortsätter den därifrån.', askB: 'Den spelar tills någon av er släpper. Efter sex sekunder kommer alla in.', text: ['Så här låter vår kyss. Hur låter er?', 'Så här låter vår kram. Hur låter er?', 'Så här låter vi hand i hand. Och ni?'], yours: 'Hur låter ni?', ready: 'Klart. Lägg upp', send: 'Skicka', everyB: 'En gång om dagen, vid en tid som ingen vet, säger båda era telefoner: nu. Ni letar upp varandra, lägger en tumme var på samma telefon, och er låt fortsätter där den slutade. På en månad blir den hel.',
     open: ['Hur låter er kyss?', 'Hur låter er kram?', 'Hur låter det när ni håller handen?'], openB: 'En telefon, en tumme var. Det är ni två som spelar.', openGo: 'Höj volymen', hear: 'Hör igen', play: 'Lyssna', hush0: 'Stopp', skip: 'Hoppa över', turn: 'Er tur', sent: 'Så här låter {a} och {b}.', sentOne: ['Så här låter en kyss.', 'Så här låter en kram.', 'Så här låter det att hålla handen.'], song: 'Er låt är {t} lång.', whole: 'Låt nr {n} är klar.', more: ['{n} sekunder till, sedan kommer första versen.', '{n} sekunder till, sedan kommer refrängen.', '{n} sekunder till, sedan kommer andra versen.', '{n} sekunder till, sedan kommer refrängen igen.', '{n} sekunder till, sedan kommer det lugna partiet.', '{n} sekunder till, sedan kommer sista refrängen.', '{n} sekunder till, sedan är den klar.'],
   },
+  far: {
+    go: 'På avstånd', ask: 'Hand i hand, även långt ifrån.', askB: 'Två mobiler, en tumme på varje. Det spelar så länge ingen släpper.', tell: 'Skicka länken',
+    tellText: 'Min tumme är här. Var är din?', stay: 'Låt det här vara öppet. Det börjar när ni båda är här.', both: 'Ni är här båda två. Ner med tummen.', yours: 'Den andra tummen är på plats. Nu din.',
+    on: 'Släpp inte.', shut: 'Blunda. Den som släpper först avslutar.', keys: 'Ingen pekskärm? Håll ner mellanslag.', gap: 'Det är ett glapp i mitten, för ni är inte i samma rum.',
+    full: 'Det är redan två här.', off: 'Ingen anslutning. Försöker igen.', back: 'Samma rum ändå', link: '{name} är långt borta och håller kvar.',
+    linkOne: 'Någon är långt borta och håller kvar.', post: 'Så här låter vi hand i hand på avstånd. Och du, med vem?',
+  },
 };
 export default w;

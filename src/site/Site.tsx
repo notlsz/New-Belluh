@@ -58,7 +58,7 @@ const Site: React.FC<{ first: Shown; locale: Locale; onApp: () => void }> = ({ f
     return () => clearTimeout(t);
   }, [now, first, lang, country]);
 
-  const start = useCallback((page: '/signup' | '/login') => {
+  const start = useCallback((page: '/signup' | '/login' | '/try') => {
     // An invite or a gift in the address stays with them through signing up
     window.history.pushState({ from: 'site' }, '', page + (PERSONAL.includes(now.page) ? window.location.search : ''));
     onApp();
@@ -66,7 +66,7 @@ const Site: React.FC<{ first: Shown; locale: Locale; onApp: () => void }> = ({ f
   const props = {
     ...routeFor(now.page).props,
     page: now.page,
-    onGetStarted: () => start('/signup'), onLogin: () => start('/login'),
+    onGetStarted: () => start('/signup'), onLogin: () => start('/login'), onTry: () => start('/try'),
     onShowLegal: (t: 'tos' | 'privacy') => go(t === 'tos' ? '/terms' : '/privacy'),
     onBack: () => go('/'), onGoToAbout: () => go('/about'), onGoToCareers: () => go('/careers'),
   };

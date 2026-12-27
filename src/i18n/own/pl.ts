@@ -52,5 +52,12 @@ const w: OwnWords = {
     docTitle: 'Jak brzmi wasz pocałunek?', docLine: 'Jeden telefon, po jednym kciuku. Całujcie się, a wasza piosenka gra, póki to trwa. Jutro zagra dalej.', askB: 'Gra, dopóki któryś kciuk nie puści. Po sześciu sekundach wchodzą wszyscy.', text: ['Tak brzmi nasz pocałunek. A wasz?', 'Tak brzmi nasze przytulenie. A wasze?', 'Tak brzmimy za rękę. A wy?'], yours: 'A jak brzmicie wy?', ready: 'Gotowe. Wrzuć', send: 'Wyślij', everyB: 'Raz dziennie, o porze, której nikt nie zna, oba telefony mówią: teraz. Szukacie się, kładziecie po jednym kciuku na tym samym telefonie, a wasza piosenka gra dalej od miejsca, w którym stanęła. Po miesiącu jest cała.',
     open: ['Jak brzmi wasz pocałunek?', 'Jak brzmi wasze przytulenie?', 'Jak brzmicie za rękę?'], openB: 'Jeden telefon, po jednym kciuku. To wy gracie.', openGo: 'Dajcie głośniej', hear: 'Posłuchaj', play: 'Posłuchaj', hush0: 'Stop', skip: 'Pomiń', turn: 'Wasza kolej', sent: 'Tak brzmią {a} i {b}.', sentOne: ['Tak brzmi pocałunek.', 'Tak brzmi przytulenie.', 'Tak brzmi trzymanie się za ręce.'], song: 'Wasza piosenka trwa już {t}.', whole: 'Piosenka nr {n} gotowa.', more: ['Do pierwszej zwrotki jeszcze {n} s.', 'Do refrenu jeszcze {n} s.', 'Do drugiej zwrotki jeszcze {n} s.', 'Do powrotu refrenu jeszcze {n} s.', 'Do cichego fragmentu jeszcze {n} s.', 'Do ostatniego refrenu jeszcze {n} s.', 'Do końca piosenki jeszcze {n} s.'],
   },
+  far: {
+    go: 'Na odległość', ask: 'Za rękę, nawet z daleka.', askB: 'Dwa telefony, na każdym jeden kciuk. Gra, dopóki nikt nie puści.', tell: 'Wyślij link',
+    tellText: 'Mój kciuk już tu jest. A twój?', stay: 'Zostaw to otwarte. Zacznie się, gdy będziecie tu we dwójkę.', both: 'Jesteście tu we dwójkę. Połóż kciuk.', yours: 'Drugi kciuk już leży. Teraz twój.',
+    on: 'Nie puszczaj.', shut: 'Oczy zamknięte. Kto pierwszy puści, ten kończy.', keys: 'Brak ekranu dotykowego? Przytrzymaj spację.', gap: 'W środku jest przerwa, bo nie jesteście w jednym pokoju.',
+    full: 'Są tu już dwie osoby.', off: 'Brak połączenia. Próbujemy dalej.', back: 'Jednak ten sam pokój', link: '{name} jest daleko i nie puszcza.',
+    linkOne: 'Ktoś jest daleko i nie puszcza.', post: 'To my, za rękę na odległość. A ty, z kim?',
+  },
 };
 export default w;

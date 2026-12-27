@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import BelluhOrb from '../BelluhOrb';
 import Fit from './Fit';
-import { Big } from '../../lib/emoji3d';
+import { Big, Emoji } from '../../lib/emoji3d';
 import Halves from '../half/Halves';
 import { PAIRS } from '../../lib/half/poster';
 import { stickerFor } from '../../lib/sticker';
@@ -213,11 +213,15 @@ export const BellaFace: React.FC<{ label: string; body: string; children?: React
 );
 
 /** A few times to choose from; the first is already chosen */
-export const PlanFace: React.FC<{ label: string; title: string; details: string | null; options: { id: string; text: string }[]; picked: string; onPick: (id: string) => void }> = ({ label, title, details, options, picked, onPick }) => (
+export const PlanFace: React.FC<{ label: string; title: string; details: string | null; /** A day in parts: the hour, and what it is */ parts?: { emoji: string; at: string; what: string }[]; options: { id: string; text: string }[]; picked: string; onPick: (id: string) => void }> = ({ label, title, details, parts, options, picked, onPick }) => (
   <div className="deck-face">
     <Label tone="mint">{label}</Label>
-    <div className="flex-1 min-h-0 mt-2 mb-4 overflow-hidden"><Fit text={title} max={40} min={22} /></div>
-    {details && <p className="deck-more deck-optional mb-4 line-clamp-3">{details}</p>}
+    {parts?.length ? <h2 className="mt-1.5 font-display text-[2.2rem] leading-[1.03] text-slate-900 line-clamp-2 [text-wrap:balance]">{title}</h2> : <div className="flex-1 min-h-0 mt-2 mb-4 overflow-hidden"><Fit text={title} max={40} min={22} /></div>}
+    {parts?.length ? (
+      <ol className="flex-1 min-h-0 overflow-hidden mt-4 mb-4 flex flex-col justify-evenly gap-1.5" data-testid="plan-parts">
+        {parts.slice(0, 5).map((p, i) => <li key={i} className="flex items-center gap-3 text-slate-900"><Emoji e={p.emoji} size={30} className="shrink-0" /><span className="min-w-0"><span className="block text-[14px] leading-tight font-semibold text-slate-600 tabular-nums">{p.at}</span><span className="block text-[16.5px] leading-[1.22] font-semibold line-clamp-2 [text-wrap:pretty]">{p.what}</span></span></li>)}
+      </ol>
+    ) : details && <p className="deck-more deck-optional mb-4 line-clamp-3">{details}</p>}
     <div role="radiogroup" aria-label={title} className="grid gap-2" data-still>
       {options.slice(0, 4).map(o => (
         <button key={o.id} type="button" role="radio" aria-checked={picked === o.id} onClick={() => onPick(o.id)} className="min-h-[3.1rem] rounded-2xl px-4 flex items-center justify-between gap-3 text-left text-[15.5px] font-semibold text-slate-900" style={{ background: picked === o.id ? TONES.mint.bg : '#f3f6f8' }}>

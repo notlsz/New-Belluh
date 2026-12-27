@@ -242,7 +242,7 @@ const ja: Dict = {
       mediate: 'けんかした', mediating: '仲裁中。タップで終了', thinking: '考え中', findingWords: '言葉を探しています', lookingPhoto: '写真を見ています',
       disclaimerPartner: 'Bellaは{partner}の非公開の日記を見ません。また、間違えることもあります。', disclaimer: 'Bellaは間違えることがあります。',
       starterMind: '最近、{partner}はどんなことを考えてる？', starterSay: '{partner}に伝えたいことがあるの。手伝って', starterPatterns: '私の日記から、どんな傾向が見える？',
-      starterPlan: '今週末、ふたりでできる小さなことを計画して', starterWrite: '今日は何について書けばいい？',
+      starterWrite: '今日は何について書けばいい？',
     },
     plan: {
       itsAPlan: '決まり！', planFor: 'あなたと{partner}のプラン', wantsToPlan: '{partner}から予定のお誘い', pickTime: '都合のいい時間を選んで', pick: '選ぶ', saving: '保存中…',

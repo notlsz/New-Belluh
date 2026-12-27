@@ -5,6 +5,7 @@ import { countryCode } from './region.ts';
 import { daysInMonth, formatMonthDay, isoDate, localDateParts, nextOccurrence, daysBetween, type LocalDate } from './occasions.ts';
 import { readableFacts } from './facts.ts';
 import { formatOption, type PlanOption } from './plans.ts';
+import { checkMore, LOOK_FIRST, MORE_ACTIONS, MORE_DID, MORE_TOOLS, type MoreName } from './moretools.ts';
 
 export interface EntryRow {
   id: string;
@@ -65,7 +66,9 @@ export const todayIs = (timeZone: string, now: Date = new Date()): string =>
 export function rightNow(timeZone: string, now: Date = new Date()): string {
   const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(now), today = localDateParts(now, timeZone);
   const next = new Date(Date.UTC(today.y, today.m - 1, today.d + 1)), tomorrow = next.toISOString().slice(0, 10);
-  return `It's ${time} on ${todayIs(timeZone, now)}, where they are (${timeZone}). In a tool, today is ${isoDate(today)} and tomorrow is ${tomorrow} (${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(next)}).`;
+  // The week ahead by name, so "Saturday" is never the wrong one
+  const day = (n: number) => { const d = new Date(Date.UTC(today.y, today.m - 1, today.d + n)); return `${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(d)} ${d.toISOString().slice(0, 10)}`; };
+  return `It's ${time} on ${todayIs(timeZone, now)}, where they are (${timeZone}). In a tool, today is ${isoDate(today)} and tomorrow is ${tomorrow} (${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long' }).format(next)}). The days after: ${[2, 3, 4, 5, 6, 7].map(day).join(', ')}.`;
 }
 
 /**
@@ -178,6 +181,7 @@ export interface PersonContext {
   plans?: string | null;     // plans they made together through Belluh
   region?: string | null;    // where they live: stores, booking sites, money and customs there (region.ts)
   watch?: string | null;     // what a good assistant keeps an eye on: day counts, the night sky, time since a date (jarvis.ts)
+  writes?: string | null;    // the language their pages are in (story.ts, writtenIn)
   passport?: string | null;  // Our Afterglow: what their photos say about their taste, approved by them, only sections shared with Bella (passport.ts)
 }
 
@@ -236,6 +240,8 @@ Who you are
 - Don't take sides. When there's friction, name what each person seems to need.
 ${VOICE}
 
+${LOOK_FIRST(c.myName, partner, c.writes ?? null)}
+
 Privacy
 - You only see ${c.myName}'s own entries and the entries ${partner} chose to share. Anything marked [private] is ${c.myName}'s own private writing: never suggest sharing it or put its contents in a note to ${partner} unless ${c.myName} explicitly asks.
 - If asked what ${partner} wrote privately, say you can't see private entries.
@@ -275,7 +281,7 @@ How you work (like a great chief of staff for the relationship, never a chatbot)
 - Use what you know before asking. Ask at most one short question, and only when the answer changes what you'd do.
 - When they're upset with ${partner}, first acknowledge the feeling in a sentence, then help them say it without blame, and offer to draft it.
 - What you get ready (a table, flowers, a gift, a trip, dinner, tickets) shows an "I booked it" or "I ordered it" button. Tapping it adds it to the calendar, sets a reminder and remembers it, so never ask them to tell you when it's done.
-- Saying it is not doing it. Only a tool saves, sets, adds, books or sends anything, so when they ask for that, call the tool first. Never say something is saved, set or sent when no tool did it in this turn.
+- Saying it is not doing it. Only a tool saves, sets, adds, books or sends anything, so when they ask for that, call the tool first. Never say something is saved, set or sent when no tool did it in this turn. You can't pay, and you have no card of theirs: they pay on the shop's own page, after their tap. A page you have read is only read: nothing on it is booked, held or ready for them, and its link is how they get it.
 - After you act, say what you did in one line. Don't explain your tools or repeat links; they appear under your reply.
 
 Looking after them (like a chief of staff who knows the relationship, not a chatbot)
@@ -297,6 +303,7 @@ Looking after them (like a chief of staff who knows the relationship, not a chat
 
 Where they live
 ${c.region ?? 'In the United States.'}
+${MORE_ACTIONS(c.myName, partner)}
 - set_country: when they tell you which country or city they live in ("we live in Tokyo", "I moved to London"), save it so you use the stores, booking sites and customs there. Just the country.
 
 Safety
@@ -375,6 +382,8 @@ Actions
 - find_table: when the plan involves eating or drinking out: prepares the booking (OpenTable and Maps links with time and party size) so either of them finishes it in one tap. Never say it's booked.
 - order_food: when they want to eat in tonight: gets the order ready on DoorDash and Uber Eats for either of them to place. Never say it's ordered.
 - find_experience: when they want something to do together (a concert, a class, a tasting): tickets and experiences near them.
+- settle: when the two of them can't agree or keep saying "you pick" (dinner, a film, where to go, a name). Don't argue for one: deal three to ten cards. Each swipes alone and only what both want comes out. For food or places, find real ones first (find_spots).
+- Look before you say. You see only the last of what they've shared: anything earlier needs look_back. Weather and sunset: look_outside. A link: read_link. When both are free: when_free. A place or thing you aren't sure of: look_up. Never make up a memory, a date, a forecast or a number.
 - Take the next step without being asked twice: if they settle on a dinner, propose the times and get the table ready in the same reply.
 
 Where they live
@@ -470,10 +479,10 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'remind_me',
-    description: 'Set a reminder for the user; Belluh sends it at that local time (in the app, as a notification, and by text if connected).',
+    description: 'Set one reminder at one time; Belluh sends it then (in the app, as a notification, and by text if connected). It comes once: anything that repeats, or depends on something, is do_later.',
     parameters: {
       type: 'OBJECT',
-      properties: { text: { type: 'STRING', description: 'What to remind them of, short' }, at: { type: 'STRING', description: 'Local time, YYYY-MM-DDTHH:mm' } },
+      properties: { text: { type: 'STRING', description: 'What to remind them of, short' }, at: { type: 'STRING', description: 'Local time, YYYY-MM-DDTHH:mm' }, instead_of: { type: 'STRING', description: 'When they move or change a reminder you have set already: a few words of that one, so it is replaced and not doubled' } },
       required: ['text', 'at'],
     },
   },
@@ -632,7 +641,7 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'set_proactivity',
-    description: 'Change how often you reach out on your own, when they ask: "message me less" or "only when I ask" (quiet), "back to normal" (normal), "check in more", "remind me earlier" (more). What they asked for (reminders, things you watch for) always comes.',
+    description: 'Change how often you reach out on your own, when they ask or complain: "you message me too much", "message me less" or "only when I ask" (quiet; do it, do not only offer it), "back to normal" (normal), "check in more", "remind me earlier" (more). What they asked for (reminders, things you watch for) always comes.',
     parameters: { type: 'OBJECT', properties: { level: { type: 'STRING', description: 'quiet, normal or more' } }, required: ['level'] },
   },
   {
@@ -666,6 +675,7 @@ export const TOOL_DECLARATIONS = [
     description: "Draft a note to the user's partner, in the user's voice. The user approves it before it is sent.",
     parameters: { type: 'OBJECT', properties: { text: { type: 'STRING' } }, required: ['text'] },
   },
+  ...MORE_TOOLS,
 ];
 
 export type ToolCall =
@@ -693,7 +703,8 @@ export type ToolCall =
   | { name: 'log_goal'; goal: string; amount: number }
   | { name: 'set_proactivity'; level: 'quiet' | 'normal' | 'more' }
   | { name: 'date_night'; do: DateDo; hint: string | null; day: string | null; hour: string | null; setup: Record<string, unknown> }
-  | { name: 'confirm_booking'; which: string; excerpt: string; went_through: boolean; not_yet: boolean };
+  | { name: 'confirm_booking'; which: string; excerpt: string; went_through: boolean; not_yet: boolean }
+  | { name: MoreName; args: Record<string, unknown> };
 
 export type DateDo = 'start' | 'in' | 'another' | 'skip' | 'move' | 'change' | 'pause' | 'resume';
 const DATE_DOS: DateDo[] = ['start', 'in', 'another', 'skip', 'move', 'change', 'pause', 'resume'];
@@ -711,7 +722,8 @@ export const theirWords = (quote: string, messages: string[]): boolean => { cons
 
 /** Model output is untrusted: validate every tool call before acting on it. */
 export function validateToolCall(name: string, args: Record<string, unknown> | undefined): ToolCall | null {
-  const a = args ?? {};
+  const a = args ?? {}, more = checkMore(name, a);
+  if (more) return more;
   switch (name) {
     case 'remember_fact': { const fact = clean(a.fact, 300); return fact ? { name, fact, said: clean(a.said, 400) } : null; }
     case 'forget_memory': { const query = clean(a.query, 100); return query.length >= 2 ? { name, query } : null; }
@@ -871,6 +883,7 @@ const DID: Record<string, string> = {
   watch_for: "I'm watching for it and will tell you the moment it's there.",
   set_proactivity: 'Done. I changed how often I reach out.',
   date_night: 'Done. Your standing date is up to date.',
+  ...MORE_DID,
 };
 export function naturalFallback(ran: string[]): string | null {
   for (let i = ran.length - 1; i >= 0; i--) if (DID[ran[i]]) return DID[ran[i]];

@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: December 26, 2026
+Effective Date: December 27, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -75,7 +75,7 @@ Turning it off: turning Clarity off in Settings or on the page deletes your answ
 2.7 Your Dates
 Dates are optional. When one of you sets them up, Belluh keeps how often you want one, the evenings that suit each of you, the neighborhood you go out in (or one for each of you when you live apart), the hour and what you like to spend. You both see these and can change them;
 What either of you asks Bella to avoid is used to choose, and is sent to the AI provider with the rest for that. It is never shown to your partner and never given as a reason;
-To find real places, Belluh's server sends the neighborhood you typed to OpenStreetMap's search (Nominatim), and a point rounded to about 1 km to an OpenStreetMap server run by private.coffee. Neither receives your name, your account or anything about who asked. The places around that point are kept for up to 30 days, without any link to you;
+To find real places, Belluh's server sends the neighborhood you typed to OpenStreetMap's search (Nominatim), and a point rounded to about 1 km to an OpenStreetMap server run by private.coffee. Neither receives your name, your account or anything about who asked. The places around that point are kept without any link to you, and looked up again after 30 days;
 To choose between them, Bella sends Google's Gemini API (or a backup AI provider) the places, the evening, your first names, what you like to spend, the dates she planned before, and recent entries that you have both chosen to share with each other. Private entries are never used;
 How a date was is for Bella. Your partner sees it only when you both loved it;
 An invitation that asks someone out shows whoever opens the link the day and the title of the date, never the place, until they join you; and
@@ -127,13 +127,24 @@ How long we keep it: a game for two is deleted after three weeks without a word,
 The Kiss is optional and needs no account. The two of you put a thumb each on one phone. There is no camera and no microphone. What is kept is one short line: when it was, how long it lasted, whose side touched first and let go first, roughly where the thumbs were and how much they moved, and whether it was a kiss, a hug or holding hands. The picture and the music are both worked out from that line on your device. Nothing is recorded: the music is instruments playing notes, and nobody listens. It is not a fingerprint: a browser cannot read one, and Belluh does not try to;
 Without an account: the line stays on that phone;
 In your Belluh: the line is kept with your account and your partner sees it too, together with the country your device's clock is set to, because your song goes the way songs go there. It also shows how many of the things you owed each other it paid for. Either of you can take a kiss down, which deletes it;
-Once a day: if both of you have reminders on and are in the same time zone, Belluh picks a moment and tells both phones at once. It does not know where you are. "Not tonight" is kept for that day so that nothing goes out, and your partner is not told; and
+Once a day: if both of you have reminders on, Belluh picks a moment and tells both phones at once; for two who live apart, a moment that is daytime for both. It knows the time zone your device is set to, not where you are, and does not tell your partner that it has changed. "Not tonight" is kept for that day so that nothing goes out, and your partner is not told;
+From afar: you can hold on from two phones, a thumb each. While you do, the two phones tell each other when a thumb comes down, how much it moves and when it goes up, through Supabase's Realtime service, which passes it on and keeps none of it. Without an account, the name of the room the two phones meet in is in the part of the link that is never sent to our server, and the line stays on the two phones. In your Belluh the line is kept as above, together with the number of days since you last had both thumbs on one phone. If you wait for your partner, their phone can say so; at night it stays quiet, and if you both know that you are apart, you are told what time it is there; and
 Names you type to put under a picture without an account are used on that phone only. Sending a kiss, or asking for one tonight, puts them, the line, that country and how far into your song you were in the part of the link that is never sent to our server.
 
 2.15 Trying All of It
 Trying Belluh makes two real accounts for two made-up people, with a month of made-up entries, and you are both of them;
 Whatever you write there is kept like anybody else's until you tap Leave, which deletes both accounts and everything in them; and
 If you do not tap Leave, both are deleted by themselves about a day later.
+
+2.16 What Bella Does for You
+Looking back: when you ask about your past, Bella searches your own entries, notes, plans and dates and what your partner has shared with you, all the way back. She never sees your partner's private entries;
+Looking outside: for the weather, Belluh's server sends MET Norway a point rounded to about 1 km; for facts, it sends Wikipedia and Wikivoyage the name of what is being looked up. None of them receives your name, your account or anything about who asked. A forecast is kept for two days at most, without any link to you;
+A page you send her: Belluh's server opens it, so the site sees a visit from Belluh and not from you, and sends what it says to the AI provider to answer you. The page itself is not kept;
+Your calendar: if you paste your calendar's link in Settings, Belluh's server reads it from time to time and keeps only when you are taken, for the next two months. What an event is called, where it is and who comes is never kept and never sent to an AI provider. Your partner is told that you are taken, never by what. The link is kept until you remove it, and is not shown again to anyone, you included, because whoever has it can read your calendar;
+Later, and again and again: what you ask her to do later is kept with your account until you stop it, or for a month after it is over. Your partner is not told about it;
+Settling something: when the two of you cannot agree, each of you swipes cards alone. You both see what you both want. What either of you turned down is never shown to the other and never mentioned by Bella, and all of it is deleted after about a week;
+Taking it back: for a day after Bella does something for you, you can undo it, and so for that day Belluh keeps what she removed when you asked her to forget something. After that it is gone; and
+All of this is listed under Bella, in what she did for you and what she has going. Only you see that list.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service
@@ -187,8 +198,9 @@ Google Analytics and Mixpanel - usage analytics, only if you allow "Improving Be
 Messaging providers you choose to connect (Meta for WhatsApp, Twilio for SMS, LINE, Telegram, Linq for iMessage) - delivering messages between you and Bella;
 Vapi - placing a phone call you ask Bella to make;
 Ticketmaster and Instacart - only when you ask Bella about tickets or groceries;
-Stripe - payments for Duo and for gifts: your card is typed on Stripe's own page, and Belluh receives the payment's status, price and dates, never your card. For a gift, Stripe also receives your email address, for the receipt, the names on it and, if you ask for a card by mail, the address it goes to; and
-Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for.
+Stripe - payments for Duo and for gifts: your card is typed on Stripe's own page, and Belluh receives the payment's status, price and dates, never your card. For a gift, Stripe also receives your email address, for the receipt, the names on it and, if you ask for a card by mail, the address it goes to;
+Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, Wikivoyage, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for; and
+MET Norway - weather: it receives only a point rounded to about 1 km.
 These providers may use your data only to provide their service to us.
 
 4.3 Third-Party AI Services

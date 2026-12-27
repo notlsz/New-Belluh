@@ -34,6 +34,11 @@ For as long as the two of them kiss it plays their song, and the next kiss goes 
 song changes with it, also the ones they've finished. Only instruments that are ours to use (CC0 or made here), nothing by anybody else, nothing recorded from anybody's phone. Never a sound before a tap, never a flash faster than
 .75 seconds. After changing any of it: `npm test` (`tests/song.test.ts`), the walks `kiss` and `try`, and listen to it on the speaker of a phone.
 
+## From afar: read docs/afar.md
+
+A thumb each on two phones, for two who aren't in one room. Their song plays while both hold on, and the picture has a gap as wide as the days since their last kiss, which only the next one closes. It's never called a kiss, never counted as one and pays
+for nothing. Whatever comes from the other phone is a stranger's until it's checked (`src/lib/far/room.ts`), and nothing the two phones say to each other is kept. After changing any of it: `npm test`, `tests/e2e/far.e2e.test.mjs` and the walk `far`.
+
 ## Home is one deck a day: read docs/deck.md first
 
 Home, the front page, signing up and the invitation are all worked by the swipe people met with, and share one look: one
@@ -66,6 +71,12 @@ After changing any of it: `npm test`, `tests/e2e/draw.e2e.test.mjs`, and the wal
 One word a day neither of the two can say, played by link, on one phone, at a whole table and in Belluh, where it's Home's first card and what the journal is made of. What it costs is paid with a kiss (docs/kiss.md). No word is ever one somebody
 needs to be safe (`NEVER` in `src/lib/word/day.ts`), nothing we write says the day's word itself, whoever said it decides whether it counts, and a phone's lock screen never
 hears the word or the line. After changing any of it: `npm test`, `tests/e2e/word.e2e.test.mjs`, and the walk `word` in `tests/e2e/word.app.e2e.mjs`.
+
+## What Bella does by herself: read that part of docs/belluh-agent.md
+
+She goes back through everything, looks outside, does big jobs in steps that can be seen, keeps doing things, settles what the two can't agree on, works the app and takes it back (`_shared/moretools.ts`, `abilities.ts`). Nothing reaches a partner or costs money
+without a tap. She may not say it unless she did it (`honest.ts`). What one of them turned down is never shown to the other. A place she can open goes in `PLACES` in both `_shared/moretools.ts` and `src/lib/open.ts`. After changing any of it: `npm test`,
+`tests/e2e/works.e2e.test.mjs`, the walk `works`, and the exam with the real model (the workflow AI check, `what=bella`).
 
 ## The standing date and Duo
 

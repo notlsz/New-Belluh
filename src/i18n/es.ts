@@ -268,7 +268,7 @@ const es: Dict = {
       mediate: 'Hemos discutido', mediating: 'Mediando, toca para parar', thinking: 'Pensando', findingWords: 'Buscando las palabras', lookingPhoto: 'Mirando tu foto',
       disclaimerPartner: 'Bella nunca ve las entradas privadas de {partner}, y puede equivocarse.', disclaimer: 'Bella puede equivocarse.',
       starterMind: '¿Qué le ronda la cabeza a {partner} últimamente?', starterSay: 'Ayúdame a decirle algo a {partner}', starterPatterns: '¿Qué patrones ves en mi diario?',
-      starterPlan: 'Prepáranos un plan sencillo para este finde', starterWrite: '¿Sobre qué escribo hoy?',
+      starterWrite: '¿Sobre qué escribo hoy?',
     },
     plan: {
       itsAPlan: '¡Hay plan!', planFor: 'Plan para ti y {partner}', wantsToPlan: '{partner} quiere hacer un plan', pickTime: 'Elige una hora que te venga bien', pick: 'Elegir', saving: 'Guardando…',

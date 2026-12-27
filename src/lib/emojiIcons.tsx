@@ -98,6 +98,7 @@ export const Play = make('▶️');
 export const Quote = make('💭');
 export const Receipt = make('🧾');
 export const RefreshCw = make('🔄');
+export const Repeat = make('🔁');
 export const Send = make('📨');
 export const Settings = make('⚙️');
 export const Share2 = make('📤');

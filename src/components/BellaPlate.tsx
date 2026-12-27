@@ -1,5 +1,6 @@
+import works from '../i18n/ui/works';
 import React, { useEffect, useState } from 'react';
-import { Bell, Lock, Send, CreditCard, CalendarCheck, Phone, Brain as BrainIcon, X, Gift, Heart, Sparkles, Star, CalendarClock, Target, Eye, Compass, Plus, PiggyBank, Wallet, PhoneOff, Ticket, UtensilsCrossed, Flower2, ShoppingBasket, Car, Check } from 'lucide-react';
+import { Bell, Lock, Send, CreditCard, CalendarCheck, Phone, Brain as BrainIcon, X, Gift, Heart, Sparkles, Star, CalendarClock, Target, Eye, Compass, Plus, PiggyBank, Wallet, PhoneOff, Ticket, UtensilsCrossed, Flower2, ShoppingBasket, Car, Check, Repeat } from 'lucide-react';
 import { TONES } from '../lib/deck';
 import Page from './deck/Sheet';
 import SettingCard, { PRESS, PRESS_QUIET } from './SettingCard';
@@ -43,7 +44,7 @@ const BellaPlate: React.FC<{
   const [acts, setActs] = useState<{ done: BellaActivity[]; planned: BellaPlanned[] } | null>(null);
   const [level, setLevel] = useState<Proactivity>('normal');
   useEffect(() => { if (view === 'activity' && !acts) belluhAgent.activity().then(r => { setActs({ done: r?.done ?? [], planned: r?.planned ?? [] }); if (r) setLevel(r.proactivity); }); }, [view, acts]);
-  const A = d.app.act, DID = d.app.did as Record<string, string>;
+  const A = d.app.act, W = useUi(works), DID = { ...(d.app.did as Record<string, string>), ...(W.did as Record<string, string>) };
   const ago = (iso: string) => {
     const s = (Date.now() - Date.parse(iso)) / 1000;
     if (s < 60) return A.justNow;
@@ -56,10 +57,13 @@ const BellaPlate: React.FC<{
   // The same thing done again and again in a row reads as one line with a count
   const collapse = (xs: BellaActivity[]) => xs.reduce<{ x: BellaActivity; n: number }[]>((out, x) => {
     const last = out[out.length - 1];
-    if (last && last.x.action === x.action && last.x.detail === x.detail && last.x.ok === x.ok) last.n++; else out.push({ x, n: 1 });
+    if (last && last.x.action === x.action && last.x.detail === x.detail && last.x.ok === x.ok && !last.x.can_undo && !x.can_undo && !last.x.undone && !x.undone) last.n++; else out.push({ x, n: 1 });
     return out;
   }, []);
   const at = (iso: string) => date(new Date(iso), { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  // What she keeps doing stops from here, and what she did an hour ago can be taken back
+  const stop = async (id: string) => { setBusy(id); const r = await belluhAgent.errandStop(id); setBusy(null); if (!r?.ok) return; trackEvent('errand_stopped'); setActs(x => (x ? { ...x, planned: x.planned.filter(p => p.id !== id) } : x)); };
+  const undo = async (id: string) => { setBusy(id); const r = await belluhAgent.undo(id); setBusy(null); if (!r?.ok) { onShowToast(W.tooLate, 'info'); return; } trackEvent('bella_undone', { from: 'list' }); if (r.go?.color) window.dispatchEvent(new CustomEvent('belluh:wear', { detail: r.go.color })); setActs(null); window.dispatchEvent(new CustomEvent('belluh:refresh')); };
   const pickLevel = async (l: Proactivity) => { const prev = level; setLevel(l); trackEvent('proactivity_set', { level: l }); if (!(await belluhAgent.setProactivity(l))) setLevel(prev); };
   const tick = async (g: CoupleGoal, i: number) => {
     const steps = [...(g.steps ?? [])]; const next = !steps[i].done; steps[i] = { ...steps[i], done: next };
@@ -256,6 +260,42 @@ const BellaPlate: React.FC<{
           {view === 'activity' && (
             <div className="space-y-2.5">
               <div className={card}>
+                {title(A.lined)}
+                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.planned.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingLined}</p> : acts.planned.map(x => {
+                  const Icon = x.kind === 'reminder' ? Bell : x.kind === 'watch' ? Eye : x.kind === 'errand' ? Repeat : CalendarClock, E = W.doing;
+                  const sub = x.kind === 'errand' ? [x.every ? (E.every as Record<string, string>)[x.every] : null, x.iffy ? E.iffy : null, x.at ? (x.every ? f(E.next, { when: at(x.at) }) : at(x.at)) : null].filter(Boolean).join(lang === 'ja' || lang === 'zh' ? '、' : ', ') : x.kind === 'reminder' && x.at ? at(x.at) : x.kind === 'watch' && x.at ? f(A.watchUntil, { date: day(x.at.slice(0, 10)) }) : f(A.planWaiting, { partner });
+                  return (
+                    <div key={`${x.kind}${x.id}`} className={row}>
+                      <Icon size={28} className="shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{x.detail}</p>
+                        <p className="text-[15px] leading-snug text-slate-600">{sub}</p>
+                      </div>
+                      {x.kind === 'errand' && <button type="button" disabled={busy === x.id} onClick={() => void stop(x.id)} aria-label={`${E.stop}: ${x.detail}`} className="shrink-0 min-h-[2.75rem] px-2 -mr-2 text-[15.5px] font-semibold text-slate-900 underline underline-offset-4 disabled:opacity-60" data-testid="errand-stop">{E.stop}</button>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={card}>
+                {title(A.did)}
+                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.done.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingDone}</p> : collapse(acts.done).map(({ x, n }) => {
+                  const detail = x.action === 'set_proactivity' && (x.detail === 'quiet' || x.detail === 'normal' || x.detail === 'more') ? A[x.detail] : x.action === 'set_reminders' ? null : x.detail;
+                  const sub = [x.ok ? null : A.failed, detail].filter(Boolean).join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
+                  return (
+                    <div key={x.id} className="flex items-start gap-3 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className={`text-[16.5px] leading-snug font-semibold ${x.ok && !x.undone ? 'text-slate-900' : 'text-slate-600'}`}>{f(DID[x.action] ?? x.action, { partner })}{n > 1 ? ` ×${n}` : ''}</p>
+                        {sub && <p className="text-[15px] leading-snug text-slate-600 line-clamp-2">{sub}</p>}
+                        {x.undone ? <p className="text-[15px] leading-snug text-slate-600">{W.undone}</p> : x.can_undo && n === 1 && <button type="button" disabled={busy === x.id} onClick={() => void undo(x.id)} aria-label={`${W.undo}: ${detail ?? DID[x.action] ?? ''}`} className="min-h-[2.75rem] text-[15.5px] font-semibold text-slate-900 underline underline-offset-4 disabled:opacity-60" data-testid="undo-one">{W.undo}</button>}
+                      </div>
+                      <span className="shrink-0 text-[14.5px] leading-[1.55] text-slate-600">{ago(x.created_at)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={card}>
                 {title(A.dial)}
                 <div role="radiogroup" aria-label={A.dial} className="mt-3 grid grid-cols-3 bg-slate-100 rounded-full p-1">
                   {(['quiet', 'normal', 'more'] as Proactivity[]).map(l => (
@@ -275,40 +315,6 @@ const BellaPlate: React.FC<{
                     <Lock size={20} className="shrink-0" />
                   </div>
                 ))}
-              </div>
-
-              <div className={card}>
-                {title(A.lined)}
-                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.planned.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingLined}</p> : acts.planned.map(x => {
-                  const Icon = x.kind === 'reminder' ? Bell : x.kind === 'watch' ? Eye : CalendarClock;
-                  const sub = x.kind === 'reminder' && x.at ? at(x.at) : x.kind === 'watch' && x.at ? f(A.watchUntil, { date: day(x.at.slice(0, 10)) }) : f(A.planWaiting, { partner });
-                  return (
-                    <div key={`${x.kind}${x.id}`} className={row}>
-                      <Icon size={28} className="shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[16.5px] leading-snug font-semibold text-slate-900">{x.detail}</p>
-                        <p className="text-[15px] leading-snug text-slate-600">{sub}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className={card}>
-                {title(A.did)}
-                {acts === null ? <div className="h-12 rounded-full bg-slate-100 animate-pulse" /> : acts.done.length === 0 ? <p className="text-[16px] text-slate-700">{A.nothingDone}</p> : collapse(acts.done).map(({ x, n }) => {
-                  const detail = x.action === 'set_proactivity' && (x.detail === 'quiet' || x.detail === 'normal' || x.detail === 'more') ? A[x.detail] : x.action === 'set_reminders' ? null : x.detail;
-                  const sub = [x.ok ? null : A.failed, detail].filter(Boolean).join(lang === 'ja' || lang === 'zh' ? '、' : ', ');
-                  return (
-                    <div key={x.id} className="flex items-start gap-3 py-2.5">
-                      <div className="min-w-0 flex-1">
-                        <p className={`text-[16.5px] leading-snug font-semibold ${x.ok ? 'text-slate-900' : 'text-slate-600'}`}>{f(DID[x.action] ?? x.action, { partner })}{n > 1 ? ` ×${n}` : ''}</p>
-                        {sub && <p className="text-[15px] leading-snug text-slate-600 line-clamp-2">{sub}</p>}
-                      </div>
-                      <span className="shrink-0 text-[14.5px] leading-[1.55] text-slate-600">{ago(x.created_at)}</span>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           )}

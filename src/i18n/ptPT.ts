@@ -268,7 +268,7 @@ const ptPT: Dict = {
       mediate: 'Discutimos', mediating: 'A mediar, toca para parar', thinking: 'A pensar', findingWords: 'À procura das palavras', lookingPhoto: 'A ver a tua foto',
       disclaimerPartner: 'A Bella nunca vê os registos privados de {partner}, e pode enganar-se.', disclaimer: 'A Bella pode enganar-se.',
       starterMind: 'O que tem andado na cabeça de {partner}?', starterSay: 'Ajuda-me a dizer uma coisa a {partner}', starterPatterns: 'Que padrões vês no meu diário?',
-      starterPlan: 'Planeia algo simples para nós este fim de semana', starterWrite: 'Sobre o que devo escrever hoje?',
+      starterWrite: 'Sobre o que devo escrever hoje?',
     },
     plan: {
       itsAPlan: 'Combinado', planFor: 'Plano para ti e {partner}', wantsToPlan: '{partner} quer combinar algo', pickTime: 'Escolhe uma hora que dê jeito', pick: 'Escolher', saving: 'A guardar…',

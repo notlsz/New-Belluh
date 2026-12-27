@@ -4,9 +4,26 @@ import fs from 'node:fs';
 import { world, ideasFrom } from './fake-world.mjs';
 const LOG = process.env.GEMINI_LOG;
 const reply = (res, parts) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts } }] })); };
+/** The calls written into a message, round by round; what's inside a call's own words (an errand that calls something later) stays inside them */
+function toolsIn(text) {
+  const rounds = [[]]; let i = 0, rest = '';
+  while (i < text.length) {
+    const m = /^\[\[(\w+) (?=\{)/.exec(text.slice(i));
+    if (!m) { if (text.startsWith('>>', i)) { rounds.push([]); i += 2; } else rest += text[i++]; continue; }
+    let j = i + m[0].length, deep = 0, quoted = false; const from = j;
+    for (; j < text.length; j++) { const c = text[j]; if (quoted) { if (c === '\\') j++; else if (c === '"') quoted = false; } else if (c === '"') quoted = true; else if (c === '{') deep++; else if (c === '}' && !--deep) { j++; break; } }
+    rounds.at(-1).push({ name: m[1], args: JSON.parse(text.slice(from, j)) }); i = j + 2;
+  }
+  return { rounds, says: /says: ([^\n]+)/.exec(rest)?.[1].trim() };
+}
+/** What she does when a message says this, told beforehand (POST /script {when, does, wait}): for the walks in a browser, where the message has to read like one */
+const scripts = [];
 http.createServer((req, res) => {
   const chunks = []; req.on('data', c => chunks.push(c)); req.on('end', () => {
     const rawBody = Buffer.concat(chunks).toString();
+    // No model anywhere: neither Google's nor the backup
+    if (rawBody.toLowerCase().includes('nobody answers')) { fs.appendFileSync(LOG, JSON.stringify({ url: req.url, silent: true }) + '\n'); res.writeHead(503); return res.end('{}'); }
+    if (req.url === '/script') { scripts.unshift(JSON.parse(rawBody)); res.writeHead(204); return res.end(); }
     if (world(req, res, rawBody, x => fs.appendFileSync(LOG, JSON.stringify(x) + '\n'))) return;
     // Stand-in for a browser push service: record the encrypted message and its headers
     if (req.url.startsWith('/push/')) {
@@ -99,6 +116,13 @@ http.createServer((req, res) => {
       return reply(res, [{ text: JSON.stringify({ reply: 'Three weeks ago you wrote about the same quiet dinner. Is work heavy for Dan right now?' }) }]);
     }
     const said = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').join(' ').toLowerCase();
+    // A test says itself which tools she calls, and in which round: "[[look_back {"words":["Rome"]}]] [[when_free {}]] >> [[lay_out {...}]] says: …"
+    const known = t => scripts.find(x => t.includes(x.when)), asked = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').filter(t => t.includes('[[') || known(t)).at(-1);
+    if (asked && body.tools) {
+      const from = (body.contents ?? []).findLastIndex(c => c.role === 'user' && c.parts?.some(p => p.text === asked)), round = body.contents.slice(from + 1).filter(c => c.parts?.some(p => p.functionResponse)).length, line = known(asked), plan = toolsIn(line?.does ?? asked);
+      const say = plan.rounds[round]?.length ? plan.rounds[round].map(functionCall => ({ functionCall })) : [{ text: plan.says || 'That is all done.' }];
+      return void setTimeout(() => reply(res, say), line?.wait ?? 0);
+    }
     if (lastText.includes('in your own words')) return reply(res, [{ text: said.includes('mute') ? '{"ok":true}' : "Pho is ready to order below, from the place you both loved. You just check out." }]);
     if (body.tools && !hasToolResult) {
       if (lastText.includes('plan us something every week')) return reply(res, [{ functionCall: { name: 'date_night', args: { do: 'start', every: 'week', evenings: ['Thu', 'Fri', 'Sat'], place: 'Mission District, San Francisco' } } }]);

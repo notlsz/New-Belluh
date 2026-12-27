@@ -52,5 +52,12 @@ const w: OwnWords = {
     docTitle: 'Hoe klinkt jullie kus?', docLine: 'Eén telefoon, ieder een duim. Kus elkaar, en jullie spelen een liedje zolang het duurt. Morgen gaat het daar verder.', askB: 'Het speelt tot een van jullie loslaat. Na zes seconden valt iedereen in.', text: ['Zo klinkt onze kus. En die van jullie?', 'Zo klinkt onze knuffel. En die van jullie?', 'Zo klinken wij hand in hand. En jullie?'], yours: 'En hoe klinken jullie?', ready: 'Klaar. Posten', send: 'Sturen', everyB: 'Eén keer per dag, op een moment dat niemand weet, zeggen allebei jullie telefoons: nu. Jullie zoeken elkaar op, leggen ieder een duim op dezelfde telefoon, en jullie liedje gaat verder waar het ophield. Na een maand is het helemaal af.',
     open: ['Hoe klinkt jullie kus?', 'Hoe klinkt jullie knuffel?', 'Hoe klinkt hand in hand?'], openB: 'Eén telefoon, ieder een duim. Jullie twee spelen het.', openGo: 'Zet het geluid harder', hear: 'Luisteren', play: 'Luisteren', hush0: 'Stop', skip: 'Overslaan', turn: 'Jullie beurt', sent: 'Zo klinken {a} en {b}.', sentOne: ['Zo klinkt een kus.', 'Zo klinkt een knuffel.', 'Zo klinkt hand in hand.'], song: 'Jullie liedje duurt nu {t}.', whole: 'Liedje nr. {n} is af.', more: ['Nog {n} seconden en het eerste couplet begint.', 'Nog {n} seconden en daar is het refrein.', 'Nog {n} seconden en het tweede couplet begint.', 'Nog {n} seconden en het refrein komt terug.', 'Nog {n} seconden en daar is het rustige stuk.', 'Nog {n} seconden en daar is het laatste refrein.', 'Nog {n} seconden en het is af.'],
   },
+  far: {
+    go: 'Op afstand', ask: 'Hand in hand, ook van ver.', askB: 'Twee telefoons, op elk een duim. Het speelt zolang niemand loslaat.', tell: 'Stuur de link',
+    tellText: 'Mijn duim ligt er. Waar is die van jou?', stay: 'Laat dit openstaan. Het begint als jullie er allebei zijn.', both: 'Jullie zijn er allebei. Duim erop.', yours: 'De andere duim ligt er al. Nu die van jou.',
+    on: 'Niet loslaten.', shut: 'Ogen dicht. Wie het eerst loslaat, maakt er een eind aan.', keys: 'Geen touchscreen? Houd de spatiebalk ingedrukt.', gap: 'Er zit een gat in het midden, omdat jullie niet in dezelfde kamer zijn.',
+    full: 'Er zijn er hier al twee.', off: 'Geen verbinding. We proberen het opnieuw.', back: 'Toch in dezelfde kamer', link: '{name} is ver weg en laat niet los.',
+    linkOne: 'Iemand is ver weg en laat niet los.', post: 'Dit zijn wij, hand in hand op afstand. En jij, met wie?',
+  },
 };
 export default w;
