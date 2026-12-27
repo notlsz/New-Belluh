@@ -716,7 +716,7 @@ test('28. Us: one thread for both of them and Belluh, built only from what both 
     assert.ok(!JSON.stringify(sent).includes(secret), `the shared thread never sees: ${secret}`);
   }
   assert.match(JSON.stringify(sent[0].body.contents), /Maya: Hey you, dinner tonight\?/, 'messages are labelled by who wrote them');
-  assert.deepEqual(sent[0].body.tools[0].functionDeclarations.map(t => t.name), ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience'], 'planning and booking only: no memory, note or journal tools in the shared thread');
+  assert.deepEqual(sent[0].body.tools[0].functionDeclarations.map(t => t.name), ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience', 'find_spots', 'look_back', 'look_outside', 'read_link', 'look_up', 'when_free', 'settle'], 'planning, looking things up and settling it: no memory, note or journal tools in the shared thread');
 
   // Dan sees the same thread and picks a time; the answer lands in the thread
   const { data: dh } = await agent(dan, { action: 'us_history' });

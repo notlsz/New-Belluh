@@ -20,7 +20,7 @@ create or replace function public.kiss_json(k public.kisses) returns jsonb langu
 $$;
 /* How many days since the two of them last had both thumbs on one phone, on the calendar of whoever asks. Null: they never have. */
 create or replace function public.kiss_days(p_a uuid, p_b uuid, p_day date) returns integer language sql stable security definer set search_path = public as $$
-  select greatest(0, least(999, p_day - max(k.day))) from kisses k where k.owner in (p_a, p_b) and k.far is null;
+  select case when max(k.day) is not null then greatest(0, least(999, p_day - max(k.day))) end from kisses k where k.owner in (p_a, p_b) and k.far is null;
 $$;
 
 /* Where the two of them stand, as before; and whether the other one's thumb is waiting somewhere else, how long it's been, and how many gaps there are to close */

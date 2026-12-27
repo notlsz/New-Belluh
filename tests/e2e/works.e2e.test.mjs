@@ -52,7 +52,7 @@ test('Her steps arrive while she works, a line at a time, and the answer last', 
 
 test('Later, and again and again: said when it’s time, quiet when there’s nothing, over when it’s over', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), row = async id => (await must(service.from('errands').select('*').eq('id', id)))[0];
-  const set = async args => { const r = await say(me, `[[do_later ${JSON.stringify(args)}]]`); const [e] = await must(service.from('errands').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(1)); return { r, e }; };
+  const set = async args => { const r = await say(me, `${args.every ? `every ${args.every} ` : ''}[[do_later ${JSON.stringify(args)}]]`); const [e] = await must(service.from('errands').select('*').eq('user_id', me.id).order('created_at', { ascending: false }).limit(1)); return { r, e }; };
   const rent = await set({ title: 'Pay the rent', say: 'The rent is due today.', at: `${dayAt(3)}T09:00`, every: 'month' });
   assert.match(rent.r.heard('do_later').when, /of every month at 9:00 AM/); assert.equal(rent.r.last.meta.undo.length, 1);
   const rain = await set({ title: 'Rain on Saturday', todo: 'Find them something indoors [[stay_quiet {"why":"dry"}]]', only_if: 'it looks like rain', at: `${dayAt(2)}T12:00` });
