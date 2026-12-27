@@ -73,7 +73,7 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
 ## What she can do by herself (December 27, 2026)
 
 Asked for on December 26: "Make agent also 100,000x more capable." Before anything was built she was put forty things couples ask (`scripts/bella-exam.mjs`, against the real model): she could do **nine**. For most of the rest she made something up: a memory that isn't in the
-journal, tomorrow's weather, a reminder she never set. The same forty afterwards: **33**, and the ones she missed were each looked at and fixed.
+journal, tomorrow's weather, a reminder she never set. The same forty, a day of mending later: **40** (33 at first, and each one she missed was looked at). They were written before she could do any of it and are checked by a rule, not by another model. But she was mended by exactly these, so she'll know less about what nobody has asked yet: add to them what real people ask and she can't.
 
 | What | How | Where |
 |---|---|---|
