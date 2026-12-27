@@ -2,7 +2,7 @@
 // Anything that reaches the partner (a plan to pick, a note, an answer) also goes to their phone if they've connected one.
 
 import {
-  validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, saysDone, theirWords, whenSaid,
+  validateToolCall, cleanReply, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, saysDone, theirWords, whenSaid,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent, type Step } from './gemini.ts';
 import { amiss, asksBig, LOOKS, saysHome } from './honest.ts';
@@ -20,10 +20,11 @@ import { notify } from './notify.ts';
 import { searchShopify, type ShopProduct } from './shopify.ts';
 import { readyOrder, parseUsAddress, NOT_FRESH_FLOWERS, shopStyle, checkoutOrder, type ReadyOrder } from './shopcheckout.ts';
 import { confirmVia, decideCall, callLine, bookingName, doneHeadline, discreetLine, partnerLine, followUpDue, followUpAsk, readConfirmation, matchBooking, sameShop, type DoneDetail, type OrderConfirmation } from './confirms.ts';
-import { localized } from './localize.ts';
+import { localized, readerTag } from './localize.ts';
 import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, dateStatus } from './datesdb.ts';
 import type { DateView } from './dates.ts';
 import { whenText as dateWhen } from './datewords.ts';
+import { hourIsUp, plainly, planLine } from './plainwords.ts';
 import { PLACES_CREDIT, byDay, minutesBetween, spotsForBella, spotsNote, wontHold, type Spot } from './places.ts';
 import { onTheirClock, sameHalf, whenToGo } from './whentogo.ts';
 import { regionLinks, KITS } from './region.ts';
@@ -126,7 +127,7 @@ export async function chat(ctx: Ctx, message: string, mode: 'chat' | 'mediate', 
   // Only in their own thread with Bella; the shared thread is read by the partner, so it never gets this.
   const unsafe = dvSignal(text);
   if (!room) {
-    created.push(await addMessage(ctx.userId, 'belluh', crisis ? crisisLine(ctx.country) : unsafe ? dvLine(ctx.country) : "Let's pause for a bit. You've reached this hour's limit for Belluh. Try again soon."));
+    created.push(await addMessage(ctx.userId, 'belluh', crisis ? crisisLine(ctx.country) : unsafe ? dvLine(ctx.country) : hourIsUp({ wrote: [text], tag: await readerTag(db, ctx.userId), country: ctx.country })));
     return { messages: created };
   }
 
@@ -578,7 +579,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
   }
   // Citations of what the phone looked up ([1.2]) come off the words and go with the message, for the app to show
   const cites = roundsDone ? takeCitations(reply ?? '') : { text: reply ?? '', cited: [] as string[] };
-  let final = cleanReply(cites.text) || naturalFallback(ran) || (t.errand ? '' : "I'm having trouble thinking right now. Try me again in a moment.");
+  let final = cleanReply(cites.text) || plainly(ran, { wrote: [text, ...[...t.theySaid].reverse()], tag: await readerTag(db, ctx.userId), country: ctx.country, quiet: !!t.errand });
   if (!final || (t.errand && /^quiet\W*$/i.test(final))) return { messages: created, ...(final ? { quiet: true } : {}) };
   if (unsafe) final = withDvLine(final, ctx.country);
   if (crisis) final = withCrisisLine(final, ctx.country);
@@ -704,11 +705,6 @@ export async function sendNote(ctx: Ctx, draftId: string, edited?: string) {
 }
 
 
-const CHECKIN_REPLIES: Record<CheckinStatus, string> = {
-  done: "Love that. I'll build on it next Sunday.",
-  not_yet: "No rush. There's still time this week.",
-  skipped: "Fair enough. Next Sunday I'll suggest something lighter.",
-};
 
 /** One tap from the Sunday card or the Wednesday check-in: did you try this week's thing? */
 /** The partner picks a time (or says none work); the plan becomes a date for both, with reminders. */
@@ -728,25 +724,28 @@ export async function planRespond(ctx: Ctx, planId: string, optionId: string | n
   const { data: creatorSettings } = await db.from('agent_settings').select('timezone').eq('user_id', p.created_by).maybeSingle();
   const creatorTz = creatorSettings?.timezone ?? p.timezone;
   const messages: unknown[] = [];
+  // Each of them hears it in the language they read Belluh in
+  const [theirTag, myTag] = [await readerTag(db, p.created_by), await readerTag(db, ctx.userId)];
+  const plan = { name: ctx.myName, title: p.title as string, note: note.trim().slice(0, 300), tz: ctx.timezone, starts_at: chosen?.starts_at };
   if (chosen) {
     for (const [uid, tz] of [[p.created_by, creatorTz], [ctx.userId, ctx.timezone]] as const) {
       const day = localDateOf(chosen.starts_at, tz);
       await db.from('occasions').insert({ user_id: uid, label: p.title, kind: 'other', month: day.m, day: day.d, year: day.y, repeats_yearly: false, source: 'app', source_message: 'Planned together in Belluh' });
     }
-    const toCreator = `${ctx.myName} picked ${formatOption(chosen, creatorTz)} for "${p.title}". It's in your dates, and you can add it to your calendar from the plan.${note.trim() ? ` ${ctx.myName} added: "${note.trim().slice(0, 300)}"` : ''}`;
+    const toCreator = planLine(theirTag, ['picked', ...(plan.note ? ['added' as const] : [])], { ...plan, tz: creatorTz });
     await addMessage(p.created_by, 'belluh', toCreator, { kind: 'plan_confirmed', plan_id: planId });
     await notify(p.created_by, toCreator);
-    messages.push(await addMessage(ctx.userId, 'belluh', `It's set: "${p.title}", ${formatOption(chosen, ctx.timezone)}. I'll remind you both.`, { kind: 'plan_confirmed', plan_id: planId }));
+    messages.push(await addMessage(ctx.userId, 'belluh', planLine(myTag, ['set'], plan), { kind: 'plan_confirmed', plan_id: planId }));
   } else {
-    const toCreator = `${ctx.myName} can't make those times for "${p.title}".${note.trim() ? ` They said: "${note.trim().slice(0, 300)}"` : ''} Want me to suggest other times?`;
+    const toCreator = planLine(theirTag, ['cant', ...(plan.note ? ['said' as const] : []), 'other'], plan);
     await addMessage(p.created_by, 'belluh', toCreator, { kind: 'plan_declined', plan_id: planId });
     await notify(p.created_by, toCreator);
-    messages.push(await addMessage(ctx.userId, 'belluh', `Got it. I've let them know those times don't work.`, { kind: 'plan_declined', plan_id: planId }));
+    messages.push(await addMessage(ctx.userId, 'belluh', planLine(myTag, ['told'], plan), { kind: 'plan_declined', plan_id: planId }));
   }
   // A plan made in the shared thread gets its answer there too
   if (ctx.partnerId) {
     const { data: inUs } = await db.from('us_messages').select('id').eq('role', 'plan').eq('meta->>plan_id', planId).limit(1);
-    if (inUs?.length) await usAdd(ctx, null, 'belluh', chosen ? `${ctx.myName} picked ${formatOption(chosen, ctx.timezone)}. It's set: "${p.title}". I'll remind you both.` : `${ctx.myName} can't make those times for "${p.title}".${note.trim() ? ` "${note.trim().slice(0, 300)}"` : ''} Want other times?`);
+    if (inUs?.length) await usAdd(ctx, null, 'belluh', planLine(theirTag, chosen ? ['us'] : ['cant', ...(plan.note ? ['said' as const] : []), 'other'], plan));
   }
   const { data: fresh } = await db.from('plans').select('*').eq('id', planId).single();
   return res({ plan: fresh, messages });
@@ -757,8 +756,9 @@ export async function planCancel(ctx: Ctx, planId: string) {
   if (!p || p.created_by !== ctx.userId) return res({ error: 'Plan not found' }, 404);
   if (p.status === 'cancelled') return res({ plan: p });
   await db.from('plans').update({ status: 'cancelled', updated_at: new Date().toISOString() }).eq('id', planId);
-  await addMessage(p.partner_id, 'belluh', `${ctx.myName} called off "${p.title}".`, { kind: 'plan_cancelled', plan_id: planId });
-  await notify(p.partner_id, `${ctx.myName} called off "${p.title}".`);
+  const off = planLine(await readerTag(db, p.partner_id), ['off'], { name: ctx.myName, title: p.title });
+  await addMessage(p.partner_id, 'belluh', off, { kind: 'plan_cancelled', plan_id: planId });
+  await notify(p.partner_id, off);
   const { data: fresh } = await db.from('plans').select('*').eq('id', planId).single();
   return res({ plan: fresh });
 }
@@ -774,7 +774,7 @@ export async function checkin(ctx: Ctx, actionId: string, status: string) {
     .upsert({ action_id: actionId, user_id: ctx.userId, status: s, updated_at: new Date().toISOString() }, { onConflict: 'action_id,user_id' });
   if (error) return res({ error: "Couldn't save that. Try again." }, 500);
 
-  const messages = prev?.status === s ? [] : [await addMessage(ctx.userId, 'belluh', CHECKIN_REPLIES[s], { kind: 'checkin_reply', action_id: actionId })];
+  const messages = prev?.status === s ? [] : [await addMessage(ctx.userId, 'belluh', planLine(await readerTag(db, ctx.userId), [s], {}), { kind: 'checkin_reply', action_id: actionId })];
   return res({ messages, week: await weekView(ctx) });
 }
 
@@ -812,7 +812,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
   if (crisis) askBelluh = true; // the shared thread never lets that go unanswered
   if (!(askBelluh || /\bbelluh\b/i.test(text))) return res({ messages: created });
   if (!(await underLimit(ctx.userId))) {
-    created.push(await usAdd(ctx, null, 'belluh', crisis ? crisisLine(ctx.country) : "Let's pause for a bit. You've reached this hour's limit for Belluh."));
+    created.push(await usAdd(ctx, null, 'belluh', crisis ? crisisLine(ctx.country) : hourIsUp({ wrote: [text], tag: await readerTag(db, ctx.userId), country: ctx.country })));
     return res({ messages: created });
   }
 
@@ -822,6 +822,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
   const contents: GeminiContent[] = (recent ?? []).reverse().filter(m => m.role !== 'plan').map(m => (m.role === 'belluh'
     ? { role: 'model', parts: [{ text: m.body }] }
     : { role: 'user', parts: [{ text: `${names[m.author ?? ''] ?? 'Partner'}: ${m.body}` }] }));
+  const wrote = [text, ...(recent ?? []).filter(m => m.author === ctx.userId).map(m => m.body as string).reverse()];
   const system = (await buildUsSystem(ctx)) + (crisis ? crisisInstruction(ctx.country) : '');
   const usLinks: ActionLink[] = [], usSources: ActionLink[] = [], usPages: PageCard[] = [], usSpots: Spot[] = [];
   let usSettle: string | null = null;
@@ -876,7 +877,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
       return { ok: true, note: `The plan card is in the chat. ${ctx.partnerName} picks a time right there. Say so in one short line.` };
     },
   });
-  let final = cleanReply(reply ?? '') || naturalFallback(ran) || "I'm having trouble thinking right now. Try me again in a moment.";
+  let final = cleanReply(reply ?? '') || plainly(ran, { wrote, tag: await readerTag(db, ctx.userId), country: ctx.country });
   if (crisis) final = withCrisisLine(final, ctx.country);
   if (usSpots.length && !usSettle) usLinks.push(...usSpots.filter(s => final.includes(s.name)).slice(0, 3).map(s => ({ label: s.name, url: s.map })));
   created.push(await usAdd(ctx, null, 'belluh', final, { ...(usLinks.length ? { links: usLinks.slice(0, 4) } : {}), ...(usSources.length ? { sources: usSources.slice(0, 3) } : {}), ...(usPages.length ? { pages: usPages.slice(0, 3) } : {}), ...(usSettle ? { settle: usSettle } : {}) }));

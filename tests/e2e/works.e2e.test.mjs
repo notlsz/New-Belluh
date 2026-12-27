@@ -172,6 +172,17 @@ test('A day that wouldn’t hold is put right before anybody sees it, and says h
   assert.deepEqual(r.last.meta.day.parts.map(p => [p.place, p.walk ?? null]), [['Dolores Park', null], ['Taishoken', 4]]);
 });
 
+test('Nobody who wrote in Korean gets English because a model had nothing to say, and a plan is told in the language of each', async () => {
+  const [lea, tom, jiwoo] = [...await couple(['Lea', 'Tom'], [{ timezone: 'Europe/Paris', country: 'FR', lang: 'fr-FR' }, { timezone: 'Europe/Berlin', country: 'DE', lang: 'de-DE' }], false), ...await couple(['Ji-woo', 'Min-jun'], [{ timezone: 'Asia/Seoul', country: 'KR', lang: 'ko-KR' }], false)];
+  const ask = '이번 주 금요일에 라면 먹으러 어디 갈까', made = 'Men Bei.';
+  await fetch('http://127.0.0.1:3002/script', { method: 'POST', body: JSON.stringify({ when: ask, does: `[[find_spots {"what":"ramen","where":"Mission District, San Francisco","when":"${dayAt(3)}T19:00"}]] says: ${made} || ${made} || ${made}` }) });
+  assert.equal((await say(jiwoo, ask)).last.body, '바로 아래에 준비해 뒀어요.');
+  // Tom picks a time for what Léa proposed: she reads it in French with her own clock, he in German
+  const starts = `${dayAt(9)}T19:00:00Z`, { data: plan } = await service.from('plans').insert({ created_by: lea.id, partner_id: tom.id, title: 'Ramen', options: [{ id: 'a', starts_at: starts, minutes: 120 }], timezone: 'Europe/Paris', status: 'proposed' }).select('id').single();
+  const yes = await tom.call('plan_respond', { plan_id: plan.id, option_id: 'a', note: 'Endlich!' }); assert.match(yes.messages[0].body, /^Steht: „Ramen“\. \p{L}+abend, .*gegen \d+ Uhr\. Ich erinnere euch beide\.$/u);
+  const { messages } = await lea.call('history'); assert.match(messages.at(-1).body, /^Tom a choisi une date pour « Ramen »\. .*vers \d+ h\. C’est dans tes dates.* Son mot : « Endlich! »$/);
+});
+
 test('A place she only remembers never goes out, however often she says it', async () => {
   const [me] = await couple(['Maya', 'Dan'], [], false), look = `[[find_spots {"what":"ramen","where":"Mission District, San Francisco","when":"${dayAt(3)}T19:00"}]]`;
   // What she'll say is told to the played model beforehand: written in the message, it would be something they had said themselves

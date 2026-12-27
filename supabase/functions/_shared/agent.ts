@@ -818,24 +818,27 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
 
 // A small model without room to think does its thinking in the answer. The live site, December 27, 2026: "Do not mention tools. The user is in the Mission, SF.
 // New Year's Day is a holiday, so bookings are tricky. Keep it brief." And before an answer in Korean: "Always use their names (Maya and Dan). End with a question…"
-const ORDER = /^(?:always|never|only|do not|don['’]t|avoid|ensure|make sure|remember|end with|start with|use|include|keep|say|answer|reply|respond|if they (?:ask|asked|write|want)|if the (?:user|person))\b/i;
-const ABOUT = /\b(?:tools?|private notes?|guidance|their names?|the user|the person|the couple|their language|part of the sentence|moves things forward|under your reply|placeholders?|markdown|emojis?|bullets?|bullet points?|json|system prompt|the instructions?)\b/i;
-// Said of whoever she's talking to, or of what she's about to do: nobody talks to somebody like that
-const OUTSIDE = /\bthe user\b(?! (?:manual|guide|name|interface))|^(?:okay|ok|alright|so),? (?:the user|i (?:need|should|have) to|let me (?:think|check|see) (?:what|if|the))\b|^(?:i|we) (?:need to|should|must|have to) (?:respond|reply|answer|write back|recommend|output|mention|keep (?:it|this))\b|^(?:the|this) (?:tool|function|response|search result|note|guidance|prompt) (?:returned|says|said|shows|should|is|was|gave)\b/i;
-const MAYBE = /^(?:(?:keep (?:it|this|the (?:reply|answer|tone|response))|be|stay) (?:very |short and )?(?:brief|short|concise|warm|natural|casual|friendly|direct|conversational|specific)|end with|start with|use|include|mention|recommend|name|avoid|offer|suggest|if they)\b/i;
+const ORDER = /^(?:always|never|only|do not|don['’]t|avoid|ensure|make sure|end with|start with|use|include|keep|say|answer|reply|respond|write|if they (?:ask|asked|write|want)|if the user|if the person (?:asks|asked|wants|writes))\b/i;
+const ABOUT = /\b(?:(?:mention|call|calling|name|using) (?:the |any |your |a )?tools?|tool (?:calls?|names?|outputs?|results?)|(?:a|the) tool|private guidance|their names? \(|(?:answer|reply|respond|write)(?: only)? in their language|part of the sentence|moves things forward|under your reply|placeholders?|markdown|bullet points?|json|system prompt|if the person (?:asks|asked|wants|writes))\b|\btheir names? \(/i;
+// Said of whoever she's talking to, or of what her tools brought back: nobody talks to somebody like that
+const OUTSIDE = /\bthe user\b(?! (?:manual|guide|name|interface))|^(?:okay|ok|alright|so),? let me (?:think|check|see) (?:what|if) (?:the|they|i)\b|^(?:i|we) (?:need to|should|must|have to) (?:respond|reply|write back|output)\b|^(?:the|this) (?:tool|function|search result|private guidance) (?:returned|says|said|shows|should|gave|was|is)\b/i;
+// Next to one of those it's one as well. By itself it's something anybody might say: "Keep it short and tell him you miss him."
+const MAYBE = /^(?:(?:keep (?:it|this|the (?:reply|answer|tone|response))|be|stay) (?:very |short and )?(?:brief|short|concise|warm|natural|casual|friendly|direct|conversational|specific)|end with|start with|use|include|mention|recommend|name|avoid|offer|suggest|if they|no (?:emojis?|lists?|markdown|links?)|(?:i|we)(?: need to| should| must| have to| will|['’]ll) (?:answer|recommend|mention|keep|ask|name|suggest|offer|use|avoid|say|tell|find|look|call|check))\b/i;
 const sentences = (t: string) => t.split(/(?<=[.!?。！？])\s+|\n+/u).map(x => x.trim()).filter(Boolean);
 let byName: RegExp | null = null;
 const isNote = (x: string): boolean => (byName ??= new RegExp(`\\b(?:${TOOL_DECLARATIONS.map((t: any) => t.name).filter((n: string) => n.includes('_')).join('|')}|private_guidance)\\b`)).test(x) || OUTSIDE.test(x) || (ORDER.test(x) && ABOUT.test(x));
 /** A sentence that's a note to herself, or the name of one of her tools. Null when all of it is for them. */
 export const toHerself = (text: string): string | null => sentences(text).find(isNote) ?? null;
-/** The answer without them. Notes come together: what stands between two of them, and "Keep it brief." after one, goes as well. */
+/** The answer without them. Notes come together: "Keep it brief." near one goes as well, and so does the one sentence between two of them. */
 function withoutNotes(text: string): string {
-  const all = sentences(text), at = all.map((x, i) => (isNote(x) ? i : -1)).filter(i => i >= 0);
-  if (!at.length) return text;
-  let from = at[0], to = at[at.length - 1]; while (from > 0 && MAYBE.test(all[from - 1])) from--;
-  for (let i = to + 1; i < Math.min(all.length, to + 3); i++) if (MAYBE.test(all[i])) to = i;
-  let out = text; for (const x of all.slice(from, to + 1)) out = out.replace(x, ' ');
-  return out;
+  const all = sentences(text), out = all.map(isNote);
+  if (!out.includes(true)) return text;
+  for (let more = true; more;) {
+    more = false;
+    all.forEach((x, i) => { if (!out[i] && ((out[i - 1] && out[i + 1]) || (MAYBE.test(x) && (out[i - 1] || out[i - 2] || out[i + 1] || out[i + 2])))) out[i] = more = true; });
+  }
+  let left = text; all.forEach((x, i) => { if (out[i]) left = left.replace(x, ' '); });
+  return left;
 }
 
 /** Makes a model reply read like a person wrote it: strips markdown, list bullets, emoji, stray symbols, leaked
@@ -883,12 +886,12 @@ export function cleanReply(text: string): string {
 
 // If the model acted but never found its words, Belluh still answers like a person, from what it actually did
 const DID: Record<string, string> = {
-  find_table: 'Your table is ready to book right below, one tap and it is yours.',
+  find_table: 'The page to book your table is right below, filled in. Whether it is free shows there.',
   plan_trip: 'I pulled up flights, hotels and Airbnbs for the trip, all below and ready when you are.',
   send_flowers: 'The flowers are ready to order below. Want me to write the card?',
   gift_ideas: 'I found a few gifts that fit, they are right below.',
   shop_style: 'I pulled real pieces for the look, compared right below.',
-  find_spots: 'A few good spots near you are right below, each one tap from booked.',
+  find_spots: 'A few places are right below, with the street, the hours and a way to book.',
   buy_item: 'Found it. The best options are below, each one tap from checkout.',
   order_food: 'Dinner is ready to order below, you just check out.',
   order_groceries: 'Your groceries are each one tap from the cart, right below.',

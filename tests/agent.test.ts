@@ -165,7 +165,7 @@ test('Belluh never shows tool output: echoes are caught, ordinary sentences are 
     assert.ok(looksLikeToolEcho(bad), bad);
   for (const good of ["Dinner's ready to order below. I went with pho.", 'One note: bring a jacket, it gets cold by the water.', "Okay, that's done.", "I'd say yes, the 7pm works."])
     assert.ok(!looksLikeToolEcho(good), good);
-  assert.equal(naturalFallback(['remember_fact', 'find_table']), 'Your table is ready to book right below, one tap and it is yours.');
+  assert.equal(naturalFallback(['remember_fact', 'find_table']), 'The page to book your table is right below, filled in. Whether it is free shows there.');
   assert.equal(naturalFallback([]), null);
 });
 
@@ -225,5 +225,7 @@ test('What she was told is never read out to them', () => {
   assert.match(toHerself(leak)!, /^Always use their names/); assert.equal(cleaned(leak), '명동에서 고기집 몇 곳을 찾아봤어요.'); assert.equal(cleaned('I used find_spots for this. Lolo is open until nine.'), 'Lolo is open until nine.');
   // All of it was one, on the live site: then there's nothing left, and she has words for that
   assert.equal(cleaned("Do not mention tools. The user is in the Mission, SF. New Year's Day is a holiday, so bookings are tricky. Keep it brief."), ''); assert.equal(cleaned('Okay, the user wants ramen. I should recommend two. Lolo is open until nine, Dan.'), 'Lolo is open until nine, Dan.');
-  for (const t of ['If they ask, tell them the truth.', 'Keep your reply short and kind, and sleep on it.', 'Say sorry first. Then the rest.', 'Never go to bed angry, my grandmother said.', 'Use the good glasses tonight.', 'End with dessert at Lolo.', 'Always take the window seat.', 'Include Dan in this one.', 'Lolo, then a walk. Which one sounds like you two?', 'Keep it short and tell him you miss him.', 'Be warm with him tonight.', 'If they call, let it ring. You two have the evening.', 'Avoid the bridge at six, it crawls.']) { assert.equal(toHerself(t), null, t); assert.equal(cleaned(t), t); }
+  assert.equal(cleaned('Lolo is open until nine, Dan. The user prefers short answers. No emojis. Keep it warm.'), 'Lolo is open until nine, Dan.');
+  for (const t of ['If they ask, tell them the truth.', 'Keep your reply short and kind, and sleep on it.', 'Say sorry first. Then the rest.', 'Never go to bed angry, my grandmother said.', 'Use the good glasses tonight.', 'End with dessert at Lolo.', 'Always take the window seat.', 'Include Dan in this one.', 'Lolo, then a walk. Which one sounds like you two?', 'Keep it short and tell him you miss him.', 'Be warm with him tonight.', 'If they call, let it ring. You two have the evening.', 'Avoid the bridge at six, it crawls.',
+    'I should mention they close at nine.', 'The note is on the fridge, where you left it.', 'The prompt was his idea.', 'Say hello in their language when you meet her parents.', 'Remember the person who introduced you two.', 'Keep the tools in the garage and the garage locked.', 'Use the emoji she always sends you.', 'Say hi to the couple from Lisbon.', 'Use their names when you toast them.', 'Write it in their language, they will love that.', 'The function starts at eight, so leave at seven.', 'So let me see if Lolo has a table.']) { assert.equal(toHerself(t), null, t); assert.equal(cleaned(t), t); }
 });

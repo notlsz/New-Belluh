@@ -111,6 +111,9 @@ const CLOSE = /(?<!\p{L})à (?:cinq|dix|quinze|vingt|trente|\d{1,3}) min(?:utes?
 // How good it is, how it feels in there: nobody has told her, and she hasn't been. In the languages she's asked in.
 const PRAISE = /\b(?:incredible|amazing|delicious|excellent|fantastic|legendary|outstanding|superb|perfect|rich|great|best|killer|top-notch) (?:[\w-]+ ){0,2}(?:broth|bowls?|food|noodles?|ramen|pizzas?|pasta|dumplings?|tacos?|sushi|coffee|cocktails?|drinks|wines?|desserts?|pastries|atmosphere|ambian[cs]e|vibes?|service|views?|music|patio|courtyard)\b|\b(?:cozy|cosy|lively|buzzy|buzzing|intimate|charming|laid-back|candlelit|quiet|romantic|relaxed|vibrant) (?:[\w-]+ ){0,2}(?:spot|table|place|room|atmosphere|ambian[cs]e|vibe|feel|setting|corner|space|bar|restaurant)\b|\bhas (?:a |an )?(?:great|lovely|nice|good|warm|cozy|cosy|lively) (?:feel|vibe|atmosphere|energy)\b|super ambiance|\bmerveill|\bchaleureu|\bconvivial|\b(?:ambiance|cadre|atmosphère) (?:(?:plus|très|assez|bien|vraiment) )?(?:chaleureu|cosy|intim|romantiq|anim|convivial|décontract|feutr)|\bdélicieu(?:x|se)|valeur sûre|\batmosfera \p{L}+|\bdelizios[oaie]|\bbuonissim|\bsquisit|\baccoglient|(?:gemütlich|lebhaft|romantisch|toll|entspannt|lebendig|besonder)\p{L}* (?:\p{L}+ )?(?:atmosphäre|stimmung|küche|ambiente)|\blecker|großartig|köstlich|hervorragend|\bgemütlich|\bambiente (?:acogedor|íntimo|tranquilo|romántico|animado|relajado|aconchegante|romântico|gostoso|descontraído)|\bdelicios[oa]s?\b|riqu[ií]sim|buen[ií]sim|\bacogedor|\bacolhedor|\baconchegante|\bmaravil(?:l|h)os|美味し|おいし|絶品|雰囲気(?:が|の|も)(?:良|い|よ|落|素敵)|落ち着いた|隠れ家|活気|賑やか|にぎやか|評判|맛있|분위기(?:가|도|이)? ?(?:좋|아늑|조용|있)|아늑한|好吃|美味|氛围(?:很|也)?(?:好|浪漫|安静|不错)|环境(?:很|也)?(?:好|安静|不错)|氣氛|(?:評價|评价|口碑)|正宗|道地|地道|必吃|人[氣气]|很有.{0,8}(?:感覺|感觉)|شهي|لذيذ|رائع|مميز|أصيل|الشهير|أجواء|\b(?:nyaman|enak|lezat|suasana(?:nya)?)\b|\b(?:lezzetli|samimi|şirin)\b|yên tĩnh|ấm cúng|\bngon\b|\bgezellig|\bheerlijk|przytuln|pyszn|\bmysig/iu;
 
+// How known or loved it is, she can't know either ("une institution locale très appréciée")
+const FAME = /\b(?:local|neighbou?rhood|city|true|real) (?:institution|classic|favou?rite|staple|gem|legend|icon)\b|\bhidden gems?\b|\bmust[- ](?:try|visit)\b|\b(?:much|well)[- ]loved\b|\bbeloved (?:spot|place|local|neighbou?rhood|restaurant|bar|caf[eé]|institution)|\b(?:highly|top)[- ]rated\b|\b(?:famous|renowned|well[- ]known|known) for\b|\bpopular (?:spot|place|choice|pick|with)\b|\binstitution (?:locale|du |de )|\bclassique du |\bincontournable|\b(?:très|bien) (?:apprécié|réputé)|\bréputée?s? pour|\bclásico del? |\bimprescindible|\bmuy (?:popular|querid[oa]|conocid[oa])|\bclássico d[oa] |\bimperdíve|\bmuito (?:popular|querid[oa]|conhecid[oa]|amad[oa])|\bclassico del|\bimperdibil|\bmolto (?:amat|apprezzat|conosciut)[oaie]|\bbeliebt|\bKlassiker\b|\bGeheimtipp|\bbekannt für|人気(?:の|店|が|で)|有名|名店|유명|인기|소문난|著名|知名|网红|網紅|招牌/iu;
+
 // ---------- The language they wrote in ----------
 
 const LETTERS_OF: [string, RegExp][] = [['Japanese', /[\u3040-\u30ff]/gu], ['Korean', /[\uac00-\ud7af]/gu], ['Chinese', /[\u4e00-\u9fff]/gu], ['Arabic', /[\u0600-\u06ff]/gu], ['Hebrew', /[\u0590-\u05ff]/gu], ['Hindi', /[\u0900-\u097f]/gu], ['Bengali', /[\u0980-\u09ff]/gu], ['Thai', /[\u0e00-\u0e7f]/gu], ['Russian', /[\u0400-\u04ff]/gu], ['Greek', /[\u0370-\u03ff]/gu]];
@@ -126,7 +129,10 @@ const SMALL: Record<string, Set<string>> = Object.fromEntries(Object.entries({
   Vietnamese: 'và là của ở đâu chúng mình tôi em anh có không cho với một này tối nay ngày đi ăn gì thế nào được',
   Indonesian: 'dan yang di ke dari untuk dengan ini itu kita kami aku kamu saya mau bisa apa mana malam nanti ada tidak yuk makan',
   Polish: 'i w na z do się jest nie to że gdzie jak co kiedy my wy ja ty dla czy mamy możemy dziś wieczorem chcemy',
-  Swedish: 'och är att vi ni jag du med för var hur vad när kan inte också en ett det som på till av ikväll oss',
+  Swedish: 'och är att vi ni jag du med för var hur vad när kan inte också en ett det som på till av ikväll oss i ska kväll äta',
+  Danish: 'og er vi jeg du med hvor hvad hvornår kan ikke også en et det som på til af i aften os noget gerne skal spise',
+  Norwegian: 'og er vi jeg du med hvor hva når kan ikke også en et det som på til av i kveld oss noe gjerne skal spise',
+  Romanian: 'și este pentru unde ce cum când noi voi eu în pe nu mai sau că să vrem putem ceva diseară aproape mâncăm mergem',
 }).map(([k, v]) => [k, new Set(v.split(' '))]));
 const small = (t: string): [string, number][] => { const w = t.toLowerCase().normalize('NFC').match(/[\p{Script=Latin}'’]+/gu) ?? []; return Object.entries(SMALL).map(([k, set]): [string, number] => [k, w.filter(x => set.has(x)).length]).sort((a, b) => b[1] - a[1]); };
 /** The language a message is in, by its letters or its small words. Null when there's too little to tell. */
@@ -134,7 +140,9 @@ export function tongue(t: string): string | null {
   const all = (t.match(/\p{L}/gu) ?? []).length; if (!all) return null;
   const kana = LETTERS_OF[0][1], own = LETTERS_OF.map(([k, re]): [string, number] => [k, t.match(re)?.length ?? 0]).sort((a, b) => b[1] - a[1])[0];
   if (own[1] / all > .3) return own[0] === 'Chinese' && (t.match(kana)?.length ?? 0) > 1 ? 'Japanese' : own[0];
-  const [a, b] = small(t); return a[1] >= 2 && a[1] > b[1] ? a[0] : null;
+  const [a, b] = small(t); if (a[1] < 2 || a[1] <= b[1]) return null;
+  // Malay and Indonesian share nearly every small word: these are only said in Malaysia
+  return a[0] === 'Indonesian' && /\b(?:awak|nak|jom|kat|sekejap|macam mana)\b/i.test(t) ? 'Malay' : a[0];
 }
 /** A whole sentence of English in an answer to somebody who wrote in something else, and not one she's reading out to them */
 const inEnglishThough = (ask: string, said: string, given: string): string | null => {
@@ -198,7 +206,8 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
     if (far && !CLOSE.test(ask)) return { why: 'You wrote how close it is to a station, or how long it takes to get there. You were not told that, and the map does not know it. Say it again without it: what it is, which street, how late it is open, and how far it is when the list says so.', only: [] };
   }
   if (has('find_spots') && !did && !has('look_up') && !has('read_link') && !/[?？]/.test(said)) { const l = listed(given); if (l.length && !l.some(n => mentions(said, n))) return { why: `You found places and named none of them. Name the two or three that fit these two best, from the list you got (${l.slice(0, 6).join(', ')}).`, only: [] }; }
-  if (has('find_spots') && !has('look_up') && !has('read_link') && PRAISE.test(said)) return { why: `You wrote how good it is or how it feels there ("${PRAISE.exec(said)![0]}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
+  const good = PRAISE.exec(said)?.[0] ?? FAME.exec(said)?.[0];
+  if (good && has('find_spots') && !has('look_up') && !has('read_link') && !FAME.test(ask) && !given.toLowerCase().includes(good.toLowerCase())) return { why: `You wrote how good or how well known it is, or how it feels there ("${good}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
   const theirs = slipped(ask, said);
   if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [], bad: 2 };
   const part = inEnglishThough(ask, said, given);

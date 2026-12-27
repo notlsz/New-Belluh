@@ -13,6 +13,8 @@ import { sendLinq } from './linq.ts';
 import { db, loadCtx, weekAction } from './agentdb.ts';
 import { readDateReply } from './datewords.ts';
 import { waitingOn, dateByText } from './datesdb.ts';
+import { plainly } from './plainwords.ts';
+import { readerTag } from './localize.ts';
 import { chat, sendNote, planRespond, checkin, offerRespond, bookingDone, latestPrepared, placeCall } from './agentcore.ts';
 
 export type Channel = 'whatsapp' | 'sms' | 'telegram' | 'imessage' | 'line';
@@ -56,7 +58,7 @@ async function handleLink(m: Inbound, code: string) {
 async function talk(m: Inbound, link: Link, text: string) {
   const ctx = await loadCtx(link.user_id, link.timezone);
   const { messages } = await chat(ctx, text, 'chat', m.channel) as { messages: any[] };
-  const reply = [...messages].reverse().find(x => x?.role === 'belluh')?.body ?? "I'm having trouble thinking right now. Try me again in a moment.";
+  const reply = [...messages].reverse().find(x => x?.role === 'belluh')?.body ?? plainly([], { wrote: [text], tag: await readerTag(db, ctx.userId), country: ctx.country });
   const draft = messages.find(x => x?.role === 'note_draft');
   const extra = draft ? `\n\nNote to ${ctx.partnerName ?? 'your partner'}:\n"${draft.body}"\n\nReply SEND to send it, or DISCARD.` : '';
   const last = [...messages].reverse().find(x => x?.role === 'belluh');

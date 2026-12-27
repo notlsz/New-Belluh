@@ -94,6 +94,14 @@ journal, tomorrow's weather, a reminder she never set. The same forty, a day of 
 **She may not say it unless she did it** (`honest.ts`): when no tool ran and her words say that something was looked up, set, dealt or opened, she's told so before anybody reads it, and does it. The past, the weather and an address are never answered from what she thinks: the
 tool for it is asked for.
 
+She's told twice at most. If the third answer still can't be so, the one with the least wrong with it goes out, and what can't be so at all never does: a place nobody showed her, a date from nowhere, a table that isn't held, and her own notes. (The live site,
+December 27, 2026: "Do not mention tools. The user is in the Mission, SF. New Year's Day is a holiday, so bookings are tricky. Keep it brief." Google's free key had run out, and the spare model thinks in its answer when it isn't given room to think. It has some
+now, and `toHerself` in `agent.ts` knows a note by what it says of "the user" and of her tools, not by any one word: a couple may well be told to use their names in a toast.) What's said instead is written by hand (`_shared/plainwords.ts`): that it's all below, that it's
+done, or that she can't think just now, in 26 languages, by the one they wrote in; a plan somebody picked a time for, and Sunday's check-in, in each reader's own. A line nobody wrote with a model doesn't go out in English to somebody who wrote in Korean.
+
+**What the free key gives.** 500 requests a day of the model that answers first, 20 of the best one, 15 a minute of the spare one (Google's own words when they ran out). An ask takes about three. After that she's slower and plainer, for everybody at once, until midnight in
+California: `scripts/bella-exam.mjs` uses the same ones, so it's run once before a merge and after that only for what went wrong. Billing on the key takes the limit away, and keeps what couples write out of Google's training.
+
 Once she has looked for a place, all of this is checked too, in the languages she's spoken to in, and goes back to her before anybody reads it: a place that isn't on the list she was handed, how good the food is or how it feels in there, how close the station is or how long the train takes (the map
 has none of it), and having found places without naming one. So is answering in English when they wrote in French, and saying that something was taken back when nothing was. She can't move them to another country because they asked for dinner there (`saysHome`), and "push it to 8" stays in the half of the day it was in (`sameHalf`).
 
