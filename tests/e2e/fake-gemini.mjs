@@ -158,6 +158,9 @@ http.createServer((req, res) => {
       if (lastText.includes('make something up')) return reply(res, [{ functionCall: { name: 'write_entry', args: { text: 'Tom proposed on the beach' } } }]);
       // Now and then a small model says it did something and didn't. Told so, it does it.
       if (lastText.includes('hold me to it')) return reply(res, [{ text: "I'll remind you tomorrow at 6." }]);
+      // Asked for somewhere to go, she may answer from her head; told so, she looks
+      if (lastText.includes('find us ramen, she remembers')) return reply(res, [{ text: 'Men Bei is open late.' }]);
+      if (lastText.includes('you have not looked. whatever you wrote')) return reply(res, [{ functionCall: { name: 'find_spots', args: { what: 'ramen', where: 'Mission District, San Francisco' } } }]);
       if (lastText.includes('no tool did it')) return reply(res, [{ functionCall: { name: 'remind_me', args: { text: 'Buy flowers', at: at(1, 18) } } }]);
       if (lastText.includes('remind me')) return reply(res, [{ functionCall: { name: 'remind_me', args: { text: 'Call his mom', at: at(2, 17) } } }]);
       if (lastText.includes('book a table')) return reply(res, [{ functionCall: { name: 'find_table', args: { what: 'ramen', where: 'San Jose', start: at(3, 19), people: 2 } } }]);

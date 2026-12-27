@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, listed, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksLess, asksPast, asksPlace, asksShow, asksWeather, daysIn, isStuck, listed, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
 import { spotsNote } from '../supabase/functions/_shared/places.ts';
 import works from '../src/i18n/ui/works.ts';
 
@@ -120,7 +120,7 @@ test('Every place she names is one she was shown, in any language, and what ever
   const given = `You are Bella. Maya and Dan live in the Mission District, San Francisco. {"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road, Union City; open until 21:00, 200 m away); Mai's Kitchen (Vietnamese, 1630 Decoto Road; open until 23:00); Café Réveille (Cafe); 焼き鳥 鳥よし (Yakitori, 猫実4丁目). All around Union City, California, US."}`;
   const none = [
     'Meet in Union City around Alvarado Niles Road. Ramen Shu is easy, and Mai’s Kitchen is open until 11.', 'Since Saturday looks wet, Cafe Reveille first? Then Vietnamese at Mai\'s Kitchen, Dan would like that.', 'Try Ramen Shu on New Year’s Eve. I\'d call first, OK?',
-    'Ihr könnt euch in Union City treffen: Ramen Shu ist ein Restaurant für einen ruhigen Abend, und Mai\'s Kitchen hat bis 23 Uhr offen.', 'Rendez-vous à Union City : Ramen Shu, ouvert jusqu\'à 21 h.', '「鳥よし」なら23時まで開いてる。ふたりとも同じくらいの距離だよ。', 'Ramen Shu랑 Mai\'s Kitchen, 둘 중에 어디가 좋아?', 'A Negroni on Thursday, then Italian? Both are open.', 'Three of them are open. Which one sounds like you two?'];
+    'Ihr könnt euch in Union City treffen: Ramen Shu ist ein Restaurant für einen ruhigen Abend, und Mai\'s Kitchen hat bis 23 Uhr offen.', 'Rendez-vous à Union City : Ramen Shu, ouvert jusqu\'à 21 h.', '「鳥よし」なら23時まで開いてる。ふたりとも同じくらいの距離だよ。', 'Ramen Shu랑 Mai\'s Kitchen, 둘 중에 어디가 좋아?', 'A Negroni on Thursday, then Italian? Both are open.', '¿Alguna de estas les queda bien? Ramen Shu cierra a las nueve.', 'Für Freitagabend am Neujahrstag: Ramen Shu.', 'Hari Sabtu bisa ke Ramen Shu, buka sampai 21.00.', 'Cumartesi için Ramen Shu, 21.00’e kadar açık.', 'Three of them are open. Which one sounds like you two?'];
   for (const t of none) assert.deepEqual(strangers(t, given), [], t);
   const some: [string, string[]][] = [['Men Bei in the Mission has rich broth, or you can grab seats at Mensho Tokyo just up on Geary.', ['Men Bei', 'Mensho Tokyo', 'Geary']], ['Ramen Shu is easy. If it is full, walk over to Din Tai Fung.', ['Din Tai Fung']], ['「一蘭」もいいよ。', ['一蘭']],
     ['Ihr könnt euch bei Ramen Shu treffen oder im Café Einstein Stammhaus, das ist nicht weit.', ['Café Einstein Stammhaus']], ['Sinon, Le Comptoir Général est ouvert.', ['Le Comptoir Général']], ['Prova da Gino Sorbillo, è aperto.', ['Prova da Gino Sorbillo']], ['拉面的话,《大勝軒》不错', ['大勝軒']]];
@@ -139,16 +139,21 @@ test('How far the station is and how long the train takes is nothing the map tol
 
 test('How good it is and how it feels there: she hasn’t been', () => {
   const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road; open until 21:00); Delfina (Italian, 18th Street)."}', why = (t: string, ask = 'dinner on Friday?', ran = ['find_spots']) => amiss(ask, t, ran, given)?.why ?? '';
-  for (const t of ['Ramen Shu has rich broth.', 'Delfina has incredible pizza if you want to linger.', 'Ramen Shu, a cozy little spot on Alvarado-Niles Road.', 'Delfina has a great vibe.', 'Delfina a une super ambiance.', 'Delfina, cadre intime.', 'Delfina ha un’atmosfera calda.', 'Delfina hat eine lebendige Atmosphäre.', 'Ramen Shu ist lecker.', 'Ramen Shu, delicioso.', 'Ramen Shuは美味しいよ。', 'Ramen Shu keeps it simple with a great bowl.', 'Delfina est toujours une merveille.', 'Delfina, si vous préférez une ambiance plus animée.', 'Ramen Shu serviert großartiges Essen.', 'Delfina es igualmente acogedora.', 'Ramen Shu, 분위기 좋은 곳이야', 'Ramen Shu很好吃']) assert.match(why(t), /You haven't been, and nobody told you/, t);
+  for (const t of ['Ramen Shu has rich broth.', 'Delfina has incredible pizza if you want to linger.', 'Ramen Shu, a cozy little spot on Alvarado-Niles Road.', 'Delfina has a great vibe.', 'Delfina a une super ambiance.', 'Delfina, cadre intime.', 'Delfina ha un’atmosfera calda.', 'Delfina hat eine lebendige Atmosphäre.', 'Ramen Shu ist lecker.', 'Ramen Shu, delicioso.', 'Ramen Shuは美味しいよ。', '活気があるRamen Shuが近いよ。', 'Delfina if you want a cozy table.', 'Ramen Shu keeps it simple with a great bowl.', 'Delfina est toujours une merveille.', 'Delfina, si vous préférez une ambiance plus animée.', 'Ramen Shu serviert großartiges Essen.', 'Delfina es igualmente acogedora.', 'Ramen Shu, 분위기 좋은 곳이야', 'Ramen Shu很好吃', 'Ramen Shu評價都很不錯', 'Ramen Shu tempat yang nyaman.', 'Ramen Shu مطعم رائع']) assert.match(why(t), /You haven't been, and nobody told you/, t);
   for (const t of ['Ramen Shu on Alvarado-Niles Road, open until nine. You both keep writing about noodles.', 'Delfina is Italian, on 18th Street. Which one is quiet the map doesn’t say, so a call will tell.', 'Für einen ruhigen Abend: Delfina, italienisch, 18th Street.', 'Delfina, italien, 18th Street, ouvert jusqu’à 21 h.']) assert.equal(why(t), '', t);
   assert.equal(why('The house museum has great views.', 'what is it like?', ['find_spots', 'look_up']), '', 'an encyclopedia may have said so');
+  // Nor how known or loved it is (the exam, December 27, 2026)
+  for (const t of ['Ramen Shu est une institution locale très appréciée.', 'Delfina sur la 18th Street est un classique du quartier.', 'Delfina is a neighborhood favorite.', 'Ramen Shu, a real hidden gem.', 'Delfina is known for its pasta.', 'Delfina ist sehr beliebt.', 'Delfina es muy popular.', 'Delfina é um clássico do bairro.', 'Delfina è un classico del quartiere.', 'Ramen Shuは人気の店だよ。', 'Ramen Shu는 유명한 곳이야', 'Ramen Shu很有名，是网红店']) assert.match(why(t), /how well known it is/, t);
+  assert.equal(why('I can’t see which one is famous for it. Ramen Shu is on Alvarado-Niles Road.', 'which place is famous for ramen?'), '', 'they brought it up');
+  assert.equal(why('Delfina is on 18th Street. You called it your neighborhood favorite in May.', 'dinner?'), 'You wrote how good or how well known it is, or how it feels there ("neighborhood favorite"). You haven\'t been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.', 'not without having seen the page');
+  assert.equal(amiss('dinner?', 'Delfina is on 18th Street. You called it your neighborhood favorite in May.', ['find_spots'], `${given} May 3: Delfina, our neighborhood favorite.`), null, 'their own words');
 });
 
 test('Asked in French, answered in French', () => {
   const T: [string, string | null][] = [['On dîne où vendredi soir dans la Mission ? Un truc italien ce serait bien', 'French'], ['¿Dónde tomamos una copa el sábado por la noche cerca de la Mission?', 'Spanish'], ['Wo können wir am Freitagabend essen gehen?', 'German'], ['Dove andiamo a cena venerdì sera?', 'Italian'], ['Onde a gente janta na sexta? Algo perto de casa', 'Portuguese'], ['Where should we eat on Friday?', 'English'], ['金曜の夜どこ行く?', 'Japanese'], ['금요일에 어디 갈까', 'Korean'], ['周五晚上去哪吃', 'Chinese'], ['أين نتعشى الليلة؟', 'Arabic'], ['Bu akşam nerede yemek yiyelim, bize yakın bir yer', 'Turkish'], ['Tối nay mình đi ăn ở đâu', 'Vietnamese'], ['ok', null], ['Lolo', null], ['😍', null]];
   for (const [t, lang] of T) assert.equal(tongue(t), lang, t);
-  assert.match(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina on 18th Street is Italian and it is open until nine.', [])!.why, /They wrote in French and you answered in English/);
-  assert.equal(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina, sur 18th Street, est ouvert jusqu’à 21 h.', []), null); assert.equal(amiss('Where do we eat?', 'Delfina, on 18th Street.', []), null); assert.equal(amiss('金曜の夜どこ行く?', 'Delfina, 18th Street.', []), null, 'a name and a street are no language');
+  assert.match(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina on 18th Street is Italian and it is open until nine.', ['find_table'])!.why, /They wrote in French and you answered in English/);
+  assert.equal(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina, sur 18th Street, est ouvert jusqu’à 21 h.', ['find_table']), null); assert.equal(amiss('Where do we eat?', 'Delfina, on 18th Street.', ['find_table']), null); assert.equal(amiss('金曜の夜どこ行く?', 'Delfina, 18th Street.', []), null, 'a name and a street are no language');
 });
 
 test('Asking about a place is not living there', () => {
@@ -168,4 +173,24 @@ test('She found places, so she names one', () => {
 test('She doesn’t give up after one look', () => {
   for (const t of ["I can't find that in your journal.", 'There is no mention of Paris.', '日記には見つかりませんでした。', '일기에서 찾을 수 없어요.', '在你们的日记里找不到。', 'Je ne trouve rien là-dessus.', 'Non trovo niente su Roma.', 'Dazu finde ich nichts.', 'No encuentro nada sobre Roma.', 'Não encontrei nada sobre isso.']) { assert.deepEqual(amiss('what was that place called?', t, ['look_back'])?.only, ['look_back'], t); assert.equal(amiss('what was that place called?', t, ['look_back', 'look_back']), null, 'twice is enough'); }
   assert.equal(amiss('what was that place called?', 'Trattoria Lilla, in October.', ['look_back']), null);
+});
+
+test('Somewhere to go is looked for, never remembered', () => {
+  each(asksPlace, ['명동에서 토요일 저녁에 고기집 찾아줘', 'Where could we have dinner in Gion on Saturday at 7?', '金曜の夜、中崎町で居酒屋ない?', '中目黒で焼き鳥のお店を探して', '附近有没有好吃的火锅', '推荐一家咖啡馆', 'On dîne où samedi soir à Oberkampf, un bistrot ?', 'Trouve-nous un bar à vin', 'Dove andiamo a cena venerdì?', 'Wo können wir am Freitagabend essen gehen?', 'Kennst du eine gute Weinbar?', '¿Dónde tomamos una copa el sábado?', 'Onde a gente janta na sexta?', 'any good ramen near us?', 'a quiet park to walk in, somewhere near the water', '성수동 분위기 좋은 와인바 추천해줘'],
+    ['Where did we have that ramen last time?', 'We had dinner at Lolo and it was lovely', 'Find us a recipe for ramen', 'ラーメンの作り方教えて', 'What movie should we watch tonight?', "Tell Dan I'm sorry about dinner", 'Book us a table at Lolo for Friday at 8', 'Play our song', 'Remind me to buy coffee', 'I miss him', '오늘 저녁에 싸웠어', 'He cooked dinner and I cried']);
+  const why = (ask: string, said: string, ran: string[] = []) => amiss(ask, said, ran, 'You are Bella.');
+  assert.deepEqual([why('명동에서 토요일 저녁에 고기집 찾아줘', '명동 숙성고나 육갑식당이 가깝고 늦은 밤까지 문을 열어요.')?.only, why('명동에서 토요일 저녁에 고기집 찾아줘', '명동 숙성고나 육갑식당이 가깝고 늦은 밤까지 문을 열어요.')?.now], [['find_spots'], true]);
+  assert.equal(why('any good ramen near us?', 'Which part of town are you two in?'), null, 'she may ask where'); assert.equal(why('Where should we eat, he never decides?', 'Cards are dealt.', ['settle']), null);
+});
+
+test('“You message me too much” changes how often she writes, not what she says', () => {
+  each(asksLess, ['You message me too much', 'fewer notifications please', 'stop texting me', 'メッセージが多すぎる', '알림이 너무 많아', '消息太多了', "Tu m'écris trop", 'Mi arrivano troppi messaggi', 'Du schreibst mir zu oft', 'Me escribes demasiado', 'Você me manda mensagens demais'], ['He never messages me', 'I love him too much', 'Text Dan that I miss him', 'We message each other all day']);
+  assert.deepEqual([amiss('You message me too much', 'I hear you. I will dial it back.', [])?.only, amiss('You message me too much', 'I hear you. I will dial it back.', [])?.now], [['set_proactivity'], true]); assert.equal(amiss('You message me too much', 'Done. You will hear less from me.', ['set_proactivity']), null);
+});
+
+test('No line of English in an answer to somebody who wrote in Korean, except their own words read out', () => {
+  const ask = '명동에서 토요일 저녁에 고기집 찾아줘', given = 'You are Bella. Pages: "Beach day. Sand in everything and salt in our hair all week."';
+  assert.match(amiss(ask, 'I have found a few places that you two might like for Saturday. 익선동고기집은 밤 11시까지 해요.', ['find_table'], given)!.why, /some of it is in English/);
+  assert.equal(amiss('작년 여름에 우리 뭐 했지?', '바다에 갔어요. "Sand in everything and salt in our hair all week."', ['look_back', 'look_back'], given), null); assert.equal(amiss(ask, 'Ramen Shu와 Mai’s Kitchen이 있어요.', ['find_table'], given), null);
+  assert.match(amiss('dinner?', 'Always use their names (Maya and Dan). Lolo is open until nine.', ['find_table'], given)!.why, /something you were told, not something to tell them/);
 });

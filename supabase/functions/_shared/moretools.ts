@@ -171,6 +171,6 @@ export function moreDetail(name: string, a: Record<string, unknown>): string | n
 }
 /** When she did it but found no words for it */
 export const MORE_DID: Record<string, string> = {
-  look_back: 'I went back through your pages. What I found is right below.', look_outside: 'I looked at the sky for you.', lay_out: "It's all laid out below.", do_later: "It's set. I'll do it when the time comes.",
+  look_back: 'I went back through your pages. What I found is right below.', lay_out: "It's all laid out below.", do_later: "It's set. I'll do it when the time comes.",
   stop_doing: "Stopped. You won't hear about it again.", settle: "The cards are dealt. Swipe yours, and only what you both want comes out.", in_app: 'There you go.', undo: 'Taken back.',
 };

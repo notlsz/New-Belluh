@@ -172,6 +172,17 @@ test('A day that wouldn’t hold is put right before anybody sees it, and says h
   assert.deepEqual(r.last.meta.day.parts.map(p => [p.place, p.walk ?? null]), [['Dolores Park', null], ['Taishoken', 4]]);
 });
 
+test('Nobody who wrote in Korean gets English because a model had nothing to say, and a plan is told in the language of each', async () => {
+  const [lea, tom, jiwoo] = [...await couple(['Lea', 'Tom'], [{ timezone: 'Europe/Paris', country: 'FR', lang: 'fr-FR' }, { timezone: 'Europe/Berlin', country: 'DE', lang: 'de-DE' }], false), ...await couple(['Ji-woo', 'Min-jun'], [{ timezone: 'Asia/Seoul', country: 'KR', lang: 'ko-KR' }], false)];
+  const ask = '이번 주 금요일에 라면 먹으러 어디 갈까', made = 'Men Bei.';
+  await fetch('http://127.0.0.1:3002/script', { method: 'POST', body: JSON.stringify({ when: ask, does: `[[find_spots {"what":"ramen","where":"Mission District, San Francisco","when":"${dayAt(3)}T19:00"}]] says: ${made} || ${made} || ${made}` }) });
+  assert.equal((await say(jiwoo, ask)).last.body, '바로 아래에 준비해 뒀어요.');
+  // Tom picks a time for what Léa proposed: she reads it in French with her own clock, he in German
+  const starts = `${dayAt(9)}T19:00:00Z`, { data: plan } = await service.from('plans').insert({ created_by: lea.id, partner_id: tom.id, title: 'Ramen', options: [{ id: 'a', starts_at: starts, minutes: 120 }], timezone: 'Europe/Paris', status: 'proposed' }).select('id').single();
+  const yes = await tom.call('plan_respond', { plan_id: plan.id, option_id: 'a', note: 'Endlich!' }); assert.match(yes.messages[0].body, /^Steht: „Ramen“\. \p{L}+abend, .*gegen \d+ Uhr\. Ich erinnere euch beide\.$/u);
+  const { messages } = await lea.call('history'); assert.match(messages.at(-1).body, /^Tom a choisi une date pour « Ramen »\. .*vers \d+ h\. C’est dans tes dates.* Son mot : « Endlich! »$/);
+});
+
 test('A place she only remembers never goes out, however often she says it', async () => {
   const [me] = await couple(['Maya', 'Dan'], [], false), look = `[[find_spots {"what":"ramen","where":"Mission District, San Francisco","when":"${dayAt(3)}T19:00"}]]`;
   // What she'll say is told to the played model beforehand: written in the message, it would be something they had said themselves
@@ -180,8 +191,15 @@ test('A place she only remembers never goes out, however often she says it', asy
   assert.ok(first.told.some(t => /You named Men Bei and Mensho Tokyo and Geary, and that is not among the places you found/.test(t)), first.told.at(-1));
   // Said twice, it still isn't something she was shown
   const twice = await ask('ramen, the two of us', 'Men Bei is right there. || Then Men Bei. || Taishoken it is.'); assert.equal(twice.body, 'Taishoken it is.');
+  // Three times over, it's never sent: the cards are there, and words she has for that
+  const never = await ask('ramen, whatever it takes', 'Men Bei. || Really, Men Bei. || Men Bei it is.'); assert.doesNotMatch(never.body, /Men Bei/); assert.match(never.body, /right below/);
+  const notes = await ask('ramen for new year', "Do not mention tools. The user is in the Mission, SF. New Year's Day is a holiday, so bookings are tricky. Keep it brief."); assert.doesNotMatch(notes.body, /the user|mention tools|keep it brief/i); assert.match(notes.body, /right below/);
   assert.equal((await ask('ramen near the station?', 'Taishoken, right by the station.')).body, 'Taishoken, right by the station.', 'they asked about it themselves');
   assert.equal((await ask('ramen then', 'Taishoken, a 5-minute walk from the station. || Taishoken, on Valencia Street.')).body, 'Taishoken, on Valencia Street.');
+});
+
+test('Asked for somewhere to go and answered from memory: she looks before anybody reads it', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), r = await say(me, 'find us ramen, she remembers'); assert.doesNotMatch(r.last.body, /Men Bei/); assert.ok(r.last.meta.spots.some(s => s.name === 'Taishoken'), JSON.stringify(r.last.meta)); assert.ok(r.heard('find_spots'));
 });
 
 test('Two who start from two places meet halfway, and two an ocean apart hear that it’s a trip', async () => {

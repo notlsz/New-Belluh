@@ -3,6 +3,7 @@
 // id, and ownItems() drops anything that isn't theirs anyway. Off by default; "off" deletes everything Clarity holds.
 
 import { summarize, clarityInstruction, ownItems, type ClarityItem, type QuestionKey } from './clarity.ts';
+import { plainly } from './plainwords.ts';
 import { dvSignal, withDvLine, dvReply, crisisSignal, withCrisisLine } from './safety.ts';
 
 export interface Reflection { id: string; key: string; text: string; created_at: string }
@@ -84,7 +85,7 @@ export async function handleClarity(store: ClarityStore, uid: string, body: any,
       const turns = [...past.slice(-20), mine].map(m => ({ role: m.role === 'bella' ? 'model' as const : 'user' as const, text: m.body }));
       // Abuse in this very message: fixed words and the line, never the model
       let reply = dvSignal(text) ? dvReply(v.country)
-        : (await model(system, turns).catch(() => null))?.trim() || (abuse || crisis ? '' : "I'm having trouble thinking right now. Try me again in a moment.");
+        : (await model(system, turns).catch(() => null))?.trim() || (abuse || crisis ? '' : plainly([], { wrote: [text, ...past.filter(m => m.role !== 'bella').map(m => m.body).reverse()], country: v.country }));
       if (!scoreFree(reply)) reply = "I won't put a number on your relationship: no score can say what it's worth to you. What I can do is show you what you've written, and ask what you want.";
       if (abuse) reply = withDvLine(reply, v.country);
       if (crisis) reply = withCrisisLine(reply, v.country);
