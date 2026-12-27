@@ -816,6 +816,17 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
   }
 }
 
+// A small model now and then reads its own instructions out loud: on December 27 an answer in Korean began "Always use their names (Maya and Dan). End with a question or next step…"
+const ORDER = /^(?:always|never|only|do not|don['’]t|end with|start with|use|include|keep|say|answer|reply|if they (?:ask|asked|write|want)|if the (?:user|person))\b/i;
+const ABOUT = /\b(?:their names?|the user|the person|the couple|their language|part of the sentence|a tool|the tool|private guidance|moves things forward|under your reply|placeholders?)\b/i;
+let byName: RegExp | null = null;
+/** A sentence that's a note to herself, or the name of one of her tools. Null when all of it is for them. */
+export function toHerself(text: string): string | null {
+  byName ??= new RegExp(`\\b(?:${TOOL_DECLARATIONS.map((t: any) => t.name).filter((n: string) => n.includes('_')).join('|')}|private_guidance)\\b`);
+  for (const s of text.split(/(?<=[.!?。！？])\s+|\n+/u)) { const x = s.trim(); if (x && (byName.test(x) || (ORDER.test(x) && ABOUT.test(x)))) return x; }
+  return null;
+}
+
 /** Makes a model reply read like a person wrote it: strips markdown, list bullets, emoji, stray symbols, leaked
  *  tool output and JSON, and pasted links (those are shown as buttons), then tidies the spacing and punctuation. */
 export function cleanReply(text: string): string {
@@ -849,6 +860,8 @@ export function cleanReply(text: string): string {
     .replace(/[•·→⟶»«★☆✦✧✨♥♡❤]/g, ' ')
     .replace(/[{}]/g, ' ')
     .replace(/^\s*(?:Bella|Belluh|Assistant)\s*:\s*/i, '');
+  // What she was told, read out loud: it goes, whatever else happened
+  for (let n = toHerself(t), k = 0; n && k < 8; n = toHerself(t), k++) t = t.replace(n, ' ');
   return t
     .split('\n').map(l => l.replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.!?;:])/g, '$1').replace(/([,;:])(?:\s*[,;:])+/g, '$1').replace(/^[\s,;:]+|[\s,;]+$/g, '').replace(/[,;:]\s*([.!?])/g, '$1')).join('\n')
     .replace(/\n{3,}/g, '\n\n')

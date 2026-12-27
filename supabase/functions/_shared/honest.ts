@@ -4,7 +4,7 @@
 // ran. When it can't be true yet she's told why, privately, and given the tool that would make it so. Too eager costs a second; too shy
 // tells two people a memory that isn't theirs. Pure, tested in all nine languages (tests/honest.test.ts).
 
-import { onlyThanks, saysDone } from './agent.ts';
+import { onlyThanks, saysDone, toHerself } from './agent.ts';
 import { linksIn } from './outside.ts';
 import { fold } from './ownmap.ts';
 import { wanted } from './places.ts';
@@ -97,10 +97,10 @@ export function strangers(text: string, given: string): string[] {
   const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), german = (said.match(NOUNS_LARGE) ?? []).length, nouns = german > 1 || /[äöüß]/iu.test(said) || (german === 1 && !/\b(?:the|is|are|and|or|of|to|for|with|you|has|have|on|at|it|up|from)\b/i.test(said));
   for (const m of said.matchAll(QUOTED)) { const q = m[1] ?? m[2] ?? m[3]; if (!joined.includes(fold(q).replace(/ /g, ''))) out.add(q); }
   for (const m of said.matchAll(RUN)) {
-    const name = m[0].replace(/['’]s$|[.&'’-]+$/u, ''), parts = name.split(/[ \u00a0]+/).map(w => fold(w)).filter(Boolean), first = !m.index || /(?:^|[.!?:;…\n"“”‘(\p{Extended_Pictographic}\ufe0f–-]\s*)$/u.test(said.slice(0, m.index));
+    const name = m[0].replace(/['’]s$|[.&'’-]+$/u, ''), parts = name.split(/[ \u00a0]+/).map(w => fold(w)).filter(Boolean), first = !m.index || /(?:^|[.!?¿¡:;…\n"“”‘(\p{Extended_Pictographic}\ufe0f–-]\s*)$/u.test(said.slice(0, m.index));
     if (joined.includes(parts.join('').replace(/ /g, ''))) continue;
-    // The first word of a sentence is large whatever it is, so it's what comes with it that tells
-    const tells = (first || nouns ? parts.slice(1) : parts).flatMap(w => w.split(' ')).filter(w => w.length > 2 && !/^\d+$/.test(w) && !LARGE.has(w) && !MONTHS[w] && !seen.includes(` ${w} `));
+    // The first word of a sentence is large whatever it is, and in German so is every noun: it's what comes with it that tells
+    const tells = parts.slice((first ? 1 : 0) + (nouns ? 1 : 0)).flatMap(w => w.split(' ')).filter(w => w.length > 2 && !/^\d+$/.test(w) && !LARGE.has(w) && !MONTHS[w] && !seen.includes(` ${w} `));
     if (tells.length) out.add(name);
   }
   return [...out].slice(0, 6);
@@ -136,9 +136,16 @@ export function tongue(t: string): string | null {
   if (own[1] / all > .3) return own[0] === 'Chinese' && (t.match(kana)?.length ?? 0) > 1 ? 'Japanese' : own[0];
   const [a, b] = small(t); return a[1] >= 2 && a[1] > b[1] ? a[0] : null;
 }
+/** A whole sentence of English in an answer to somebody who wrote in something else, and not one she's reading out to them */
+const inEnglishThough = (ask: string, said: string, given: string): string | null => {
+  const theirs = tongue(ask); if (!theirs || theirs === 'English') return null;
+  return said.split(/(?<=[.!?。！？])\s+|\n+/u).find(x => (x.match(/[A-Za-z’']+/g) ?? []).length >= 8 && tongue(x) === 'English' && !fold(given).includes(fold(x))) ?? null;
+};
 /** Asked in one language and answered in English, which a small model slips into when the couple's own pages are in it */
 const slipped = (ask: string, said: string): string | null => {
   const theirs = tongue(ask); if (!theirs || theirs === 'English') return null;
+  // A line of their own English pages, read out in an answer in Korean, is still an answer in Korean
+  const letters = LETTERS_OF.find(([k]) => k === theirs)?.[1]; if (letters && (said.match(letters)?.length ?? 0) >= 5) return null;
   const now = tongue(said); return now === 'English' ? theirs : null;
 };
 
@@ -187,8 +194,12 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
   }
   if (has('find_spots') && !did && !has('look_up') && !has('read_link') && !/[?？]/.test(said)) { const l = listed(given); if (l.length && !l.some(n => mentions(said, n))) return { why: `You found places and named none of them. Name the two or three that fit these two best, from the list you got (${l.slice(0, 6).join(', ')}).`, only: [] }; }
   if (has('find_spots') && !has('look_up') && !has('read_link') && PRAISE.test(said)) return { why: `You wrote how good it is or how it feels there ("${PRAISE.exec(said)![0]}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
+  const note = toHerself(said);
+  if (note) return { why: `"${note.slice(0, 120)}" is something you were told, not something to tell them. Write only what you would say to them.`, only: [] };
   const theirs = slipped(ask, said);
   if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [] };
+  const part = inEnglishThough(ask, said, given);
+  if (part) return { why: `They wrote in ${tongue(ask)}, and some of it is in English ("${part.slice(0, 80)}"). Say all of it in ${tongue(ask)}. What you read out to them from their own pages stays as they wrote it.`, only: [] };
   if (asksPast(ask) && given) {
     const known = daysIn(given), made = [...daysIn(said)].filter(d => !known.has(d));
     if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [] };

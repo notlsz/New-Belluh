@@ -218,3 +218,10 @@ test('thanks asks for nothing, and a yes or a second ask does', () => {
   for (const x of ['yes', 'yes please', 'ok', 'perfect!', 'sí', '好', 'はい', 'thanks! and remind me at 7 to call mom', 'thanks, journal that', '谢谢，再提醒我七点打电话', 'he said thanks for the dumplings']) assert.equal(onlyThanks(x), false, x);
   assert.match(systemPrompt({ myName: 'Maya', partnerName: 'Dan', memories: [], entries: '', dates: '', today: '', reminders: '- tomorrow at 6:00 PM: buy flowers' }), /Reminders you've set for them \(done, and they still stand\)\n- tomorrow at 6:00 PM: buy flowers/);
 });
+
+import { cleanReply as cleaned, toHerself } from '../supabase/functions/_shared/agent.ts';
+test('What she was told is never read out to them', () => {
+  const leak = 'Always use their names (Maya and Dan). If they asked for a plan, include the day and time as part of the sentence. End with a question or next step if it moves things forward. 명동에서 고기집 몇 곳을 찾아봤어요.';
+  assert.match(toHerself(leak)!, /^Always use their names/); assert.equal(cleaned(leak), '명동에서 고기집 몇 곳을 찾아봤어요.'); assert.equal(cleaned('I used find_spots for this. Lolo is open until nine.'), 'Lolo is open until nine.');
+  for (const t of ['If they ask, tell them the truth.', 'Keep your reply short and kind, and sleep on it.', 'Say sorry first. Then the rest.', 'Never go to bed angry, my grandmother said.', 'Use the good glasses tonight.', 'End with dessert at Lolo.', 'Always take the window seat.', 'Include Dan in this one.', 'Lolo, then a walk. Which one sounds like you two?']) { assert.equal(toHerself(t), null, t); assert.equal(cleaned(t), t); }
+});
