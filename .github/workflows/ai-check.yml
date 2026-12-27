@@ -3,14 +3,31 @@
 name: Check the AI answers
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: models (which of Google's models answer, and how fast) or bella (her forty asks, about 120 requests of the day's quota)
+        default: models
+      asks:
+        description: for bella, only these asks (ids from scripts/bella-exam.mjs, comma separated)
+        default: ''
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-      - run: node scripts/ai-check.mjs
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - if: inputs.what != 'bella'
+        run: node scripts/ai-check.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # What she's asked and answers here is made up (nobody's journal), so it may be read by anyone
+      - if: inputs.what == 'bella'
+        run: node --experimental-strip-types --no-warnings scripts/bella-exam.mjs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ASKS: ${{ inputs.asks }}
