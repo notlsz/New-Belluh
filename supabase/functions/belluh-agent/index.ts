@@ -9,6 +9,7 @@
 //              live: true answers with one JSON object a line as she works: { step: { name, detail, state } } …, then { done: { messages } }.
 //              If they've closed the app by then, their phone is told that she's done.
 //            { action: 'undo', id } / { action: 'propose_day', message_id }   take back something she did (agent_activity) / "Ask Dan" under a day she laid out
+//            { action: 'settle_go', id }   whoever asked begins to swipe: the other one's phone hears of it, once
 //            { action: 'settled', id }   both have swiped (settle_swipe): the other one's phone hears it, once
 //            { action: 'calendar_in' } / { action: 'calendar_link', url } / { action: 'calendar_unlink' }   their own calendar, read for when they're taken
 //            { action: 'react', entry_id: string }
@@ -123,6 +124,7 @@ Deno.serve(async (req) => {
         return json({ ok: r.said.ok, ...(r.go ? { go: r.go } : {}) }, r.said.ok ? 200 : 409);
       }
       case 'propose_day': return out(await proposeDay(ctx, String(body.message_id ?? '')));
+      case 'settle_go': return json({ sent: await sendCards(ctx, String(body.id ?? '')) });
       case 'settled': return json(await tellSettled(ctx, String(body.id ?? '')));
       case 'calendar_in': return json({ calendar: await calendarIn(ctx) });
       case 'calendar_link': return out(await linkCalendar(ctx, String(body.url ?? '')));

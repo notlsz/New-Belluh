@@ -69,7 +69,7 @@ test('Once a day, when nobody knows, both at once: evenings in the week, and fro
 });
 test('Nobody is told who asked for quiet, who has kissed already, or who said not tonight', async () => {
   const mon = when('08:30', 1), late = when('21:40', 1), go = async (names, settings, before = async () => {}) => { const [a, b] = await couple(names, settings, false, false); await before(a, b); await due(mon.iso); await due(late.iso); return [a, b, calls(a, b)]; };
-  assert.equal((await go(['A', 'B'], [{ reminders_enabled: false }, {}]))[2], ''); assert.equal((await go(['C', 'D'], [{}, { proactivity: 'quiet' }]))[2], ''); assert.equal((await go(['E', 'F'], [{ reminders_enabled: false }, { timezone: 'Asia/Tokyo' }]))[2], '', 'nor from afar (afar.e2e.test.mjs)');
+  assert.equal((await go(['A', 'B'], [{ reminders_enabled: false }, {}]))[2], ''); assert.equal((await go(['C', 'D'], [{}, { proactivity: 'quiet' }]))[2], ''); assert.equal((await go(['E', 'F'], [{ reminders_enabled: false }, { timezone: 'Asia/Tokyo' }]))[2], '', 'nor from afar (far.e2e.test.mjs)');
   assert.equal((await go(['G', 'H'], [], async (a, b) => { sql(`update partner_connections set created_at = now() - interval '40 days' where user_id = '${a.id}'`); }))[2], '', 'and who doesn’t know what it is isn’t told to');
   const [k, l] = await couple(['K', 'L'], [], false, false); assert.equal((await k.db.rpc('kiss_hush', { p_day: TODAY, p_partner: l.id })).data, true); assert.equal((await see(l, k)).call, null, 'she isn’t told that he’d rather not'); assert.match(calls(k, l), /true$/); assert.equal((await k.db.rpc('kiss_hush', { p_day: plus(TODAY, 9), p_partner: l.id })).data, false);
   // They've kissed that day: there's nothing left to say

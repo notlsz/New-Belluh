@@ -44,7 +44,7 @@ import { sweepWords } from '../_shared/words.ts';
 import { newWords } from '../_shared/wordtell.ts';
 import { emptyFrames } from '../_shared/drawtell.ts';
 import { callThem } from '../_shared/kisscall.ts';
-import { runErrands } from '../_shared/errandsdb.ts';
+import { runErrands, sweepWorks } from '../_shared/errandsdb.ts';
 import {
   occasionToOffer, offerFallback, offerAsk, plansToNudge, plansJustHappened, daytime, type NudgePlan, type OfferOccasion,
 } from '../_shared/nudges.ts';
@@ -268,6 +268,7 @@ Deno.serve(async (req) => {
   if (!onlyUser) { try { results.draws_dropped = await sweepDraws(db); } catch (e) { console.error('sweep draws', String((e as Error)?.message ?? e).slice(0, 160)); } }
   if (!onlyUser) { try { results.tables_dropped = await sweepWords(db); } catch (e) { console.error('sweep words', String((e as Error)?.message ?? e).slice(0, 160)); } }
   if (!onlyUser) { try { results.asks_dropped = await sweepAsks(db); } catch (e) { console.error('sweep asks', String((e as Error)?.message ?? e).slice(0, 160)); } }
+  if (!onlyUser) { try { results.works_dropped = await sweepWorks(); } catch (e) { console.error('sweep works', String((e as Error)?.message ?? e).slice(0, 160)); } }
   // Someone who came in with a tap, left nothing and never came back
   if (!onlyUser) { const { data } = await db.rpc('sweep_guests'); results.guests_dropped = Number(data ?? 0); }
   if (force === 'halves') return Response.json({ people: 0, ...results });

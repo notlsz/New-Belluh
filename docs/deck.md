@@ -12,7 +12,7 @@ one card at a time, to the right for yes. The difference is that this deck ends,
   evening to say yes to, their drawing under its cloth, both answers, a reminder of Bella's.
 - **One round a day.** The portrait, the five picks and the question take turns (`roundOf`), the same one for both. The other two are under the last card for whoever wants them. Until 2026-12-26 a day could ask for all three. What asks something of them comes first (how last night was,
   the evening to say yes to, a plan to pick a time for), what only looks back comes last.
-- **The cards:** "Now.", when both phones have said so and they haven't yet, before everything (docs/kiss.md); the word nobody can say today, always first until it's been seen, black, with what yesterday came to on it (docs/dont-say-it.md); what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); today's portrait, and that
+- **The cards:** "Now.", when both phones have said so and they haven't yet, before everything (docs/kiss.md); the other one's thumb, waiting on another phone, for ten minutes (docs/afar.md); what Bella has dealt for the two of them to settle, until it's swiped (docs/belluh-agent.md, "Settling it"); the word nobody can say today, always first until it's been seen, black, with what yesterday came to on it (docs/dont-say-it.md); what Bella said to something they just wrote; a round day (100, 200, 300, 500, every 1,000); today's portrait, and that
   the other one has drawn you or both are ready (docs/draw-me.md; the deck waits for both before it's dealt, so it never slides under a card); how the date
   was; news of a half they sent, or of the friends' vote on it; tonight; the next evening; Duo, when the free ones are had; the season ticket, once they've both loved an evening; a plan; a line of yours they loved; their lines; both
   answers to today's question, or the question; keeping it for good, for someone who came in with one tap (docs/one-tap.md); the two of them as one face, once a month at most (docs/other-half.md);
@@ -20,7 +20,7 @@ one card at a time, to the right for yes. The difference is that this deck ends,
   the one they have out again, when no evening is planned (docs/plot-twist.md); Bella's word; the week's one thing; bringing the
   story you already have; a day come round again.
 - **A swipe right is the yes on the button under it**, left is the quiet one. Arrow keys and the buttons do the same.
-- **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only "Now." jumps
+- **The top card never changes under a thumb.** One that arrives while they're on another goes beneath it. (Only "Now." and a thumb that's waiting jump
   the line, and the next evening just after paying for Duo.)
 - **Remembered on the device:** a line read is gone for good; what was left for later comes back the next day.
 - **The memory is the same for both of them all day,** so they can talk about it. Nothing private is ever on a card, and an

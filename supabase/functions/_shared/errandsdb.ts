@@ -60,3 +60,17 @@ export async function runErrands(onlyUser: string | null, budget = 90_000, now =
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
   return out;
 }
+
+/** What nobody needs any more. How to take something back goes after the day it can be: what somebody asked her to forget is in there. What they swiped goes after a week, an errand
+ *  that's over after a month, a forecast after two days. Once an hour. */
+export async function sweepWorks(now = new Date()): Promise<number> {
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const all = await Promise.all([
+    db.from('agent_activity').update({ undo: null }, { count: 'exact' }).not('undo', 'is', null).lt('created_at', ago(1)),
+    db.from('settles').delete({ count: 'exact' }).lt('created_at', ago(8)),
+    db.from('errands').delete({ count: 'exact' }).in('status', ['done', 'stopped']).lt('updated_at', ago(30)),
+    db.from('date_areas').delete({ count: 'exact' }).like('key', 'sky:%').lt('fetched_at', ago(2)),
+  ]);
+  for (const r of all) if (r.error) console.error('sweep works', r.error.message.slice(0, 160));
+  return all.reduce((n, r) => n + (r.count ?? 0), 0);
+}

@@ -8,7 +8,9 @@ These run Belluh against a local stand-in for Supabase, so the real database rul
   compare `base.sql` with what the app gets back there first. A column the app needs is made by a migration (`add column if not exists`), never assumed.
 - **API:** PostgREST 12 (`db-anon-role anon`, JWT secret below), behind `gateway.mjs`, which plays Supabase's gateway (`/rest/v1`, `/auth/v1/user`, `/functions/v1/*`, a small in-memory `/storage/v1/object`, CORS).
 - **Server functions:** `belluh-agent`, `gemini-proxy` and `belluh-weekly` (with `CRON_SECRET=cron-test`) run in Deno via `fnwrap.ts` (`PORT`, `FN_PATH`), with `SUPABASE_URL=http://127.0.0.1:3000` and `GEMINI_API_BASE=http://127.0.0.1:3002`.
-- **AI:** `fake-gemini.mjs` gives scripted answers and logs every request to `$GEMINI_LOG`, so tests can check what Belluh sent.
+- **AI:** `fake-gemini.mjs` gives scripted answers and logs every request to `$GEMINI_LOG`, so tests can check what Belluh sent. A test can teach it what to do with a sentence: `POST :3002/script {"when": "…", "does": "[[tool {args}]] says: …", "wait": 400}`; `[[tool {args}]]` in a message is the tool she calls, `>>` begins the next round.
+- **The world outside:** the same stand-in plays MET Norway, Wikipedia, Wikivoyage and any web page she's sent (`WEATHER_BASE=http://127.0.0.1:3002/met`, `WIKI_BASE=…/wiki`, `OUTSIDE_BASE=…/web`). Without these three the functions would ask the real ones.
+- **Two phones talking:** `realtime.mjs`, inside `gateway.mjs`, plays the few words of Supabase's Realtime that `src/lib/far/wire.ts` speaks.
 
 Secret used throughout: `JWT_SECRET=belluh-local-test-secret-0123456789abcdef`.
 
@@ -28,6 +30,8 @@ Then `node acts.e2e.mjs <screenshot dir>` (before settings.e2e.mjs, which discon
 `half.e2e.test.mjs` (needs psql) walks a half and a vote on the server: a sealed half goes out and is answered once, the server keeps nothing it can read, a vote goes up only when the picture is allowed and somebody could look, one tap a browser, anyone in it takes it down, and everything is swept after its week.
 
 `ask.e2e.test.mjs` (needs psql) walks a quiz to somebody's crush on the server: opened once, a tap for each question and no way back, yes, no, another evening, "again?" told only when both say so, taken back, swept, and nothing readable kept. `jinx.e2e.test.mjs` plays five picks as both of them: sealed until both have, kept once, days in a row, and nobody else's to read. `draw.e2e.test.mjs` does the same for the drawings: a link opened, drawn back once and paid for, a wall only its owner sees all of, everything swept in time, and the museum's functions as both people and a stranger, down to what a phone is told and at what hour. `word.e2e.test.mjs` holds the word of the day to its rules (docs/dont-say-it.md): a table for two and one for many, who may say it doesn't count and who that it's paid, a seat in a second browser, a night to come, what a stranger can't reach, the ban and the veto, what comes along from a link, and what a phone hears.
+
+`works.e2e.test.mjs` (needs psql) is what Bella does by herself: a page from fourteen months ago and never one that isn't theirs, the world outside asked once and named, her steps as they happen, what she does later and again, settling something without anybody hearing what the other turned down, what was forgotten gone after a day. `far.e2e.test.mjs` is holding on from two phones: kept once, pays for nothing, the next real kiss closes the gaps, who may ask for the room, and when the other one's phone is told. `kiss.e2e.test.mjs` holds the kiss to its rules. In the browser: `works.app.e2e.mjs` and `far.app.e2e.mjs` (two phones at once, by link and signed in).
 
 The walks make accounts and leave them, so a site that talks to a real server stops them at once (`people.mjs`), and they count days in Los Angeles, where their phones are.
 

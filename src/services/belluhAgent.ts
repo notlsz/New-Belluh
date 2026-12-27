@@ -134,6 +134,7 @@ export const belluhAgent = {
   proposeDay: (messageId: string) => call<{ messages: AgentMessage[]; asked: boolean }>({ action: 'propose_day', message_id: messageId }),
   errandStop: (errandId: string) => call<{ ok: boolean }>({ action: 'errand_stop', errand_id: errandId }),
   /** Both have swiped: the other one's phone hears it, once, and here's how it's said */
+  settleGo: (id: string) => call<{ sent: boolean }>({ action: 'settle_go', id }),
   settled: (id: string) => call<{ told: boolean; line: string | null }>({ action: 'settled', id }),
   calendarIn: () => call<{ calendar: { host: string; ok: boolean } | null }>({ action: 'calendar_in' }),
   /** Reads their own calendar for when they're taken. Says what was wrong with the link when it can't. */

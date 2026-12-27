@@ -48,6 +48,7 @@ create table if not exists public.settles (
   swiped_b    jsonb not null default '[]' check (jsonb_typeof(swiped_b) = 'array'),
   status      text not null default 'open' check (status in ('open', 'settled', 'none', 'closed')),
   both_want   smallint[] not null default '{}',
+  sent_at     timestamptz,                                                   -- when whoever asked began to swipe: not before that does the other one have the cards
   told_at     timestamptz,
   seen_a      timestamptz,
   seen_b      timestamptz,
@@ -67,7 +68,7 @@ create or replace function public.settle_said(s public.settles, p_me uuid) retur
 declare v_a boolean := s.user_a = p_me; n integer := jsonb_array_length(s.options);
   v_mine jsonb := case when s.user_a = p_me then s.swiped_a else s.swiped_b end; v_theirs jsonb := case when s.user_a = p_me then s.swiped_b else s.swiped_a end;
 begin
-  return jsonb_build_object('id', s.id, 'question', s.question, 'options', s.options, 'one', s.one, 'status', s.status, 'mine_asked', s.by_user = p_me,
+  return jsonb_build_object('id', s.id, 'question', s.question, 'options', s.options, 'one', s.one, 'status', s.status, 'mine_asked', s.by_user = p_me, 'sent', s.sent_at is not null,
     'second', s.by_user <> p_me, 'phone', s.user_b is null, 'mine', case when s.user_b is null then s.swiped_a else v_mine end,
     -- One phone: the second one's swipes are played on it too, so the app has to know how far they are
     'after', case when s.user_b is null then s.swiped_b end,
@@ -80,20 +81,20 @@ revoke all on function public.settle_said(public.settles, uuid) from public, ano
 /* What's open between them, and what was settled in the last three days */
 create or replace function public.settle_list() returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(jsonb_agg(public.settle_said(s, auth.uid()) order by s.created_at desc), '[]'::jsonb) from (
-    select * from settles where (user_a = auth.uid() or user_b = auth.uid()) and status <> 'closed'
+    select * from settles where (user_a = auth.uid() or user_b = auth.uid()) and (by_user = auth.uid() or sent_at is not null) and status <> 'closed'
       and (case when status = 'open' then created_at > now() - interval '7 days' else settled_at > now() - interval '3 days' end)
       and (user_b is null or public.are_partners(user_a, user_b)) order by created_at desc limit 6) s
 $$;
 
 create or replace function public.settle_one(p_id uuid) returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
-  select public.settle_said(s, auth.uid()) from settles s where id = p_id and (user_a = auth.uid() or user_b = auth.uid()) and (user_b is null or public.are_partners(user_a, user_b))
+  select public.settle_said(s, auth.uid()) from settles s where id = p_id and (user_a = auth.uid() or user_b = auth.uid()) and (by_user = auth.uid() or sent_at is not null) and (user_b is null or public.are_partners(user_a, user_b))
 $$;
 
 /* One swipe. A card the other one already wants, wanted now too, settles it there and then; else it's settled when both have been through all of them. */
 create or replace function public.settle_swipe(p_id uuid, p_card integer, p_yes boolean, p_second boolean default false) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
 declare s settles; n integer; v_a boolean; v_x jsonb; v_y jsonb; v_both smallint[];
 begin
-  select * into s from settles where id = p_id and (user_a = auth.uid() or user_b = auth.uid()) for update;
+  select * into s from settles where id = p_id and (user_a = auth.uid() or user_b = auth.uid()) and (by_user = auth.uid() or sent_at is not null) for update;
   if s.id is null or (s.user_b is not null and not public.are_partners(s.user_a, s.user_b)) then raise exception 'not yours'; end if;
   n := jsonb_array_length(s.options);
   if s.status <> 'open' or p_card < 0 or p_card >= n then return public.settle_said(s, auth.uid()); end if;
@@ -138,4 +139,5 @@ grant select, insert, update, delete on public.calendar_links to service_role;
 -- ---------- 4. undoing, and a day part by part ----------
 alter table public.agent_activity add column if not exists undo jsonb check (undo is null or pg_column_size(undo) < 16000);
 alter table public.agent_activity add column if not exists undone_at timestamptz;
+create index if not exists agent_activity_undo on public.agent_activity (created_at) where undo is not null;      -- emptied after a day (sweepWorks)
 alter table public.plans add column if not exists parts jsonb not null default '[]'::jsonb check (jsonb_typeof(parts) = 'array' and jsonb_array_length(parts) <= 12 and pg_column_size(parts) < 12000);

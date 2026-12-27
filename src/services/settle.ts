@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient';
 
 export interface Choice { title: string; line: string | null; emoji: string; url: string | null }
 export interface Settle {
-  id: string; question: string; options: Choice[]; one: boolean; status: 'open' | 'settled' | 'none' | 'closed'; mine_asked: boolean; second: boolean;
+  id: string; question: string; options: Choice[]; one: boolean; status: 'open' | 'settled' | 'none' | 'closed'; mine_asked: boolean; /** The other one has them too */ sent: boolean; second: boolean;
   /** One phone goes round: nobody has joined them yet */
   phone: boolean; mine: (boolean | null)[]; after: (boolean | null)[] | null; theirs_done: boolean; both: number[]; at: string; settled_at: string | null; seen: boolean;
 }

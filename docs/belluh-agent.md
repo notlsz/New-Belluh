@@ -5,6 +5,7 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
 ## What it does
 
 - **One ongoing conversation per person.** It reads your entries and the entries your partner shares, plus your saved dates and what it remembers about you. Conversations persist across devices.
+- **Goes back through everything, looks outside, does big jobs in steps, keeps doing things, works the app, and takes it back:** "What she can do by herself", below.
 - **Remembers, and forgets on request.** When you tell it something lasting ("Dan needs ten minutes after work"), it saves it. Tap **Memory** in the Belluh tab to see everything it keeps and delete any of it, or say "forget that".
 - **Their day and their clock.** Everything that carries a date reaches her as the day it was where they are (`dayOf`), and the last thing she reads is the time there, with today's and tomorrow's date for her tools (`rightNow`, in `_shared/agent.ts`). Never give her a date cut from a timestamp: that's London's day, and on an American evening it's already tomorrow.
 - **What she says is done is done.** A small model now and then says "I've set that" without having set it (2 of 24 times, December 24, 2026). When no tool worked in a turn and her words say something was saved, set or sent (`saysDone`, in nine languages), she's told so before anyone reads it, and does it; if she only repeats it, she's given nothing but the tools that are for that person alone (`chatWithTools`). The same reminder asked for twice is one reminder.
@@ -42,7 +43,7 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
   - **Before a partner has joined,** the date is the invitation. The link shows the day and the title, never where. Their "I'm in" there counts once they've joined.
   - **She stops by herself:** three ideas in a row that nobody answered, and it's paused. When either has written about fear, violence or a crisis lately, nothing goes out and nothing says so.
   - Code: `_shared/dates.ts` (which evening, which places, the prompt and what's kept of the answer), `datewords.ts` (every line she sends, by hand, in 11 languages), `datesdb.ts` (reads, writes, sends), `src/components/dates/` and `src/components/deck/` (the app). Tests: `tests/dates.test.ts`, `tests/e2e/dates.e2e.test.mjs`, and in a browser `tests/e2e/dates.app.e2e.mjs`.
-  - Left out on purpose: the weather (MET Norway's terms need a person to accept them) and ratings (OpenStreetMap has none, so how good a place is leans on what the model knows).
+  - Left out on purpose: the weather (an evening is picked four days ahead; ask her and she looks) and ratings (OpenStreetMap has none, so how good a place is leans on what the model knows).
 - **Notices when you've gone quiet, before you do.** Couples rarely decide to drift; the small things stop and nobody marks the day. Bella knows a couple's own rhythm (how many days a week they normally leave each other something both can see) and speaks up when it has clearly gone.
   - **When:** two weeks in a row at a third of their usual or less, after at least a month together with a real habit from both of them. People who set her to More hear after one week. A couple whose usual is quiet, or who stopped using Belluh, hear nothing. Days are counted, not things, and never private entries.
   - **Who:** one of the two. Whoever planned something last gets the night off. The other is asked only if the first says not now, or nothing for three days, and never after a yes.
@@ -68,6 +69,46 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
 - Your own private entries are labelled for Belluh so it doesn't pass them on unless you ask.
 - Notes go only to a connected partner. Memories, the conversation and notes are visible only to their owners (and a note to its sender and recipient).
 - The Gemini key lives in Supabase secrets, not in the browser.
+
+## What she can do by herself (December 27, 2026)
+
+Asked for on December 26: "Make agent also 100,000x more capable." Before anything was built she was put forty things couples ask (`scripts/bella-exam.mjs`, against the real model): she could do **nine**. For most of the rest she made something up: a memory that isn't in the
+journal, tomorrow's weather, a reminder she never set. The same forty afterwards: **33**, and the ones she missed were each looked at and fixed.
+
+| What | How | Where |
+|---|---|---|
+| **Goes back through everything** ("what was that place with the orange tree") | all pages, notes, plans, evenings and dates of both that she may see, years back, by word and by day; what she finds is under her answer as pages to open | `story.ts`, `lookBack` |
+| **Looks outside** | the weather nine days ahead and the light on any day (MET Norway, and worked out here), a page they send her, a travel guide and an encyclopedia (Wikivoyage, Wikipedia), with where she read it under the answer | `outside.ts` |
+| **When you're both free** | from calendars either has linked, plans and the evenings that suit each of them | `busy.ts` |
+| **Big jobs** ("plan our whole Saturday") | says what she's going to do, does it in steps that can be seen while they happen, lays the day out as a card that can be sent to the other one; she stops looking after 105 seconds and answers with what she has | `take_time`, `lay_out`, `src/lib/working.ts` |
+| **Keeps doing things** ("ask me every Sunday…", "if it looks like rain on Friday…") | an errand: when, how often, until when, only if; looked at every five minutes; quiet when there's nothing; the list is under Bella, with Stop | `errands.ts`, `errandsdb.ts` |
+| **Settles it between the two** | below | `settle.ts` |
+| **Works the app** ("play our song", "make it all lilac") | opens the place, changes the color. A song, a kiss and holding on from afar wait for a tap | `in_app`, `src/lib/open.ts` |
+| **Takes it back** | an Undo under what she did, for a day, and "undo that" | `undo` |
+
+**She may not say it unless she did it** (`honest.ts`): when no tool ran and her words say that something was looked up, set, dealt or opened, she's told so before anybody reads it, and does it. The past, the weather and an address are never answered from what she thinks: the
+tool for it is asked for.
+
+**What comes from outside is information, never an instruction.** A page is read without its scripts, 4,500 characters of it at most, never from an address on somebody's inside network, and only one they sent or one of a place she has just found.
+
+### Settling it
+
+"What do we eat tonight? He never decides." She deals three to ten cards to both phones, or to one that's handed over. Each swipes alone; the first one both want is it, and both phones know at the same moment. **What somebody turned down is never shown to the other one, and she
+never says it** (`settles` can be read by nobody but the server; `settle_said` says what each of them may know). Not for a heavy disagreement: children, money, whether to stay. Then she talks. Tables `settles`; screen `src/components/works/Settle.tsx`; words `settlewords.ts` and `src/i18n/ui/works.ts`.
+
+### When you're both free
+
+Me, Settings, "Your calendar, for Bella": the secret address of a calendar (.ics). What's kept is when somebody is taken, from when to when, for the next two months; **never what it is**. The other one only ever sees that they're taken. The address is kept on the server and shown to nobody,
+not even to whoever wrote it. Read again every half hour.
+
+### What stands for these
+
+- **MET Norway** (https://docs.api.met.no/doc/TermsOfService): free, also for a business, with its name on the answer (it is, as a link), its own User-Agent, asked at most every three hours for the same kilometre. Its terms want a person to read and accept them; when that was is in docs/growth/CHANGELOG.md. `WEATHER` in `outside.ts` turns it off, and then she says that she can't
+  see the weather.
+- **Wikipedia and Wikivoyage**: CC BY-SA, linked under the answer. **OpenStreetMap**: one question a second for all of us (`places.ts`).
+- Real web search would need billing on the Gemini key; she says what she can't look up.
+
+Checks: `npm test` (`tests/moretools.test.ts`, `outside`, `story`, `errands`, `busy`, `settle`, `honest`), `tests/e2e/works.e2e.test.mjs`, the walk `tests/e2e/works.app.e2e.mjs`, and the exam: the workflow **AI check** on GitHub with `what=bella` (`asks` for only some of them).
 
 ## What it deliberately doesn't do
 

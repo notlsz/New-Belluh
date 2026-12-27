@@ -83,7 +83,11 @@ const card = (title, emoji) => ({ title, emoji }), FOOD = [card('Ramen', '🍜')
 const swipe = (p, id, i, yes) => must(p.db.rpc('settle_swipe', { p_id: id, p_card: i, p_yes: yes }));
 test('Settled between them: the first both want is it, and nobody learns what the other turned down', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), r = await say(me, `[[settle ${JSON.stringify({ question: 'What do we eat tonight?', options: FOOD })}]] says: Cards are dealt.`), id = r.last.meta.settle;
-  assert.ok(id); const [t] = await must(them.db.rpc('settle_list')); assert.deepEqual([t.id, t.second, t.mine, t.status], [id, true, [], 'open']); assert.doesNotMatch(JSON.stringify(t), /swiped/);
+  assert.ok(id); assert.match(r.heard('settle').private_guidance, /hears nothing before that/);
+  // Nothing goes to a partner without a tap: the other one has them once whoever asked begins
+  const pushed = () => sql(`select count(*) from agent_messages where user_id = '${them.id}'`), quiet = pushed(); assert.deepEqual(await must(them.db.rpc('settle_list')), []); assert.equal((await them.db.rpc('settle_one', { p_id: id })).data, null); assert.ok((await them.db.rpc('settle_swipe', { p_id: id, p_card: 0, p_yes: true })).error);
+  assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).sent, false); assert.equal((await them.call('settle_go', { id })).sent, false, 'not theirs to send'); assert.equal((await me.call('settle_go', { id })).sent, true); assert.equal((await me.call('settle_go', { id })).sent, false, 'once'); assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).sent, true); assert.equal(pushed(), quiet, 'their phone says so, their thread with Bella doesn’t');
+  const [t] = await must(them.db.rpc('settle_list')); assert.deepEqual([t.id, t.second, t.mine, t.status], [id, true, [], 'open']); assert.doesNotMatch(JSON.stringify(t), /swiped/);
   let mine = await swipe(me, id, 0, false); mine = await swipe(me, id, 1, true); mine = await swipe(me, id, 2, true); assert.deepEqual([mine.status, mine.both], ['open', []]);
   assert.equal((await me.db.from('settles').select('*')).error?.code, '42501', 'nobody reads the table'); assert.equal((await must(them.db.rpc('settle_one', { p_id: id }))).theirs_done, false);
   await swipe(them, id, 0, true); let their = await swipe(them, id, 1, false); assert.equal(their.status, 'open'); assert.doesNotMatch(JSON.stringify({ ...their, options: 0, mine: 0 }), /true,true|swiped/);
@@ -96,9 +100,10 @@ test('Settled between them: the first both want is it, and nobody learns what th
 });
 test('Names for the cat: all the ones both like, at the end; nothing in common is said kindly; alone, one phone goes round', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), ask = async (one = false) => (await say(me, `[[settle ${JSON.stringify({ question: 'A name for the cat?', one, options: FOOD })}]]`)).last.meta.settle;
-  let id = await ask(); for (const [i, a, b] of [[0, true, true], [1, true, false], [2, false, false], [3, true, true]]) { await swipe(me, id, i, a); await swipe(them, id, i, b); }
+  const deal = async one => { const x = await ask(one); assert.equal((await me.call('settle_go', { id: x })).sent, true); return x; };
+  let id = await deal(); for (const [i, a, b] of [[0, true, true], [1, true, false], [2, false, false], [3, true, true]]) { await swipe(me, id, i, a); await swipe(them, id, i, b); }
   assert.deepEqual((await must(me.db.rpc('settle_one', { p_id: id }))).both, [0, 3]); assert.equal((await me.call('settled', { id })).line, 'You both want Ramen and Curry.');
-  id = await ask(true); for (let i = 0; i < 4; i++) { await swipe(me, id, i, i < 2); await swipe(them, id, i, i > 1); } assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).status, 'none'); assert.match((await me.call('settled', { id })).line, /Nothing you both wanted/);
+  id = await deal(true); for (let i = 0; i < 4; i++) { await swipe(me, id, i, i < 2); await swipe(them, id, i, i > 1); } assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).status, 'none'); assert.match((await me.call('settled', { id })).line, /Nothing you both wanted/);
   const [solo] = await people(['Ana']), r = await say(solo, `[[settle ${JSON.stringify({ question: 'Dinner?', options: FOOD })}]]`), x = r.last.meta.settle; assert.match(r.heard('settle').private_guidance, /one phone/);
   await swipe(solo, x, 1, true); const s = await must(solo.db.rpc('settle_swipe', { p_id: x, p_card: 1, p_yes: true, p_second: true })); assert.deepEqual([s.phone, s.status, s.both], [true, 'settled', [1]]);
 });
@@ -112,6 +117,17 @@ test('Told to change the color or open the museum, it’s done; and everything s
   assert.match((await say(me, 'undo that [[undo {}]]')).heard('undo').undone, /Buy flowers/); assert.equal((await must(service.from('personal_reminders').select('id').eq('user_id', me.id).eq('status', 'scheduled'))).length, 0);
   await say(me, "remember Dan is allergic to walnuts [[remember_fact {\"fact\":\"Dan is allergic to walnuts\",\"said\":\"Dan is allergic to walnuts\"}]]"); assert.equal((await must(service.from('agent_memories').select('id').eq('user_id', me.id))).length, 1); await say(me, '[[undo {"which":"walnuts"}]]'); assert.equal((await must(service.from('agent_memories').select('id').eq('user_id', me.id))).length, 0);
   const done = (await me.call('activity')).done; assert.ok(done.some(d => d.undone)); assert.ok(done.every(d => !('undo' in d)));
+});
+
+test('What she was told to forget can come back for a day, and then it’s nowhere; swipes go after a week, a forecast after two days', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false); await must(service.from('agent_memories').insert({ user_id: me.id, fact: 'Hates the smell of lilies' }));
+  await say(me, 'forget the lilies [[forget_memory {"about":"lilies"}]]'); const kept = () => sql(`select count(*) from agent_activity where user_id = '${me.id}' and undo::text ~ 'lilies'`);
+  assert.equal(sql(`select count(*) from agent_memories where user_id = '${me.id}'`), '0'); assert.equal(kept(), '1');
+  await say(me, 'what do we eat? we can’t decide [[settle {"question":"What do we eat?","options":[{"title":"Ramen","emoji":"🍜"},{"title":"Tacos","emoji":"🌮"},{"title":"Pizza","emoji":"🍕"}]}]]');
+  const sweep = () => fetch(`${API}/functions/v1/belluh-nudges?force=halves`, { headers: { 'x-cron-secret': 'cron-test' } }).then(r => r.json()), cards = () => sql(`select count(*) from settles where user_a in ('${me.id}', '${them.id}')`);
+  await sweep(); assert.equal(kept(), '1', 'not before the day is over'); assert.equal(cards(), '1');
+  sql(`update agent_activity set created_at = now() - interval '25 hours' where user_id = '${me.id}'; update settles set created_at = now() - interval '9 days' where user_a in ('${me.id}', '${them.id}'); insert into date_areas (key, data, fetched_at) values ('sky:1.00,1.00', '{}', now() - interval '3 days') on conflict (key) do update set fetched_at = excluded.fetched_at`);
+  assert.ok((await sweep()).works_dropped >= 3); assert.equal(kept(), '0'); assert.equal(cards(), '0'); assert.equal(sql(`select count(*) from date_areas where key = 'sky:1.00,1.00'`), '0');
 });
 
 test('A day laid out part by part is theirs until they ask; then the other one sees all of it and says yes', async () => {

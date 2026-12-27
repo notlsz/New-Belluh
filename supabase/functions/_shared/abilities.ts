@@ -8,7 +8,7 @@ import { PLACES } from './moretools.ts';
 import { hideUnansweredDaily, sharedBetween, visibleEntries, type EntryRow } from './agent.ts';
 import { cached, findArea } from './datesdb.ts';
 import { forBella, readAsk, searchStory, writtenIn, type Page } from './story.ts';
-import { forecastUrl, inF, lightOn, lookUp, openPage, readForecast, safeUrl, UA, weatherDays, WEATHER_CREDIT, WHY_NOT } from './outside.ts';
+import { forecastUrl, inF, leadsInside, lightOn, lookUp, openPage, readForecast, safeUrl, UA, WEATHER, weatherDays, WEATHER_CREDIT, WHY_NOT } from './outside.ts';
 import { calendarUrl, freeEvenings, freeForBella, isoToday, looksLikeCalendar, readCalendar, type Busy, type Side, type Taken } from './busy.ts';
 import { MOST, readErrand, rhythmSaid, whichOf, type Repeat, type Running } from './errands.ts';
 import { asksAgain } from './honest.ts';
@@ -85,14 +85,15 @@ export async function lookOutside(ctx: Ctx, args: Record<string, unknown>): Prom
   if (!spot) return no(place ? `${place} isn't on the map. Try the city alone.` : 'Say which city, from what you know about them. If you don\'t know, ask in one short question.');
   const now = new Date(), today = localDateParts(now, spot.tz), { days, tooFar } = weatherDays(args.days ?? args.day, today), f = inF(ctx.country);
   const sun = Object.fromEntries([...days, ...tooFar].slice(0, 7).map(d => [d, lightOn(d, spot.lat, spot.lng, spot.tz)]));
-  const json = days.length ? await cached<any>(`sky:${spot.lat.toFixed(2)},${spot.lng.toFixed(2)}`, 0.13, async () => {
+  const json = WEATHER && days.length ? await cached<any>(`sky:${spot.lat.toFixed(2)},${spot.lng.toFixed(2)}`, 0.13, async () => {
     const r = await fetch(forecastUrl(spot.lat, spot.lng), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`weather ${r.status}`);
     // Only what's read is kept
     const j = await r.json(), slots = (j?.properties?.timeseries ?? []).map((s: any) => ({ time: s.time, data: { instant: { details: { air_temperature: s.data?.instant?.details?.air_temperature, wind_speed: s.data?.instant?.details?.wind_speed } }, next_1_hours: s.data?.next_1_hours, next_6_hours: s.data?.next_1_hours ? undefined : s.data?.next_6_hours } }));
-    return slots.length ? { properties: { timeseries: slots } } : null;
+    return slots.length ? { at: now.getTime(), properties: { timeseries: slots } } : null;
   }) : null;
-  const sky = json ? readForecast(json, spot.tz, days, f) : [];
+  // When it can't be read just now, this morning's will do; yesterday's won't
+  const sky = json && now.getTime() - (json.at ?? 0) < 12 * 3600_000 ? readForecast(json, spot.tz, days, f) : [];
   return {
     said: {
       ok: true, place: spot.name, today: isoDate(today), clock_there: new Intl.DateTimeFormat('en-US', { timeZone: spot.tz, hour: 'numeric', minute: '2-digit' }).format(now), sun, ...(sky.length ? { weather: sky } : {}),
@@ -144,6 +145,7 @@ async function fetchCalendar(raw: string, tz: string, now: Date): Promise<{ busy
   let u = safeUrl(calendarUrl(raw));
   const base = Deno.env.get('OUTSIDE_BASE');
   for (let hop = 0; u && hop < 4; hop++) {
+    if (await leadsInside(u.hostname)) return null;
     const r: Response = await fetch(base ? `${base}/${u.hostname}${u.pathname}${u.search}` : u.toString(), { redirect: 'manual', headers: { 'User-Agent': UA, Accept: 'text/calendar' }, signal: AbortSignal.timeout(8000) });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { u = safeUrl(new URL(r.headers.get('location')!, u).toString()); continue; }
     if (!r.ok) return null;
@@ -223,23 +225,31 @@ export async function stopDoing(ctx: Ctx, args: Record<string, unknown>): Promis
 
 // ---------- Between the two of them ----------
 
-export async function settleIt(ctx: Ctx, args: Record<string, unknown>, spots: Spot[]): Promise<Out> {
+/** She deals them to whoever asked. The other one has them the moment that one begins to swipe (sendCards), because nothing goes to a partner without a tap;
+ *  in the thread the two of them share (`here`) both are looking at them already. */
+export async function settleIt(ctx: Ctx, args: Record<string, unknown>, spots: Spot[], here = false): Promise<Out> {
   const d = readSettle(args, Object.fromEntries(spots.map(s => [keyOf(s.name), s.map])));
   if (typeof d === 'string') return no(d);
   const [a, b] = ctx.partnerId ? [ctx.userId, ctx.partnerId].sort() : [ctx.userId, null];
   // One at a time: the last one they never finished makes way
   await db.from('settles').update({ status: 'closed' }).eq('user_a', a).eq('status', 'open').eq('by_user', ctx.userId);
-  const { data, error } = await db.from('settles').insert({ by_user: ctx.userId, user_a: a, user_b: b, question: d.question, options: d.options, one: d.one }).select('id').single();
+  const { data, error } = await db.from('settles').insert({ by_user: ctx.userId, user_a: a, user_b: b, question: d.question, options: d.options, one: d.one, ...(here ? { sent_at: new Date().toISOString() } : {}) }).select('id').single();
   if (error || !data) return no("Couldn't deal the cards just now.");
-  if (ctx.partnerId) { const w = settleWords(await readerTag(db, ctx.partnerId)); await notify(ctx.partnerId, w.asked(ctx.myName, d.question), { title: ctx.myName, push: w.asked(ctx.myName, d.question), tag: 'settle', url: `/?settle=${data.id}` }); }
   return {
     said: {
       ok: true, cards: d.options.length,
-      note: ctx.partnerId ? `The cards are under your reply and on ${ctx.partnerName}'s phone. Each swipes on their own; ${d.one ? 'the first one they both want is it' : 'you tell them the ones they both want'}, and neither hears what the other turned down. Say that in one short line, without listing the cards. Say nothing about what ${ctx.partnerName} might want.`
+      note: ctx.partnerId ? `The cards are under your reply. ${here ? '' : `${ctx.partnerName} gets the same ones the moment ${ctx.myName} starts to swipe, and hears nothing before that. `}Each swipes on their own; ${d.one ? 'the first one they both want is it' : 'you tell them the ones they both want'}, and neither hears what the other turned down. Say that in one short line, without listing the cards. Say nothing about what ${ctx.partnerName} might want.`
         : 'Nobody has joined them yet, so it is played on this one phone: they swipe first, then hand it over. Say that in one short line, without listing the cards.',
     },
     settle: data.id, undo: { t: 'settles', id: data.id, do: 'set', set: { status: 'closed' } },
   };
+}
+
+/** Whoever asked has begun: now the other one's phone says so, once */
+export async function sendCards(ctx: Ctx, id: string): Promise<boolean> {
+  const { data } = await db.from('settles').update({ sent_at: new Date().toISOString() }).eq('id', id).eq('by_user', ctx.userId).eq('status', 'open').is('sent_at', null).not('user_b', 'is', null).select('question, user_a, user_b').maybeSingle(), to = data && (data.user_a === ctx.userId ? data.user_b : data.user_a);
+  if (!to || to !== ctx.partnerId) return false;
+  const w = settleWords(await readerTag(db, to)), line = w.asked(ctx.myName, data.question); await notify(to, line, { title: ctx.myName, push: line, tag: 'settle', url: `/?settle=${id}` }); return true;
 }
 
 /** The one who swiped last knows at once; the other hears it from their phone, once */

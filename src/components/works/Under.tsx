@@ -51,7 +51,7 @@ const SettleCard: React.FC<{ id: string; name: string | null }> = ({ id, name })
     <button type="button" onClick={() => { trackEvent('settle_opened', { from: 'thread' }); window.dispatchEvent(new CustomEvent('belluh:settle', { detail: id })); }} className={`mt-3 w-full max-w-md p-5 text-left ${CARD}`} data-testid="settle-card" data-status={s.status}>
       <span className="flex items-center" aria-hidden="true">{(won.length ? won : s.options).slice(0, 6).map((o, i) => <span key={i} className="-mr-1.5"><Emoji e={o.emoji} size={36} /></span>)}</span>
       <span className="mt-3 block font-display text-[1.65rem] leading-[1.08] text-slate-900 [text-wrap:balance]">{won.length ? won.map(o => o.title).join(', ') : s.question}</span>
-      <span className="mt-1.5 block text-[15.5px] leading-snug text-slate-700">{won.length ? (won.length === 1 ? T.both : T.these) : s.status === 'none' ? T.none : mine ? (s.one ? T.rule : T.ruleAll) : f(T.waitT, { name: who })}</span>
+      <span className="mt-1.5 block text-[15.5px] leading-snug text-slate-700">{won.length ? (won.length === 1 ? T.both : T.these) : s.status === 'none' ? T.none : mine ? `${s.one ? T.rule : T.ruleAll}${s.mine_asked && !s.sent && !s.phone ? ` ${f(T.goes, { name: who })}` : ''}` : f(T.waitT, { name: who })}</span>
       {mine && <span className={`mt-4 w-full ${MAIN}`}>{T.start}</span>}
     </button>
   );

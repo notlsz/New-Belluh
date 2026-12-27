@@ -71,6 +71,8 @@ export function readForecast(json: unknown, tz: string, days: string[], f: boole
   }).filter(d => d.morning || d.afternoon || d.evening);
 }
 
+/** MET Norway's terms want a person to read and accept them (docs/belluh-agent.md, "What stands for these"). False: nothing is asked of it, and she says that she can't see the weather. */
+export const WEATHER = true;
 export const forecastUrl = (lat: number, lng: number) => `${env('WEATHER_BASE') ?? 'https://api.met.no'}/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(2)}&lon=${lng.toFixed(2)}`;
 export const WEATHER_CREDIT = { label: 'Weather: MET Norway', url: 'https://www.met.no/en' };
 /** The days somebody can ask about: what's been named, from today to as far as anyone can know */
@@ -133,14 +135,19 @@ export function readPage(html: string, url: string, max = 4500): ReadPage {
   return { title: meta('og:title') ?? clean(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1], 200), site: meta('og:site_name') ?? new URL(url).hostname.replace(/^www\./, ''), about: meta('og:description') ?? meta('description'), facts: facts(html), text: text.slice(0, max) };
 }
 
+/** Whether a name leads to somebody's inside network, whatever it's called. Tests have no network, and read from a stand-in. */
+export async function leadsInside(host: string): Promise<boolean> {
+  const resolve = (globalThis as any).Deno?.resolveDns; if (!resolve || env('OUTSIDE_BASE')) return false;
+  for (const kind of ['A', 'AAAA']) { const ips = await resolve(host, kind).catch(() => []) as string[]; if (ips.some(insideAddress)) return true; }
+  return false;
+}
+
 /** Opens a page: public addresses only, checked again at every turn it sends us round, a megabyte and a half at most. */
 export async function openPage(raw: string, fetchImpl: typeof fetch = fetch): Promise<{ page: ReadPage; url: string } | { why: 'address' | 'refused' | 'gone' | 'kind' | 'slow' }> {
   let u = safeUrl(raw);
   const until = AbortSignal.timeout(9000);
   for (let hop = 0; hop < 5; hop++) {
-    if (!u) return { why: 'address' };
-    const resolve = (globalThis as any).Deno?.resolveDns;
-    if (resolve && !env('OUTSIDE_BASE')) for (const kind of ['A', 'AAAA']) { const ips = await resolve(u.hostname, kind).catch(() => []) as string[]; if (ips.some(insideAddress)) return { why: 'address' }; }
+    if (!u || await leadsInside(u.hostname)) return { why: 'address' };
     // Tests read their pages from a stand-in
     const to = env('OUTSIDE_BASE') ? `${env('OUTSIDE_BASE')}/${u.hostname}${u.pathname}${u.search}` : u.toString();
     let r: Response;

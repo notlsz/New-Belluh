@@ -41,11 +41,12 @@ export async function notToday(me: string, them: string | null, tz: string | nul
 export async function callFar(me: string, them: string | null, now = new Date()): Promise<{ told: boolean; asleep?: string }> {
   if (!them) return { told: false }; const [a, b] = [me, them].sort();
   const [{ data: s }, { data: p }] = await Promise.all([db.from('agent_settings').select('lang, timezone, reminders_enabled, proactivity').eq('user_id', them).maybeSingle(), db.from('profiles').select('full_name').eq('id', me).maybeSingle()]);
-  if (s?.reminders_enabled === false) return { told: false };
+  // First of all this: what time it is where they are is nobody's business who they may be afraid of
+  if (s?.reminders_enabled === false || await eitherMayBeUnsafe([me, them])) return { told: false };
   try { const at = new Intl.DateTimeFormat('en-GB', { timeZone: s?.timezone ?? 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now), h = +at.slice(0, 2); if (s?.timezone && (h < 7 || h >= 23)) return { told: false, asleep: at }; } catch { /* a clock nobody knows */ }
   const { data: f } = await db.from('fars').select('by, called_at').eq('a', a).eq('b', b).maybeSingle(); if (f?.by !== me || (f.called_at && now.getTime() - Date.parse(f.called_at) < 10 * 60_000)) return { told: false };
   // Once, however often it's asked for at the same time
   const q = db.from('fars').update({ called_at: now.toISOString() }).eq('a', a).eq('b', b), { data } = await (f.called_at ? q.eq('called_at', f.called_at) : q.is('called_at', null)).select('a');
-  if (!data?.length || await eitherMayBeUnsafe([me, them])) return { told: false };
+  if (!data?.length) return { told: false };
   const [title, body] = farCall(s?.lang, 'one', first(p?.full_name) || '…'); return { told: await notify(them, body, { pushOnly: true, title, tag: 'kiss', url: '/?tab=kiss&far=1' }) };
 }

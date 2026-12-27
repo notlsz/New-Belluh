@@ -10,7 +10,7 @@ const en = {
   away: 'You can close this. I’ll tell you when it’s done.', undo: 'Undo', undone: 'Taken back', tooLate: 'That can’t be taken back any more.', you: 'You', both: 'The two of you', asked: 'You asked me for this', open: 'Open it',
   day: { ask: 'Ask {name}', sent: '{name} has it now', over: 'That day has already begun.' },
   settle: {
-    start: 'Swipe', rule: 'Each of you swipes alone. The first one you both want is it.', ruleAll: 'Each of you swipes alone. The ones you both like come out at the end.', yes: 'Yes', no: 'No', left: '{n} left',
+    start: 'Swipe', rule: 'Each of you swipes alone. The first one you both want is it.', goes: '{name} gets the same cards the moment you start.', ruleAll: 'Each of you swipes alone. The ones you both like come out at the end.', yes: 'Yes', no: 'No', left: '{n} left',
     waitT: 'Now it’s up to {name}', wait: 'The moment you both want the same thing, you’ll both know. What you turned down stays with you.', both: 'You both want', these: 'You both like these', none: 'Nothing you both wanted', noneLine: 'It happens. New cards?',
     again: 'Deal again', go: 'Make it happen', done: 'Done', goAsk: 'We both want {what}. Make it happen.', againAsk: 'There was nothing we both wanted for “{q}”. Deal us different cards.',
     first: 'You first', hand: 'Now hand it to {name}', handLine: 'Your swipes are put away. No peeking.', ready: 'I’m ready', other: 'the other one', home: '{name} can’t decide without you', still: 'You two have something to settle', drop: 'Never mind',
@@ -36,7 +36,7 @@ const works: UiTable<typeof en> = {
     away: '閉じても大丈夫。終わったら知らせるね。', undo: '取り消す', undone: '取り消しました', tooLate: 'もう取り消せません。', you: 'あなた', both: 'ふたり', asked: '頼まれていたこと', open: '開く',
     day: { ask: '{name}さんに聞く', sent: '{name}さんに届きました', over: 'その日はもう始まっています。' },
     settle: {
-      start: 'スワイプする', rule: 'それぞれ、ひとりでスワイプ。ふたりとも「いい」と思った最初のひとつに決まり。', ruleAll: 'それぞれ、ひとりでスワイプ。ふたりとも気に入ったものが、最後にわかります。', yes: 'いい', no: 'ちがう', left: 'あと{n}枚',
+      start: 'スワイプする', rule: 'それぞれ、ひとりでスワイプ。ふたりとも「いい」と思った最初のひとつに決まり。', goes: 'はじめると、{name}さんにも同じカードが届きます。', ruleAll: 'それぞれ、ひとりでスワイプ。ふたりとも気に入ったものが、最後にわかります。', yes: 'いい', no: 'ちがう', left: 'あと{n}枚',
       waitT: 'あとは{name}さん次第', wait: 'ふたりの気持ちが重なった瞬間に、ふたりとも知らせます。断ったものは、あなただけの秘密です。', both: 'ふたりとも', these: 'ふたりとも気に入ったもの', none: '重なったものはありませんでした', noneLine: 'よくあること。新しいカードにする?',
       again: 'もう一度配る', go: '実現して', done: 'おわり', goAsk: 'ふたりとも{what}がいい。実現して。', againAsk: '「{q}」で、ふたりとも「いい」と思うものがなかった。別のカードを配って。',
       first: 'まずはあなたから', hand: '次は{name}さんに渡して', handLine: 'あなたのスワイプはしまいました。のぞき見なし。', ready: '準備できた', other: 'もうひとり', home: '{name}さんだけでは決められません', still: 'ふたりで決めることがあります', drop: 'やめておく',
@@ -60,7 +60,7 @@ const works: UiTable<typeof en> = {
     away: '닫아도 돼요. 다 되면 알려 줄게요.', undo: '되돌리기', undone: '되돌렸어요', tooLate: '이제는 되돌릴 수 없어요.', you: '나', both: '두 사람', asked: '부탁했던 일', open: '열기',
     day: { ask: '{name} 님에게 묻기', sent: '{name} 님에게 갔어요', over: '그날은 이미 시작됐어요.' },
     settle: {
-      start: '넘겨 보기', rule: '각자 혼자 넘겨요. 둘 다 원하는 첫 번째 걸로 정해져요.', ruleAll: '각자 혼자 넘겨요. 둘 다 마음에 든 건 끝에 알려 줘요.', yes: '좋아', no: '아니', left: '{n}장 남음',
+      start: '넘겨 보기', rule: '각자 혼자 넘겨요. 둘 다 원하는 첫 번째 걸로 정해져요.', goes: '시작하는 순간 {name}님에게도 같은 카드가 가요.', ruleAll: '각자 혼자 넘겨요. 둘 다 마음에 든 건 끝에 알려 줘요.', yes: '좋아', no: '아니', left: '{n}장 남음',
       waitT: '이제 {name} 님 차례예요', wait: '둘의 마음이 겹치는 순간, 둘 다 바로 알게 돼요. 내가 거절한 건 나만 알아요.', both: '둘 다 원해요', these: '둘 다 마음에 든 것', none: '겹친 게 없었어요', noneLine: '그럴 수 있죠. 새 카드로 할까요?',
       again: '다시 나눠 줘', go: '이걸로 해 줘', done: '끝', goAsk: '우리 둘 다 {what} 원해. 이걸로 해 줘.', againAsk: '“{q}”에서 둘 다 원하는 게 없었어. 다른 카드로 다시 나눠 줘.',
       first: '먼저 하세요', hand: '이제 {name} 님에게 건네요', handLine: '방금 넘긴 건 치워 뒀어요. 훔쳐보기 없기.', ready: '준비됐어요', other: '상대방', home: '{name} 님 혼자선 못 정해요', still: '둘이 정할 게 있어요', drop: '그만두기',
@@ -84,7 +84,7 @@ const works: UiTable<typeof en> = {
     away: '可以先关掉。办好了我告诉你。', undo: '撤回', undone: '已撤回', tooLate: '现在撤不回来了。', you: '你', both: '你们俩', asked: '你让我做的', open: '打开',
     day: { ask: '问问{name}', sent: '{name}已经收到了', over: '那天已经开始了。' },
     settle: {
-      start: '开始滑', rule: '各滑各的。第一个你俩都想要的，就是它。', ruleAll: '各滑各的。你俩都喜欢的，最后一起揭晓。', yes: '要', no: '不要', left: '还剩{n}张',
+      start: '开始滑', rule: '各滑各的。第一个你俩都想要的，就是它。', goes: '你一开始滑，{name}也会收到同样的卡片。', ruleAll: '各滑各的。你俩都喜欢的，最后一起揭晓。', yes: '要', no: '不要', left: '还剩{n}张',
       waitT: '现在就看{name}了', wait: '你俩想到一块儿的那一刻，两个人都会知道。你划掉了什么，只有你自己知道。', both: '你俩都想要', these: '你俩都喜欢这些', none: '没有想到一块儿的', noneLine: '常有的事。换一轮牌？',
       again: '再发一轮', go: '就这么办', done: '好了', goAsk: '我们俩都想要{what}。就这么办吧。', againAsk: '“{q}”没有我们俩都想要的。换几张不一样的牌再发一轮。',
       first: '你先来', hand: '现在把手机给{name}', handLine: '你滑的已经收起来了。不许偷看。', ready: '准备好了', other: '另一个人', home: '{name}一个人决定不了', still: '你俩还有件事没定', drop: '算了',
@@ -108,7 +108,7 @@ const works: UiTable<typeof en> = {
     away: 'Tu peux fermer. Je te préviens quand c’est fait.', undo: 'Annuler', undone: 'C’est annulé', tooLate: 'On ne peut plus l’annuler.', you: 'Toi', both: 'Vous deux', asked: 'Tu me l’avais demandé', open: 'Ouvrir',
     day: { ask: 'Demander à {name}', sent: '{name} l’a reçu', over: 'Cette journée a déjà commencé.' },
     settle: {
-      start: 'Swiper', rule: 'Chacun swipe de son côté. La première carte qui vous plaît à tous les deux gagne.', ruleAll: 'Chacun swipe de son côté. Ce qui vous plaît à tous les deux sort à la fin.', yes: 'Oui', no: 'Non', left: 'Encore {n}',
+      start: 'Swiper', rule: 'Chacun swipe de son côté. La première carte qui vous plaît à tous les deux gagne.', goes: '{name} reçoit les mêmes cartes dès que tu commences.', ruleAll: 'Chacun swipe de son côté. Ce qui vous plaît à tous les deux sort à la fin.', yes: 'Oui', no: 'Non', left: 'Encore {n}',
       waitT: 'À {name} de jouer', wait: 'Dès que vous voulez la même chose, vous le savez tous les deux. Ce que tu as refusé reste entre toi et toi.', both: 'Vous voulez tous les deux', these: 'Ça vous plaît à tous les deux', none: 'Rien en commun', noneLine: 'Ça arrive. On change de cartes ?',
       again: 'Redistribuer', go: 'On y va', done: 'C’est bon', goAsk: 'On veut tous les deux : {what}. Occupe-t’en.', againAsk: 'Rien en commun pour « {q} ». Redistribue avec d’autres cartes.',
       first: 'Toi d’abord', hand: 'Maintenant, passe le téléphone à {name}', handLine: 'Tes choix sont rangés. On ne triche pas.', ready: 'C’est parti', other: 'l’autre', home: '{name} n’arrive pas à choisir sans toi', still: 'Vous avez quelque chose à trancher', drop: 'Laisser tomber',
@@ -132,7 +132,7 @@ const works: UiTable<typeof en> = {
     away: 'Puoi chiudere. Ti avviso quando ho finito.', undo: 'Annulla', undone: 'Annullato', tooLate: 'Ormai non si può più annullare.', you: 'Tu', both: 'Voi due', asked: 'Me l’avevi chiesto', open: 'Apri',
     day: { ask: 'Chiedi a {name}', sent: '{name} ce l’ha', over: 'Quel giorno è già cominciato.' },
     settle: {
-      start: 'Scorri le carte', rule: 'Ognuno scorre per conto suo. Vince la prima che volete entrambi.', ruleAll: 'Ognuno scorre per conto suo. Quello che piace a entrambi esce alla fine.', yes: 'Sì', no: 'No', left: 'Ancora {n}',
+      start: 'Scorri le carte', rule: 'Ognuno scorre per conto suo. Vince la prima che volete entrambi.', goes: '{name} riceve le stesse carte appena inizi.', ruleAll: 'Ognuno scorre per conto suo. Quello che piace a entrambi esce alla fine.', yes: 'Sì', no: 'No', left: 'Ancora {n}',
       waitT: 'Ora tocca a {name}', wait: 'Appena volete la stessa cosa, lo sapete tutti e due. Quello che hai scartato resta tra te e te.', both: 'Volete entrambi', these: 'Piacciono a entrambi', none: 'Niente in comune', noneLine: 'Capita. Altre carte?',
       again: 'Ridai le carte', go: 'Pensaci tu', done: 'Fatto', goAsk: 'Vogliamo entrambi {what}. Pensaci tu.', againAsk: 'Per “{q}” non c’era niente che volessimo entrambi. Ridacci carte diverse.',
       first: 'Prima tu', hand: 'Ora passalo a {name}', handLine: 'Le tue scelte sono al sicuro. Non si sbircia.', ready: 'Si comincia', other: 'chi è con te', home: '{name} non sa decidere senza di te', still: 'Avete una cosa da decidere', drop: 'Lascia stare',
@@ -156,7 +156,7 @@ const works: UiTable<typeof en> = {
     away: 'Du kannst zumachen. Ich sag dir, wenn es fertig ist.', undo: 'Rückgängig', undone: 'Zurückgenommen', tooLate: 'Das lässt sich nicht mehr zurücknehmen.', you: 'Du', both: 'Ihr zwei', asked: 'Darum hast du mich gebeten', open: 'Öffnen',
     day: { ask: '{name} fragen', sent: '{name} hat es bekommen', over: 'Der Tag hat schon angefangen.' },
     settle: {
-      start: 'Wischen', rule: 'Jeder wischt für sich. Die erste Karte, die ihr beide wollt, gewinnt.', ruleAll: 'Jeder wischt für sich. Was euch beiden gefällt, kommt am Ende raus.', yes: 'Ja', no: 'Nein', left: 'Noch {n}',
+      start: 'Wischen', rule: 'Jeder wischt für sich. Die erste Karte, die ihr beide wollt, gewinnt.', goes: '{name} bekommt dieselben Karten, sobald du anfängst.', ruleAll: 'Jeder wischt für sich. Was euch beiden gefällt, kommt am Ende raus.', yes: 'Ja', no: 'Nein', left: 'Noch {n}',
       waitT: 'Jetzt ist {name} dran', wait: 'Sobald ihr dasselbe wollt, wisst ihr es beide. Was du weggewischt hast, bleibt bei dir.', both: 'Ihr wollt beide', these: 'Das gefällt euch beiden', none: 'Nichts dabei für euch beide', noneLine: 'Kommt vor. Neue Karten?',
       again: 'Neu geben', go: 'Mach das klar', done: 'Fertig', goAsk: 'Wir wollen beide {what}. Mach das klar.', againAsk: 'Bei „{q}“ war nichts dabei, was wir beide wollen. Gib uns andere Karten.',
       first: 'Du zuerst', hand: 'Jetzt gib es {name}', handLine: 'Deine Karten sind weggeräumt. Nicht spicken.', ready: 'Los geht’s', other: 'die andere Person', home: '{name} kann sich ohne dich nicht entscheiden', still: 'Ihr zwei habt noch was zu klären', drop: 'Lass gut sein',
@@ -180,7 +180,7 @@ const works: UiTable<typeof en> = {
     away: 'Puedes cerrar. Te aviso cuando esté.', undo: 'Deshacer', undone: 'Deshecho', tooLate: 'Eso ya no se puede deshacer.', you: 'Tú', both: 'Vosotros dos', asked: 'Me lo pediste', open: 'Abrir',
     day: { ask: 'Preguntar a {name}', sent: '{name} ya lo tiene', over: 'Ese día ya ha empezado.' },
     settle: {
-      start: 'Deslizar', rule: 'Cada cual desliza por su lado. Gana la primera en la que coincidáis.', ruleAll: 'Cada cual desliza por su lado. Al final sale en lo que coincidís.', yes: 'Sí', no: 'No', left: 'Quedan {n}',
+      start: 'Deslizar', rule: 'Cada cual desliza por su lado. Gana la primera en la que coincidáis.', goes: '{name} recibe las mismas cartas en cuanto empiezas.', ruleAll: 'Cada cual desliza por su lado. Al final sale en lo que coincidís.', yes: 'Sí', no: 'No', left: 'Quedan {n}',
       waitT: 'Ahora le toca a {name}', wait: 'En cuanto queráis lo mismo, lo sabréis a la vez. Lo que has descartado se queda contigo.', both: 'Coincidís en', these: 'Coincidís en estas', none: 'No habéis coincidido', noneLine: 'Pasa. ¿Cartas nuevas?',
       again: 'Repartir otra vez', go: 'Hazlo realidad', done: 'Listo', goAsk: 'Coincidimos: queremos {what}. Encárgate.', againAsk: 'No coincidimos en nada en «{q}». Repártenos otras cartas distintas.',
       first: 'Tú primero', hand: 'Ahora pásaselo a {name}', handLine: 'Lo tuyo está guardado. Sin espiar.', ready: 'Vamos', other: 'la otra persona', home: '{name} no se decide sin ti', still: 'Tenéis algo que decidir', drop: 'Déjalo',
@@ -200,7 +200,7 @@ const works: UiTable<typeof en> = {
     steps: { back: 'Regreso en la historia de ustedes', sky: 'Reviso el clima', free: 'Busco cuándo pueden los dos', places: 'Busco lugares de verdad', day: 'Armo el día' } as any,
     both: 'Ustedes dos', day: { over: 'Ese día ya empezó.' } as any,
     settle: {
-      rule: 'Cada quien desliza por su lado. Gana la primera en la que coincidan.', ruleAll: 'Cada quien desliza por su lado. Al final sale en lo que coinciden.', wait: 'En cuanto quieran lo mismo, lo van a saber al mismo tiempo. Lo que descartaste se queda contigo.', both: 'Coinciden en', these: 'Coinciden en estas', none: 'No coincidieron',
+      rule: 'Cada quien desliza por su lado. Gana la primera en la que coincidan.', goes: 'A {name} le llegan las mismas cartas en cuanto empiezas.', ruleAll: 'Cada quien desliza por su lado. Al final sale en lo que coinciden.', wait: 'En cuanto quieran lo mismo, lo van a saber al mismo tiempo. Lo que descartaste se queda contigo.', both: 'Coinciden en', these: 'Coinciden en estas', none: 'No coincidieron',
       goAsk: 'Coincidimos: queremos {what}. Encárgate.', againAsk: 'No coincidimos en nada en “{q}”. Repártenos otras cartas distintas.', still: 'Tienen algo que decidir',
     } as any,
     cal: { lead: 'Para que sepa cuándo pueden los dos', calendar: 'Detrás de ese enlace no hay un calendario. Busca el que dice iCal o ICS.', google: 'Google Calendar, en la computadora: Configuración, tu calendario, “Dirección secreta en formato iCal”.', apple: 'Calendario de Apple: comparte el calendario, activa “Calendario público” y copia el enlace.' } as any,
@@ -214,7 +214,7 @@ const works: UiTable<typeof en> = {
     away: 'Pode fechar. Eu aviso quando estiver pronto.', undo: 'Desfazer', undone: 'Desfeito', tooLate: 'Isso já não dá mais pra desfazer.', you: 'Você', both: 'Vocês dois', asked: 'Você me pediu', open: 'Abrir',
     day: { ask: 'Perguntar pra {name}', sent: '{name} já recebeu', over: 'Esse dia já começou.' },
     settle: {
-      start: 'Deslizar', rule: 'Cada um desliza por si. O primeiro match decide.', ruleAll: 'Cada um desliza por si. Os matches aparecem no final.', yes: 'Sim', no: 'Não', left: 'Faltam {n}',
+      start: 'Deslizar', rule: 'Cada um desliza por si. O primeiro match decide.', goes: '{name} recebe as mesmas cartas assim que você começa.', ruleAll: 'Cada um desliza por si. Os matches aparecem no final.', yes: 'Sim', no: 'Não', left: 'Faltam {n}',
       waitT: 'Agora é com {name}', wait: 'Na hora em que vocês quiserem a mesma coisa, os dois ficam sabendo. O que você recusou fica só com você.', both: 'Deu match', these: 'Vocês dois gostaram destes', none: 'Não deu match', noneLine: 'Acontece. Cartas novas?',
       again: 'Dar de novo', go: 'Faz acontecer', done: 'Pronto', goAsk: 'Deu match: a gente quer {what}. Faz acontecer.', againAsk: 'Não deu match em nada em “{q}”. Dá outras cartas, diferentes.',
       first: 'Você primeiro', hand: 'Agora passa pra {name}', handLine: 'As suas escolhas estão guardadas. Sem espiar.', ready: 'Vamos lá', other: 'a outra pessoa', home: '{name} não decide sem você', still: 'Vocês têm uma coisa pra decidir', drop: 'Deixa pra lá',
@@ -237,7 +237,7 @@ const works: UiTable<typeof en> = {
     },
     away: 'Podes fechar. Aviso-te quando estiver pronto.', tooLate: 'Isso já não dá para desfazer.', you: 'Tu', both: 'Vocês os dois', asked: 'Tu pediste-me', day: { ask: 'Perguntar a {name}', sent: '{name} já recebeu', over: 'Esse dia já começou.' },
     settle: {
-      start: 'Deslizar', rule: 'Cada um desliza por si. Ganha a primeira que os dois quiserem.', ruleAll: 'Cada um desliza por si. Aquilo de que ambos gostam aparece no fim.', yes: 'Sim', no: 'Não', left: 'Faltam {n}',
+      start: 'Deslizar', rule: 'Cada um desliza por si. Ganha a primeira que os dois quiserem.', goes: '{name} recebe as mesmas cartas assim que começas.', ruleAll: 'Cada um desliza por si. Aquilo de que ambos gostam aparece no fim.', yes: 'Sim', no: 'Não', left: 'Faltam {n}',
       waitT: 'Agora é a vez de {name}', wait: 'Assim que quiserem a mesma coisa, ficam os dois a saber. O que recusaste fica só contigo.', both: 'Os dois querem', these: 'Os dois gostam destes', none: 'Nada em comum', noneLine: 'Acontece. Cartas novas?',
       again: 'Dar outra vez', go: 'Trata disso', done: 'Pronto', goAsk: 'Os dois queremos {what}. Trata disso.', againAsk: 'Não houve nada em comum em “{q}”. Dá-nos outras cartas, diferentes.',
       first: 'Primeiro tu', hand: 'Agora passa a {name}', handLine: 'As tuas escolhas estão guardadas. Sem espreitar.', ready: 'Vamos', other: 'a outra pessoa', home: '{name} não decide sem ti', still: 'Têm uma coisa para decidir', drop: 'Deixa lá',

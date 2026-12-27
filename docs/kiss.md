@@ -17,22 +17,23 @@ of its own, and date night knew about none of them. Early Instagram was one phot
 | The kiss | pays them back, a second each |
 | Date night | where it happens: that evening the moment comes an hour or two into the date |
 | The museum | where the pictures hang |
+| From afar | a thumb each on two phones, for whoever isn't in one room: it leaves a gap that only the next kiss closes (docs/afar.md) |
 | Bella | keeps quiet about it on a day they fought, and remembers everything else |
 
-It works at a distance of zero, it can't be done alone, it takes six seconds, and it's the one thing a couple stops doing first. No other app needs two people to be in the same room.
+It works at a distance of zero, it can't be done alone, it takes six seconds, and it's the one thing a couple stops doing first. No other app needs two people to be in the same room. Two who can't be hold on from two phones instead (docs/afar.md), and that is never called a kiss, never counted as one and pays for nothing.
 
 What's known about it, and only this is ever said: in a study of 52 people the ones asked to kiss more for six weeks were less stressed and more satisfied with their relationship
 (Floyd et al., 2009, https://scholarcommons.scu.edu/comm/9), and the Gottman Institute suggests six seconds a day (https://www.gottman.com/blog/the-six-second-kiss/).
 
 **Prior art.** Pair, later Couple, had a "ThumbKiss" in 2012 and there's an app called Thumbkiss (2025): two phones far apart, and both buzz when the thumbs meet. Here it's one phone, the same room, a real kiss,
-timed and drawn. Don't claim nobody has ever put two thumbs on a screen.
+timed and drawn; what two phones do is docs/afar.md. Don't claim nobody has ever put two thumbs on a screen.
 
 ## The loop
 
 1. **Reasons.** Somebody says the word; somebody calls "Jinx!" first; somebody buys their portrait for a kiss. Each is one owed.
 2. **"Now."** The phone may say so because it's asked for right after a kiss (`Bell.tsx`), not in Settings, where nobody looks: one question, once in three days at most, and a line under the last card until it's on. Or whenever they like: the last card of every day is the kiss, and "Pay up" is on the word's board.
 3. **Two thumbs.** One on each half. The first one up ends it. What they're playing meanwhile is their song: docs/kiss-song.md.
-4. **What came of it.** The seconds, who let go first, one more true thing (after a "Now.", how long it took them to find each other; else who had to wait, whose thumb wouldn't keep still), and the picture. Every second paid one back, on both sides, the oldest first.
+4. **What came of it.** The gaps it closed, if they've been apart; the seconds, who let go first, one more true thing (after a "Now.", how long it took them to find each other; else who had to wait, whose thumb wouldn't keep still), and the picture. Every second paid one back, on both sides, the oldest first.
 5. **It hangs in the museum,** one a day (of several, the longest), first on the wall: until there's been one today, the frame by the door is the waiting heart. One can be posted as a film with its music, sent as a link that plays, or as a picture; the whole song
    too, and the whole wall as one picture with the seconds under each.
 
@@ -58,7 +59,7 @@ The seed is fixed when the second thumb comes down, so the drawing that grows is
 4. **"Not tonight" is one tap,** and the other one isn't told that it was said.
 5. **Never where one of them may be afraid of the other** (`eitherMayBeUnsafe`): nothing goes out, and neither of them is told that it didn't. The day one of them tells Bella about a fight has no moment either (`notToday`).
 6. **A lock screen says "Now." and whom to find, never what for:** no kiss, nothing about the two of them. In the 22 markets with discreet mode not even whom (`_shared/lockscreen.ts`).
-7. **Awake, together, and only if they've asked to be told things:** 17:30 to 21:30, from 10:30 on weekends, 23:55 on New Year's Eve, only when both clocks say the same time. Two who are apart are told about the empty frame instead: an evening has one call.
+7. **Awake, together, and only if they've asked to be told things:** 17:30 to 21:30, from 10:30 on weekends, 23:55 on New Year's Eve, when both clocks say the same time. Two whose clocks don't agree have their moment between 8:30 and 21:20 in both places, outside working hours if there is such a time, and it says "wherever you are": a thumb each, on two phones (docs/afar.md). An evening has one call.
 8. **It never says anything about how somebody kisses.** Seconds, who let go, who waited, who moved. No grade, no word like "passionate".
 9. **Not only a kiss.** A hug and holding hands are a tap away for anyone, anywhere.
 
@@ -82,6 +83,7 @@ The rule for everything new is in docs/growth/global-decisions.md, "Home". What 
 - `supabase/migrations/20261229010000_kisses.sql`: `kisses`, `kiss_calls`, `kiss_paid`, and the functions. When it's going to be is in `kiss_calls`, which nobody but the server can read.
 - `supabase/functions/_shared/kisscall.ts` calls both phones at once, from `belluh-nudges`, every five minutes. The words are in `kisswords.ts`.
 - On Home (docs/deck.md): "Now." jumps the line; the last card is the kiss, and once there's been one it's today's picture.
+- Two phones: `src/lib/far/`, `useFar.ts`, and `far` in `Stage` (docs/afar.md).
 
 ## Checks
 

@@ -28,12 +28,14 @@ const Face: React.FC<{ o: Choice }> = ({ o }) => (
 
 const Settle: React.FC<{ id: string; name: string | null; onClose: () => void; /** Puts it to Bella, in their words */ onAsk: (text: string) => void }> = ({ id, name, onClose, onAsk }) => {
   const T = useUi(works).settle, X_ = useUi(datesUi).close, { f, num, d, tag } = useI18n(), who = name || T.other, box = useRef<HTMLDivElement>(null), deck = useRef<DeckHandle>(null);
-  const [s, setS] = useState<It | null>(null), [gone, setGone] = useState(false), [step, setStep] = useState<'first' | 'hand' | null>(null), [rain, setRain] = useState(false), told = useRef(false), was = useRef<It['status'] | null>(null), sending = useRef(0);
+  const [s, setS] = useState<It | null>(null), [gone, setGone] = useState(false), [step, setStep] = useState<'first' | 'hand' | null>(null), [rain, setRain] = useState(false), told = useRef(false), went = useRef(false), was = useRef<It['status'] | null>(null), sending = useRef(0);
   const put = useCallback((n: It | null) => {
     if (!n) return;
     // It has just been settled, here or on the other phone: the moment they both came for
     if (was.current === 'open' && n.status === 'settled') { setRain(true); buzz(30); trackEvent('settled', { n: n.options.length, both: n.both.length, one: n.one, phone: n.phone }); }
     if (was.current === 'open' && (n.status === 'settled' || n.status === 'none') && !told.current && !n.phone) { told.current = true; void belluhAgent.settled(n.id); }
+    // Whoever asked has begun, so now the other one has them too
+    if (n.status === 'open' && n.mine_asked && !n.sent && !n.phone && !went.current) { went.current = true; void belluhAgent.settleGo(n.id).then(r => { if (!r) went.current = false; }); }
     was.current = n.status; setS(n); if (n.status !== 'open' && !n.seen) void settle.seen(n.id);
   }, []);
   useEffect(() => { let off = false; settle.one(id).then(n => { if (off) return; if (!n) { setGone(true); return; } if (n.phone && n.status === 'open') setStep(cardsLeft(n, false).length === n.options.length ? 'first' : cardsLeft(n, false).length ? null : cardsLeft(n, true).length === n.options.length ? 'hand' : null); put(n); }); return () => { off = true; }; }, [id, put]);

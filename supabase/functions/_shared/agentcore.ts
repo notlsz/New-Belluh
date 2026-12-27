@@ -818,7 +818,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
       const call = US_TOOLS.has(name) ? validateToolCall(name, name === 'look_back' ? raw : ahead(raw ?? {}, isoToday(ctx.timezone))) : null;
       // The same looks as in a thread of one's own, at what both of them may see
       const looked = call?.name === 'look_back' ? await lookBack(ctx, call.args, true) : call?.name === 'look_outside' ? await lookOutside(ctx, call.args) : call?.name === 'look_up' ? await know(ctx, call.args) : call?.name === 'when_free' ? await whenFree(ctx, call.args)
-        : call?.name === 'read_link' ? await readLink(ctx, call.args, contents.filter(c => c.role === 'user').flatMap(c => c.parts.flatMap(p => linksIn(p.text ?? '')))) : call?.name === 'settle' ? await settleIt(ctx, call.args, usSpots) : null;
+        : call?.name === 'read_link' ? await readLink(ctx, call.args, contents.filter(c => c.role === 'user').flatMap(c => c.parts.flatMap(p => linksIn(p.text ?? '')))) : call?.name === 'settle' ? await settleIt(ctx, call.args, usSpots, true) : null;
       if (looked) {
         if (looked.pages) usPages.push(...looked.pages.map(p => ({ ...p, by: p.who === 'both' ? null : p.who === 'me' ? ctx.userId : ctx.partnerId })));
         if (looked.links) for (const l of looked.links) if (!usSources.some(x => x.url === l.url)) usSources.push(l);
