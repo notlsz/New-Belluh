@@ -121,7 +121,7 @@ test('Told to change the color or open the museum, it’s done; and everything s
 
 test('What she was told to forget can come back for a day, and then it’s nowhere; swipes go after a week, a forecast after two days', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false); await must(service.from('agent_memories').insert({ user_id: me.id, fact: 'Hates the smell of lilies' }));
-  await say(me, 'forget the lilies [[forget_memory {"about":"lilies"}]]'); const kept = () => sql(`select count(*) from agent_activity where user_id = '${me.id}' and undo::text ~ 'lilies'`);
+  await say(me, 'forget the lilies [[forget_memory {"query":"lilies"}]]'); const kept = () => sql(`select count(*) from agent_activity where user_id = '${me.id}' and undo::text ~ 'lilies'`);
   assert.equal(sql(`select count(*) from agent_memories where user_id = '${me.id}'`), '0'); assert.equal(kept(), '1');
   await say(me, 'what do we eat? we can’t decide [[settle {"question":"What do we eat?","options":[{"title":"Ramen","emoji":"🍜"},{"title":"Tacos","emoji":"🌮"},{"title":"Pizza","emoji":"🍕"}]}]]');
   const sweep = () => fetch(`${API}/functions/v1/belluh-nudges?force=halves`, { headers: { 'x-cron-secret': 'cron-test' } }).then(r => r.json()), cards = () => sql(`select count(*) from settles where user_a in ('${me.id}', '${them.id}')`);

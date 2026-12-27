@@ -38,7 +38,7 @@ import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
 import { chat, underLimit, sendNote, planRespond, planCancel, checkin, ownPhoto, usHistory, usSend, offerRespond, bookingDone, placeCall, bookingAnswer, proposeDay, type Result } from '../_shared/agentcore.ts';
 import { ideasFor, goalLog, goalStop, watchStop, errandStop, goalStep, activityFor } from '../_shared/goalsdb.ts';
-import { calendarIn, linkCalendar, tellSettled, undoLast } from '../_shared/abilities.ts';
+import { calendarIn, linkCalendar, sendCards, tellSettled, undoLast } from '../_shared/abilities.ts';
 import { activityDetail } from '../_shared/activity.ts';
 import { pushTo } from '../_shared/notify.ts';
 import { datesView, startDates, answerDate, feltDate, pauseDates, bookedDate, callForDate, lookAround } from '../_shared/datesdb.ts';

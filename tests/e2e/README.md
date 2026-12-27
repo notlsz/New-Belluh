@@ -41,6 +41,8 @@ Thirteen walks in a browser make their own couples too (`people.mjs`), against t
 
 `live/two-people.mjs <address>` is the one walk meant for the live site: two people come in without a form, one joins the other, three messages to Bella with the time each took, and both accounts are deleted at the end. Run it once after every release; it makes real accounts, so not in a loop.
 
+Between midnight and three on a Sunday in New York, scenario 25 fails: Dan texts on Los Angeles time, where last week isn't over yet.
+
 Leave `PLAYWRIGHT` unset for `npm run test:e2e`: `people.mjs` opens a browser when it's there, and a test that needs none then never ends.
 
 Last run, Dec 26, 2026: 136/136 server scenarios (`npm run test:e2e`); in the browser, word 71/71, deck 20/20, dates 55/55, gifts 28/28, onetap 38/38, onboarding 19/19, half 45/45, rooms 29/29, colors 22/22, ask 44/44, jinx 18/18, draw 34/34, wall 38/38. The older browser walks (app, weekly, plans, facts, us, acts, everywhere, settings, orb, look, login) were written for the Home there was before the deck and need going over before they're trusted again. Their last run, Oct 15, 2026: 19/19 browser checks, 11/11 weekly checks, 17/17 plan, calendar and Me-page checks, 5/5 relationship-date checks, 6/6 Us checks, 10/10 Belluh-acts checks, 9/9 Belluh-everywhere checks, 9/9 Settings checks and 10/10 water checks passed.
