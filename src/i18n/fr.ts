@@ -244,7 +244,7 @@ const fr: Dict = {
       mediate: 'On s’est disputés', mediating: 'Médiation en cours, touche pour arrêter', thinking: 'Je réfléchis', findingWords: 'Je cherche les mots', lookingPhoto: 'Je regarde ta photo',
       disclaimerPartner: 'Bella ne voit jamais les entrées privées de {partner}, et elle peut se tromper.', disclaimer: 'Bella peut se tromper.',
       starterMind: 'Qu’est-ce qui occupe {partner} en ce moment ?', starterSay: 'Aide-moi à dire quelque chose à {partner}', starterPatterns: 'Quelles tendances vois-tu dans mon journal ?',
-      starterPlan: 'Organise-nous un petit truc ce week-end', starterWrite: 'Sur quoi écrire aujourd’hui ?',
+      starterWrite: 'Sur quoi écrire aujourd’hui ?',
     },
     plan: {
       itsAPlan: 'C’est noté', planFor: 'Pour toi et {partner}', wantsToPlan: '{partner} veut organiser quelque chose', pickTime: 'Choisis un moment qui te va', pick: 'Choisir', saving: 'Enregistrement…',

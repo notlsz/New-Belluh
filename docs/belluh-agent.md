@@ -93,7 +93,7 @@ tool for it is asked for.
 
 ### Settling it
 
-"What do we eat tonight? He never decides." She deals three to ten cards to both phones, or to one that's handed over. Each swipes alone; the first one both want is it, and both phones know at the same moment. **What somebody turned down is never shown to the other one, and she
+"What do we eat tonight? He never decides." She deals three to ten cards. The other one gets the same ones the moment whoever asked begins to swipe, and nothing before that (`sent_at`, `settle_go`); without a partner in Belluh one phone goes round. Each swipes alone; the first one both want is it, and both phones know at the same moment. **What somebody turned down is never shown to the other one, and she
 never says it** (`settles` can be read by nobody but the server; `settle_said` says what each of them may know). Not for a heavy disagreement: children, money, whether to stay. Then she talks. Tables `settles`; screen `src/components/works/Settle.tsx`; words `settlewords.ts` and `src/i18n/ui/works.ts`.
 
 ### When you're both free

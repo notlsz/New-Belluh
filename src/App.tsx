@@ -235,6 +235,7 @@ const App: React.FC = () => {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   // What Belluh's features may read: everything you can see, minus your partner's locked answer to today's question
   const readableEntries = useMemo(() => hideLockedAnswer(entries, loadedUserId.current ?? '', questionForDay(DAILY_PROMPTS)), [entries]);
+  const storyFrom = useMemo(() => readableEntries.reduce<number | null>((m, e) => { const t = +new Date(e.timestamp); return Number.isFinite(t) && (m === null || t < m) ? t : m; }, null), [readableEntries]);
   const [streak, setStreak] = useState(0);
   
   const [photosOpen, setPhotosOpen] = useState(false);
@@ -1651,10 +1652,10 @@ const App: React.FC = () => {
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
       {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, user.partnerAvatar || faceOf(null, user.partnerName, false)] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} museum={museumOf} drawNow={drawNow} onDrawn={() => setDrawNow(0)} onDrawThem={() => setDrawOpen(true)} />}
       {!inviteFirst && currentTab === 'map' && <React.Suspense fallback={<div className="fixed inset-0 bg-[#fbe3f1]" />}><LoveMap entries={readableEntries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} myName={user.name} onPhotos={() => setPhotosOpen(true)} /></React.Suspense>}
-      {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
+      {currentTab === 'ai-coach' && <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} storyFrom={storyFrom} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => handleCompose(prompt)} initialSpace={hasPartner ? tabSpace : undefined} />}
       {belluhSheet && (
         <div className="fixed inset-0 z-[70] bg-paper animate-slide-up" role="dialog" aria-label="Bella">
-          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet startMediating={belluhMediate} onClose={() => { setBelluhSheet(false); setBelluhMediate(false); }} />
+          <AICoach insights={MOCK_INSIGHTS} entryTexts={readableEntries.map(e => e.content)} storyFrom={storyFrom} userName={user.name} initialMessage={belluhAsk} onInitialMessageSent={() => setBelluhAsk(null)} onCompose={(prompt) => { setBelluhSheet(false); handleCompose(prompt); }} initialSpace="me" inSheet startMediating={belluhMediate} onClose={() => { setBelluhSheet(false); setBelluhMediate(false); }} />
         </div>
       )}
       {!inviteFirst && currentTab === 'afterglow' && <React.Suspense fallback={null}><PassportPage userName={user.name} partnerName={user.partnerName || null} hasPartner={hasPartner} onHowWeMet={() => setHowWeMetOpen(true)} /></React.Suspense>}

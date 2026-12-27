@@ -268,7 +268,7 @@ const esMX: Dict = {
       mediate: 'Nos peleamos', mediating: 'Mediando, toca para parar', thinking: 'Pensando', findingWords: 'Buscando las palabras', lookingPhoto: 'Viendo tu foto',
       disclaimerPartner: 'Bella nunca ve las entradas privadas de {partner}, y se puede equivocar.', disclaimer: 'Bella se puede equivocar.',
       starterMind: '¿Qué ha traído {partner} en la cabeza últimamente?', starterSay: 'Ayúdame a decirle algo a {partner}', starterPatterns: '¿Qué patrones ves en mi diario?',
-      starterPlan: 'Planea algo sencillo para nosotros este fin de semana', starterWrite: '¿Sobre qué escribo hoy?',
+      starterWrite: '¿Sobre qué escribo hoy?',
     },
     plan: {
       itsAPlan: 'Hecho, es un plan', planFor: 'Plan para ti y {partner}', wantsToPlan: '{partner} quiere planear algo', pickTime: 'Elige un horario que te funcione', pick: 'Elegir', saving: 'Guardando…',

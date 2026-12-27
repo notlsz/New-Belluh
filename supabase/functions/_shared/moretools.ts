@@ -71,7 +71,7 @@ export const MORE_TOOLS = [
   },
   {
     name: 'settle',
-    description: "Help the two of them decide when they can't agree or don't know: what to eat, what to watch, where to go, a name for the cat or the baby, a color for the wall. You deal three to ten real cards to both phones; each swipes alone, and only what both want comes out. For food or places tonight, find real ones first with find_spots.",
+    description: "Help the two of them decide when they can't agree or don't know: what to eat, what to watch, where to go, a name for the cat or the baby, a color for the wall. You deal three to ten real cards. They swipe theirs, their partner gets the same ones the moment they begin, each swipes alone, and only what both want comes out. For food or places tonight, find real ones first with find_spots.",
     parameters: { type: 'OBJECT', properties: {
       question: { type: 'STRING', description: 'Short, in their language: "What do we eat tonight?"' },
       options: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: { type: 'STRING' }, line: { type: 'STRING', description: 'A few words on why or what it is, in their language' }, emoji: { type: 'STRING', description: 'One emoji that shows it' } }, required: ['title', 'emoji'] }, description: 'Different from each other, from what they both like, never what one of them cannot have' },

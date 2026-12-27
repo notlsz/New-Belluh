@@ -35,12 +35,16 @@ import { FromPhotosPanel, CitedPhotos } from '../components/memory/FromPhotos';
 import { Sheet, fillT } from '../components/memory/bits';
 import { Emoji, Big } from '../lib/emoji3d';
 import { TONES, ground as groundOf } from '../lib/deck';
+import { dayWays, firstWays, nextFree, WAY_ART, type Way } from '../lib/ways';
+import worksUi from '../i18n/ui/works';
 import { useAutosize } from '../lib/useAutosize';
 import Page from '../components/deck/Sheet';
 
 interface AICoachProps {
   insights: Insight[];
   entryTexts: string[];
+  /** When the first thing in their journal was, in milliseconds: how far back there's something to ask her about */
+  storyFrom?: number | null;
   userName?: string;
   /** A question asked from elsewhere in the app (the home "Ask Belluh" bar, an entry card), sent on open. */
   initialMessage?: string | null;
@@ -145,8 +149,8 @@ const NoteDraft: React.FC<{ msg: AgentMessage; onSend: (id: string, text: string
   );
 };
 
-const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
-  const { d, f, lang } = useI18n(); const ch = d.app.chat;
+const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, storyFrom, userName, initialMessage, onInitialMessageSent, onCompose, initialSpace, inSheet, onClose, startMediating }) => {
+  const { d, f, lang, date } = useI18n(), WK = useUi(worksUi); const ch = d.app.chat;
   const T = useUi(bellaUi);
   const F = useUi(fromPhotosUi);
   const P = useUi(passportUi).progress;
@@ -405,20 +409,14 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
   };
   const openMemories = async () => setMemories(await belluhAgent.memories());
 
-  // Ways in, from what Belluh knows, until the person has started talking to it
-  const starters: string[] = mode !== 'agent' || agentMessages.some(m => m.role === 'user') ? [] : [
-    ...(partnerName ? [f(ch.starterMind, { partner: partnerName }), f(ch.starterSay, { partner: partnerName })] : [ch.starterPatterns]),
-    ...(week && !week.mine ? [T.makeTime] : []),
-    partnerName ? ch.starterPlan : ch.starterWrite,
-  ];
-  // A first visit has nothing to scroll: the ways in are the page, each a card
-  const blank = mode === 'agent' && agentMessages.length === 0 && !isTyping, fresh = blank && !isConflictMode;
+  // Ways in: what she can do, said the way somebody would say it (src/lib/ways.ts). On a first visit each is a card and they're the page; after that a few stand above the box, others tomorrow.
+  const blank = mode === 'agent' && agentMessages.length === 0 && !isTyping, fresh = blank && !isConflictMode, two = !!partnerName;
+  const say = (w: Way): string => (w === 'week' ? T.makeTime : w === 'mind' ? f(ch.starterMind, { partner: partnerName ?? '' }) : w === 'say' ? f(ch.starterSay, { partner: partnerName ?? '' }) : w === 'patterns' ? ch.starterPatterns : w === 'write' ? ch.starterWrite : f(WK.ways[w], { day: date(nextFree(new Date()), { weekday: 'long' }) }));
+  const lately = (w: Way) => agentMessages.some(m => m.role === 'user' && m.body === say(w) && Date.now() - Date.parse(m.created_at) < 3 * 86_400_000);
+  const starters: Way[] = mode !== 'agent' ? [] : dayWays({ two, age: storyFrom ? Math.floor((Date.now() - storyFrom) / 86_400_000) : 0, day: Math.floor(Date.now() / 86_400_000), week: !!week && !week.mine, used: lately });
+  const TINT: Partial<Record<Way, string>> = { eat: TONES.butter.bg, day: TONES.mint.bg, say: TONES.rose.bg, patterns: TONES.rose.bg, write: TONES.lilac.bg };
   const ways: { e: string; bg: string; label: string; go: () => void }[] = !fresh ? [] : [
-    ...(partnerName ? [
-      { e: '💭', bg: TONES.butter.bg, label: f(ch.starterMind, { partner: partnerName }) },
-      { e: '💌', bg: TONES.rose.bg, label: f(ch.starterSay, { partner: partnerName }) },
-      { e: '🎟️', bg: TONES.mint.bg, label: ch.starterPlan },
-    ] : [{ e: '🔍', bg: TONES.butter.bg, label: ch.starterPatterns }, { e: '✍️', bg: TONES.rose.bg, label: ch.starterWrite }]).map(x => ({ ...x, go: () => { sendNow(x.label); } })),
+    ...firstWays(two).map(w => ({ e: WAY_ART[w], bg: TINT[w] ?? TONES.butter.bg, label: say(w), go: () => { trackEvent('bella_way', { way: w, first: true }); void sendNow(say(w)); } })),
     ...(partnerName ? [{ e: '🫶', bg: TONES.lilac.bg, label: ch.mediate, go: () => { setIsConflictMode(true); trackEvent('mediate_from_card'); setTimeout(() => (document.querySelector('textarea') as HTMLTextAreaElement | null)?.focus(), 50); } }] : []),
   ];
   const sendNow = async (text: string, extras: Parameters<typeof sendAgent>[2] = {}) => {
@@ -633,10 +631,10 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
                             <Emoji e="📸" size={20} />{F.open}
                         </button>
                     )}
-                    {!isConflictMode && starters.slice(0, 3).map(t => (
-                        <button key={t} onClick={() => sendNow(t)} disabled={isTyping}
-                            className="shrink-0 h-11 px-4 rounded-full bg-white text-[15px] font-semibold text-slate-900 whitespace-nowrap disabled:opacity-50">
-                            {t}
+                    {!isConflictMode && starters.map(w => (
+                        <button key={w} onClick={() => { trackEvent('bella_way', { way: w }); void sendNow(say(w)); }} disabled={isTyping} data-testid="way"
+                            className="shrink-0 h-11 px-4 rounded-full bg-white text-[15px] font-semibold text-slate-900 whitespace-nowrap inline-flex items-center gap-2 disabled:opacity-50">
+                            <Emoji e={WAY_ART[w]} size={20} /><span>{say(w)}</span>
                         </button>
                     ))}
                 </div>}

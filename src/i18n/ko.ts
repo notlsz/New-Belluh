@@ -778,7 +778,6 @@ const ko: Dict = {
       starterMind: '요즘 {partner}의 머릿속엔 뭐가 있을까?',
       starterSay: '{partner}에게 할 말 좀 같이 다듬어 줘',
       starterPatterns: '내 다이어리에서 어떤 패턴이 보여?',
-      starterPlan: '이번 주말에 우리 둘이 할 작은 계획 세워 줘',
       starterWrite: '오늘은 뭐에 대해 써 볼까?',
     },
     plan: {

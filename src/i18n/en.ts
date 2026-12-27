@@ -273,7 +273,7 @@ const en = {
       mediate: 'We had a fight', mediating: 'Mediating, tap to stop', thinking: 'Thinking', findingWords: 'Finding the words', lookingPhoto: 'Looking at your photo',
       disclaimerPartner: 'Bella never sees {partner}’s private entries, and she can make mistakes.', disclaimer: 'Bella can make mistakes.',
       starterMind: "What's been on {partner}'s mind lately?", starterSay: 'Help me say something to {partner}', starterPatterns: 'What patterns do you see in my journal?',
-      starterPlan: 'Plan something small for us this weekend', starterWrite: 'What should I write about today?',
+      starterWrite: 'What should I write about today?',
     },
     plan: {
       itsAPlan: 'It’s a plan', planFor: 'Plan for you & {partner}', wantsToPlan: '{partner} wants to plan', pickTime: 'Pick a time that works', pick: 'Pick', saving: 'Saving…',
