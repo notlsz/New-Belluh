@@ -292,15 +292,22 @@ export async function spotsForBella(what: string, where: string, w: Whereabouts 
     got = { spots, near: where, rough: false, missed: null, notes: spots.map(s => (s.hours ? `hours: ${s.hours}` : 'hours not on the map')) };
   }
   if (!got.near) return { why: `"${got.missed ?? where}" isn't on the map. Try the city alone, or ask in one short question which city it's in.` };
-  if (got.each && got.each[1] > FAR) return { why: `${where} and ${w.between} are about ${Math.round(got.each[1] / 1000)} km apart. That's a trip, not a dinner halfway: say so warmly, and offer what fits, a weekend somewhere they'd both like (plan_trip), or something at the same moment from where each of them is.` };
+  const far = howFar(w.country);
+  if (got.each && got.each[1] > FAR) return { why: `${where} and ${w.between} are about ${far(got.each[1])} apart. That's a trip, not a dinner halfway: say so warmly, and offer what fits, a weekend somewhere they'd both like (plan_trip), or something at the same moment from where each of them is.` };
   if (!got.spots.length) return { why: `Nothing on the map that is ${what} around ${got.near}${w.when ? ' and open then' : ''}. Try once more with a broader kind of place. The map misses some, so if you still find none, say that you didn't find one, not that there is none, and don't name places from memory as if you had looked.` };
   const list = got.spots.map((s, i) => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''}; ${got.notes[i]})`).join('; ');
-  const far = (m: number) => (m < 1500 ? 'around the corner' : `${Math.round(m / 1000)} km`), halfway = got.each ? `. That's about halfway: ${far(got.each[0])} from ${where}, ${far(got.each[1])} from ${w.between}, as the crow flies. Say where it is and that it's about as far for both, and that you don't know how the trains or the traffic run` : '';
-  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${halfway}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}${got.wish ? `. They asked for one that ${got.wish}, and the map doesn't say which of these does: say that, and that the pictures on its own page will tell` : ''}. The hours are what the map says for when they'd go${got.holiday ? `, and that day is ${got.holiday}: many places keep other hours then, or are full or closed. Say so in a few words, and that it's worth a call or a booking first` : ''}` };
+  const halfway = got.each ? `. That's about halfway: for whoever starts in ${where} it's ${far(got.each[0])}, for whoever starts in ${w.between} ${far(got.each[1])}, as the crow flies. Say where it is and that it's about as far for both of you, and that you don't know how the trains or the traffic run` : '';
+  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${halfway}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}${got.wish ? `. They would like one that ${got.wish}: the map doesn't know that about any of these. Say so in a few words, and that its own page or a call will tell` : ''}. The hours are what the map says for when they'd go${got.holiday ? `, and that day is ${got.holiday}: many places keep other hours then, or are full or closed. Say so in a few words, and that it's worth a call or a booking first` : ''}` };
 }
 
+const MILES = new Set(['US', 'GB', 'LR', 'MM']);
+/** In the miles or the kilometres they count in at home */
+const howFar = (country: string | null | undefined) => (m: number): string => (country && MILES.has(country) ? (m < 250 ? 'around the corner' : m < 16_000 ? `${(m / 1609.34).toFixed(1)} miles` : `${Math.round(m / 1609.34)} miles`) : m < 950 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : m < 10_000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 1000)} km`);
 /** Further apart than this, meeting halfway for the evening is no evening */
 const FAR = 400_000;
+// What people ask for that no map has
+const FEELS: [RegExp, string][] = [[/\b(?:quiet|calm|peaceful|not too loud)\b|静か|落ち着|조용|안정|安静|清静|\bcalme|tranquill|\bruhig|tranquil|\bsossegad/iu, 'is quiet'], [/\bromantic|intimate|ロマンチ|로맨틱|분위기|浪漫|romantiq|intime|romantic|romantisch|rom[aâ]ntic|雰囲気/iu, 'is romantic'], [/\b(?:cozy|cosy|snug)\b|居心地|아늑|温馨|溫馨|\bcosy|accoglient|gemütlich|acogedor|aconcheg/iu, 'is cozy'],
+  [/\b(?:cheap|affordable|inexpensive|budget)\b|安い|저렴|싼|便宜|pas cher|économique|economic|günstig|billig|\bbarat/iu, 'is cheap'], [/\b(?:outdoor|outside|patio|terrace|al fresco)\b|テラス|屋外|테라스|야외|露天|户外|terrasse|en plein air|terrazza|all['’]aperto|draußen|terraza|al aire libre|ao ar livre/iu, 'has tables outside'], [/\b(?:fancy|upscale|classy)\b|高級|고급|高档|高檔|\bchic\b|elegant|\bschick|\bfino\b|chique/iu, 'is dressed up']];
 export interface Looked {
   spots: Spot[]; near: string | null; rough: boolean; notes: string[];
   /** New Year's Eve, say: the hours on the door may not hold */
@@ -309,7 +316,7 @@ export interface Looked {
   each?: [number, number];
   /** The words that could have been somebody's name, when nothing there is called that */
   missed: string | null;
-  /** They asked for a view, the water or something green around it: which of these has it, the map doesn't know */
+  /** They asked for a view, the water, or somewhere quiet: which of these is that, the map doesn't know */
   wish?: string | null;
 }
 /**
@@ -342,8 +349,8 @@ export async function spotsFor(what: string, where: string, w: Whereabouts & { w
     name: s.name.slice(0, 80), kind: kindName(s, want).slice(0, 40), address: [s.address, towns[i]].filter(Boolean).join(', ').slice(0, 120) || null, phone: s.phone && toE164(s.phone), website: s.site, hours: s.hours ? s.hours.slice(0, 220) : null,
     lat: s.lat, lng: s.lng, on: (h => (h && !holiday ? { day, spans: h } : null))(then && hoursOn(s.hours, then)), map: mapLink({ name: s.name, at: s.address, lat: s.lat, lng: s.lng }, at.country), bookable: SITS.includes(s.kind) || (us && s.kind === 'food_court'),
   }));
-  const notes = got.map(({ s, open, until }) => [open && until ? `open until ${clock(until)}` : open ? 'open' : open === false ? 'closed at that time' : 'hours not on the map', s.away < 950 ? `${Math.max(50, Math.round(s.away / 50) * 50)} m away` : `${(s.away / 1000).toFixed(1)} km away`, ...s.tags.filter(t => t !== 'wine')].join(', '));
-  return { spots, near: at.label, rough: at.rough, notes, holiday, wish: want.near === 'a view' ? 'has a view' : want.near === 'the water' ? 'is by the water' : want.near ? 'is by a park or has a garden' : null, ...(each ? { each } : {}), missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
+  const far = howFar(w.country ?? at.country), notes = got.map(({ s, open, until }) => [open && until ? `open until ${clock(until)}` : open ? 'open' : open === false ? 'closed at that time' : 'hours not on the map', `${far(s.away)}${s.away < 250 && MILES.has(w.country ?? at.country) ? '' : ' away'}`, ...s.tags.filter(t => t !== 'wine')].join(', '));
+  return { spots, near: at.label, rough: at.rough, notes, holiday, wish: [want.near === 'a view' ? 'has a view' : want.near === 'the water' ? 'is by the water' : want.near ? 'is by a park or has a garden' : null, ...FEELS.filter(([re]) => re.test(what)).map(([, x]) => x)].filter(Boolean).slice(0, 2).join(' and ') || null, ...(each ? { each } : {}), missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
 }
 
 // ---------- A day that holds ----------

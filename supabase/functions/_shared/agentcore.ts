@@ -5,7 +5,7 @@ import {
   validateToolCall, cleanReply, naturalFallback, TOOL_DECLARATIONS, MEDIATE_INSTRUCTION, type Shape, alike, saysDone, theirWords, whenSaid,
 } from './agent.ts';
 import { chatWithTools, type GeminiContent, type Step } from './gemini.ts';
-import { amiss, asksBig, LOOKS } from './honest.ts';
+import { amiss, asksBig, LOOKS, saysHome } from './honest.ts';
 import { linksIn } from './outside.ts';
 import { ahead, readDay, type DayCard } from './moretools.ts';
 import { keyOf } from './settle.ts';
@@ -206,6 +206,8 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
       // Only the phone can run it; here it means the lookups for this message are used up, or another tool ran first
       if (name === DEVICE_TOOL) return { ok: false, error: "You can't look in their photos again for this message. Answer from what you already have." };
       if (name === 'stay_quiet' && t.errand) { quiet = true; return { ok: true, note: 'Good. Write nothing more than the word quiet.' }; }
+      // Dinner in Reykjavik isn't moving to Iceland: their stores, their days and the numbers to call would all be another country's
+      if (name === 'set_country' && !saysHome(text, contents.filter(c => c.role === 'model').at(-1)?.parts.map(p => p.text ?? '').join(' '))) return { ok: false, error: "They didn't say they live there, only that they'd like something there. Nothing was changed. Go on with what they asked." };
       if (t.errand && NOT_ALONE.has(name)) return { ok: false, error: 'Not while they are away. Offer it instead.' };
       const { undo, ...out }: any = await runOne(name, args ?? {});
       const id = await logActivity(ctx.userId, name, activityDetail(name, args), out?.ok !== false, channel, undo ?? null);

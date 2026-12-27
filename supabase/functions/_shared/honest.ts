@@ -28,7 +28,7 @@ const HEAVY = /\b(?:have|having|want|another) (?:a )?(?:kids?|child(?:ren)?|bab(
 const CARDS = /\bswip(?:e|es|ing)\b|\bcards\b|スワイプ|カード|스와이프|카드|넘겨|滑(?:动|一|卡)|卡片|发牌|\bcartes\b|gliss(?:e|ez|er)\b|\bcarte\b|scorr(?:i|ete|ere)\b|\bKarten\b|wisch|\bcartas\b|desli[zc]|\bcartões\b/iu;
 // What she can't have done, ever: she has no card of theirs. And what she hasn't done when all she did was look: hold a table, or tickets.
 const CARD = /\b(?:your|the|his|her) (?:\w+ )?card (?:is |was |has been |all )*(?:saved|on file|ready|charged|used|stored|attached)\b|\bwith your card (?:saved|on file|ready)\b|\b(?:charged?|put) (?:it |that |them )?(?:to|on) your card\b|\b(?:tu|ta) (?:tarjeta|carte) (?:está |est )?(?:guardad|enregistr)|\bdeine karte (?:ist )?(?:gespeichert|hinterlegt)|\bla tua carta (?:è )?salvata|\bseu cartão (?:está |foi )?salvo|カードは(?:保存|登録)済み|카드(?:가|는) 저장|(?:你的)?卡已(?:经)?(?:保存|绑定)/iu;
-const HELD = /\bi(?:['’]ve| have)? (?:got|have|put|set aside|reserved|held|secured|grabbed) (?:the |your |you |a |an |two |both |some )*(?:tickets?|tables?|seats?|spots?|reservations?|bookings?|rooms?)\b|\bi have (?:the |your |you |a |two )*(?:tickets?|table|seats?|reservation|booking)\b|\b(?:tickets?|table|seats?|reservation|booking) (?:is|are) (?:all )?(?:ready|held|waiting|set aside|reserved|yours)\b/i;
+const HELD = /(?:^|[.!?]\s+)(?:got|booked|reserved|grabbed|secured) (?:you |us |the |your |a |an |that |two )*(?:table|tickets?|seats?|spot|reservation|booking)\b|\bi(?:['’]ve| have)? (?:got|have|put|set aside|reserved|held|secured|grabbed) (?:the |your |you |a |an |two |both |some )*(?:tickets?|tables?|seats?|spots?|reservations?|bookings?|rooms?)\b|\bi have (?:the |your |you |a |two )*(?:tickets?|table|seats?|reservation|booking)\b|\b(?:tickets?|table|seats?|reservation|booking) (?:is|are) (?:all )?(?:ready|held|waiting|set aside|reserved|yours)\b/i;
 export const asksBig = (t: string) => BIG.test(t);
 export const asksShow = (t: string) => SHOW.test(t);
 export const asksWeather = (t: string) => WEATHER.test(t);
@@ -72,7 +72,9 @@ const QUOTED = /「([^「」。！？!?]{2,18})」|『([^『』。！？!?]{2,18
 const NOUNS_LARGE = /\b(?:ihr|euch|euer|eure|und|nicht|ist|sind|oder|für|mit|gibt|könnt|liegt|direkt|am|im|der|die|das|dem|den|ein|eine|einen|bei|habt|hat|offen|geöffnet|auf|zum|zur|noch|auch|wäre)\b/giu;
 
 /** The names of places in what she says that are nowhere in what she was shown. A name in Latin letters is found in any language's sentence, another only in its quotes. */
-export function strangers(said: string, given: string): string[] {
+export function strangers(text: string, given: string): string[] {
+  // A sentence ends at "Street.", and not at "St."
+  const said = text.replace(/([\p{L}\p{N}]{4,})([.!?]) /gu, '$1$2\n');
   const seen = ` ${fold(given)} `, joined = seen.replace(/ /g, ''), out = new Set<string>(), nouns = (said.match(NOUNS_LARGE) ?? []).length > 1;
   for (const m of said.matchAll(QUOTED)) { const q = m[1] ?? m[2] ?? m[3]; if (!joined.includes(fold(q).replace(/ /g, ''))) out.add(q); }
   for (const m of said.matchAll(RUN)) {
@@ -86,6 +88,46 @@ export function strangers(said: string, given: string): string[] {
 }
 // How close to a station, how long on the train: the map has distances between the place and where they asked about, and nothing else
 const CLOSE = /\b(?:five|ten|fifteen|twenty(?:[- ]five)?|thirty|forty(?:[- ]five)?|sixty|\d{1,3})[- ](?:minutes?|mins?)\b|\bhalf an hour\b|\b(?:near|by|beside|next to|close to|steps from|right (?:by|at|off)|across from|off|from) the (?:[\w-]+ )?(?:station|subway|metro|tube|train|bart|bus stop)\b|\b(?:an? |\d+[- ]?)(?:hour|min(?:ute)?s?)(?:['’]s?)? (?:by )?(?:walk|drive|ride|train|car|bus|subway|metro|away|from (?:each|both|you))\b|駅(?:から|に|まで|も)(?:も|すぐ|近|徒歩|歩|\d)|駅(?:前|近|チカ)|(?:電車|車|徒歩|バス)で?(?:約)?\d+分|(?:^|[^지구])역(?:에서|이랑| ?근처| ?앞)|(?:지하철|차|버스|걸어서)(?:로)? ?\d+분|(?:地铁|地鐵|车|捷運|捷运|火车)站(?:旁|附近|口|出来|出來|很近|走)|(?:地铁|开车|步行|走路|坐车)(?:大概|约)?\d+ ?分|(?:près|proche|à côté|à deux pas|en face) (?:du|de la|des) (?:métro|gare|station|rer)\b|\b(?:vicino|accanto|a due passi|di fronte) (?:alla|dalla) (?:stazione|metro|fermata)\b|\b(?:nahe|neben|direkt am|gleich am|nicht weit vom) (?:dem |der )?(?:\w+-)?(?:Bahnhof|U-Bahn|S-Bahn|Haltestelle)|\b(?:cerca|al lado|a dos pasos|enfrente) (?:de la|del) (?:metro|estaci[oó]n|parada)\b|\b(?:perto|ao lado|pertinho|em frente) (?:do|da|à|ao) (?:metr[oô]|esta[cç][aã]o)(?!\p{L})/iu;
+
+// How good it is, how it feels in there: nobody has told her, and she hasn't been. In the languages she's asked in.
+const PRAISE = /\b(?:incredible|amazing|delicious|excellent|fantastic|legendary|outstanding|superb|perfect|rich|great|best|killer|top-notch) (?:[\w-]+ ){0,2}(?:broth|food|noodles?|ramen|pizzas?|pasta|dumplings?|tacos?|sushi|coffee|cocktails?|drinks|wines?|desserts?|pastries|atmosphere|ambian[cs]e|vibes?|service|views?|music|patio|courtyard)\b|\b(?:cozy|cosy|lively|buzzy|buzzing|intimate|charming|laid-back|candlelit|quiet|romantic|relaxed|vibrant) (?:[\w-]+ ){0,2}(?:spot|place|room|atmosphere|ambian[cs]e|vibe|feel|setting|corner|space|bar|restaurant)\b|\bhas (?:a |an )?(?:great|lovely|nice|good|warm|cozy|cosy|lively) (?:feel|vibe|atmosphere|energy)\b|super ambiance|\b(?:ambiance|cadre|atmosphère) (?:chaleureu|cosy|intim|romantiq|anim|convivial|décontract|feutr)|\bdélicieu(?:x|se)|valeur sûre|\batmosfera \p{L}+|\bdelizios[oaie]|\bbuonissim|(?:gemütlich|lebhaft|romantisch|toll|entspannt|lebendig|besonder)\p{L}* (?:\p{L}+ )?(?:atmosphäre|stimmung|küche|ambiente)|\blecker|\bambiente (?:acogedor|íntimo|tranquilo|romántico|animado|relajado|aconchegante|romântico|gostoso|descontraído)|\bdelicios[oa]s?\b|riqu[ií]sim|美味し|おいし|絶品|雰囲気(?:が|の|も)(?:良|い|よ|落|素敵)|落ち着いた|隠れ家|맛있|분위기(?:가|도|이)? ?(?:좋|아늑|조용|있)|아늑한|好吃|美味|氛围(?:很|也)?(?:好|浪漫|安静|不错)|环境(?:很|也)?(?:好|安静|不错)|氣氛/iu;
+
+// ---------- The language they wrote in ----------
+
+const LETTERS_OF: [string, RegExp][] = [['Japanese', /[\u3040-\u30ff]/gu], ['Korean', /[\uac00-\ud7af]/gu], ['Chinese', /[\u4e00-\u9fff]/gu], ['Arabic', /[\u0600-\u06ff]/gu], ['Hebrew', /[\u0590-\u05ff]/gu], ['Hindi', /[\u0900-\u097f]/gu], ['Bengali', /[\u0980-\u09ff]/gu], ['Thai', /[\u0e00-\u0e7f]/gu], ['Russian', /[\u0400-\u04ff]/gu], ['Greek', /[\u0370-\u03ff]/gu]];
+const SMALL: Record<string, Set<string>> = Object.fromEntries(Object.entries({
+  English: 'the and is are was we you your it its to for in on of at with that this can could what where how do does would i my our if or be have has want will not so but from they there here when',
+  French: 'le les un une des du est et on nous vous dans pour avec où ce ça qui que je tu sur pas plus au aux serait bien moi toi mon ma notre votre quoi quand comment peut avez es suis sont chez cette elle il',
+  Spanish: 'el los las una es y nos con para por qué que dónde donde cómo cuando cuándo yo tú mi tu muy está están somos hay algo quiero queremos podemos puedo cerca nuestro nuestra sábado mañana pero como lo se del al',
+  Italian: 'il lo gli una è e ci con per che dove come quando io tu mio mia noi voi sono siamo abbiamo vorrei possiamo qualcosa vicino questa questo sera nostro nostra del della di da al alla non più anche',
+  German: 'der die das ein eine einen ist und wir ihr ich du mit für wo wie was wann können kann essen gehen am im uns euch nicht auch oder es zu den dem von bei haben hat möchte wollen heute',
+  Portuguese: 'o os as um uma é e nos com para por que onde como quando eu você vocês meu minha nosso nossa são somos temos queria podemos algo perto não sim do da no na em ao à mais também',
+  Dutch: 'de het een is en wij we jullie ik jij met voor waar hoe wat wanneer kunnen kan niet ook of te van bij hebben heeft vanavond onze mijn iets',
+  Turkish: 've bir bu için nerede ne nasıl biz siz ben sen ile çok var mı mi bize bizim akşam bugün yarın gibi de da',
+  Vietnamese: 'và là của ở đâu chúng mình tôi em anh có không cho với một này tối nay ngày đi ăn gì thế nào được',
+  Indonesian: 'dan yang di ke dari untuk dengan ini itu kita kami aku kamu saya mau bisa apa mana malam nanti ada tidak yuk makan',
+  Polish: 'i w na z do się jest nie to że gdzie jak co kiedy my wy ja ty dla czy mamy możemy dziś wieczorem chcemy',
+  Swedish: 'och är att vi ni jag du med för var hur vad när kan inte också en ett det som på till av ikväll oss',
+}).map(([k, v]) => [k, new Set(v.split(' '))]));
+const small = (t: string): [string, number][] => { const w = t.toLowerCase().normalize('NFC').match(/[\p{Script=Latin}'’]+/gu) ?? []; return Object.entries(SMALL).map(([k, set]): [string, number] => [k, w.filter(x => set.has(x)).length]).sort((a, b) => b[1] - a[1]); };
+/** The language a message is in, by its letters or its small words. Null when there's too little to tell. */
+export function tongue(t: string): string | null {
+  const all = (t.match(/\p{L}/gu) ?? []).length; if (!all) return null;
+  const kana = LETTERS_OF[0][1], own = LETTERS_OF.map(([k, re]): [string, number] => [k, t.match(re)?.length ?? 0]).sort((a, b) => b[1] - a[1])[0];
+  if (own[1] / all > .3) return own[0] === 'Chinese' && (t.match(kana)?.length ?? 0) > 1 ? 'Japanese' : own[0];
+  const [a, b] = small(t); return a[1] >= 2 && a[1] > b[1] ? a[0] : null;
+}
+/** Asked in one language and answered in English, which a small model slips into when the couple's own pages are in it */
+const slipped = (ask: string, said: string): string | null => {
+  const theirs = tongue(ask); if (!theirs || theirs === 'English') return null;
+  const now = tongue(said); return now === 'English' ? theirs : null;
+};
+
+// ---------- Where they live ----------
+
+const LIVES = /\b(?:live|lives|living|moved|moving|relocat\w*|based in|resid\w*|our (?:new )?(?:home|place|apartment|city))\b|住(?:んで|み|む|ん)|引っ?越|暮らし|在住|移住|살(?:아|고|게|아요|았)|이사|거주|住在|搬(?:到|去|家|来)|定居|\bhabit|\bvi(?:s|vons|t) (?:à|en|au|aux)\b|déménag|\bviv(?:o|iamo|e|imos) (?:a|in|en)\b|\babit|trasferi|\bwohn|\bleb(?:e|en|t) (?:in|auf)\b|gezogen|umzieh|\bmudad|\bmudamos|\bmudei|\bmor(?:o|amos|a|ando) (?:em|no|na)\b|\bvivemos\b|نعيش|أعيش|نسكن|أسكن|انتقل|sống ở|chuyển (?:đến|tới)|tinggal di|pindah ke|yaşıyo|taşın|oturuyo|อยู่ที่|ย้าย|жив(?:ем|ём|у)|переехал|mieszka|przeprowadz|\bwoon|verhuisd|\bbor i\b|flyttat/iu;
+/** Asking for a table in Reykjavik isn't moving to Iceland. `asked`: what she'd just written, so that "Tokyo" can answer "where do you live?" */
+export const saysHome = (t: string, asked = ''): boolean => LIVES.test(t) || (t.trim().split(/\s+/).length <= 5 && LIVES.test(asked) && /[?？]/.test(asked));
 
 // ---------- The answer, held against it ----------
 
@@ -114,6 +156,9 @@ export function amiss(ask: string, said: string, ran: readonly string[], given =
     if (who.length) return { why: `You named ${who.join(' and ')}, and that is not among the places you found, nor in anything you were shown. It may have closed, or never have been there. Name only places that are in the list you got. If none of them is what they asked for, say that in a few words and offer the closest one, or look again with other words.`, only: [] };
     if (CLOSE.test(said) && !CLOSE.test(ask) && !CLOSE.test(given.slice(Math.max(0, given.search(/real places are shown|Real places, for you/))))) return { why: 'You wrote how close it is to a station, or how long it takes to get there. You were not told that, and the map does not know it. Say it again without it: what it is, which street, how late it is open, and how far it is when the list says so.', only: [] };
   }
+  if (has('find_spots') && !has('look_up') && !has('read_link') && PRAISE.test(said)) return { why: `You wrote how good it is or how it feels there ("${PRAISE.exec(said)![0]}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
+  const theirs = slipped(ask, said);
+  if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [] };
   if (asksPast(ask) && given) {
     const known = daysIn(given), made = [...daysIn(said)].filter(d => !known.has(d));
     if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [] };

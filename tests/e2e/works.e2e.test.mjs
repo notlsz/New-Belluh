@@ -186,8 +186,8 @@ test('A place she only remembers never goes out, however often she says it', asy
 
 test('Two who start from two places meet halfway, and two an ocean apart hear that it’s a trip', async () => {
   const [me] = await couple(['Maya', 'Dan'], [], false), when = `${dayAt(3)}T19:00`, ask = (where, between) => say(me, `dinner in the middle? [[find_spots ${JSON.stringify({ what: 'noodles', where, between, when })}]]`);
-  const r = await ask('San Francisco', 'San Jose'); assert.equal(r.last.meta.spots[0].name, 'Noodles in the Middle'); assert.match(r.heard('find_spots').private_guidance, /All around Palo Alto, California, US\. That's about halfway: \d+ km from San Francisco, \d+ km from San Jose/);
-  assert.match(JSON.stringify((await ask('San Francisco', 'Le Marais, Paris')).heard('find_spots')), /km apart\. That's a trip, not a dinner halfway/);
+  const r = await ask('San Francisco', 'San Jose'); assert.equal(r.last.meta.spots[0].name, 'Noodles in the Middle'); assert.match(r.heard('find_spots').private_guidance, /All around Palo Alto, California, US\. That's about halfway: for whoever starts in San Francisco it's \d+ miles, for whoever starts in San Jose \d+ miles/);
+  assert.match(JSON.stringify((await ask('San Francisco', 'Le Marais, Paris')).heard('find_spots')), /miles apart\. That's a trip, not a dinner halfway/);
 });
 
 test('A day laid out part by part is theirs until they ask; then the other one sees all of it and says yes', async () => {

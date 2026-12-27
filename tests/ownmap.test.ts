@@ -150,7 +150,7 @@ test('Real places, open when they would go; closed ones are left out unless they
   assert.deepEqual(await names('florist', '2026-12-29T12:00'), ['ACME Floral']);
   assert.deepEqual(await names('Zuni Cafe', '2026-12-29T19:00', 'San Francisco'), ['Zuni Café'], 'closed on a Tuesday, and still the place they asked about');
   const { spots, notes, near } = await spotsFor('ramen', 'the mission sf', { ...US, when: '2026-12-29T19:00' }, f);
-  assert.equal(near, 'Mission District, San Francisco, California, US'); assert.match(notes[0], /^open until 22:00, 50 m away, vegetarian$/); assert.match(notes[1], /^hours not on the map/);
+  assert.equal(near, 'Mission District, San Francisco, California, US'); assert.match(notes[0], /^open until 22:00, around the corner, vegetarian$/); assert.match((await spotsFor('ramen', 'the mission sf', { country: 'JP', tz: 'Asia/Tokyo', when: '2026-12-29T19:00' }, f)).notes[0], /50 m away/, 'in the units of whoever asks'); assert.match(notes[1], /^hours not on the map/);
   assert.deepEqual([spots[0].kind, spots[0].address, spots[0].phone, spots[0].bookable], ['Ramen', '665 Valencia Street, San Francisco', '+14155550134', true]); assert.match(spots[0].map, /google\.com\/maps/);
 });
 
@@ -218,7 +218,7 @@ test('Two front doors: somewhere about as far for both, that has something to go
   // Across the date line the middle isn't on the other side of the world
   const far = await inTheMiddle({ ...oak, name: 'Fiji', lat: -17.7, lng: 178, country: 'FJ' }, { ...oak, name: 'Samoa', lat: -13.8, lng: -172, country: 'WS' }, f); assert.ok(Math.abs(far.lng) > 170, String(far.lng));
   const real = globalThis.fetch;
-  try { globalThis.fetch = f; const said = await spotsForBella('noodles', 'Oakland', { ...US, between: 'San Jose', when: '2026-12-29T19:00' }); assert.ok('list' in said && /about halfway: \d+ km from Oakland, \d+ km from San Jose, as the crow flies/.test(said.list) && /don't know how the trains/.test(said.list)); const apart = await spotsForBella('dinner', 'Oakland', { ...US, between: 'Paris, France' }); assert.ok('why' in apart && /km apart\. That's a trip, not a dinner halfway/.test(apart.why)); } finally { globalThis.fetch = real; forget(); }
+  try { globalThis.fetch = f; const said = await spotsForBella('noodles', 'Oakland', { ...US, between: 'San Jose', when: '2026-12-29T19:00' }); assert.ok('list' in said && /about halfway: for whoever starts in Oakland it's \d+ miles, for whoever starts in San Jose \d+ miles, as the crow flies/.test(said.list) && /don't know how the trains/.test(said.list)); const apart = await spotsForBella('dinner', 'Oakland', { ...US, between: 'Paris, France' }); assert.ok('why' in apart && /miles apart\. That's a trip, not a dinner halfway/.test(apart.why)); } finally { globalThis.fetch = real; forget(); }
 });
 
 test('A day has to hold: no locked doors, and time enough to get from one to the next', () => {

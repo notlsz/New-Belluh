@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, strangers, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksPast, asksShow, asksWeather, daysIn, isStuck, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
 import works from '../src/i18n/ui/works.ts';
 
 const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
@@ -127,4 +127,25 @@ test('How far the station is and how long the train takes is nothing the map tol
   for (const t of bad) assert.match(amiss('dinner in the middle?', t, ['find_spots'], given)?.why ?? '', /how close it is to a station/, t);
   for (const t of ['Ramen Shu is about as far for both of you, some 30 km. I don’t know how the trains run.', '鳥よしは二人とも同じくらいの距離。電車のことは分からない。', 'Ramen Shu is open until nine, 200 m away.', '이 지역에서 제일 늦게까지 하는 곳은 Ramen Shu']) assert.equal(amiss('dinner in the middle?', t, ['find_spots'], given), null, t);
   assert.equal(amiss('something near the station?', 'Ramen Shu. I can’t see how far it is from the station.', ['find_spots'], given), null, 'they brought it up');
+});
+
+test('How good it is and how it feels there: she hasn’t been', () => {
+  const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road; open until 21:00); Delfina (Italian, 18th Street)."}', why = (t: string, ask = 'dinner on Friday?', ran = ['find_spots']) => amiss(ask, t, ran, given)?.why ?? '';
+  for (const t of ['Ramen Shu has rich broth.', 'Delfina has incredible pizza if you want to linger.', 'Ramen Shu, a cozy little spot on Alvarado-Niles Road.', 'Delfina has a great vibe.', 'Delfina a une super ambiance.', 'Delfina, cadre intime.', 'Delfina ha un’atmosfera calda.', 'Delfina hat eine lebendige Atmosphäre.', 'Ramen Shu ist lecker.', 'Ramen Shu, delicioso.', 'Ramen Shuは美味しいよ。', 'Ramen Shu, 분위기 좋은 곳이야', 'Ramen Shu很好吃']) assert.match(why(t), /You haven't been, and nobody told you/, t);
+  for (const t of ['Ramen Shu on Alvarado-Niles Road, open until nine. You both keep writing about noodles.', 'Delfina is Italian, on 18th Street. Which one is quiet the map doesn’t say, so a call will tell.', 'Für einen ruhigen Abend: Delfina, italienisch, 18th Street.', 'Delfina, italien, 18th Street, ouvert jusqu’à 21 h.']) assert.equal(why(t), '', t);
+  assert.equal(why('The house museum has great views.', 'what is it like?', ['find_spots', 'look_up']), '', 'an encyclopedia may have said so');
+});
+
+test('Asked in French, answered in French', () => {
+  const T: [string, string | null][] = [['On dîne où vendredi soir dans la Mission ? Un truc italien ce serait bien', 'French'], ['¿Dónde tomamos una copa el sábado por la noche cerca de la Mission?', 'Spanish'], ['Wo können wir am Freitagabend essen gehen?', 'German'], ['Dove andiamo a cena venerdì sera?', 'Italian'], ['Onde a gente janta na sexta? Algo perto de casa', 'Portuguese'], ['Where should we eat on Friday?', 'English'], ['金曜の夜どこ行く?', 'Japanese'], ['금요일에 어디 갈까', 'Korean'], ['周五晚上去哪吃', 'Chinese'], ['أين نتعشى الليلة؟', 'Arabic'], ['Bu akşam nerede yemek yiyelim, bize yakın bir yer', 'Turkish'], ['Tối nay mình đi ăn ở đâu', 'Vietnamese'], ['ok', null], ['Lolo', null], ['😍', null]];
+  for (const [t, lang] of T) assert.equal(tongue(t), lang, t);
+  assert.match(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina on 18th Street is Italian and it is open until nine.', [])!.why, /They wrote in French and you answered in English/);
+  assert.equal(amiss('On dîne où vendredi soir dans la Mission ?', 'Delfina, sur 18th Street, est ouvert jusqu’à 21 h.', []), null); assert.equal(amiss('Where do we eat?', 'Delfina, on 18th Street.', []), null); assert.equal(amiss('金曜の夜どこ行く?', 'Delfina, 18th Street.', []), null, 'a name and a street are no language');
+});
+
+test('Asking about a place is not living there', () => {
+  for (const t of ['we live in Tokyo', 'I moved to London last week', '来月ソウルに引っ越すよ', '우리 서울에 살아', '我们住在台北', 'On habite à Lyon', 'Viviamo a Milano', 'Wir wohnen in Wien', 'Vivimos en Madrid', 'A gente mora em Lisboa', 'نحن نعيش في دبي']) assert.ok(saysHome(t), t);
+  for (const t of ['Where should we have dinner in Reykjavik tomorrow night?', '금요일 저녁에 나는 강남에서, 남자친구는 인천에서 출발해', 'We are going to Japan in May', 'Book us a table in Paris', 'What time is it in Seoul?']) assert.ok(!saysHome(t), t);
+  assert.ok(saysHome('Tokyo', 'Where do you two live?')); assert.ok(!saysHome('Tokyo', 'Where would you like to go?'));
+  assert.match(amiss('Book us a table at Lolo for Friday at 8', 'Got the table at Lolo for Friday at 8 ready for you.', ['find_table'])!.why, /as if a table were theirs/);
 });
