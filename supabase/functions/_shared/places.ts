@@ -5,10 +5,11 @@
 // website, hours, a map. Only when our own map can't be reached at all is the open map's search asked instead.
 
 import { toE164 } from './vapi.ts';
-import { openAt, clock, type At } from './hours.ts';
+import { openAt, hoursOn, clock, type At } from './hours.ts';
+import { metres, walkMinutes } from './dates.ts';
 import { zoneAt } from './zones.ts';
 import { mapLink } from './region.ts';
-import { placeCalled, reachOf, spotsAround, whereIs, fold, type FoundPlace, type Spotted, type Whereabouts } from './ownmap.ts';
+import { placeCalled, reachOf, spotsAround, whereIs, inTheMiddle, fold, type FoundPlace, type Spotted, type Whereabouts } from './ownmap.ts';
 
 const env = (k: string) => { try { return (globalThis as any).Deno?.env.get(k) ?? undefined; } catch { return undefined; } };
 const OSM = () => env('OSM_SEARCH_BASE') || 'https://nominatim.openstreetmap.org';
@@ -29,6 +30,9 @@ export interface Spot {
   hours: string | null;    // as the place lists them, e.g. "Mo-Su 17:00-22:00"
   map: string;
   bookable: boolean;       // a restaurant, cafe or bar: a table can be booked
+  lat?: number; lng?: number;
+  /** The day they'd go, and when it's open then: pairs of minutes after midnight, none when it's closed all day. The app writes it in their own clock. */
+  on?: { day: string; spans: [number, number][] } | null;
 }
 
 const EAT = /^(restaurant|cafe|bar|pub|biergarten|fast_food|food_court|ice_cream)$/;
@@ -228,7 +232,7 @@ export function choose(list: Spotted[], want: Want, o: { at: At | null; radius: 
 }
 
 /** What Bella is told of what she found. Nobody looked, nothing there and no such place are three different things. */
-export async function spotsForBella(what: string, where: string, w: Whereabouts & { when?: string | null } = {}): Promise<{ spots: Spot[]; list: string; near: string | null } | { why: string }> {
+export async function spotsForBella(what: string, where: string, w: Whereabouts & { when?: string | null; between?: string | null } = {}): Promise<{ spots: Spot[]; list: string; near: string | null } | { why: string }> {
   let got: Looked;
   try { got = await spotsFor(what, where, w); }
   catch (e) {
@@ -237,14 +241,17 @@ export async function spotsForBella(what: string, where: string, w: Whereabouts 
     if (!spots.length) return { why: "The map could not be reached just now, so nobody looked. Say in one short line that you can't look at the moment. If you name anywhere anyway, say that it's from memory and may have closed. Don't try again in this reply." };
     got = { spots, near: where, rough: false, missed: null, notes: spots.map(s => (s.hours ? `hours: ${s.hours}` : 'hours not on the map')) };
   }
-  if (!got.near) return { why: `"${where}" isn't on the map. Try the city alone, or ask in one short question which city it's in.` };
+  if (!got.near) return { why: `"${got.missed ?? where}" isn't on the map. Try the city alone, or ask in one short question which city it's in.` };
   if (!got.spots.length) return { why: `Nothing on the map that is ${what} around ${got.near}${w.when ? ' and open then' : ''}. Try once more with a broader kind of place. The map misses some, so if you still find none, say that you didn't find one, not that there is none, and don't name places from memory as if you had looked.` };
   const list = got.spots.map((s, i) => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''}; ${got.notes[i]})`).join('; ');
-  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}. The hours are what the map says for when they'd go` };
+  const far = (m: number) => (m < 1500 ? 'around the corner' : `${Math.round(m / 1000)} km`), halfway = got.each ? `. That's about halfway: ${far(got.each[0])} from ${where}, ${far(got.each[1])} from ${w.between}, as the crow flies. Say where it is and that it's about as far for both, and that you don't know how the trains or the traffic run` : '';
+  return { spots: got.spots, near: got.near, list: `${list}. All around ${got.near}${halfway}${got.rough ? `: only the city could be found, not "${where}" itself, so say that` : ''}${got.missed ? `. Nothing there is called "${got.missed}": if that was a name they gave, say you didn't find it before offering these` : ''}. The hours are what the map says for when they'd go` };
 }
 
 export interface Looked {
   spots: Spot[]; near: string | null; rough: boolean; notes: string[];
+  /** Two of them set out from two places: how far each is from here, in metres as the crow flies */
+  each?: [number, number];
   /** The words that could have been somebody's name, when nothing there is called that */
   missed: string | null;
 }
@@ -252,19 +259,43 @@ export interface Looked {
  * Real places for what they asked, around where they are, that are open when they'd go. `near` is null when the place they named isn't on any map.
  * Throws when the map can't be reached, so that nobody is told "there is nothing there" when nobody looked.
  */
-export async function spotsFor(what: string, where: string, w: Whereabouts & { when?: string | null; limit?: number } = {}, fetchImpl: typeof fetch = fetch): Promise<Looked> {
-  const at: FoundPlace | null = await placeCalled(where, w, fetchImpl), limit = w.limit ?? 6;
-  if (!at) return { spots: [], near: null, rough: false, notes: [], missed: null };
-  const want = wanted(what), us = at.country === 'US' || at.country === 'CA', then = clockAt(w.when, zoneAt(at.lat, at.lng, at.country));
+export async function spotsFor(what: string, where: string, w: Whereabouts & { when?: string | null; between?: string | null; limit?: number } = {}, fetchImpl: typeof fetch = fetch): Promise<Looked> {
+  const first = await placeCalled(where, w, fetchImpl), limit = w.limit ?? 6;
+  if (!first) return { spots: [], near: null, rough: false, notes: [], missed: null };
+  // Two people, two front doors: somewhere about as far for both
+  const other = w.between ? await placeCalled(w.between, { ...w, near: first }, fetchImpl) : null;
+  if (w.between && !other) return { spots: [], near: null, rough: false, notes: [], missed: w.between };
+  const at: FoundPlace = other ? await inTheMiddle(first, other, fetchImpl) : first, each: [number, number] | undefined = other ? [metres(at, first), metres(at, other)] : undefined;
+  const want = wanted(what), us = at.country === 'US' || at.country === 'CA', tz = zoneAt(at.lat, at.lng, at.country), then = clockAt(w.when, tz), day = /^\d{4}-\d{2}-\d{2}/.exec(w.when ?? '')?.[0] ?? new Intl.DateTimeFormat('en-CA', { timeZone: tz ?? 'UTC' }).format(new Date());
   let radius = at.kind === 'c' || at.kind === 'v' ? 5000 : reachOf(at.kind), got: ReturnType<typeof choose> = [];
   // A few more a little further, and much further only when there's nothing at all
   for (let go = 0; go < 3 && got.length < (go < 2 ? Math.min(limit, 4) : 1); go++, radius *= 2.6) got = choose(await spotsAround(at, radius, fetchImpl), want, { at: then, radius, limit });
   // Close by it's in the same city; further out, whatever town it's really in
   const city = at.parent ?? ('ctvb'.includes(at.kind) ? at.name : null), towns = await Promise.all(got.map(({ s }) => (s.away < (at.parent ? 2500 : 5000) ? city : whereIs(s.lat, s.lng, fetchImpl).then(h => h.city, () => null))));
   const spots = got.map(({ s }, i): Spot => ({
-    name: s.name.slice(0, 80), kind: kindName(s, want).slice(0, 40), address: [s.address, towns[i]].filter(Boolean).join(', ').slice(0, 120) || null, phone: s.phone && toE164(s.phone), website: s.site, hours: s.hours ? s.hours.slice(0, 80) : null,
-    map: mapLink({ name: s.name, at: s.address, lat: s.lat, lng: s.lng }, at.country), bookable: SITS.includes(s.kind) || (us && s.kind === 'food_court'),
+    name: s.name.slice(0, 80), kind: kindName(s, want).slice(0, 40), address: [s.address, towns[i]].filter(Boolean).join(', ').slice(0, 120) || null, phone: s.phone && toE164(s.phone), website: s.site, hours: s.hours ? s.hours.slice(0, 220) : null,
+    lat: s.lat, lng: s.lng, on: (h => (h ? { day, spans: h } : null))(then && hoursOn(s.hours, then)), map: mapLink({ name: s.name, at: s.address, lat: s.lat, lng: s.lng }, at.country), bookable: SITS.includes(s.kind) || (us && s.kind === 'food_court'),
   }));
   const notes = got.map(({ s, open, until }) => [open && until ? `open until ${clock(until)}` : open ? 'open' : open === false ? 'closed at that time' : 'hours not on the map', s.away < 950 ? `${Math.max(50, Math.round(s.away / 50) * 50)} m away` : `${(s.away / 1000).toFixed(1)} km away`, ...s.tags.filter(t => t !== 'wine')].join(', '));
-  return { spots, near: at.label, rough: at.rough, notes, missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
+  return { spots, near: at.label, rough: at.rough, notes, ...(each ? { each } : {}), missed: want.words.length && !got.some(({ s }) => want.words.some(w => ` ${fold(s.name)} ${fold(s.en ?? '')} ${s.cuisine.join(' ')} `.includes(w))) ? want.words.join(' ') : null };
+}
+
+// ---------- A day that holds ----------
+
+/** On foot when it's near, else what a ride through a city takes, getting in and out of it too */
+export const minutesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }): { walk: number | null; takes: number } => {
+  const m = metres(a, b), walk = walkMinutes(m); return { walk: walk <= 40 ? walk : null, takes: Math.min(walk, 12 + Math.round(m / 400)) };
+};
+
+/** What doesn't hold in a day as it's laid out: somewhere that's closed when they'd be there, or further than the time between two parts. In words for Bella, who can put it right. */
+export function wontHold(parts: { at: string; day: string; what: string; place: string | null }[], spots: Spot[]): string[] {
+  const of = (p: { place: string | null }) => (p.place ? spots.find(s => fold(s.name) === fold(p.place!)) ?? null : null), at = (p: { at: string }) => +p.at.slice(0, 2) * 60 + +p.at.slice(3, 5), out: string[] = [];
+  parts.forEach((p, i) => {
+    const s = of(p), when = clockAt(`${p.day}T${p.at}`, null);
+    if (s && when && openAt(s.hours, when, 30).open === false) { const h = hoursOn(s.hours, when); out.push(`${s.name} is closed at ${p.at} that day${h?.length ? ` (open ${h.map(([f, t]) => `${clock(f)} to ${clock(t)}`).join(' and ')})` : ' (closed all day)'}`); }
+    const q = parts[i - 1], r = q && of(q); if (!s || !r || s === r || q.day !== p.day || s.lat == null || r.lat == null) return;
+    const { takes } = minutesBetween({ lat: r.lat, lng: r.lng! }, { lat: s.lat, lng: s.lng! }), gap = at(p) - at(q);
+    if (gap >= 0 && takes > gap - 20) out.push(`${r.name} to ${s.name} takes about ${takes} minutes, and there are ${gap} between ${q.at} and ${p.at}`);
+  });
+  return out.slice(0, 4);
 }

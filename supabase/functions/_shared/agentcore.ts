@@ -24,7 +24,7 @@ import { localized } from './localize.ts';
 import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, dateStatus } from './datesdb.ts';
 import type { DateView } from './dates.ts';
 import { whenText as dateWhen } from './datewords.ts';
-import { PLACES_CREDIT, spotsForBella, type Spot } from './places.ts';
+import { PLACES_CREDIT, minutesBetween, spotsForBella, wontHold, type Spot } from './places.ts';
 import { regionLinks, KITS } from './region.ts';
 import { playlistLinks } from './jarvis.ts';
 import { findResearch } from './research.ts';
@@ -183,7 +183,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
   const spots: Spot[] = [];
   // What she looked at and made this turn: pages of theirs, where she read something, cards for the two of them, a day laid out, a place in the app
   const pages: PageCard[] = [], sources: ActionLink[] = [], undos: { id: string; action: string }[] = [];
-  let parts: string[] = [], settle: string | null = null, go: Go | null = null, day: DayCard | null = null, quiet = false;
+  let parts: string[] = [], settle: string | null = null, go: Go | null = null, day: DayCard | null = null, quiet = false, fixed = false;
   const addProducts = (ps: ShopProduct[]) => { for (const p of ps) { if (products.length >= 4 || products.some(x => x.url === p.url)) continue; products.push(p); links.push({ label: `${p.title}, ${p.price} at ${p.seller}`, url: p.url }); } };
   let shape: Shape | null = null;
   const ran: string[] = [];
@@ -399,7 +399,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           return { ok: true, note: `Real options are shown under your reply as cards with photos, each opening its checkout: ${found.map(p => `${p.piece}: ${p.title} (${p.price}, ${p.seller})`).join('; ')}. Compare in a few lines: your pick for each piece and why it fits them and their space, and the rough total of your picks. Do not paste links or list every card.` };
         }
         case 'find_spots': {
-          const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when });
+          const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when, between: call.between });
           if ('why' in got) return { ok: false, error: got.why };
           const found = got.spots;
           for (const f of found) if (!spots.some(x => x.name === f.name)) spots.push(f);
@@ -553,8 +553,15 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
         case 'lay_out': {
           const d = readDay(call.args, isoToday(ctx.timezone), Object.fromEntries(spots.map(x => [keyOf(x.name), x.map])), keyOf);
           if (typeof d === 'string') return { ok: false, error: d };
+          // A locked door or a walk that can't be made in time: she puts it right herself, once. After that it stands, and she says what to watch.
+          const off = wontHold(d.parts, spots);
+          if (off.length && !fixed) { fixed = true; return { ok: false, error: `This day doesn't hold: ${off.join('; ')}. Change the time, the order or the place (find another one if you need to), and lay it out again.` }; }
+          d.parts.forEach((p, i) => {
+            const by = (x: string | null) => (x ? spots.find(s => keyOf(s.name) === keyOf(x)) : undefined), a = by(d.parts[i - 1]?.place ?? null), b = by(p.place);
+            if (a && b && a !== b && d.parts[i - 1].day === p.day && a.lat != null && b.lat != null) { const { walk } = minutesBetween({ lat: a.lat, lng: a.lng! }, { lat: b.lat, lng: b.lng! }); if (walk) p.walk = walk; }
+          });
           day = d;
-          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. ${channel === 'app' ? `It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again.` : `They are texting and see no card: write the day out, a line for each part with its time and place, then the one thing to know.`} ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
+          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. ${off.length ? `Say what to watch out for: ${off.join('; ')}. ` : ''}${channel === 'app' ? `It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again.` : `They are texting and see no card: write the day out, a line for each part with its time and place, then the one thing to know.`} ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
         }
       }
   }
@@ -828,7 +835,7 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
         return looked.said;
       }
       if (call?.name === 'find_spots') {
-        const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when });
+        const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when, between: call.between });
         if ('why' in got) return { ok: false, error: got.why };
         const found = got.spots;
         if (!usSources.some(x => x.url === PLACES_CREDIT.url)) usSources.push(PLACES_CREDIT);

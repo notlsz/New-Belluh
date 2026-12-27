@@ -110,7 +110,11 @@ export const MORE_ACTIONS = (me: string, partner: string) => `- take_time and la
 
 // ---------- Her calls, held to something ----------
 
-export interface Part { at: string; day: string; what: string; place: string | null; why: string | null; emoji: string; map: string | null }
+export interface Part {
+  at: string; day: string; what: string; place: string | null; why: string | null; emoji: string; map: string | null;
+  /** Minutes on foot from the part before, when both are places she found */
+  walk?: number;
+}
 export interface DayCard { title: string; day: string; parts: Part[] }
 const EMOJI = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*/u;
 const KIND: [RegExp, string][] = [[/coffee|café|cafe|breakfast|brunch|pastr|bak/i, '☕'], [/dinner|lunch|eat|restaurant|noodle|ramen|pizza|taco/i, '🍽️'], [/museum|gallery|art/i, '🖼️'], [/park|garden|walk|hike|beach/i, '🌳'], [/bar|wine|drink|cocktail/i, '🍷'], [/film|movie|cinema|show|concert/i, '🎟️'], [/home|bed|sleep/i, '🏠']];

@@ -455,3 +455,30 @@ export async function whereIs(lat: number, lng: number, fetchImpl: typeof fetch 
   const by = town ?? hood ?? near[0], r = region(by);
   return { neighborhood: hood && hood.name !== city ? hood.name : null, city, metro: hood?.parent && hood.parent !== city ? hood.parent : r !== city ? r : null, region: r, country: near[0].country };
 }
+
+// ---------- Somewhere between two people ----------
+
+/**
+ * A place about as far for both of them that has somewhere to go: of the towns and neighborhoods near the middle, a better known one a little off it
+ * before a village right on it. As the crow flies: nobody here knows how the trains run, and whoever says it says so.
+ */
+export async function inTheMiddle(a: FoundPlace, b: FoundPlace, fetchImpl: typeof fetch = fetch): Promise<FoundPlace> {
+  const whole = metres(a, b); if (whole < 3000) return { ...a, rough: a.rough && b.rough };
+  // Straight through the earth and back up: right also across the date line
+  const xyz = (p: { lat: number; lng: number }) => { const la = p.lat * Math.PI / 180, ln = p.lng * Math.PI / 180; return [Math.cos(la) * Math.cos(ln), Math.cos(la) * Math.sin(ln), Math.sin(la)]; };
+  const [p, q] = [xyz(a), xyz(b)], [x, y, z] = p.map((v, i) => v + q[i]), mid = { lat: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI, lng: Math.atan2(y, x) * 180 / Math.PI };
+  const { around, names } = await readIndex(fetchImpl); regions = names.regions ?? {};
+  let best: (Spelled & { v: number }) | null = null;
+  for (let reach = Math.min(30_000, Math.max(2500, whole * 0.25)); !best && reach < 130_000; reach *= 2.2) {
+    for (const rows of await read('around', blocksAround(around.starts!, mid.lat, mid.lng, reach).slice(0, 60), fetchImpl)) for (const r of rows as AroundRow[]) {
+      const s: Spelled = { name: r[0], lat: r[1] / 1e4, lng: r[2] / 1e4, country: r[3], kind: r[4] as Kind, weight: r[5], parent: r[6] || null, region: r[7] || null };
+      if (s.kind === 'v' && s.weight < 3.4) continue;
+      const da = metres(s, a), dl = metres(s, b); if (metres(s, mid) > reach) continue;
+      const v = Math.min(s.weight, 5.5) - Math.abs(da - dl) / whole * 5 - (da + dl - whole) / whole * 3;
+      if (!best || v > best.v) best = { ...s, v };
+    }
+  }
+  if (!best) return { ...a, ...mid, name: a.name, kind: 'c', rough: true };
+  const r = region(best);
+  return { ...best, rough: false, label: [best.name, best.parent && best.parent !== best.name ? best.parent : null, r && r !== best.name && r !== best.parent ? r : null, best.country].filter(Boolean).join(', ') };
+}

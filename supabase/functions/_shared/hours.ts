@@ -100,18 +100,28 @@ function onDay(rules: Rule[], a: At): Span[] | null {
   return found ?? (rules.length ? [] : null);
 }
 
-/** Open at this moment and for the time they'd stay (90 minutes unless told otherwise)? */
-export function openAt(spec: string | null | undefined, a: At, stay = 90): Open {
-  const unknown: Open = { open: null, until: null };
+function rulesOf(spec: string | null | undefined): Rule[] | null {
   const s = (spec ?? '').trim();
-  if (!s || s.length > 400) return unknown;
+  if (!s || s.length > 400) return null;
   const rules: Rule[] = [];
   for (const p of pieces(s.split('||')[0])) {
     const r = rule(p.text, p.adds);
-    if (r === UNREADABLE) return unknown;
+    if (r === UNREADABLE) return null;
     if (r) rules.push(r);
   }
-  if (!rules.length) return unknown;
+  return rules.length ? rules : null;
+}
+
+/** The hours of one day, in minutes after its midnight (past 1440: into the night). Empty when it's closed all day, null when nobody can tell. */
+export function hoursOn(spec: string | null | undefined, a: At): Span[] | null {
+  const rules = rulesOf(spec), spans = rules && onDay(rules, a);
+  return spans ? [...spans].sort((x, y) => x[0] - y[0]) : null;
+}
+
+/** Open at this moment and for the time they'd stay (90 minutes unless told otherwise)? */
+export function openAt(spec: string | null | undefined, a: At, stay = 90): Open {
+  const unknown: Open = { open: null, until: null }, rules = rulesOf(spec);
+  if (!rules) return unknown;
   const today = onDay(rules, a) ?? [];
   // Last night's hours can run past midnight into this one
   const prev = new Date(Date.UTC(2025, a.month - 1, a.day) - 86_400_000);
