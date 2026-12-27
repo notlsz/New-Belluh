@@ -118,7 +118,7 @@ const forModel = (r: Record<string, unknown>) => {
 };
 
 // Something in her answer can't be so (honest.ts says what). They never see that message.
-const NOT_SO = (why: string) => `[From Belluh, not from them. They have not seen your last message. ${why}]`;
+const NOT_SO = (why: string) => `[From Belluh, not from them. They have not seen your last message. ${why} Then write to them as if for the first time: no sorry, no correction, nothing about this.]`;
 const NUDGE = 'Now reply to them as Belluh, in your own words: one to three natural sentences saying what you did or found and what you would pick. Never quote tool results, their keys or their guidance.';
 
 export interface Step { name: string; args: Record<string, unknown>; state: 'start' | 'done' | 'failed' }
