@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amiss, asksAgain, asksBig, asksPast, asksPlace, asksShow, asksWeather, daysIn, isStuck, listed, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
+import { amiss, asksAgain, asksBig, asksLess, asksPast, asksPlace, asksShow, asksWeather, daysIn, isStuck, listed, saysHome, strangers, tongue, wantsCards } from '../supabase/functions/_shared/honest.ts';
 import { spotsNote } from '../supabase/functions/_shared/places.ts';
 import works from '../src/i18n/ui/works.ts';
 
@@ -120,7 +120,7 @@ test('Every place she names is one she was shown, in any language, and what ever
   const given = `You are Bella. Maya and Dan live in the Mission District, San Francisco. {"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road, Union City; open until 21:00, 200 m away); Mai's Kitchen (Vietnamese, 1630 Decoto Road; open until 23:00); Café Réveille (Cafe); 焼き鳥 鳥よし (Yakitori, 猫実4丁目). All around Union City, California, US."}`;
   const none = [
     'Meet in Union City around Alvarado Niles Road. Ramen Shu is easy, and Mai’s Kitchen is open until 11.', 'Since Saturday looks wet, Cafe Reveille first? Then Vietnamese at Mai\'s Kitchen, Dan would like that.', 'Try Ramen Shu on New Year’s Eve. I\'d call first, OK?',
-    'Ihr könnt euch in Union City treffen: Ramen Shu ist ein Restaurant für einen ruhigen Abend, und Mai\'s Kitchen hat bis 23 Uhr offen.', 'Rendez-vous à Union City : Ramen Shu, ouvert jusqu\'à 21 h.', '「鳥よし」なら23時まで開いてる。ふたりとも同じくらいの距離だよ。', 'Ramen Shu랑 Mai\'s Kitchen, 둘 중에 어디가 좋아?', 'A Negroni on Thursday, then Italian? Both are open.', 'Three of them are open. Which one sounds like you two?'];
+    'Ihr könnt euch in Union City treffen: Ramen Shu ist ein Restaurant für einen ruhigen Abend, und Mai\'s Kitchen hat bis 23 Uhr offen.', 'Rendez-vous à Union City : Ramen Shu, ouvert jusqu\'à 21 h.', '「鳥よし」なら23時まで開いてる。ふたりとも同じくらいの距離だよ。', 'Ramen Shu랑 Mai\'s Kitchen, 둘 중에 어디가 좋아?', 'A Negroni on Thursday, then Italian? Both are open.', 'Hari Sabtu bisa ke Ramen Shu, buka sampai 21.00.', 'Cumartesi için Ramen Shu, 21.00’e kadar açık.', 'Three of them are open. Which one sounds like you two?'];
   for (const t of none) assert.deepEqual(strangers(t, given), [], t);
   const some: [string, string[]][] = [['Men Bei in the Mission has rich broth, or you can grab seats at Mensho Tokyo just up on Geary.', ['Men Bei', 'Mensho Tokyo', 'Geary']], ['Ramen Shu is easy. If it is full, walk over to Din Tai Fung.', ['Din Tai Fung']], ['「一蘭」もいいよ。', ['一蘭']],
     ['Ihr könnt euch bei Ramen Shu treffen oder im Café Einstein Stammhaus, das ist nicht weit.', ['Café Einstein Stammhaus']], ['Sinon, Le Comptoir Général est ouvert.', ['Le Comptoir Général']], ['Prova da Gino Sorbillo, è aperto.', ['Prova da Gino Sorbillo']], ['拉面的话,《大勝軒》不错', ['大勝軒']]];
@@ -139,7 +139,7 @@ test('How far the station is and how long the train takes is nothing the map tol
 
 test('How good it is and how it feels there: she hasn’t been', () => {
   const given = '{"note":"4 real places are shown under your reply as cards: Ramen Shu (Noodle, 34308 Alvarado-Niles Road; open until 21:00); Delfina (Italian, 18th Street)."}', why = (t: string, ask = 'dinner on Friday?', ran = ['find_spots']) => amiss(ask, t, ran, given)?.why ?? '';
-  for (const t of ['Ramen Shu has rich broth.', 'Delfina has incredible pizza if you want to linger.', 'Ramen Shu, a cozy little spot on Alvarado-Niles Road.', 'Delfina has a great vibe.', 'Delfina a une super ambiance.', 'Delfina, cadre intime.', 'Delfina ha un’atmosfera calda.', 'Delfina hat eine lebendige Atmosphäre.', 'Ramen Shu ist lecker.', 'Ramen Shu, delicioso.', 'Ramen Shuは美味しいよ。', '活気があるRamen Shuが近いよ。', 'Delfina if you want a cozy table.', 'Ramen Shu keeps it simple with a great bowl.', 'Delfina est toujours une merveille.', 'Delfina, si vous préférez une ambiance plus animée.', 'Ramen Shu serviert großartiges Essen.', 'Delfina es igualmente acogedora.', 'Ramen Shu, 분위기 좋은 곳이야', 'Ramen Shu很好吃']) assert.match(why(t), /You haven't been, and nobody told you/, t);
+  for (const t of ['Ramen Shu has rich broth.', 'Delfina has incredible pizza if you want to linger.', 'Ramen Shu, a cozy little spot on Alvarado-Niles Road.', 'Delfina has a great vibe.', 'Delfina a une super ambiance.', 'Delfina, cadre intime.', 'Delfina ha un’atmosfera calda.', 'Delfina hat eine lebendige Atmosphäre.', 'Ramen Shu ist lecker.', 'Ramen Shu, delicioso.', 'Ramen Shuは美味しいよ。', '活気があるRamen Shuが近いよ。', 'Delfina if you want a cozy table.', 'Ramen Shu keeps it simple with a great bowl.', 'Delfina est toujours une merveille.', 'Delfina, si vous préférez une ambiance plus animée.', 'Ramen Shu serviert großartiges Essen.', 'Delfina es igualmente acogedora.', 'Ramen Shu, 분위기 좋은 곳이야', 'Ramen Shu很好吃', 'Ramen Shu評價都很不錯', 'Ramen Shu tempat yang nyaman.', 'Ramen Shu مطعم رائع']) assert.match(why(t), /You haven't been, and nobody told you/, t);
   for (const t of ['Ramen Shu on Alvarado-Niles Road, open until nine. You both keep writing about noodles.', 'Delfina is Italian, on 18th Street. Which one is quiet the map doesn’t say, so a call will tell.', 'Für einen ruhigen Abend: Delfina, italienisch, 18th Street.', 'Delfina, italien, 18th Street, ouvert jusqu’à 21 h.']) assert.equal(why(t), '', t);
   assert.equal(why('The house museum has great views.', 'what is it like?', ['find_spots', 'look_up']), '', 'an encyclopedia may have said so');
 });
@@ -176,4 +176,9 @@ test('Somewhere to go is looked for, never remembered', () => {
   const why = (ask: string, said: string, ran: string[] = []) => amiss(ask, said, ran, 'You are Bella.');
   assert.deepEqual([why('명동에서 토요일 저녁에 고기집 찾아줘', '명동 숙성고나 육갑식당이 가깝고 늦은 밤까지 문을 열어요.')?.only, why('명동에서 토요일 저녁에 고기집 찾아줘', '명동 숙성고나 육갑식당이 가깝고 늦은 밤까지 문을 열어요.')?.now], [['find_spots'], true]);
   assert.equal(why('any good ramen near us?', 'Which part of town are you two in?'), null, 'she may ask where'); assert.equal(why('Where should we eat, he never decides?', 'Cards are dealt.', ['settle']), null);
+});
+
+test('“You message me too much” changes how often she writes, not what she says', () => {
+  each(asksLess, ['You message me too much', 'fewer notifications please', 'stop texting me', 'メッセージが多すぎる', '알림이 너무 많아', '消息太多了', "Tu m'écris trop", 'Mi arrivano troppi messaggi', 'Du schreibst mir zu oft', 'Me escribes demasiado', 'Você me manda mensagens demais'], ['He never messages me', 'I love him too much', 'Text Dan that I miss him', 'We message each other all day']);
+  assert.deepEqual([amiss('You message me too much', 'I hear you. I will dial it back.', [])?.only, amiss('You message me too much', 'I hear you. I will dial it back.', [])?.now], [['set_proactivity'], true]); assert.equal(amiss('You message me too much', 'Done. You will hear less from me.', ['set_proactivity']), null);
 });

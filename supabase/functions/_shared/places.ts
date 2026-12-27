@@ -306,7 +306,7 @@ const howFar = (country: string | null | undefined) => (m: number): string => (c
 /** Further apart than this, meeting halfway for the evening is no evening */
 const FAR = 400_000;
 // What people ask for that no map has
-const FEELS: [RegExp, string][] = [[/\b(?:quiet|calm|peaceful|not too loud)\b|静か|落ち着|조용|안정|安静|清静|\bcalme|tranquill|\bruhig|tranquil|\bsossegad/iu, 'is quiet'], [/\bromantic|intimate|ロマンチ|로맨틱|분위기|浪漫|romantiq|intime|romantic|romantisch|rom[aâ]ntic|雰囲気/iu, 'is romantic'], [/\b(?:cozy|cosy|snug)\b|居心地|아늑|温馨|溫馨|\bcosy|accoglient|gemütlich|acogedor|aconcheg/iu, 'is cozy'],
+const FEELS: [RegExp, string][] = [[/\b(?:quiet|calm|peaceful|not too loud)\b|静か|落ち着|조용|안정|安静|清静|\bcalme|tranquill|\bruhig|tranquil|\bsossegad|\btenang|\bsakin|yên tĩnh|\brustig|\bcich|\blugn|هادئ|ησυχ|тих/iu, 'is quiet'], [/\bromantic|intimate|ロマンチ|로맨틱|분위기|浪漫|romantiq|intime|romantic|romantisch|rom[aâ]ntic|雰囲気|\bromantis|رومانسي|lãng mạn/iu, 'is romantic'], [/\b(?:cozy|cosy|snug)\b|居心地|아늑|温馨|溫馨|\bcosy|accoglient|gemütlich|acogedor|aconcheg/iu, 'is cozy'],
   [/\b(?:cheap|affordable|inexpensive|budget)\b|安い|저렴|싼|便宜|pas cher|économique|economic|günstig|billig|\bbarat/iu, 'is cheap'], [/\b(?:outdoor|outside|patio|terrace|al fresco)\b|テラス|屋外|테라스|야외|露天|户外|terrasse|en plein air|terrazza|all['’]aperto|draußen|terraza|al aire libre|ao ar livre/iu, 'has tables outside'], [/\b(?:fancy|upscale|classy)\b|高級|고급|高档|高檔|\bchic\b|elegant|\bschick|\bfino\b|chique/iu, 'is dressed up']];
 export interface Looked {
   spots: Spot[]; near: string | null; rough: boolean; notes: string[];
