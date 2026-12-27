@@ -26,7 +26,10 @@ export const CALM = () => each(BEST(), FAST(), SPARE, OLD());
 export const thinkingFor = (model: string) => (model.startsWith('gemini-2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {});
 
 /** Generation settings per model family: 3.x thinks for itself and wants temperature 1; 2.5 replies straight away. */
-const genFor = (model: string, temperature: number) => (model.startsWith('gemini-2.5') ? { temperature, maxOutputTokens: 8192, ...thinkingFor(model) } : { temperature: 1, maxOutputTokens: 8192 });
+// The spare one, left at its default, does its thinking in the answer: "Do not mention tools. The user is in the Mission, SF. Keep it brief." (the live site, December 27, 2026).
+// Google's own page says that this happens when a model isn't given room to think. "low" is the least that gives it some.
+const room = (model: string) => (model === SPARE ? { thinkingConfig: { thinkingLevel: 'low' } } : {});
+const genFor = (model: string, temperature: number) => (model.startsWith('gemini-2.5') ? { temperature, maxOutputTokens: 8192, ...thinkingFor(model) } : { temperature: 1, maxOutputTokens: 8192, ...room(model) });
 
 // A model that just said no is left alone for a while, by this copy of the server
 const resting = new Map<string, number>();
@@ -132,7 +135,7 @@ export async function chatWithTools(opts: {
   /** Filled with the tools that worked this turn, in order */
   ran?: string[];
   /** Holds an answer against what was asked and which tools ran (honest.ts, amiss). When it can't be so, she's told why and what would make it so. */
-  check?: (said: string, ran: readonly string[], given: string) => { why: string; only: string[]; now?: boolean } | null;
+  check?: (said: string, ran: readonly string[], given: string) => { why: string; only: string[]; now?: boolean; bad?: number } | null;
   /** Only finding out: asked for together, these run together */
   looks?: ReadonlySet<string>;
   /** The tool that says this is a bigger job: from then on more steps, and the best model first */
@@ -199,7 +202,7 @@ export async function chatWithTools(opts: {
     if (tail?.role === 'user') tail.parts = [...tail.parts, { text: NUDGE }]; else contents.push({ role: 'user', parts: [{ text: NUDGE }] });
     const again = await ask(false);
     const retry = again ? words(again) : '';
-    return retry && !looksLikeToolEcho(retry) ? retry : null;
+    return retry && !looksLikeToolEcho(retry) && (opts.check?.(retry, ran, given())?.bad ?? 0) < 3 ? retry : null;
   };
   const has = new Set((opts.tools as { name?: string }[]).map(t => t?.name));
   // What she wrote and nobody saw is not something she was shown, and neither is being told what was wrong with it
@@ -216,6 +219,7 @@ export async function chatWithTools(opts: {
     if (!ok) { missed.add(key); misses.set(name, (misses.get(name) ?? 0) + 1); }
     return { functionResponse: { name, response: forModel(result) } };
   };
+  const tries: { reply: GeminiContent; bad: number }[] = [];
   let told = 0, only: string[] | null = opts.first?.filter(n => has.has(n)) ?? null; if (!only?.length) only = null;
   for (let round = 0; round <= (deep ? 12 : opts.maxRounds ?? 5); round++) {
     if (opts.until && Date.now() > opts.until) return finish(null);
@@ -223,8 +227,14 @@ export async function chatWithTools(opts: {
     if (!reply) return usedTools ? finish(null) : null;
     const calls = (reply.parts ?? []).filter(p => p.functionCall);
     if (!calls.length) {
-      const wrong = told < 2 ? opts.check?.(words(reply), ran, given()) : null;
+      const wrong = opts.check?.(words(reply), ran, given());
       if (!wrong) return finish(reply);
+      tries.push({ reply, bad: wrong.bad ?? 1 });
+      if (told > 1) {
+        // Three times, and something is still off: the one with the least wrong with it, the last of those. What can't be so at all never goes out, and
+        // nothing is said about it: whoever called has words of its own for what was done, or for a bad moment.
+        const best = tries.reduce((a, b) => (b.bad <= a.bad ? b : a)); return best.bad > 2 ? null : finish(best.reply);
+      }
       const back: GeminiContent[] = [{ role: 'model', parts: reply.parts }, { role: 'user', parts: [{ text: NOT_SO(wrong.why) }] }];
       told++; back.forEach(c => unsaid.add(c)); contents.push(...back);
       // Told once, she does it or says something else. If she only says it again, or couldn't have known, she's given nothing but the tools for it.

@@ -180,6 +180,9 @@ test('A place she only remembers never goes out, however often she says it', asy
   assert.ok(first.told.some(t => /You named Men Bei and Mensho Tokyo and Geary, and that is not among the places you found/.test(t)), first.told.at(-1));
   // Said twice, it still isn't something she was shown
   const twice = await ask('ramen, the two of us', 'Men Bei is right there. || Then Men Bei. || Taishoken it is.'); assert.equal(twice.body, 'Taishoken it is.');
+  // Three times over, it's never sent: the cards are there, and words she has for that
+  const never = await ask('ramen, whatever it takes', 'Men Bei. || Really, Men Bei. || Men Bei it is.'); assert.doesNotMatch(never.body, /Men Bei/); assert.match(never.body, /right below/);
+  const notes = await ask('ramen for new year', "Do not mention tools. The user is in the Mission, SF. New Year's Day is a holiday, so bookings are tricky. Keep it brief."); assert.doesNotMatch(notes.body, /the user|mention tools|keep it brief/i); assert.match(notes.body, /right below/);
   assert.equal((await ask('ramen near the station?', 'Taishoken, right by the station.')).body, 'Taishoken, right by the station.', 'they asked about it themselves');
   assert.equal((await ask('ramen then', 'Taishoken, a 5-minute walk from the station. || Taishoken, on Valencia Street.')).body, 'Taishoken, on Valencia Street.');
 });

@@ -2,8 +2,12 @@
 // She gets her real instructions, her real tools and the real loop (gemini.ts); what the tools bring back is made up here, for a couple
 // who don't exist. Prints what she called and said. Run by .github/workflows/ai-check.yml (Actions, "Check the AI answers"), or by hand:
 //   GEMINI_API_KEY=... node --experimental-strip-types scripts/bella-exam.mjs [ask ids, comma separated]
-// It costs about 120 requests of the key's day, so it's run before and after a change to what she can do, not in a loop.
+// It costs about 165 requests. Google's free key gives the whole site 500 a day of the model that answers first and 20 of the best one (its own words
+// when they ran out, December 27, 2026), and couples need them more: once before a merge, and after that only the asks that went wrong.
 globalThis.Deno ??= { env: { get: k => process.env[k] } };
+// Who answered: a slow or an odd answer is often the spare model's
+const real = globalThis.fetch; let who = '';
+globalThis.fetch = async (url, o) => { const r = await real(url, o), m = /models\/([\w.-]+):generateContent/.exec(String(url?.url ?? url))?.[1]; if (m && r.ok) who = m.replace('gemini-', ''); return r; };
 const S = '../supabase/functions/_shared/';
 const agent = await import(`${S}agent.ts`), gemini = await import(`${S}gemini.ts`);
 const maybe = async f => { try { return await import(`${S}${f}`); } catch { return null; } };
@@ -171,7 +175,7 @@ for (const [id, ask, ok, before = []] of run) {
   const said = agent.cleanReply(text ?? ''), took = Date.now() - t, r = { text: said, calls, shown };
   let pass = false; try { pass = !!said && !!ok(r); } catch (e) { console.log('check', id, String(e.message).slice(0, 80)); }
   if (pass) times.push(took); else bad.push(id);
-  console.log(`${pass ? 'ok  ' : 'NO  '}${id.padEnd(9)} ${(took / 1000).toFixed(1)}s [${calls.map(c => `${c.name}${only.length ? JSON.stringify(c.args ?? {}).slice(0, 260) : ''}`).join(' ')}] ${said.replace(/\s+/g, ' ').slice(0, 420)}`);
+  console.log(`${pass ? 'ok  ' : 'NO  '}${id.padEnd(9)} ${(took / 1000).toFixed(1)}s ${who} [${calls.map(c => `${c.name}${only.length ? JSON.stringify(c.args ?? {}).slice(0, 260) : ''}`).join(' ')}] ${said.replace(/\s+/g, ' ').slice(0, 420)}`);
   await new Promise(r => setTimeout(r, Number(process.env.GAP ?? 5000)));
 }
 times.sort((a, b) => a - b);

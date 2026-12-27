@@ -816,15 +816,26 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
   }
 }
 
-// A small model now and then reads its own instructions out loud: on December 27 an answer in Korean began "Always use their names (Maya and Dan). End with a question or next step…"
-const ORDER = /^(?:always|never|only|do not|don['’]t|end with|start with|use|include|keep|say|answer|reply|if they (?:ask|asked|write|want)|if the (?:user|person))\b/i;
-const ABOUT = /\b(?:their names?|the user|the person|the couple|their language|part of the sentence|a tool|the tool|private guidance|moves things forward|under your reply|placeholders?)\b/i;
+// A small model without room to think does its thinking in the answer. The live site, December 27, 2026: "Do not mention tools. The user is in the Mission, SF.
+// New Year's Day is a holiday, so bookings are tricky. Keep it brief." And before an answer in Korean: "Always use their names (Maya and Dan). End with a question…"
+const ORDER = /^(?:always|never|only|do not|don['’]t|avoid|ensure|make sure|remember|end with|start with|use|include|keep|say|answer|reply|respond|if they (?:ask|asked|write|want)|if the (?:user|person))\b/i;
+const ABOUT = /\b(?:tools?|private notes?|guidance|their names?|the user|the person|the couple|their language|part of the sentence|moves things forward|under your reply|placeholders?|markdown|emojis?|bullets?|bullet points?|json|system prompt|the instructions?)\b/i;
+// Said of whoever she's talking to, or of what she's about to do: nobody talks to somebody like that
+const OUTSIDE = /\bthe user\b(?! (?:manual|guide|name|interface))|^(?:okay|ok|alright|so),? (?:the user|i (?:need|should|have) to|let me (?:think|check|see) (?:what|if|the))\b|^(?:i|we) (?:need to|should|must|have to) (?:respond|reply|answer|write back|recommend|output|mention|keep (?:it|this))\b|^(?:the|this) (?:tool|function|response|search result|note|guidance|prompt) (?:returned|says|said|shows|should|is|was|gave)\b/i;
+const MAYBE = /^(?:(?:keep (?:it|this|the (?:reply|answer|tone|response))|be|stay) (?:very |short and )?(?:brief|short|concise|warm|natural|casual|friendly|direct|conversational|specific)|end with|start with|use|include|mention|recommend|name|avoid|offer|suggest|if they)\b/i;
+const sentences = (t: string) => t.split(/(?<=[.!?。！？])\s+|\n+/u).map(x => x.trim()).filter(Boolean);
 let byName: RegExp | null = null;
+const isNote = (x: string): boolean => (byName ??= new RegExp(`\\b(?:${TOOL_DECLARATIONS.map((t: any) => t.name).filter((n: string) => n.includes('_')).join('|')}|private_guidance)\\b`)).test(x) || OUTSIDE.test(x) || (ORDER.test(x) && ABOUT.test(x));
 /** A sentence that's a note to herself, or the name of one of her tools. Null when all of it is for them. */
-export function toHerself(text: string): string | null {
-  byName ??= new RegExp(`\\b(?:${TOOL_DECLARATIONS.map((t: any) => t.name).filter((n: string) => n.includes('_')).join('|')}|private_guidance)\\b`);
-  for (const s of text.split(/(?<=[.!?。！？])\s+|\n+/u)) { const x = s.trim(); if (x && (byName.test(x) || (ORDER.test(x) && ABOUT.test(x)))) return x; }
-  return null;
+export const toHerself = (text: string): string | null => sentences(text).find(isNote) ?? null;
+/** The answer without them. Notes come together: what stands between two of them, and "Keep it brief." after one, goes as well. */
+function withoutNotes(text: string): string {
+  const all = sentences(text), at = all.map((x, i) => (isNote(x) ? i : -1)).filter(i => i >= 0);
+  if (!at.length) return text;
+  let from = at[0], to = at[at.length - 1]; while (from > 0 && MAYBE.test(all[from - 1])) from--;
+  for (let i = to + 1; i < Math.min(all.length, to + 3); i++) if (MAYBE.test(all[i])) to = i;
+  let out = text; for (const x of all.slice(from, to + 1)) out = out.replace(x, ' ');
+  return out;
 }
 
 /** Makes a model reply read like a person wrote it: strips markdown, list bullets, emoji, stray symbols, leaked
@@ -861,7 +872,7 @@ export function cleanReply(text: string): string {
     .replace(/[{}]/g, ' ')
     .replace(/^\s*(?:Bella|Belluh|Assistant)\s*:\s*/i, '');
   // What she was told, read out loud: it goes, whatever else happened
-  for (let n = toHerself(t), k = 0; n && k < 8; n = toHerself(t), k++) t = t.replace(n, ' ');
+  t = withoutNotes(t);
   return t
     .split('\n').map(l => l.replace(/[ \t]{2,}/g, ' ').replace(/\s+([,.!?;:])/g, '$1').replace(/([,;:])(?:\s*[,;:])+/g, '$1').replace(/^[\s,;:]+|[\s,;]+$/g, '').replace(/[,;:]\s*([.!?])/g, '$1')).join('\n')
     .replace(/\n{3,}/g, '\n\n')

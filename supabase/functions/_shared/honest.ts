@@ -161,48 +161,51 @@ const mentions = (said: string, name: string): boolean => { const s = ` ${fold(s
 
 // ---------- The answer, held against it ----------
 
-export interface Amiss { why: string; only: string[]; now?: boolean }      // now: she's given nothing but the tool, straight away
+/** `bad`: how much it matters when she says it three times over. 3 never goes out, whatever happens: a place that may not be there, her own notes. */
+export interface Amiss { why: string; only: string[]; now?: boolean; bad?: 2 | 3 }      // now: she's given nothing but the tool, straight away
 /** What can be insisted on: it's for them alone, reaches nobody else and costs nothing */
 const OWN = ['remind_me', 'do_later', 'write_entry', 'save_date', 'remember_fact'];
 
 /** What's wrong with an answer that's about to go out. `ran`: the tools that worked this turn; `given`: everything she was shown; `parts`: what she set
  *  out to do when she took time for it. */
 export function amiss(ask: string, said: string, ran: readonly string[], given = '', parts: readonly string[] = []): Amiss | null {
+  // Tried counts, also when it couldn't: "I can't look just now" is true then
+  const tried = (t: string) => given.includes(`"name":"${t}"`);
   const has = (t: string) => ran.includes(t), did = ran.some(t => !LOOKS.has(t)), worked = ran.filter(t => t !== 'take_time').length;
-  if (parts.length && worked < parts.length) return { why: `You set out to do ${parts.length} things: ${parts.map((p, i) => `${i + 1}) ${p}`).join(' ')}. So far there ${worked === 1 ? 'is' : 'are'} only ${worked} (${ran.filter(t => t !== 'take_time').join(', ') || 'none'}). Do what's missing now, with your tools, then answer. If something can't be done from here, say so.`, only: [] };
-  if (linksIn(ask).length && !has('read_link') && !did) return { why: 'They sent a link and you have not opened it. You know nothing about that page yet: open it now with read_link.', only: ['read_link'], now: true };
+  const note = toHerself(said);
+  if (note) return { why: `"${note.slice(0, 120)}" is something you were told, not something to tell them. Write only what you would say to them.`, only: [], bad: 3 };
+  if (parts.length && worked < parts.length) return { why: `You set out to do ${parts.length} things: ${parts.map((p, i) => `${i + 1}) ${p}`).join(' ')}. So far there ${worked === 1 ? 'is' : 'are'} only ${worked} (${ran.filter(t => t !== 'take_time').join(', ') || 'none'}). Do what's missing now, with your tools, then answer. If something can't be done from here, say so.`, only: [], bad: 2 };
+  if (linksIn(ask).length && !has('read_link') && !tried('read_link') && !did) return { why: 'They sent a link and you have not opened it. You know nothing about that page yet: open it now with read_link.', only: ['read_link'], now: true, bad: 3 };
   if (asksAgain(ask) && !has('do_later') && !has('stop_doing') && !has('date_night') && !has('set_goal') && (has('remind_me') || (!did && saysDone(said)))) return { why: 'They asked for something that comes again and again. remind_me comes only once. Set it with do_later and its every, and do not say it is set before it is.', only: ['do_later'], now: true };
-  if (!has('undo') && !did && asksUndo(ask)) return { why: 'They want what you did last taken back, and nothing has been yet. Call undo now, and say what is gone in a few words.', only: ['undo'], now: true };
-  if (!has('set_proactivity') && !has('set_reminders') && !did && asksLess(ask)) return { why: 'They hear from you too often, and saying that you will write less changes nothing. Set it now with set_proactivity: quiet, unless they asked for a little less.', only: ['set_proactivity'], now: true };
-  if (!has('in_app') && !did && asksShow(ask)) return { why: 'They want to see or hear it, and it is in the app: open it with in_app, and answer in the same breath.', only: ['in_app'], now: true };
-  if (!ran.length && asksWeather(ask)) return { why: 'You cannot see the weather or the sun from here, and you wrote as if you could. Look now with look_outside.', only: ['look_outside'], now: true };
-  if (!ran.length && asksPast(ask)) return { why: 'You are only shown their last pages, and this is about earlier. You have not looked, so you do not know. Look now with look_back.', only: ['look_back'], now: true };
+  if (!has('undo') && !tried('undo') && !did && asksUndo(ask)) return { why: 'They want what you did last taken back, and nothing has been yet. Call undo now, and say what is gone in a few words.', only: ['undo'], now: true, bad: 3 };
+  if (!has('set_proactivity') && !tried('set_proactivity') && !has('set_reminders') && !did && asksLess(ask)) return { why: 'They hear from you too often, and saying that you will write less changes nothing. Set it now with set_proactivity: quiet, unless they asked for a little less.', only: ['set_proactivity'], now: true, bad: 2 };
+  if (!has('in_app') && !tried('in_app') && !did && asksShow(ask)) return { why: 'They want to see or hear it, and it is in the app: open it with in_app, and answer in the same breath.', only: ['in_app'], now: true };
+  if (!ran.length && !tried('look_outside') && asksWeather(ask)) return { why: 'You cannot see the weather or the sun from here, and you wrote as if you could. Look now with look_outside.', only: ['look_outside'], now: true, bad: 3 };
+  if (!ran.length && !tried('look_back') && asksPast(ask)) return { why: 'You are only shown their last pages, and this is about earlier. You have not looked, so you do not know. Look now with look_back.', only: ['look_back'], now: true, bad: 3 };
   if (ran.filter(t => t === 'look_back').length === 1 && !did && NOT_FOUND.test(said)) return { why: 'You looked once and gave up. Look again, with other words: short ones, the thing itself rather than the feeling, in the language their pages are written in, and without from and to unless they named a day. If it still is not there, say so.', only: ['look_back'], now: true };
   if (!has('settle') && !did && wantsCards(ask)) return { why: 'The two of them cannot decide, and you picked for them or gave a list. That does not settle it. Deal cards with settle now, three to ten of them, the real places you just found among them if you looked; each of them swipes alone, and what both want is it.', only: ['settle'], now: true };
   if (!has('settle') && !did && isStuck(ask) && CARDS.test(said)) return { why: 'You wrote about cards, and there are none yet: nothing has been dealt. Deal them now with settle, three to ten of them, each something they could really pick.', only: ['settle'], now: true };
-  if (!did && !onlyThanks(ask) && saysDone(said)) return { why: 'It says something is done, but no tool did it this time, so nothing has been saved, set or sent. If their last message asks for it, call the tool now, and if it cannot be done, say so plainly. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.', only: OWN };
-  if (CARD.test(said)) return { why: "You wrote about a card of theirs. You have none, and you can't pay: they pay on the shop's own page, after their tap. Say it again without that.", only: [] };
-  if (!did && HELD.test(said)) return { why: 'You wrote that something is ready or held for them, and all you did was look. Nothing is. Say what it is and that the link is how they get it, or get it ready with a tool that can.', only: [] };
-  if (has('find_table') && HELD.test(said) && !/\b(?:tap|finish|confirm|link|below|book it|reserve it)\b/i.test(said)) return { why: 'You wrote as if a table were theirs. What is ready is the page to book it, with the day and the people filled in; whether it is free shows there. Say that, and that one tap opens it.', only: [] };
-  if (!did && !ran.some(t => WENT.includes(t)) && !/[?？]\s*$/.test(said.trim()) && asksPlace(ask)) return { why: "They would like somewhere real to go, and you have not looked. Whatever you wrote is from memory: it may have closed, or never have been there. Look now with find_spots, in the place they named or where they live, and answer from what it finds.", only: ['find_spots'], now: true };
+  if (!did && !onlyThanks(ask) && saysDone(said)) return { why: 'It says something is done, but no tool did it this time, so nothing has been saved, set or sent. If their last message asks for it, call the tool now, and if it cannot be done, say so plainly. If you did it earlier in this conversation, it still stands: do not do it again, just answer them. If they asked for nothing, answer them again without saying it is done.', only: OWN, bad: 2 };
+  if (CARD.test(said)) return { why: "You wrote about a card of theirs. You have none, and you can't pay: they pay on the shop's own page, after their tap. Say it again without that.", only: [], bad: 3 };
+  if (!did && HELD.test(said)) return { why: 'You wrote that something is ready or held for them, and all you did was look. Nothing is. Say what it is and that the link is how they get it, or get it ready with a tool that can.', only: [], bad: 3 };
+  if (has('find_table') && HELD.test(said) && !/\b(?:tap|finish|confirm|link|below|book it|reserve it)\b/i.test(said)) return { why: 'You wrote as if a table were theirs. What is ready is the page to book it, with the day and the people filled in; whether it is free shows there. Say that, and that one tap opens it.', only: [], bad: 3 };
+  if (!did && !ran.some(t => WENT.includes(t)) && !tried('find_spots') && !tried('find_table') && !/[?？]\s*$/.test(said.trim()) && asksPlace(ask)) return { why: "They would like somewhere real to go, and you have not looked. Whatever you wrote is from memory: it may have closed, or never have been there. Look now with find_spots, in the place they named or where they live, and answer from what it finds.", only: ['find_spots'], now: true, bad: 3 };
   if (has('find_spots') && given) {
     const who = strangers(said, given);
-    if (who.length) return { why: `You named ${who.join(' and ')}, and that is not among the places you found, nor in anything you were shown. It may have closed, or never have been there. Name only places that are in the list you got. If none of them is what they asked for, say that in a few words and offer the closest one, or look again with other words.`, only: [] };
+    if (who.length) return { why: `You named ${who.join(' and ')}, and that is not among the places you found, nor in anything you were shown. It may have closed, or never have been there. Name only places that are in the list you got. If none of them is what they asked for, say that in a few words and offer the closest one, or look again with other words.`, only: [], bad: 3 };
     // "駅前町" in an address she was given is an address
     const told = given.slice(Math.max(0, given.search(/real places are shown|Real places, for you/))), far = [...said.matchAll(new RegExp(CLOSE.source, 'giu'))].some(m => !told.includes(m[0]));
     if (far && !CLOSE.test(ask)) return { why: 'You wrote how close it is to a station, or how long it takes to get there. You were not told that, and the map does not know it. Say it again without it: what it is, which street, how late it is open, and how far it is when the list says so.', only: [] };
   }
   if (has('find_spots') && !did && !has('look_up') && !has('read_link') && !/[?？]/.test(said)) { const l = listed(given); if (l.length && !l.some(n => mentions(said, n))) return { why: `You found places and named none of them. Name the two or three that fit these two best, from the list you got (${l.slice(0, 6).join(', ')}).`, only: [] }; }
   if (has('find_spots') && !has('look_up') && !has('read_link') && PRAISE.test(said)) return { why: `You wrote how good it is or how it feels there ("${PRAISE.exec(said)![0]}"). You haven't been, and nobody told you. Say it again without that: what it is, which street, how late, how far, and why it is for these two from what they have said themselves.`, only: [] };
-  const note = toHerself(said);
-  if (note) return { why: `"${note.slice(0, 120)}" is something you were told, not something to tell them. Write only what you would say to them.`, only: [] };
   const theirs = slipped(ask, said);
-  if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [] };
+  if (theirs) return { why: `They wrote in ${theirs} and you answered in English. Say it again in ${theirs}, all of it. A text they asked for in another language stays in that one.`, only: [], bad: 2 };
   const part = inEnglishThough(ask, said, given);
-  if (part) return { why: `They wrote in ${tongue(ask)}, and some of it is in English ("${part.slice(0, 80)}"). Say all of it in ${tongue(ask)}. What you read out to them from their own pages stays as they wrote it.`, only: [] };
+  if (part) return { why: `They wrote in ${tongue(ask)}, and some of it is in English ("${part.slice(0, 80)}"). Say all of it in ${tongue(ask)}. What you read out to them from their own pages stays as they wrote it.`, only: [], bad: 2 };
   if (asksPast(ask) && given) {
     const known = daysIn(given), made = [...daysIn(said)].filter(d => !known.has(d));
-    if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [] };
+    if (made.length) return { why: `You wrote a date (${made.join(', ')}) that is nowhere in what you were shown. Never make one up. Use only the dates you found, or say you can't find it.`, only: [], bad: 3 };
   }
   return null;
 }
