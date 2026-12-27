@@ -34,6 +34,8 @@ export class Hold {
   told(s: Side, sec: number, moved: number): void { const a = (this.said[s] ??= []); if (sec >= 0 && sec < 600) { while (a.length <= sec) a.push(0); a[sec] = Math.max(0, Math.min(9, Math.round(moved) || 0)); } }
   /** How much a thumb that's on this phone moved in one second, to be told to the other one */
   moved(s: Side, sec: number): number { return moves(this.way[s][sec] ?? 0); }
+  /** Whatever has that half down goes up: a phone put away, or a tap that ends it */
+  leave(s: Side, now: number): void { const t = this.t[s]; if (t && t.up === null) this.lift(t.id, now); }
   /** Ask it often: that's how it knows that a thumb isn't coming back */
   tick(now: number): Phase {
     if (this.phase !== 'both') return this.phase; const [a, b] = this.t as [Thumb, Thumb], ups = [a.up, b.up];

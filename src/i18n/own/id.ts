@@ -51,5 +51,12 @@ const w: OwnWords = {
     docTitle: 'Kayak apa bunyi genggaman kalian?', docLine: 'Satu HP, satu jempol seorang. Selama tangan kalian bergenggaman, lagunya main. Besok lanjut dari situ.', askB: 'Lagunya main sampai salah satu lepas. Di detik keenam, semuanya masuk.', text: ['Begini bunyi ciuman kami. Kalian?', 'Begini bunyi pelukan kami. Kalian?', 'Begini bunyi genggaman kami. Kalian?'], yours: 'Punya kalian bunyinya kayak apa?', ready: 'Sudah jadi. Unggah', send: 'Kirim', everyB: 'Sekali sehari, di jam yang nggak ada yang tahu, HP kalian berdua bilang: sekarang. Cari satu sama lain, taruh satu jempol seorang di HP yang sama, dan lagu kalian lanjut dari tempat berhentinya. Sebulan, jadi satu lagu utuh.',
     open: ['Kayak apa bunyi ciuman kalian?', 'Kayak apa bunyi pelukan kalian?', 'Kayak apa bunyi genggaman kalian?'], openB: 'Satu HP, satu jempol seorang. Yang memainkannya kalian berdua.', openGo: 'Kencangkan suaranya', hear: 'Dengar lagi', play: 'Dengarkan', hush0: 'Stop', skip: 'Lewati', turn: 'Giliran kalian', sent: 'Begini bunyinya {a} dan {b}.', sentOne: ['Begini bunyi sebuah ciuman.', 'Begini bunyi sebuah pelukan.', 'Begini bunyi genggaman tangan.'], song: 'Lagu kalian sekarang {t}.', whole: 'Lagu ke-{n} sudah jadi.', more: ['{n} detik lagi, masuk bait pertama.', '{n} detik lagi, masuk reff.', '{n} detik lagi, masuk bait kedua.', '{n} detik lagi, reff-nya balik.', '{n} detik lagi, masuk bagian yang tenang.', '{n} detik lagi, masuk reff terakhir.', '{n} detik lagi, lagunya jadi.'],
   },
+  far: {
+    go: 'Dari jauh', ask: 'Tetap bergandengan, walau jauh.', askB: 'Dua HP, satu jempol di masing-masing. Lagunya main selama nggak ada yang lepas.', tell: 'Kirim tautannya',
+    tellText: 'Jempolku sudah di sini. Jempolmu mana?', stay: 'Biarkan ini terbuka. Mulai begitu kalian berdua ada di sini.', both: 'Kalian berdua sudah di sini. Taruh jempolmu.', yours: 'Jempol yang satu sudah di sana. Sekarang jempolmu.',
+    on: 'Jangan dilepas.', shut: 'Tutup mata. Siapa yang lepas duluan, selesai.', keys: 'Bukan layar sentuh? Tahan tombol spasi.', gap: 'Ada celah di tengahnya, karena kalian nggak di ruangan yang sama.',
+    full: 'Di sini sudah ada dua orang.', off: 'Nggak ada koneksi. Dicoba lagi.', back: 'Ternyata seruangan', link: '{name} lagi jauh, jempolnya sudah menunggu.',
+    linkOne: 'Ada yang lagi jauh, jempolnya sudah menunggu.', post: 'Begini bunyi kami bergandengan dari jauh. Kalau kamu, sama siapa?',
+  },
 };
 export default w;

@@ -4,6 +4,8 @@ import { GONE, QUIET, Room, type Told } from '../src/lib/far/room.ts';
 import { Hold } from '../src/lib/kiss/hold.ts';
 import { read, write, type Side } from '../src/lib/kiss/kiss.ts';
 import { apartOf } from '../src/lib/kiss/print.ts';
+import { farIn, farLink, newRoom } from '../src/lib/far/link.ts';
+import { realFirst } from '../src/lib/kiss/wall.ts';
 
 /** Two phones and the line between them, with a clock of their own each and a line that takes its time */
 function two({ skew = 0, delay = 40, days = 12 as number | null } = {}) {
@@ -34,7 +36,7 @@ test('A thumb on each, and both phones make the same thing of it', () => {
 
 test('A tunnel, a pocket, a phone switched off: it ends, on both, about when it did', () => {
   const x = two(); x.a.open(); x.b.open(); x.pass(600); x.a.down(0, 0); x.b.down(0, 0); x.pass(100); assert.deepEqual([x.a.here, x.b.here], ['down', 'down']); x.cut(true); x.pass(QUIET + 600);
-  for (const h of x.heard) assert.ok(h.some(e => e.k === 'up')); assert.deepEqual([x.a.here, x.b.here], ['out', 'out']); x.cut(false); x.pass(4000); assert.deepEqual([x.a.here, x.b.here], ['in', 'in'], 'and they find each other again');
+  for (const h of x.heard) assert.ok(h.some(e => e.k === 'up')); assert.deepEqual([x.a.here, x.b.here], ['out', 'out']); x.a.up(); x.cut(false); x.pass(4000); assert.deepEqual([x.a.here, x.b.here], ['down', 'in'], 'and they find each other again: a thumb that never went up is still there');
   x.b.bye(); x.pass(100); assert.equal(x.a.here, 'out');
 });
 
@@ -56,4 +58,13 @@ test('A gap is as wide as the days, never without a picture, and a line without 
   assert.equal(apartOf(undefined), 0); const w = [0, 1, 7, 30, 365].map(apartOf); assert.deepEqual([...w].sort((a, b) => a - b), w); assert.ok(w[0] > .04 && w[4] < .27);
   const k = { ms: 4200, act: 'hands' as const, first: 0 as const, let: 1 as const, wait: 300, at: [[0, 0], [1, 1]] as [[number, number], [number, number]], shake: [[1, 2, 3, 4, 5], [0, 0, 0, 0, 0]] as [number[], number[]] };
   assert.equal(read(write(k))!.far, undefined); assert.ok(!('far' in read(write(k))!)); for (const far of [0, 12, 400, 999]) assert.equal(read(write({ ...k, far }))!.far, far); assert.equal(read(write({ ...k, far: 5000 }))!.far, 999); assert.equal(read(`${write(k)}-abc`), null);
+});
+
+test('The way in is behind the #, and whatever else is there is nobody’s name', () => {
+  const room = newRoom(), url = farLink('https://belluh.com', '/kiss', { room, name: 'Sam', color: 'sky' }); assert.match(room, /^[a-z2-9]{20}$/); assert.notEqual(room, newRoom()); assert.equal(new URL(url).pathname + new URL(url).search, '/kiss');
+  assert.deepEqual(farIn(new URL(url).hash), { room, name: 'Sam', color: 'sky' }); assert.deepEqual(farIn(`#far=${room}&n=http://x.co&c=<b>`), { room, name: '', color: null }); for (const h of ['', '#far=', '#far=../../x', `#k=k1`, `#far=${room}x`]) assert.equal(farIn(h), null, h);
+});
+
+test('Of a day with both, the real one hangs', () => {
+  const h = (id: string, ms: number, far: number | null) => ({ id, day: '2026-12-27', at: 1, line: '', late: null, paid: 0, owner: 'a', far, closed: false, kiss: { ms } }) as any; assert.deepEqual([h('a', 60_000, 4), h('b', 2000, null), h('c', 9000, null)].sort(realFirst).map(x => x.id), ['c', 'b', 'a']);
 });

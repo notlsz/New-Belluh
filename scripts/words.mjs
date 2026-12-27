@@ -16,7 +16,7 @@ export const GROUPS = {
   ask: ['ask'],
   draw: ['draw'],
   word: ['word'],
-  kiss: ['kiss'],
+  kiss: ['kiss', 'far'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],
   careers: ['careersPage'],

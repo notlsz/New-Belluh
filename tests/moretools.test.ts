@@ -30,7 +30,7 @@ test('every tool she has is known by name once, and a call that makes no sense i
 });
 
 test('What she can open is what the app can open, and nothing makes a sound by itself', () => {
-  assert.deepEqual([...PLACES], [...OPENS]); assert.ok(isPlace('museum') && !isPlace('/admin') && !isPlace(null)); assert.deepEqual(OPENS.filter(p => !opensByItself(p)), ['kiss', 'song']);
+  assert.deepEqual([...PLACES], [...OPENS]); assert.ok(isPlace('museum') && !isPlace('/admin') && !isPlace(null)); assert.deepEqual(OPENS.filter(p => !opensByItself(p)), ['kiss', 'afar', 'song']);
 });
 
 test('Her steps, a line for each kind of thing: side by side they’re one line, and a tick only when all of it is done', () => {

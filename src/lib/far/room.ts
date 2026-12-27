@@ -17,7 +17,7 @@ const ID = /^[0-9a-z-]{4,40}$/i;
 export class Room {
   here: Here = 'out'; them: Who = { name: '', color: null }; /** Somebody else is with the one who sent the link */ full = false; /** Days since the two were last in one room, as the one who knows says */ days: number | null;
   /** Their clock less ours */ skew = 0;
-  private peer: string | null = null; private last = 0; private hello = -Infinity; private best = Infinity; private pings = 0; private mine = false; private ears = new Set<(e: Told) => void>();
+  private peer: string | null = null; private last = 0; private hello = -Infinity; private best = Infinity; private pings = 0; private mine: { t: number; x: number; y: number } | null = null; private ears = new Set<(e: Told) => void>();
   readonly id: string; readonly side: Side; private me: Who; private out: (w: Word) => void; private now: () => number;
   /** `side`: 0 asks, and has the last word on what it was; 1 comes to them */
   constructor(o: { id: string; side: Side; me: Who; days?: number | null; out: (w: Record<string, unknown>) => void; now: () => number }) { this.id = o.id; this.side = o.side; this.me = o.me; this.days = o.days ?? null; this.out = o.out as (w: Word) => void; this.now = o.now; }
@@ -28,9 +28,11 @@ export class Room {
   private go(h: Here) { if (this.here !== h) { this.here = h; this.tell({ k: 'here' }); } }
   /** The line is open, or is open again */
   open(): void { this.greet(); }
+  /** Somebody has just written their name down */
+  iAm(me: Who): void { if (me.name === this.me.name && me.color === this.me.color) return; this.me = me; this.greet(this.here !== 'out'); }
   /** What this phone's own thumb does. `x`, `y`: from where its thumb is drawn, in thumbs. */
-  down(x: number, y: number): void { this.mine = true; this.say('down', { t: this.now(), x, y }); }
-  up(): void { if (!this.mine) return; this.mine = false; this.say('up', { t: this.now() }); }
+  down(x: number, y: number): void { this.mine = { t: this.now(), x, y }; this.say('down', { ...this.mine }); }
+  up(): void { if (!this.mine) return; this.mine = null; this.say('up', { t: this.now() }); }
   sec(i: number, m: number): void { this.say('sec', { i, m }); }
   done(id: string, line: string): void { this.say('done', { id, l: line }); }
   bye(): void { this.say('bye'); }
@@ -48,7 +50,9 @@ export class Room {
     this.last = at;
     if (w.k === 'hi') {
       this.them = { name: nameFrom(typeof w.n === 'string' ? w.n : '') ?? '', color: typeof w.c === 'string' && /^[a-z0-9-]{2,16}$/.test(w.c) ? w.c : null }; const d = num(w.d, 0, 999); if (this.side === 1 && d !== null) this.days = Math.round(d); this.full = false;
-      if (!w.b) this.greet(true); if (this.here === 'out') this.go('in'); else this.tell({ k: 'here' }); if (this.pings < 4) this.ping(); return;
+      if (!w.b) this.greet(true); const met = this.here === 'out'; if (met) this.go('in'); else this.tell({ k: 'here' }); if (this.pings < 4) this.ping();
+      // A thumb that was there before them is still there
+      if (met && this.mine) this.say('down', { ...this.mine }); return;
     }
     if (w.k === 'ping') { const t = num(w.t, 0, 1e13); if (t !== null) this.say('pong', { t, r: at }); return; }
     if (w.k === 'pong') { const t = num(w.t, 0, 1e13), r = num(w.r, 0, 1e13); if (t === null || r === null) return; const trip = at - t; if (trip >= 0 && trip < this.best) { this.best = trip; this.skew = r - (t + at) / 2; } if (this.pings < 4) this.ping(); return; }

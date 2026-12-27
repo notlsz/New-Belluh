@@ -52,5 +52,12 @@ const w: OwnWords = {
     docTitle: 'Cum sună sărutul vostru?', docLine: 'Un singur telefon, câte un deget mare. Sărutați-vă, și melodia voastră cântă cât ține sărutul. Mâine continuă de acolo.', askB: 'Cântă până se ridică un deget. La șase secunde intră toată lumea.', text: ['Așa sună sărutul nostru. Al vostru?', 'Așa sună îmbrățișarea noastră. A voastră?', 'Așa sunăm de mână. Voi?'], yours: 'Voi cum sunați?', ready: 'E gata. Postează', send: 'Trimite', everyB: 'O dată pe zi, la o oră pe care n-o știe nimeni, amândouă telefoanele spun: acum. Vă căutați, puneți câte un deget mare pe același telefon, și melodia voastră continuă de unde a rămas. Într-o lună e întreagă.',
     open: ['Cum sună sărutul vostru?', 'Cum sună îmbrățișarea voastră?', 'Cum sună când vă țineți de mână?'], openB: 'Un singur telefon, câte un deget mare. De cântat, cântați voi.', openGo: 'Dați mai tare', hear: 'Ascultă', play: 'Ascultă', hush0: 'Stop', skip: 'Sari peste', turn: 'E rândul vostru', sent: 'Așa sună {a} și {b}.', sentOne: ['Așa sună un sărut.', 'Așa sună o îmbrățișare.', 'Așa sună când te ții de mână.'], song: 'Melodia voastră are {t}.', whole: 'Melodia nr. {n} e gata.', more: ['Încă {n} s și începe prima strofă.', 'Încă {n} s și vine refrenul.', 'Încă {n} s și începe a doua strofă.', 'Încă {n} s și revine refrenul.', 'Încă {n} s și vine partea liniștită.', 'Încă {n} s și vine ultimul refren.', 'Încă {n} s și e gata.'],
   },
+  far: {
+    go: 'De la distanță', ask: 'De mână, chiar și de departe.', askB: 'Două telefoane, pe fiecare câte un deget mare. Cântă cât timp nimeni nu dă drumul.', tell: 'Trimite linkul',
+    tellText: 'Degetul meu e aici. Al tău unde e?', stay: 'Lasă pagina deschisă. Începe când sunteți aici în doi.', both: 'Sunteți aici în doi. Pune degetul mare.', yours: 'Celălalt deget e la locul lui. Acum al tău.',
+    on: 'Nu da drumul.', shut: 'Ochii închiși. Primul deget ridicat încheie totul.', keys: 'Fără ecran tactil? Ține apăsată bara de spațiu.', gap: 'E un gol la mijloc, pentru că nu sunteți în aceeași cameră.',
+    full: 'Aici sunt deja două persoane.', off: 'Fără conexiune. Se încearcă din nou.', back: 'De fapt, aceeași cameră', link: '{name} e departe și nu dă drumul.',
+    linkOne: 'Cineva e departe și nu dă drumul.', post: 'Așa sunăm noi, de mână de la distanță. Tu cu cine?',
+  },
 };
 export default w;

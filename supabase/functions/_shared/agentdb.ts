@@ -191,11 +191,13 @@ export async function buildUsSystem(ctx: Ctx): Promise<string> {
 /** The kiss of the day (docs/kiss.md), in numbers: how many, today's, the longest, what's owed. Nothing until there's been one. */
 async function kissesOf(ctx: Ctx): Promise<string | null> {
   if (!ctx.partnerId || !ctx.partnerName) return null; const two = [ctx.userId, ctx.partnerId], cols = 'owner, day, ms, line', d = localDateParts(new Date(), ctx.timezone);
-  const [{ data: rows, count, error }, { data: best }, { data: owed }] = await Promise.all([
-    db.from('kisses').select(cols, { count: 'exact' }).in('owner', two).order('at', { ascending: false }).limit(20), db.from('kisses').select(cols).in('owner', two).order('ms', { ascending: false }).limit(1), db.rpc('kiss_owed', { p_me: ctx.userId, p_them: ctx.partnerId }),
+  const [{ data: rows, count, error }, { data: best }, { data: away, count: open }, { data: owed }] = await Promise.all([
+    db.from('kisses').select(cols, { count: 'exact' }).in('owner', two).is('far', null).order('at', { ascending: false }).limit(20), db.from('kisses').select(cols).in('owner', two).is('far', null).order('ms', { ascending: false }).limit(1),
+    db.from('kisses').select(`${cols}, closed_at`, { count: 'exact' }).in('owner', two).not('far', 'is', null).order('at', { ascending: false }).limit(200), db.rpc('kiss_owed', { p_me: ctx.userId, p_them: ctx.partnerId }),
   ]);
   if (error) return null; const due = (who: string) => ((owed ?? []) as { who: string }[]).filter(o => o.who === who).length;
-  return kissLine((rows ?? []) as KissRow[], count ?? 0, (best?.[0] as KissRow | undefined) ?? null, [{ name: ctx.myName, n: due(ctx.userId) }, { name: ctx.partnerName, n: due(ctx.partnerId) }], { [ctx.userId]: ctx.myName, [ctx.partnerId]: ctx.partnerName }, `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`);
+  return kissLine((rows ?? []) as KissRow[], count ?? 0, (best?.[0] as KissRow | undefined) ?? null, [{ name: ctx.myName, n: due(ctx.userId) }, { name: ctx.partnerName, n: due(ctx.partnerId) }], { [ctx.userId]: ctx.myName, [ctx.partnerId]: ctx.partnerName }, `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`,
+    open ? { open: (away ?? []).filter(k => !k.closed_at).length, last: (away?.[0] as KissRow | undefined) ?? null } : null);
 }
 
 export async function couplePlans(ctx: Ctx): Promise<PlanRow[]> {

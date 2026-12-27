@@ -52,5 +52,12 @@ const w: OwnWords = {
     docTitle: 'Hvordan høres kysset deres ut?', docLine: 'En tommel hver på samme telefon. Kyss, og dere spiller en sang så lenge det varer. I morgen fortsetter den derfra.', askB: 'Den spiller til en av dere slipper. Etter seks sekunder kommer alle inn.', text: ['Sånn høres kysset vårt ut. Hvordan høres deres ut?', 'Sånn høres klemmen vår ut. Hvordan høres deres ut?', 'Sånn høres vi ut hånd i hånd. Og dere?'], yours: 'Hvordan høres dere ut?', ready: 'Ferdig. Legg ut', send: 'Send', everyB: 'Én gang om dagen, på et tidspunkt ingen vet, sier begge telefonene: nå. Dere finner hverandre, legger en tommel hver på samme telefon, og sangen deres fortsetter der den slapp. På en måned blir det en hel sang.',
     open: ['Hvordan høres kysset deres ut?', 'Hvordan høres klemmen deres ut?', 'Hvordan høres det ut når dere holder hender?'], openB: 'Én telefon, en tommel hver. Det er dere to som spiller.', openGo: 'Skru opp lyden', hear: 'Hør igjen', play: 'Hør', hush0: 'Stopp', skip: 'Hopp over', turn: 'Deres tur', sent: 'Sånn høres {a} og {b} ut.', sentOne: ['Sånn høres et kyss ut.', 'Sånn høres en klem ut.', 'Sånn høres det ut å holde hender.'], song: 'Sangen deres er {t} lang.', whole: 'Sang nr. {n} er ferdig.', more: ['{n} sekunder til, så kommer første vers.', '{n} sekunder til, så kommer refrenget.', '{n} sekunder til, så kommer andre vers.', '{n} sekunder til, så kommer refrenget igjen.', '{n} sekunder til, så kommer det stille partiet.', '{n} sekunder til, så kommer siste refreng.', '{n} sekunder til, så er den ferdig.'],
   },
+  far: {
+    go: 'På avstand', ask: 'Hånd i hånd, også langt unna.', askB: 'To telefoner, en tommel på hver. Det spiller så lenge ingen slipper.', tell: 'Send lenken',
+    tellText: 'Tommelen min er her. Hvor er din?', stay: 'La dette stå åpent. Det begynner når dere er her begge to.', both: 'Dere er her begge to. Ned med tommelen.', yours: 'Den andre tommelen er på plass. Nå din.',
+    on: 'Ikke slipp.', shut: 'Lukk øynene. Den som slipper først, avslutter.', keys: 'Ingen berøringsskjerm? Hold inne mellomromstasten.', gap: 'Det er et mellomrom i midten, fordi dere ikke er i samme rom.',
+    full: 'Det er allerede to her.', off: 'Ingen forbindelse. Prøver igjen.', back: 'Samme rom likevel', link: '{name} er langt unna og slipper ikke.',
+    linkOne: 'Noen er langt unna og slipper ikke.', post: 'Slik høres vi ut hånd i hånd på avstand. Og du, med hvem?',
+  },
 };
 export default w;

@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
+import farWords from '../../i18n/ui/far';
 import { ACTS, factsOf, write, type Kiss } from '../../lib/kiss/kiss';
 import type { Tone } from '../../lib/kiss/print';
 import { kissLink } from '../../lib/kiss/link';
@@ -17,10 +18,10 @@ export type As = 'clip' | 'pic' | 'link';
 export interface Out { kiss: Kiss; played: Played; tones: readonly [Tone, Tone]; names: readonly [string, string] | null; day: string; over?: string }
 export interface Posting { busy: As | null; /** What the button for the clip says now */ label: string; note: string | null; go: (p: Out, as?: As) => Promise<void> }
 export function usePost(): Posting {
-  const T = useUi(words), S = useSaid(), { at, date, tag } = useI18n(), [busy, setBusy] = useState<As | null>(null), [note, setNote] = useState<string | null>(null), [far, setFar] = useState(0), made = useRef<{ of: string; file: File } | null>(null), [ready, setReady] = useState('');
+  const T = useUi(words), F = useUi(farWords), S = useSaid(), { at, date, tag } = useI18n(), [busy, setBusy] = useState<As | null>(null), [note, setNote] = useState<string | null>(null), [far, setFar] = useState(0), made = useRef<{ of: string; file: File } | null>(null), [ready, setReady] = useState('');
   const label = busy === 'clip' ? `${T.posting}${far ? ` ${far}%` : ''}` : note ?? (ready ? T.ready : T.post);
   return { busy, note, label, go: async (p, as = 'clip') => {
-    if (busy) return; setBusy(as); setNote(null); const say = T.text[ACTS.indexOf(p.kiss.act)], line = write(p.kiss), named = p.names && p.names.every(Boolean) ? p.names : null, url = kissLink(webOrigin(), at('/kiss'), { line, tune: p.played.tune, from: p.played.from, names: named }), of = [line, p.played.from, p.played.tune.seed, p.over, ...(p.names ?? [])].join('|');
+    if (busy) return; setBusy(as); setNote(null); const say = p.kiss.far === undefined ? T.text[ACTS.indexOf(p.kiss.act)] : F.page.post, line = write(p.kiss), named = p.names && p.names.every(Boolean) ? p.names : null, url = kissLink(webOrigin(), at('/kiss'), { line, tune: p.played.tune, from: p.played.from, names: named }), of = [line, p.played.from, p.played.tune.seed, p.over, ...(p.names ?? [])].join('|');
     if (as === 'link') { const r = await passOn(say, url); setBusy(null); if (r) trackEvent('kiss_sent', { how: r === 'shared' || r === 'copied' ? r : 'shown', act: p.kiss.act }); if (r === 'copied') setNote(T.copied); return; }
     let file = as === 'clip' && made.current?.of === of ? made.current.file : null; const slow = !file && as === 'clip';
     if (!file) {

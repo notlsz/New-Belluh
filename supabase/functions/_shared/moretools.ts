@@ -80,7 +80,7 @@ export const MORE_TOOLS = [
   },
   {
     name: 'in_app',
-    description: "Work the Belluh app for them. open: home, journal, write, museum (their kisses and drawings), kiss, song (play their song), word (today's word game), picks (five picks), draw (draw each other), date (their standing date), dates (saved dates), map, goals, activity (what you did and have going), memory (what you remember), afterglow, colors, calendar, notifications, settings, invite. color: change the color they wear.",
+    description: "Work the Belluh app for them. open: home, journal, write, museum (their kisses and drawings), kiss, afar (for two who aren't in one room right now: a thumb each on two phones, holding on), song (play their song), word (today's word game), picks (five picks), draw (draw each other), date (their standing date), dates (saved dates), map, goals, activity (what you did and have going), memory (what you remember), afterglow, colors, calendar, notifications, settings, invite. color: change the color they wear.",
     parameters: { type: 'OBJECT', properties: { open: { type: 'STRING', description: 'Which place to open' }, color: { type: 'STRING', description: 'mint, sage, matcha, pistachio (greens), sky, blueberry, soda, seafoam (blues), lavender, ube, periwinkle (purples), ballet, rose, bubblegum, candyfloss (pinks), strawberry, grapefruit (reds), peach, apricot (oranges), butter, lemon, vanilla (yellows), oat, cloud, or a hue from 0 to 359; none for no color' } } },
   },
   {
@@ -91,7 +91,7 @@ export const MORE_TOOLS = [
 ];
 
 /** What she can open in Belluh; the app says the same (src/lib/open.ts), and tests/moretools.test.ts holds them together */
-export const PLACES = ['home', 'journal', 'write', 'museum', 'map', 'kiss', 'song', 'word', 'picks', 'draw', 'date', 'colors', 'goals', 'activity', 'memory', 'calendar', 'notifications', 'settings', 'invite', 'afterglow', 'dates'] as const;
+export const PLACES = ['home', 'journal', 'write', 'museum', 'map', 'kiss', 'afar', 'song', 'word', 'picks', 'draw', 'date', 'colors', 'goals', 'activity', 'memory', 'calendar', 'notifications', 'settings', 'invite', 'afterglow', 'dates'] as const;
 
 export type MoreName = 'look_back' | 'look_outside' | 'read_link' | 'look_up' | 'when_free' | 'take_time' | 'lay_out' | 'do_later' | 'stop_doing' | 'settle' | 'in_app' | 'undo';
 export const MORE_NAMES: readonly string[] = MORE_TOOLS.map(t => t.name);
@@ -105,7 +105,7 @@ export const LOOK_FIRST = (me: string, partner: string, writes: string | null = 
 export const MORE_ACTIONS = (me: string, partner: string) => `- take_time and lay_out: for something with several parts, take_time first. Then do the parts: the weather and the light (look_outside), what they liked before (look_back), when they're free (when_free), real places close to each other (find_spots), and for a birthday or anniversary the gift, the table, the card and the reminders. A day or an evening ends with lay_out. ${partner} hears nothing of it until ${me} taps to ask.
 - do_later: whatever repeats, and whatever has an if in it. Say back what you'll do and when. stop_doing ends it.
 - settle: when they can't agree or say "I don't know, you pick". Don't argue for one; deal the cards. ${partner}'s swipes are ${partner}'s: you never say who turned what down, and you don't guess.
-- in_app: when they want to see, hear or open something in Belluh, or change how it looks. "Show me our longest kiss" opens the museum, "play our song" the song, "today's word" the word: open it and answer in the same turn. You are never told today's word, so say it's a secret until they look.
+- in_app: when they want to see, hear or open something in Belluh, or change how it looks. "Show me our longest kiss" opens the museum, "play our song" the song, "today's word" the word: open it and answer in the same turn. When they miss each other and are apart, afar is there: offer it once, lightly, and open it if they say yes. You are never told today's word, so say it's a secret until they look.
 - undo: when they take something back. What you did shows an Undo under your reply too.`;
 
 // ---------- Her calls, held to something ----------

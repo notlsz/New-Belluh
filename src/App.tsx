@@ -215,11 +215,11 @@ const App: React.FC = () => {
   // App State
   // A notification opens Home with Belluh's panel up (?tab=belluh), and Stripe's page with your card and receipts comes
   // back to your own page, where Duo is (?tab=me). Then the address is tidied.
-  const [openedTab] = useState(() => new URLSearchParams(window.location.search).get('tab'));
+  const [openedTab] = useState(() => new URLSearchParams(window.location.search).get('tab')), /** The other one's thumb is waiting on another phone (docs/afar.md) */ [openedFar] = useState(() => new URLSearchParams(window.location.search).has('far'));
   useEffect(() => {
     if (openedTab !== 'belluh' && openedTab !== 'me' && openedTab !== 'draw' && openedTab !== 'word' && openedTab !== 'kiss') return;
     const url = new URL(window.location.href);
-    url.searchParams.delete('tab');
+    url.searchParams.delete('tab'); url.searchParams.delete('far');
     window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
   }, [openedTab]);
   // /afterglow opens Our Afterglow, called Heartprint outside English (the QR code a partner scans points here); /locket, /heartprint and /passport still work
@@ -1646,7 +1646,7 @@ const App: React.FC = () => {
         onAskBella={() => { trackEvent('invite_first_bella'); setCurrentTab('ai-coach'); }}
         onLookAround={() => { trackEvent('invite_first_look_around'); try { sessionStorage.setItem('belluh_look_around', '1'); } catch { /* private mode */ } setLookAround(true); }} />}
       {!inviteFirst && currentTab === 'today' && <Today key={user.id} guest={guest} entries={entries.filter(e => e.circleId === todayCircle)} me={{ id: user.id, name: user.name, avatar: user.avatar }} them={hasPartner ? { name: user.partnerName || T.partner, avatar: user.partnerAvatar || faceOf(null, user.partnerName, false) } : null} partnerName={user.partnerName}
-        themId={partnerId} draw={openedTab === 'draw'} word={wordNow || openedTab === 'word'} kiss={openedTab === 'kiss'} colors={{ mine: user.color ?? null, theirs: user.partnerColor ?? null, picked: !!user.partnerPicked }} onColor={handleColor} facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
+        themId={partnerId} draw={openedTab === 'draw'} word={wordNow || openedTab === 'word'} kiss={openedTab === 'kiss' ? (openedFar ? 'far' : true) : false} colors={{ mine: user.color ?? null, theirs: user.partnerColor ?? null, picked: !!user.partnerPicked }} onColor={handleColor} facts={user.relationshipFacts} onDayOne={saveDayOne} onLike={handleLikeEntry} onCompose={handleCompose} onOpenBella={() => askBelluh('')} onStory={id => { setStoryAt(id ?? null); setCurrentTab('timeline'); if (!id) window.scrollTo({ top: 0 }); }} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onHalf={link => setHalfOpen({ link: link ?? null })} say={showNotification}
         reply={belluhReply} onReply={talk => { setBelluhReply(null); if (talk) askBelluh(''); }}
         approvals={<React.Suspense fallback={null}><StoryApprovals key={approvalsKey} me={user.id} partnerId={partnerId} partnerName={user.partnerName} onChanged={() => { supabase.auth.getUser().then(({ data: { user: u } }) => { if (u) loadUserData(u); }); }} /></React.Suspense>} />}
       {!inviteFirst && currentTab === 'timeline' && <Timeline entries={entries.filter(e => user.activeCircleId === 'constellation' || e.circleId === user.activeCircleId)} currentUserId={user.id} partnerName={user.partnerName} avatars={hasPartner ? [user.avatar, user.partnerAvatar || faceOf(null, user.partnerName, false)] : [user.avatar]} activeCircleId={user.activeCircleId} circles={user.circles} onCircleChange={handleCircleChange} onLikeEntry={handleLikeEntry} onCompose={handleCompose} onDeleteEntry={handleDeleteEntry} onUpdateEntry={handleUpdateEntry} onAskBelluh={askBelluh} onOpenBelluh={() => askBelluh('')} onPhotos={() => setPhotosOpen(true)} onHowWeMet={() => setHowWeMetOpen(true)} onMap={() => setCurrentTab('map')} onAfterglow={() => setCurrentTab('afterglow')} at={storyAt} facts={user.relationshipFacts} museum={museumOf} drawNow={drawNow} onDrawn={() => setDrawNow(0)} onDrawThem={() => setDrawOpen(true)} />}

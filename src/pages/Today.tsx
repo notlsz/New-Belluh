@@ -67,6 +67,8 @@ import { phrases } from '../lib/phrases';
 import { heldOwes, holdOwes, waiting as halvesOut } from '../lib/half/keep';
 import SeasonFace from '../components/deck/SeasonFace';
 import worksUi from '../i18n/ui/works';
+import farUi from '../i18n/ui/far';
+import { realFirst } from '../lib/kiss/wall';
 import { settle, waitsForMe, type Settle } from '../services/settle';
 import { useTurn } from '../lib/useTurn';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
@@ -99,7 +101,7 @@ interface Props {
   themId: string | null;
   onColor: (key: string, at: At | null) => void;
   /** They came to draw, from the word on their phone (?tab=draw), for today's word (?tab=word), or because both phones said "now" (?tab=kiss) */
-  draw?: boolean; word?: boolean; kiss?: boolean;
+  draw?: boolean; word?: boolean; kiss?: boolean | 'far';
   approvals?: React.ReactNode;
   /** What Bella said about something you've just written: the next card, so it never sits over the buttons */
   reply?: string | null;
@@ -163,8 +165,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const V = useUi(wordUi), said = useOurs(who.me, who.them, tick);
   useEffect(() => { if (word && who.them && !came.word) { came.word = true; said.setOpen(true); } }, [word, !!who.them]);
   // The kiss: what all of it leads to, the last card of the day and the only one that stays (docs/kiss.md)
-  const KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), song = useSong(who.them ? me.id : '', who.them?.id ?? null, tick), says = useSongLine(), songNext = song.now && !song.now.done ? says.more(song.now.chords) : null, [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act), bell = useBell(!!who.them), [ringing, setRinging] = useState(false);
-  useEffect(() => { if (kiss && !came.kiss) { came.kiss = true; K.setOpen(true); } }, [kiss]);
+  const FA = useUi(farUi), KI = useUi(kissUi), K = useKiss(me.id, who.them?.id ?? null, tick), song = useSong(who.them ? me.id : '', who.them?.id ?? null, tick), says = useSongLine(), songNext = song.now && !song.now.done ? says.more(song.now.chords) : null, [act] = useAct(), tones = tonesOf(who.me, who.them), nth = ACTS.indexOf(act), bell = useBell(!!who.them), [ringing, setRinging] = useState(false);
+  useEffect(() => { if (kiss && !came.kiss) { came.kiss = true; K.setOpen(kiss); } }, [kiss]);
   useEffect(() => { const open = () => K.setOpen(true); window.addEventListener('belluh:kiss', open); return () => window.removeEventListener('belluh:kiss', open); }, []);
   // Put off for days, it isn't dealt every day any more: once a week, and whenever the other one is playing
   const wanted = putOff() < 4 || !!said.today?.theirs || period(1, now) % 7 === 0; useEffect(() => { if (said.today?.mine && putOff()) keepOff(null); }, [!!said.today?.mine]);
@@ -187,7 +189,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
 
   // Bella opened something of today's: at once, or as soon as it's known what there is
   const [wants, setWants] = useState<'picks' | 'date' | null>(null);
-  useTurn(['kiss', 'word', 'draw', 'picks', 'date'], w => { if (w === 'kiss') K.setOpen(true); else if (w === 'word') said.setOpen(true); else if (w === 'draw') drawing.setOpen(drawing.day); else setWants(w as 'picks' | 'date'); });
+  useTurn(['kiss', 'afar', 'word', 'draw', 'picks', 'date'], w => { if (w === 'kiss') K.setOpen(true); else if (w === 'afar') K.setOpen(who.them ? 'far' : true); else if (w === 'word') said.setOpen(true); else if (w === 'draw') drawing.setOpen(drawing.day); else setWants(w as 'picks' | 'date'); });
   useEffect(() => { if (wants === 'picks' && five.today) { setWants(null); setJinxOpen(jinxDay); } if (wants === 'date' && view) { setWants(null); setSheet(view.setup ? 'evening' : 'setup'); } }, [wants, five.today, view]);
 
   const name = (them?.name || partnerName || view?.partner || '').trim().split(/\s+/)[0] || dict.common.partner, named = !!(them?.name || partnerName || view?.partner);
@@ -215,7 +217,9 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const round = roundOf(now);
   const drawnDay = drawing.today?.mine && drawing.today.theirs ? (wasUnveiled(me.id, drawing.day) ? null : drawing.day) : drawing.late;
   const has: ({ kind: CardKind; id: string } | false | null | undefined | '')[] = [
-    K.now && !K.open && { kind: 'kiss', id: `kiss:${K.day}` },
+    // Their thumb is on another phone right now, waiting for this one (docs/afar.md)
+    K.far && !K.open && { kind: 'kiss', id: `kiss:far:${Math.floor(K.far / 1_800_000)}` },
+    K.now && !K.far && !K.open && { kind: 'kiss', id: `kiss:${K.day}` },
     // They never have: once, before anything, because everything else here leads to it
     !!them && !solo && !K.now && !K.open && !!K.x && !K.x.n && { kind: 'kiss', id: FIRST_KISS },
     said.today && !said.today.mine && wanted && { kind: 'word', id: `word:${said.day}` },
@@ -281,7 +285,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
   const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
     const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
-    if (kind === 'kiss') { const open = { label: f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(true) }; if (id === FIRST_KISS) { const here = f(KI.here, { name }); return { id, tone, label: here, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} head={here} />, left: { label: KI.later, run: () => gone(id) }, right: open }; } return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
+    if (kind === 'kiss' && id.startsWith('kiss:far:')) { const open = { label: FA.cta, stay: true, run: () => K.setOpen('far') }, head = f(FA.card, { name }); return { id, tone, label: head, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} head={head} song={FA.cardB} far={K.x?.days ?? 0} />, left: later, right: open }; }
+    if (kind === 'kiss') { const away = K.now && !!K.x?.apart, open = { label: away ? FA.cta : f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(away ? 'far' : true) }; if (id === FIRST_KISS) { const here = f(KI.here, { name }); return { id, tone, label: here, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} head={here} />, left: { label: KI.later, run: () => gone(id) }, right: open }; } return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={away ? undefined : K.x?.owed} song={away ? FA.nowB : undefined} far={away ? K.x?.days ?? 0 : undefined} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
     if (kind === 'word' && solo) { const open = { label: V.show, stay: true, run: () => window.dispatchEvent(new Event('belluh:word')) }; return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={named ? f(V.cardB, { name }) : V.coverB} />, left: { label: T.later, run: () => { keepOff(said.day); gone(id); } }, right: open }; }
     if (kind === 'word' && said.today) {
       // What yesterday came to is on it, for whoever hasn't looked since
@@ -371,7 +376,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
 
   // ---------- The end of it ----------
   /** The longest of today's, if there's been one */
-  const hungToday = K.x?.today.length ? [...K.x.today].sort((a, b) => b.kiss.ms - a.kiss.ms)[0] : null;
+  const hungToday = K.x?.today.length ? [...K.x.today].sort(realFirst)[0] : null;
   const more: { id: string; label: string; run: () => void }[] = [
     ...(drawing.today && !drawing.today.mine && !cards.some(c => c.kind === 'draw' || c.kind === 'drawme') ? [{ id: 'more-draw', label: f(X.drawName, { name }), run: () => drawing.setOpen(drawing.day) }] : []),
     ...(five.today && !five.today.mine && !cards.some(c => c.kind === 'jinx') ? [{ id: 'more-jinx', label: J.name, run: () => setJinxOpen(jinxDay) }] : []),

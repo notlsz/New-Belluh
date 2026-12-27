@@ -51,5 +51,12 @@ const w: OwnWords = {
     docTitle: 'Nụ hôn của hai bạn nghe thế nào?', docLine: 'Một chiếc điện thoại, mỗi người một ngón cái. Hôn nhau bao lâu, bài hát của hai bạn vang lên bấy lâu. Ngày mai chơi tiếp từ đó.', askB: 'Nhạc chơi đến khi một người thả tay. Đến giây thứ sáu, tất cả cùng vào.', text: ['Nụ hôn của bọn mình nghe thế này. Còn hai bạn?', 'Cái ôm của bọn mình nghe thế này. Còn hai bạn?', 'Bọn mình nắm tay nghe thế này. Còn hai bạn?'], yours: 'Của hai bạn nghe thế nào?', ready: 'Xong rồi. Đăng', send: 'Gửi', everyB: 'Mỗi ngày một lần, vào lúc không ai biết trước, cả hai điện thoại cùng nói: bây giờ. Hai bạn tìm nhau, mỗi người đặt một ngón cái lên cùng một chiếc điện thoại, và bài hát chơi tiếp từ chỗ đã dừng. Một tháng là thành một bài trọn vẹn.',
     open: ['Nụ hôn của hai bạn nghe thế nào?', 'Cái ôm của hai bạn nghe thế nào?', 'Hai bạn nắm tay nghe thế nào?'], openB: 'Một chiếc điện thoại, mỗi người một ngón cái. Người chơi là hai bạn.', openGo: 'Bật to lên', hear: 'Nghe lại', play: 'Nghe', hush0: 'Dừng', skip: 'Bỏ qua', turn: 'Đến lượt hai bạn', sent: '{a} và {b} nghe như thế này.', sentOne: ['Một nụ hôn nghe như thế này.', 'Một cái ôm nghe như thế này.', 'Nắm tay nhau nghe như thế này.'], song: 'Bài hát của hai bạn dài {t}.', whole: 'Bài số {n} đã xong.', more: ['{n} giây nữa là vào lời một.', '{n} giây nữa là đến điệp khúc.', '{n} giây nữa là vào lời hai.', '{n} giây nữa là điệp khúc trở lại.', '{n} giây nữa là đến đoạn lắng.', '{n} giây nữa là điệp khúc cuối.', '{n} giây nữa là xong bài.'],
   },
+  far: {
+    go: 'Từ xa', ask: 'Nắm tay nhau, dù ở xa.', askB: 'Hai điện thoại, mỗi máy một ngón cái. Nhạc còn chơi khi chưa ai buông.', tell: 'Gửi liên kết',
+    tellText: 'Một ngón cái ở đây rồi. Ngón kia đâu?', stay: 'Cứ để trang này mở. Đủ hai người là bắt đầu.', both: 'Đủ hai người rồi. Đặt ngón cái xuống.', yours: 'Ngón cái bên kia đã đặt rồi. Đến lượt bạn.',
+    on: 'Đừng buông.', shut: 'Nhắm mắt lại. Ai buông trước là hết.', keys: 'Không có màn hình cảm ứng? Giữ phím cách.', gap: 'Ở giữa có một khoảng trống, vì hai bạn không ở cùng phòng.',
+    full: 'Ở đây đã đủ hai người.', off: 'Mất kết nối. Đang thử lại.', back: 'Thật ra đang cùng phòng', link: '{name} ở xa, và đang giữ ngón cái chờ bạn.',
+    linkOne: 'Có người ở xa, và đang giữ ngón cái chờ bạn.', post: 'Nắm tay từ xa nghe như thế này. Còn bạn, với ai?',
+  },
 };
 export default w;

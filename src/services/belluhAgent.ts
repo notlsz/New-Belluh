@@ -145,6 +145,8 @@ export const belluhAgent = {
   calendarUnlink: () => call<{ calendar: null }>({ action: 'calendar_unlink' }),
   /** Today's drawing hangs, or theirs was bought: the other one's phone is told, once (docs/draw-me.md) */
   drew: (day: string, what: 'drew' | 'bought' = 'drew') => call<{ told: boolean }>({ action: 'drew', day, what }),
+  /** This one's thumb is there, on another phone (docs/afar.md): the other one's phone says so, unless it's the middle of the night there */
+  farCall: () => call<{ told: boolean; asleep?: string }>({ action: 'far_call' }),
   /** Don't say it: the other one's phone hears that they were caught (which one), or that this one has looked at today's word. Never the word. */
   word: (what: 'caught' | 'looked', id: string) => call<{ told: boolean }>({ action: 'word', what, id }),
   react: (entryId: string) => call<{ message: AgentMessage | null }>({ action: 'react', entry_id: entryId }),
