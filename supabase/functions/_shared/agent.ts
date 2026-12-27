@@ -5,6 +5,7 @@ import { countryCode } from './region.ts';
 import { daysInMonth, formatMonthDay, isoDate, localDateParts, nextOccurrence, daysBetween, type LocalDate } from './occasions.ts';
 import { readableFacts } from './facts.ts';
 import { formatOption, type PlanOption } from './plans.ts';
+import { checkMore, LOOK_FIRST, MORE_ACTIONS, MORE_DID, MORE_TOOLS, type MoreName } from './moretools.ts';
 
 export interface EntryRow {
   id: string;
@@ -236,6 +237,8 @@ Who you are
 - Don't take sides. When there's friction, name what each person seems to need.
 ${VOICE}
 
+${LOOK_FIRST(c.myName, partner)}
+
 Privacy
 - You only see ${c.myName}'s own entries and the entries ${partner} chose to share. Anything marked [private] is ${c.myName}'s own private writing: never suggest sharing it or put its contents in a note to ${partner} unless ${c.myName} explicitly asks.
 - If asked what ${partner} wrote privately, say you can't see private entries.
@@ -297,6 +300,7 @@ Looking after them (like a chief of staff who knows the relationship, not a chat
 
 Where they live
 ${c.region ?? 'In the United States.'}
+${MORE_ACTIONS(c.myName, partner)}
 - set_country: when they tell you which country or city they live in ("we live in Tokyo", "I moved to London"), save it so you use the stores, booking sites and customs there. Just the country.
 
 Safety
@@ -470,10 +474,10 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'remind_me',
-    description: 'Set a reminder for the user; Belluh sends it at that local time (in the app, as a notification, and by text if connected).',
+    description: 'Set one reminder at one time; Belluh sends it then (in the app, as a notification, and by text if connected). It comes once: anything that repeats, or depends on something, is do_later.',
     parameters: {
       type: 'OBJECT',
-      properties: { text: { type: 'STRING', description: 'What to remind them of, short' }, at: { type: 'STRING', description: 'Local time, YYYY-MM-DDTHH:mm' } },
+      properties: { text: { type: 'STRING', description: 'What to remind them of, short' }, at: { type: 'STRING', description: 'Local time, YYYY-MM-DDTHH:mm' }, instead_of: { type: 'STRING', description: 'When they move or change a reminder you have set already: a few words of that one, so it is replaced and not doubled' } },
       required: ['text', 'at'],
     },
   },
@@ -666,6 +670,7 @@ export const TOOL_DECLARATIONS = [
     description: "Draft a note to the user's partner, in the user's voice. The user approves it before it is sent.",
     parameters: { type: 'OBJECT', properties: { text: { type: 'STRING' } }, required: ['text'] },
   },
+  ...MORE_TOOLS,
 ];
 
 export type ToolCall =
@@ -693,7 +698,8 @@ export type ToolCall =
   | { name: 'log_goal'; goal: string; amount: number }
   | { name: 'set_proactivity'; level: 'quiet' | 'normal' | 'more' }
   | { name: 'date_night'; do: DateDo; hint: string | null; day: string | null; hour: string | null; setup: Record<string, unknown> }
-  | { name: 'confirm_booking'; which: string; excerpt: string; went_through: boolean; not_yet: boolean };
+  | { name: 'confirm_booking'; which: string; excerpt: string; went_through: boolean; not_yet: boolean }
+  | { name: MoreName; args: Record<string, unknown> };
 
 export type DateDo = 'start' | 'in' | 'another' | 'skip' | 'move' | 'change' | 'pause' | 'resume';
 const DATE_DOS: DateDo[] = ['start', 'in', 'another', 'skip', 'move', 'change', 'pause', 'resume'];
@@ -711,7 +717,8 @@ export const theirWords = (quote: string, messages: string[]): boolean => { cons
 
 /** Model output is untrusted: validate every tool call before acting on it. */
 export function validateToolCall(name: string, args: Record<string, unknown> | undefined): ToolCall | null {
-  const a = args ?? {};
+  const a = args ?? {}, more = checkMore(name, a);
+  if (more) return more;
   switch (name) {
     case 'remember_fact': { const fact = clean(a.fact, 300); return fact ? { name, fact, said: clean(a.said, 400) } : null; }
     case 'forget_memory': { const query = clean(a.query, 100); return query.length >= 2 ? { name, query } : null; }
@@ -871,6 +878,7 @@ const DID: Record<string, string> = {
   watch_for: "I'm watching for it and will tell you the moment it's there.",
   set_proactivity: 'Done. I changed how often I reach out.',
   date_night: 'Done. Your standing date is up to date.',
+  ...MORE_DID,
 };
 export function naturalFallback(ran: string[]): string | null {
   for (let i = ran.length - 1; i >= 0; i--) if (DID[ran[i]]) return DID[ran[i]];

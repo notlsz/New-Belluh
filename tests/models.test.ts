@@ -67,7 +67,7 @@ test('how long one that said no is left alone depends on what it said', () => {
 });
 
 test('she said it was done and it wasn’t: she’s told so, and does it; and if she only says it again, she’s given nothing but the tools', async () => {
-  const set = { functionCall: { name: 'remind_me', args: { text: 'buy flowers', at: '2026-12-25T18:00' } } }, tools = [{ name: 'remind_me' }, { name: 'send_flowers' }], claims = (t: string) => /remind you/.test(t);
+  const set = { functionCall: { name: 'remind_me', args: { text: 'buy flowers', at: '2026-12-25T18:00' } } }, tools = [{ name: 'remind_me' }, { name: 'send_flowers' }], check = (said: string, ran: readonly string[]) => (!ran.length && /remind you/.test(said) ? { why: 'No tool did it.', only: ['remind_me'] } : null);
   const go = async (stubborn: boolean, message = 'remind me to buy flowers tomorrow at 6') => {
     let ran = 0; clear({ [FAST]: b => {
       const last = b.contents.at(-1).parts, told = b.contents.filter((c: any) => /no tool did it/.test(c.parts[0]?.text ?? '')).length, only = b.toolConfig?.functionCallingConfig;
@@ -75,13 +75,13 @@ test('she said it was done and it wasn’t: she’s told so, and does it; and if
       if (only?.mode === 'ANY') { assert.deepEqual(only.allowedFunctionNames, ['remind_me'], 'only what’s for them alone'); return { parts: [set] }; }
       return { parts: told && !stubborn ? [set] : [{ text: 'I will remind you tomorrow at 6.' }] };
     } });
-    const said = await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: message }] }], tools, claims, runTool: async () => { ran++; return { ok: true }; } }); return [ran, said, asked.length];
+    const said = await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: message }] }], tools, check, runTool: async () => { ran++; return { ok: true }; } }); return [ran, said, asked.length];
   };
   assert.deepEqual(await go(false), [1, 'I’ll remind you tomorrow at 6.', 3]); assert.deepEqual(await go(true), [1, 'I’ll remind you tomorrow at 6.', 4]);
   // It was tried and didn't work: she can't say it did
   clear({ [FAST]: b => (b.contents.some((c: any) => /no tool did it/.test(c.parts[0]?.text ?? '')) ? { parts: [{ text: 'That day has passed. Which one did you mean?' }] } : b.contents.length === 1 ? { parts: [set] } : { parts: [{ text: 'I will remind you.' }] }) });
-  assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'remind me yesterday' }] }], tools, claims, runTool: async () => ({ ok: false, error: 'Use a future time.' }) }), 'That day has passed. Which one did you mean?');
-  clear({ [FAST]: () => ({ parts: [{ text: 'What a night.' }] }) }); assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'we cried' }] }], tools, claims, runTool: async () => ({ ok: true }) }), 'What a night.'); assert.equal(asked.length, 1, 'nobody is asked twice for an ordinary answer');
+  assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'remind me yesterday' }] }], tools, check, runTool: async () => ({ ok: false, error: 'Use a future time.' }) }), 'That day has passed. Which one did you mean?');
+  clear({ [FAST]: () => ({ parts: [{ text: 'What a night.' }] }) }); assert.equal(await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'we cried' }] }], tools, check, runTool: async () => ({ ok: true }) }), 'What a night.'); assert.equal(asked.length, 1, 'nobody is asked twice for an ordinary answer');
 });
 
 test('one that said no is left alone for a while, and when nobody can, it is said who said what', async () => {
@@ -90,4 +90,24 @@ test('one that said no is left alone for a while, and when nobody can, it is sai
   asked = []; assert.deepEqual(await jsonAnswer('s', 'p', { type: 'OBJECT' }), { yes: true }); assert.deepEqual(asked, [BEST], 'straight to the one that can');
   clear({ [BEST]: () => ({ status: 503 }) }); const tried: number[] = [];
   assert.equal(await jsonAnswer('s', 'p', { type: 'OBJECT' }, [], { tried }), null); assert.deepEqual(tried, [503, 404]);
+});
+
+test('looks asked for together run together, what changes something runs in its turn, and each step is told', async () => {
+  const call = (name: string, args = {}) => ({ functionCall: { name, args } }), order: string[] = [], steps: string[] = [];
+  let n = 0; clear({ [FAST]: () => (n++ ? { parts: [{ text: 'Dry until two, and both of you are free on Tuesday.' }] } : { parts: [call('look_outside'), call('when_free'), call('remind_me')] }) });
+  const t = Date.now(), said = await chatWithTools({
+    system: 's', contents: [{ role: 'user', parts: [{ text: 'plan it' }] }], tools: [{ name: 'look_outside' }, { name: 'when_free' }, { name: 'remind_me' }], looks: new Set(['look_outside', 'when_free']),
+    onStep: s => steps.push(`${s.name} ${s.state}`), runTool: async name => { order.push(`${name}+`); await new Promise(r => setTimeout(r, 120)); order.push(`${name}-`); return { ok: name !== 'when_free' }; },
+  });
+  assert.equal(said, 'Dry until two, and both of you are free on Tuesday.');
+  assert.deepEqual(order.slice(0, 2), ['look_outside+', 'when_free+'], 'side by side'); assert.ok(Date.now() - t < 340);
+  assert.ok(order.indexOf('remind_me+') > order.indexOf('look_outside-'), 'after the looks before it');
+  assert.ok(steps.includes('look_outside done') && steps.includes('when_free failed') && steps.includes('remind_me done'));
+});
+
+test('a bigger job goes to the best model and gets more steps; a tool that breaks is a step that failed, not a turn that ended', async () => {
+  const call = (name: string, args = {}) => ({ functionCall: { name, args } }); let steps = 0;
+  clear({ [FAST]: () => ({ parts: [call('take_time', { goal: 'Saturday' })] }), [BEST]: () => (steps++ < 8 ? { parts: [call('find_spots', { what: `n${steps}` })] } : { parts: [{ text: 'It is all laid out.' }] }) });
+  const ran: string[] = [], said = await chatWithTools({ system: 's', contents: [{ role: 'user', parts: [{ text: 'plan our saturday' }] }], tools: [{ name: 'take_time' }, { name: 'find_spots' }], deeper: 'take_time', ran, runTool: async (_n, a: any) => { if (a?.what === 'n3') throw new Error('the map is down'); return { ok: true }; } });
+  assert.equal(said, 'It is all laid out.'); assert.equal(ran.filter(x => x === 'find_spots').length, 7);
 });

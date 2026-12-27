@@ -54,6 +54,11 @@ export async function goalStop(ctx: Ctx, id: string) {
   return { status: 200, body: { ok: true } };
 }
 
+export async function errandStop(ctx: Ctx, id: string) {
+  const { data } = await db.from('errands').update({ status: 'stopped', updated_at: new Date().toISOString() }).eq('id', id).eq('user_id', ctx.userId).in('status', ['waiting', 'working']).select('id');
+  return data?.length ? { status: 200, body: { ok: true } } : { status: 404, body: { error: 'Not found' } };
+}
+
 export async function watchStop(ctx: Ctx, id: string) {
   const { data } = await db.from('watches').update({ status: 'stopped' }).eq('id', id).eq('user_id', ctx.userId).select('id');
   return data?.length ? { status: 200, body: { ok: true } } : { status: 404, body: { error: 'Watch not found' } };
@@ -75,17 +80,21 @@ export async function goalStep(ctx: Ctx, id: string, index: number, done: boolea
  * things she's watching for, plans waiting on their partner. Plus how often she reaches out on her own.
  */
 export async function activityFor(ctx: Ctx) {
-  const [done, reminders, watches, plans, settings] = await Promise.all([
-    db.from('agent_activity').select('id, action, detail, ok, channel, created_at').eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(60),
+  const [done, reminders, watches, plans, settings, errands] = await Promise.all([
+    db.from('agent_activity').select('id, action, detail, ok, channel, created_at, undone_at, undo').eq('user_id', ctx.userId).order('created_at', { ascending: false }).limit(60),
     db.from('personal_reminders').select('id, body, due_at').eq('user_id', ctx.userId).eq('status', 'scheduled').order('due_at').limit(20),
     db.from('watches').select('id, what, until_on').eq('user_id', ctx.userId).eq('status', 'watching').limit(10),
     db.from('plans').select('id, title').eq('created_by', ctx.userId).eq('status', 'proposed').limit(10),
     db.from('agent_settings').select('proactivity, reminders_enabled').eq('user_id', ctx.userId).maybeSingle(),
+    db.from('errands').select('id, title, every, only_if, next_at').eq('user_id', ctx.userId).in('status', ['waiting', 'working']).order('next_at').limit(16),
   ]);
   const planned = [
+    ...(errands.data ?? []).map(e => ({ kind: 'errand' as const, id: e.id, detail: e.title, at: e.next_at, every: e.every, iffy: !!e.only_if })),
     ...(reminders.data ?? []).map(r => ({ kind: 'reminder' as const, id: r.id, detail: r.body, at: r.due_at })),
     ...(watches.data ?? []).map(w => ({ kind: 'watch' as const, id: w.id, detail: w.what, at: `${w.until_on}T12:00:00Z` })),
     ...(plans.data ?? []).map(p => ({ kind: 'plan' as const, id: p.id, detail: p.title, at: null })),
   ];
-  return { done: done.data ?? [], planned, proactivity: settings.data?.reminders_enabled === false ? 'quiet' : proactivityOf(settings.data?.proactivity) };
+  // Taken back within a day, once
+  const canUndo = (d: any) => !!d.undo && !d.undone_at && Date.now() - Date.parse(d.created_at) < 86_400_000;
+  return { done: (done.data ?? []).map(({ undo, undone_at, ...d }: any) => ({ ...d, ...(undone_at ? { undone: true } : canUndo({ undo, undone_at, ...d }) ? { can_undo: true } : {}) })), planned, proactivity: settings.data?.reminders_enabled === false ? 'quiet' : proactivityOf(settings.data?.proactivity) };
 }

@@ -8,6 +8,13 @@ import { toE164 } from './vapi.ts';
 const env = (k: string) => { try { return (globalThis as any).Deno?.env.get(k) ?? undefined; } catch { return undefined; } };
 const OSM = () => env('OSM_SEARCH_BASE') || 'https://nominatim.openstreetmap.org';
 
+// The map's search asks for at most one question a second, from all of us together: everybody here waits their turn
+let turn = Promise.resolve();
+export function mapTurn(): Promise<void> {
+  const mine = turn; turn = mine.then(() => new Promise(r => setTimeout(r, env('OSM_SEARCH_BASE') ? 0 : 1100)));
+  return mine;
+}
+
 export interface Spot {
   name: string;
   kind: string;            // "Ramen", "Wine bar", "Museum"
@@ -89,10 +96,8 @@ export async function findSpots(what: string, where: string, fetchImpl: typeof f
   if (w.length < 2 || at.length < 2) return [];
   const city = country === 'us' ? cityOf(at) : cityOf(at.replace(/,\s*[a-z]{2}$/i, ''));
   const found: Spot[] = [];
-  let first = true;
   for (const q of spotQueries(w, at)) {
-    if (!first) await new Promise(r => setTimeout(r, 1100));
-    first = false;
+    if (fetchImpl === fetch) await mapTurn();
     try {
       const u = new URL(`${OSM()}/search`);
       for (const [k, v] of Object.entries({ q, format: 'jsonv2', extratags: '1', addressdetails: '1', limit: '12', countrycodes: /^[a-z]{2}$/.test(country) ? country : 'us' })) u.searchParams.set(k, v);

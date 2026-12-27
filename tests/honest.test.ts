@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { amiss, asksAgain, asksPast, asksWeather, daysIn } from '../supabase/functions/_shared/honest.ts';
+
+const each = (f: (t: string) => boolean, yes: string[], no: string[]) => { for (const t of yes) assert.ok(f(t), `should: ${t}`); for (const t of no) assert.ok(!f(t), `should not: ${t}`); };
+
+test('the weather and the light, asked about in nine languages', () => each(asksWeather, [
+  'Will it rain on Saturday?', "what's the weather like in Lisbon next week", 'What time does the sun go down tonight?', 'when is sunset', 'do we need an umbrella',
+  '土曜日の天気は?', '明日雨降る?', '토요일에 비 와?', '내일 날씨 어때', '周六会下雨吗', '日落是几点', 'Il va pleuvoir samedi ?', 'Quelle est la météo ?', 'Che tempo fa domani?', 'Pioverà sabato?', 'Wie wird das Wetter?', 'Wird es am Samstag regnen?', '¿Va a llover el sábado?', '¿Qué tiempo hará?', 'Vai chover no sábado?', 'A que horas é o pôr do sol?',
+], ['We watched Singin in the Rain', 'He was cold to me today', 'Plan our Saturday', "Tell Dan I'm sorry", '今日は疲れた']));
+
+test('what was, asked about in nine languages', () => each(asksPast, [
+  'What was that little place in Rome?', 'When did he first say I love you?', 'How many times did we go to the beach?', 'Did we ever go to Paris?', 'What were we doing a year ago today?', 'where did we have that ramen',
+  'ローマのあの店、何だったっけ', '初めて会ったのいつだっけ', '去年の夏どこ行ったっけ', '우리 언제 처음 만났지', '작년에 뭐 했지', '那家店叫什么来着', '我们去过巴黎吗', '去年夏天我们去了哪', "C'était quoi ce resto à Rome ?", 'On a déjà été à Paris ?', 'Come si chiamava quel posto?', 'Quando siamo andati a Roma?', 'Wie hieß das Restaurant?', 'Wann haben wir uns kennengelernt?', '¿Cómo se llamaba aquel sitio?', '¿Cuándo fuimos a Roma?', 'Como se chamava aquele restaurante?', 'Quantas vezes fomos à praia?',
+], ['Plan our whole Saturday', 'What should we eat tonight?', 'I miss her', 'Book a table for Friday', '来週どうする?', 'Was machen wir heute?']));
+
+test('again and again, in nine languages', () => each(asksAgain, [
+  'Remind me every Friday at six', 'on the first of every month', 'Every Sunday evening ask me', 'daily at 8', 'ask us something on Sundays', '毎週日曜に聞いて', '매주 금요일에 알려줘', '每周日晚上提醒我', 'chaque dimanche', 'tous les vendredis', 'ogni venerdì', 'jeden Sonntag', 'cada viernes', 'todos los domingos', 'todo domingo', 'todas as sextas',
+], ['Remind me on Friday', 'Every time he does that I smile', 'demain à 8h', '明日の朝', 'It was everything']));
+
+test('days, however they are written', () => {
+  assert.deepEqual([...daysIn('2025-10-12, October 12, Dec. 8th, the 3rd of May, 12 ottobre, 8 de diciembre, 10月12日, 5월 3일, 1. März')].sort(), ['03-01', '05-03', '10-12', '12-08']);
+  assert.equal(daysIn('dinner at 8:00, 41 kisses, May I?').size, 0);
+});
+
+test('a dry Saturday nobody looked up does not go out', () => {
+  const a = amiss('Will it rain on Saturday?', 'It will be clear and cool on Saturday.', []);
+  assert.deepEqual(a?.only, ['look_outside']); assert.ok(a?.now);
+  assert.equal(amiss('Will it rain on Saturday?', 'Rain from two.', ['look_outside']), null);
+});
+
+test('a memory nobody looked up does not go out, nor a date that is nowhere', () => {
+  assert.deepEqual(amiss('How many times did we go to the beach?', 'Once, on September 16.', [])?.only, ['look_back']);
+  assert.equal(amiss('How many times did we go to the beach?', 'Five times, the last on September 16.', ['look_back'], '{"day":"2026-09-16"}'), null);
+  assert.match(amiss('How many times did we go to the beach?', 'Five times, the last on September 17.', ['look_back'], '{"day":"2026-09-16"}')!.why, /09-17/);
+});
+
+test('"every Friday" set as once is not every Friday', () => {
+  assert.deepEqual(amiss('Remind me every Friday', "I'll remind you every Friday.", ['remind_me'])?.only, ['do_later']);
+  assert.deepEqual(amiss('Remind me every Friday', "I'll remind you every Friday.", [])?.only, ['do_later']);
+  assert.equal(amiss('Remind me every Friday', "I'll remind you every Friday.", ['do_later']), null);
+  assert.equal(amiss('Stop asking me every Sunday', 'Done.', ['stop_doing']), null);
+  assert.equal(amiss('We should go out every week', 'Which evenings suit you?', []), null, 'a question back is fine');
+});
+
+test('looking is not doing: saying it is set after only looking is caught', () => {
+  assert.ok(amiss('remind me to bring a coat if it is cold', "I've set a reminder.", ['look_outside']));
+  assert.equal(amiss('remind me to bring a coat', "I've set a reminder.", ['remind_me']), null);
+  assert.equal(amiss('thanks!', 'All set, sleep well.', []), null);
+  assert.equal(amiss('I had a bad day', 'That sounds heavy. What happened?', []), null);
+});
+
+test('a link is opened before anything is said about it', () => {
+  assert.deepEqual(amiss('Is this any good? https://a.com/x', 'Looks great.', [])?.only, ['read_link']);
+  assert.equal(amiss('Is this any good? https://a.com/x', 'Looks great.', ['read_link']), null);
+});

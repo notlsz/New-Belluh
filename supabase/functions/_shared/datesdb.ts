@@ -17,6 +17,7 @@ import { eitherMayBeUnsafe } from './unsafe.ts';
 import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './prices.ts';
 import { payView, subsOf, covers, paymentsOn, remindNow, soldAt, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
+import { mapTurn } from './places.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
 import {
   areaQuery, readArea, shortlist, planPrompt, readIdeas, plainIdea, wordsIn, pickEvening, eveningOn, dueToPlan, tooLate, isOver, onClock, localDay, addDays, metres, readSetup, feltTogether, outAt,
@@ -49,7 +50,7 @@ interface Side extends Person { id: string | null; name: string; tag: string | n
 
 export interface Found { lat: number; lng: number; country: string; radius: number; tz: string | null }
 
-async function cached<T>(key: string, days: number, get: () => Promise<T | null>): Promise<T | null> {
+export async function cached<T>(key: string, days: number, get: () => Promise<T | null>): Promise<T | null> {
   const { data: had } = await db.from('date_areas').select('data, fetched_at').eq('key', key).maybeSingle();
   if (had && Date.now() - Date.parse(had.fetched_at) < days * 86_400_000) return had.data as T;
   const got = await get().catch(e => { console.error('map', String(e?.message ?? e).slice(0, 120)); return null; });
@@ -60,6 +61,7 @@ async function cached<T>(key: string, days: number, get: () => Promise<T | null>
 async function nominatim(q: string, country: string | null, limit = 1): Promise<any[]> {
   const u = new URL(`${env('OSM_SEARCH_BASE') ?? 'https://nominatim.openstreetmap.org'}/search`);
   for (const [k, v] of Object.entries({ q, format: 'jsonv2', addressdetails: '1', extratags: '1', limit: String(limit), ...(country ? { countrycodes: osmCountry(country) } : {}) })) u.searchParams.set(k, v);
+  await mapTurn();
   const r = await fetch(u, { headers: { 'User-Agent': UA, 'Accept-Language': 'en' }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`nominatim ${r.status}`);
   const j = await r.json();
@@ -72,7 +74,7 @@ export async function findArea(place: string, country: string | null): Promise<F
   if (p.length < 2) return null;
   return cached<Found>(`geo:${country ?? ''}:${p.toLowerCase()}`, 180, async () => {
     let hit = (await nominatim(p, country))[0];
-    if (!hit && country) { await new Promise(r => setTimeout(r, 1100)); hit = (await nominatim(p, null))[0]; }
+    if (!hit && country) hit = (await nominatim(p, null))[0];
     const lat = Number(hit?.lat), lng = Number(hit?.lon), cc = String(hit?.address?.country_code ?? '').toUpperCase();
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !/^[A-Z]{2}$/.test(cc)) return null;
     const box = (hit.boundingbox ?? []).map(Number), wide = box.length === 4 && box.every(Number.isFinite) ? metres({ lat: box[0], lng: box[2] }, { lat: box[1], lng: box[3] }) / 2 : 3000;
@@ -101,7 +103,6 @@ async function placesAround(a: { lat: number; lng: number; country: string }, ra
       for (const p of await nominatim(`${kind} in ${place}`, a.country, 20).catch(() => [])) {
         out.push({ lat: Number(p.lat), lon: Number(p.lon), tags: { ...(p.extratags ?? {}), name: p.name, [p.category]: p.type, 'addr:street': p.address?.road, 'addr:housenumber': p.address?.house_number } });
       }
-      await new Promise(r => setTimeout(r, 1100));
     }
     const list = readArea(out, house, dial);
     return list.length ? list : null;

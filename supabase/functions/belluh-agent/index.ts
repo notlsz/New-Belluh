@@ -6,6 +6,11 @@
 //              also, from the app only: screenshot?: { intent, subject, text } (a screenshot turned into a plan, text only),
 //              gaps?: string (what happened since the last date), device?: { on: true } | { ticket, rounds } (look_in_photos:
 //              the reply may carry device: { calls, parts, ticket }; the app runs the calls on the phone and sends the text back)
+//              live: true answers with one JSON object a line as she works: { step: { name, detail, state } } …, then { done: { messages } }.
+//              If they've closed the app by then, their phone is told that she's done.
+//            { action: 'undo', id } / { action: 'propose_day', message_id }   take back something she did (agent_activity) / "Ask Dan" under a day she laid out
+//            { action: 'settled', id }   both have swiped (settle_swipe): the other one's phone hears it, once
+//            { action: 'calendar_in' } / { action: 'calendar_link', url } / { action: 'calendar_unlink' }   their own calendar, read for when they're taken
 //            { action: 'react', entry_id: string }
 //            { action: 'drew', day, what?: 'drew' | 'bought' }   today's drawing hangs, or theirs was bought: tells the other one's phone, once
 //            { action: 'word', what: 'caught' | 'looked', id }   they were heard saying today's word (which slip), or this one has seen it (which day): the same
@@ -29,8 +34,11 @@ import { notToday } from '../_shared/kisscall.ts';
 import { cleanReply, REACT_INSTRUCTION } from '../_shared/agent.ts';
 import { jsonAnswer } from '../_shared/gemini.ts';
 import { db, loadCtx, buildSystem, addMessage, history, weekView, type Ctx } from '../_shared/agentdb.ts';
-import { chat, underLimit, sendNote, planRespond, planCancel, checkin, ownPhoto, usHistory, usSend, offerRespond, bookingDone, placeCall, bookingAnswer, type Result } from '../_shared/agentcore.ts';
-import { ideasFor, goalLog, goalStop, watchStop, goalStep, activityFor } from '../_shared/goalsdb.ts';
+import { chat, underLimit, sendNote, planRespond, planCancel, checkin, ownPhoto, usHistory, usSend, offerRespond, bookingDone, placeCall, bookingAnswer, proposeDay, type Result } from '../_shared/agentcore.ts';
+import { ideasFor, goalLog, goalStop, watchStop, errandStop, goalStep, activityFor } from '../_shared/goalsdb.ts';
+import { calendarIn, linkCalendar, tellSettled, undoLast } from '../_shared/abilities.ts';
+import { activityDetail } from '../_shared/activity.ts';
+import { pushTo } from '../_shared/notify.ts';
 import { datesView, startDates, answerDate, feltDate, pauseDates, bookedDate, callForDate, lookAround } from '../_shared/datesdb.ts';
 
 const CORS = {
@@ -60,6 +68,26 @@ function validTimeZone(tz: unknown): string | null {
   try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return null; }
 }
 
+type Told = NonNullable<Parameters<typeof chat>[6]>['onStep'];
+/** Her answer as she works on it, a line at a time. She finishes whatever she began, whether or not anybody's still there; if nobody is, their phone says so. */
+function live(userId: string, go: (onStep: Told) => ReturnType<typeof chat>): Response {
+  const enc = new TextEncoder(), to: { c?: ReadableStreamDefaultController<Uint8Array> } = {}; let gone = false;
+  const line = (o: unknown) => { try { if (!gone) to.c?.enqueue(enc.encode(`${JSON.stringify(o)}\n`)); } catch { gone = true; } };
+  const body = new ReadableStream<Uint8Array>({ start(x) { to.c = x; }, cancel() { gone = true; } });
+  // Something every few seconds keeps the line open while she thinks
+  const beat = setInterval(() => line({ beat: 1 }), 4000);
+  const work = (async () => {
+    try {
+      const done = await go(s => line({ step: { name: s.name, detail: activityDetail(s.name, s.args), state: s.state } }));
+      line({ done });
+      const said = (done.messages as any[]).filter(m => m?.role === 'belluh').at(-1);
+      if (gone && said) await pushTo(userId, { title: 'Bella', body: String(said.body).replace(/\s+/g, ' ').slice(0, 200), url: '/?tab=belluh', tag: 'done' });
+    } catch (e) { console.error('belluh-agent live', e); line({ error: 'Something went wrong' }); } finally { clearInterval(beat); try { to.c?.close(); } catch { /* closed already */ } }
+  })();
+  (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+  return new Response(body, { headers: { ...CORS, 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -84,7 +112,20 @@ Deno.serve(async (req) => {
       case 'checkin': return out(await checkin(ctx, String(body.action_id ?? ''), String(body.status ?? '')));
       case 'plan_respond': return out(await planRespond(ctx, String(body.plan_id ?? ''), body.option_id ? String(body.option_id) : null, String(body.note ?? '')));
       case 'plan_cancel': return out(await planCancel(ctx, String(body.plan_id ?? '')));
-      case 'chat': if (body.mode === 'mediate') await notToday(ctx.userId, ctx.partnerId, tz).catch(() => {}); return json(await chat(ctx, String(body.message ?? ''), body.mode === 'mediate' ? 'mediate' : 'chat', 'app', typeof body.photo === 'string' ? body.photo : null, body.memory ?? null, { screenshot: body.screenshot, gaps: body.gaps, device: body.device }));
+      case 'chat': {
+        if (body.mode === 'mediate') await notToday(ctx.userId, ctx.partnerId, tz).catch(() => {});
+        const go = (onStep?: Told) => chat(ctx, String(body.message ?? ''), body.mode === 'mediate' ? 'mediate' : 'chat', 'app', typeof body.photo === 'string' ? body.photo : null, body.memory ?? null, { screenshot: body.screenshot, gaps: body.gaps, device: body.device, onStep });
+        return body.live === true ? live(user.id, go) : json(await go());
+      }
+      case 'undo': {
+        const r = await undoLast(ctx, { id: String(body.id ?? '') }, id => planCancel(ctx, id));
+        return json({ ok: r.said.ok, ...(r.go ? { go: r.go } : {}) }, r.said.ok ? 200 : 409);
+      }
+      case 'propose_day': return out(await proposeDay(ctx, String(body.message_id ?? '')));
+      case 'settled': return json(await tellSettled(ctx, String(body.id ?? '')));
+      case 'calendar_in': return json({ calendar: await calendarIn(ctx) });
+      case 'calendar_link': return out(await linkCalendar(ctx, String(body.url ?? '')));
+      case 'calendar_unlink': await db.from('calendar_links').delete().eq('user_id', user.id); return json({ calendar: null });
       case 'word': return json({ told: await tellWord(ctx.userId, ctx.partnerId, String(body.id ?? ''), body.what === 'looked' ? 'looked' : 'caught') });
       case 'drew': return json({ told: await tellDrew(ctx.userId, ctx.partnerId, String(body.day ?? ''), body.what === 'bought' ? 'bought' : 'drew') });
       case 'react': return json(await react(ctx, String(body.entry_id ?? '')));
@@ -111,6 +152,7 @@ Deno.serve(async (req) => {
       case 'goal_step': return out(await goalStep(ctx, String(body.goal_id ?? ''), Number(body.index), body.done !== false));
       case 'goal_log': return out(await goalLog(ctx, String(body.goal_id ?? ''), Number(body.amount)));
       case 'goal_stop': return out(await goalStop(ctx, String(body.goal_id ?? '')));
+      case 'errand_stop': return out(await errandStop(ctx, String(body.errand_id ?? '')));
       case 'watch_stop': return out(await watchStop(ctx, String(body.watch_id ?? '')));
       case 'send_note': return out(await sendNote(ctx, String(body.draft_id ?? ''), typeof body.text === 'string' ? body.text : undefined));
       case 'discard_note': {

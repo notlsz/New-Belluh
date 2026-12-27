@@ -2,12 +2,15 @@
 // action (a tool name, or something she did on her own) and a few words of what it was about, in the person's own
 // words. The app says the action in the reader's language. Pure, unit-tested in Node.
 
+import { MORE_NAMES, moreDetail } from './moretools.ts';
+
 const s = (x: unknown) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : '');
 const join = (...xs: unknown[]) => xs.map(s).filter(Boolean).join(', ');
 
 /** A few words on what an action was about. Never the text of a private note or journal entry. */
 export function activityDetail(name: string, args: Record<string, unknown> | undefined): string | null {
   const a = args ?? {};
+  if (MORE_NAMES.includes(name)) return moreDetail(name, a);
   let d = '';
   switch (name) {
     case 'find_table': d = join(a.what, a.where, a.when, a.people ? `${a.people} people` : ''); break;
@@ -43,7 +46,7 @@ export function activityDetail(name: string, args: Record<string, unknown> | und
 }
 
 /** Things Bella does on her own, logged next to the tools she runs when asked. */
-export const OWN_ACTIONS = ['sent_reminder', 'watch_found', 'offered_plan', 'nudged_plan', 'asked_how_it_went', 'weekly_note', 'planned_date'] as const;
+export const OWN_ACTIONS = ['sent_reminder', 'watch_found', 'offered_plan', 'nudged_plan', 'asked_how_it_went', 'weekly_note', 'planned_date', 'did_errand', 'looked_quietly'] as const;
 
 export type Proactivity = 'quiet' | 'normal' | 'more';
 export const proactivityOf = (x: unknown): Proactivity => (x === 'quiet' || x === 'more' ? x : 'normal');
