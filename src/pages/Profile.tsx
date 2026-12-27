@@ -25,6 +25,7 @@ import { generateRelationshipReceipt } from '../services/geminiService';
 import Duo from '../components/dates/Duo';
 import WhatsAppDates from '../components/WhatsAppDates';
 import CalendarSync from '../components/CalendarSync';
+import { useTurn } from '../lib/useTurn';
 import YourData from '../components/YourData';
 import ClaritySettings from '../components/ClaritySettings';
 import clarityUi from '../i18n/ui/clarity';
@@ -104,6 +105,10 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
   const [activeTab, setActiveTab] = useState<'us' | 'me'>('us');
   const [activeCircleId, setActiveCircleId] = useState(user.activeCircleId);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  // "Turn off my notifications", "connect my calendar": Bella brings them to the setting itself (src/lib/open.ts)
+  const [turned, setTurned] = useState<string | null>(null);
+  useTurn(['settings', 'calendar', 'notifications', 'dates'], to => { if (to === 'dates') setTurned('dates'); else { setShowSettingsModal(true); setTurned(to); } });
+  useEffect(() => { if (!turned) return; const t = setTimeout(() => { document.querySelector(`[data-turn="${turned}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTurned(null); }, 380); return () => clearTimeout(t); }, [turned]);
   // Clarity: this person's private page, off until they turn it on in Settings (never shown in the couple's views)
   const [clarityOn, setClarityOn] = useState(false);
   const [clarityOpen, setClarityOpen] = useState(false);
@@ -428,7 +433,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                       {/* Relationship Facts Grid */}
                       {activeCircle && (
                           <div className="mb-12 relative">
-                              <div className="flex items-center justify-between gap-3 mb-4">
+                              <div className="flex items-center justify-between gap-3 mb-4 scroll-mt-6" data-turn="dates">
                                   <h3 className={H}>{M.yourDates}</h3>
                                   <button onClick={() => isEditingFacts ? saveFacts() : setIsEditingFacts(true)} className={`shrink-0 h-12 rounded-full text-[16px] font-semibold transition-colors inline-flex items-center gap-2 ${isEditingFacts ? 'px-6 bg-slate-900 text-white' : 'px-2 text-slate-900 hover:opacity-65'}`}>
                                       {isEditingFacts ? L.common.done : <><Edit3 size={20} /> {L.common.edit}</>}
@@ -674,8 +679,8 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
               <div className="space-y-2.5">
                   {/* Connected: texting Belluh and calendars */}
                   <WhatsAppDates onShowToast={onShowToast} />
-                  <NotificationsToggle onShowToast={onShowToast} />
-                  <CalendarSync onShowToast={onShowToast} />
+                  <div data-turn="notifications" className="scroll-mt-4"><NotificationsToggle onShowToast={onShowToast} /></div>
+                  <div data-turn="calendar" className="scroll-mt-4 space-y-2.5"><CalendarSync onShowToast={onShowToast} partnerName={user.partnerName || null} /></div>
                   <ClaritySettings on={clarityOn} onChange={v => { setClarityOn(v); if (!v) setClarityOpen(false); }} />
 
                   {/* The color your whole Belluh wears */}

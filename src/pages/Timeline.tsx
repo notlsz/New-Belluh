@@ -5,7 +5,7 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import mapUi from '../i18n/ui/map';
 import passportUi from '../i18n/ui/passport';
 import { Emoji } from '../lib/emoji3d';
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import BelluhOrb from '../components/BelluhOrb';
 import { JournalEntry, Circle, Insight, CircleStatus, RelationshipForecast } from '../types';
 import EntryCard from '../components/EntryCard';
@@ -27,6 +27,7 @@ import { useHung } from '../components/kiss/useHung';
 import { useKiss } from '../components/kiss/useKiss';
 import type { One } from '../lib/draw/who';
 import { calm } from '../lib/useSeen';
+import { useTurn } from '../lib/useTurn';
 
 const Museum = React.lazy(() => import('../components/draw/Museum')), Daily = React.lazy(() => import('../components/draw/Daily')), SaidLines = React.lazy(() => import('../components/word/Lines')), KissDay = React.lazy(() => import('../components/kiss/Ours'));
 
@@ -239,6 +240,9 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
   const said = useSaid(museum?.me ?? null, museum?.them ?? null, tick), kissed = useHung(museum?.me ?? null, museum?.them ?? null, tick), kissing = useKiss(museum?.me.id ?? '', museum?.them?.id ?? null, tick), [lines, setLines] = useState<string | null>(null);
   const drawing = useDrawing(museum?.me ?? NOBODY, museum?.them ?? null, tick), hung = useMemo(() => (museum ? [...said, ...kissed.wall, ...entries.filter(e => (museum.them ? !e.isPrivate : e.userId === currentUserId) && (e.content.trim().length > 1 || !!e.mediaUrl)).map(e => ({ id: e.id, day: dateKey(e.timestamp), text: e.content, photo: e.mediaUrl ?? null, who: e.userId === currentUserId ? museum.me.name : museum.them?.name ?? museum.theirName, at: e.timestamp.getTime() }))] : []), [entries, said, kissed, museum, currentUserId]);
   useEffect(() => { if (drawNow && museum?.them) { drawing.setOpen(drawing.day); onDrawn?.(); } }, [drawNow, !!museum?.them]);
+  // "Open my journal": past the museum, to what they wrote
+  const pagesRef = useRef<HTMLDivElement>(null);
+  useTurn(['journal'], () => { window.setTimeout(() => pagesRef.current?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }), 450); });
   const toEntry = (id: string) => (id.startsWith('said:') ? setLines(id.slice(5)) : document.getElementById(`entry-${id}`)?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }));
   return (
     <div className="min-h-screen bg-white" data-testid="story">
@@ -248,7 +252,7 @@ const Timeline: React.FC<TimelineProps> = ({ entries, currentUserId, partnerName
           {kissing.open && museum.them && <KissDay me={museum.me} them={museum.them} theirName={museum.them.name} kiss={kissing} onClose={() => kissing.setOpen(false)} />}
           {drawing.open && museum.them && <Daily key={drawing.open} me={museum.me} them={museum.them} day={drawing.open} now={drawing.open === drawing.day ? drawing.today : drawing.open === drawing.late ? drawing.before : null} onState={x => drawing.put(drawing.open!, x)} onClose={() => { drawing.setOpen(null); setTick(t => t + 1); }} />}
        </React.Suspense>}
-       <div className={museum && !isConstellation && !isArchived ? 'relative -mt-8 rounded-t-[2.4rem] bg-white' : ''}><div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">
+       <div ref={pagesRef} className={museum && !isConstellation && !isArchived ? 'relative -mt-8 rounded-t-[2.4rem] bg-white scroll-mt-6' : ''}><div className="pb-36 pt-0 px-0 max-w-2xl mx-auto">
        {/* Weekly Report Modal Overlay */}
        {showWeeklyReport && belluhLive && (
            <OurWeeks onClose={() => setShowWeeklyReport(false)} partnerName={(partnerName || '').split(' ')[0] || null} />

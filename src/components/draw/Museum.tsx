@@ -35,6 +35,7 @@ import { useSaid } from '../kiss/said';
 import { tonesOf, useAct } from '../kiss/Ours';
 import { ACTS, factsOf } from '../../lib/kiss/kiss';
 import { kisses, type Hung as OurKiss } from '../../services/kiss';
+import { useTurn } from '../../lib/useTurn';
 
 const Song = React.lazy(() => import('../kiss/Song'));
 const SONG = 68, sizeNow = (sings: boolean) => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440 - (sings ? SONG : 0)) * .824)));
@@ -72,9 +73,12 @@ const Museum: React.FC<{
   /** What they said hangs here as well */
   const works = all + entries.filter(e => e.said || e.kiss).length;
   // A kiss hangs the way it was made: whoever held the phone is on the left
-  const KW = useUi(kissWords), KS = useSaid(), tones = tonesOf(me, them), [kiss, setKiss] = useState<OurKiss | null>(null), song = useSong(me.id, them?.id ?? null, tick), [singing, setSinging] = useState(false), sides = (k: OurKiss) => { const own = k.owner === me.id, n: [string, string] | null = names.them ? (own ? [names.me, names.them] : [names.them, names.me]) : null; return { tones: own ? tones : ([tones[1], tones[0]] as const), names: n }; };
+  const KW = useUi(kissWords), KS = useSaid(), tones = tonesOf(me, them), [kiss, setKiss] = useState<OurKiss | null>(null), song = useSong(me.id, them?.id ?? null, tick), [singing, setSinging] = useState(false), [wantSong, setWantSong] = useState(false), sides = (k: OurKiss) => { const own = k.owner === me.id, n: [string, string] | null = names.them ? (own ? [names.me, names.them] : [names.them, names.me]) : null; return { tones: own ? tones : ([tones[1], tones[0]] as const), names: n }; };
   /** The next thing to do here today. Nothing left but to look, once there's been a kiss and the drawing is done or isn't today's. */
   const [act] = useAct(), kissThem = f(KW.cta[ACTS.indexOf(act)], { name: names.them }), next = sealed ? { say: T.unveil, run: () => onDraw(), what: 'unveil' } : them && onKiss && !kissed ? { say: kissThem, run: onKiss, what: 'kiss' } : !them ? { say: names.them ? f(T.solo, { name: names.them }) : T.first, run: () => onDraw(), what: 'draw' } : forDraw && !mine ? { say: f(T.drawName, { name: names.them }), run: () => onDraw(), what: 'draw' } : null;
+  // "Play our song": Bella's button brought them here (src/lib/open.ts), and it opens as soon as it's known which one it is
+  useTurn(['song'], () => setWantSong(true));
+  useEffect(() => { if (wantSong && song.now) { setWantSong(false); setSinging(true); } }, [wantSong, !!song.now]);
   const roomFor = (r: Row) => (r.ofMe ? rooms.theirs : rooms.mine), when = (d: string) => date(new Date(`${d}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' }), long = (d: string) => date(new Date(`${d}T12:00:00`), { month: 'long', day: 'numeric', year: 'numeric' });
   const buy = async (i: number) => { const r = look; if (!r) return; setLook({ ...r, price: i }); setRows(o => (o ?? []).map(x => (x === r ? { ...x, price: i } : x))); if (await museum.buy(r, me.id, them?.id ?? '', i) && them && !r.link) void belluhAgent.drew(r.day, 'bought').catch(() => {}); };
   const drop = async () => { const r = look; if (!r) return; setLook(null); setRows(o => (o ?? []).filter(x => x !== r)); if (await museum.drop(r, me.id, them?.id ?? '')) { trackEvent('drawing_down'); window.dispatchEvent(new Event('belluh:refresh')); } else void load(null); };

@@ -8,6 +8,7 @@ import { trackEvent } from '../services/analytics';
 import { stickerFor } from '../lib/sticker';
 import { Emoji } from '../lib/emoji3d';
 import { TONES } from '../lib/deck';
+import { DayParts } from './works/Under';
 
 // A label like "Friday" or "Saturday evening" only repeats the date, so it's shown only when it adds something ("After work")
 const extraLabel = (o: { label?: string | null; starts_at: string }) => {
@@ -78,7 +79,8 @@ const PlanCard: React.FC<{ planId: string; partnerName?: string | null; onChange
         </span>
       </div>
       <h3 className="font-display text-[1.75rem] leading-[1.08] text-slate-900 mt-2 text-balance">{plan.title}</h3>
-      {plan.details && <p className="text-[16px] text-slate-700 mt-2 leading-[1.45] [text-wrap:pretty]">{plan.details}</p>}
+      {/* A day Bella laid out reads part by part; its words are for the phones that only get text */}
+      {plan.parts?.length ? <div className="mt-5"><DayParts parts={plan.parts} day={plan.parts[0].day} /></div> : plan.details && <p className="text-[16px] text-slate-700 mt-2 leading-[1.45] [text-wrap:pretty]">{plan.details}</p>}
 
       {plan.status === 'proposed' && !mine && (
         <>

@@ -1,7 +1,7 @@
 
 import { useI18n, useUi } from '../i18n';
 import bellaUi from '../i18n/ui/bella';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import BelluhOrb from '../components/BelluhOrb';
 import { belluh } from '../lib/belluhPresence';
 import { Insight, ChatMessage, RelationshipArchetype, UserPersona } from '../types';
@@ -24,6 +24,10 @@ import { loadEngine } from '../lib/memory/engineRef';
 import { aiAllowed } from '../lib/memory/consent';
 import { progressLine } from '../lib/memory/agent';
 import { chatWithDevice, loadCites, saveCites } from '../lib/memory/devicechat';
+import Steps from '../components/works/Steps';
+import Under from '../components/works/Under';
+import { onWorking, startJob, working } from '../lib/working';
+import { useTurn } from '../lib/useTurn';
 import { useFromPhotos } from '../lib/memory/fromPhotos';
 import { looksLikeDateAsk } from '../lib/memory/gaps';
 import { shotForBella, type ShotPlan } from '../lib/memory/screenshots';
@@ -163,9 +167,17 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
   const [agentMessages, setAgentMessages] = useState<AgentMessage[]>([]);
   const [memories, setMemories] = useState<{ id: string; fact: string }[] | null>(null);
   const [week, setWeek] = useState<WeekView | null>(null);
+  // "What do you remember about us?", "what have you got going?": the page of hers that says it
+  useTurn(['goals', 'activity', 'memory'], to => { if (to === 'memory') void belluhAgent.memories().then(setMemories); else setPlate(to as PlateView); });
+  // Something to say to her, from elsewhere in the app while this is open
+  useEffect(() => {
+    const say = (e: Event) => { const t = (e as CustomEvent<string>).detail; if (!t) return; pickSpace('me'); void sendNowRef.current?.(t); };
+    window.addEventListener('belluh:say', say); return () => window.removeEventListener('belluh:say', say);
+  }, []);
   // Ideas, goals and apps, over the chat
   const [plate, setPlate] = useState<PlateView | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const sendNowRef = useRef<((t: string) => Promise<void>) | null>(null);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3200); return () => clearTimeout(t); }, [toast]);
 
   const [reflection, setReflection] = useState<string>('');
@@ -178,6 +190,8 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
+  // What she's doing, step by step. It lives outside this sheet, so opening it again finds her still at it.
+  const job = useSyncExternalStore(onWorking, working, working), ownJob = useRef<number | null>(null), sawJob = useRef<number | null>(null);
   // A photo to send with the next message (Belluh looks at it), and links for photos already in the thread
   const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -262,7 +276,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
       // Fonts and auto-sized note boxes can change heights after the first scroll
       (document as any).fonts?.ready?.then(() => setTimeout(go, 50));
       if (agentMessages.length || messages.length) didInitialScroll.current = true;
-  }, [messages, agentMessages, isTyping]);
+  }, [messages, agentMessages, isTyping, job?.steps.length]);
 
   const calculateSentimentScore = (text: string) => {
     const angryWords = ['hate', 'stupid', 'always', 'never', 'disgusting', 'worst', 'annoying'];
@@ -287,16 +301,21 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
     // only with AI answers from photos allowed.
     const gaps = mediate ? null : extras.gaps ?? (fromPhotos?.gaps && aiAllowed() && looksLikeDateAsk(text) ? fromPhotos.gaps.summary : null);
     // Bella may look in the photos on this phone mid-answer: each lookup runs here and only its text goes back
+    const at = startJob(); ownJob.current = at.id;
     const run = await chatWithDevice({
       text, engine: mediate ? null : memEngine, allowed: aiAllowed, lang,
-      send: device => belluhAgent.chat(text, mediate ? 'mediate' : 'chat', ref, null, { screenshot: mediate ? null : extras.screenshot ?? null, gaps, device }),
+      send: device => belluhAgent.chat(text, mediate ? 'mediate' : 'chat', ref, null, { screenshot: mediate ? null : extras.screenshot ?? null, gaps, device }, at.step),
       onLookup: c => setLookup(progressLine(c, P)),
-    });
+    }).finally(at.done);
     setLookup(null);
     if (Object.keys(run.cites).length) setCites(saveCites(run.cites));
     const got = run.messages as AgentMessage[];
     if (got.length) setRevealIds(prev => { const n = new Set(prev); got.forEach(m => { if (m.role === 'belluh') n.add(m.id); }); return n; });
     got.forEach(m => { if (m.role === 'belluh' && m.meta?.shape) belluh.applyAgentShape(m.meta.shape); });
+    // "Make it lilac": it's worn as she says so
+    got.forEach(m => { if (m.role === 'belluh' && m.meta?.go?.color) window.dispatchEvent(new CustomEvent('belluh:wear', { detail: m.meta.go.color })); });
+    // Something she did shows elsewhere too: a plan, a date, cards for the two of them
+    if (got.some(m => m.role === 'plan' || m.meta?.settle || m.meta?.undo)) window.dispatchEvent(new CustomEvent('belluh:refresh'));
     const replied = got.some(m => m.role !== 'user');
     const err: AgentMessage = { id: `err-${Date.now()}`, role: 'belluh', body: uiRef.current.errorReach, meta: {}, created_at: new Date().toISOString() };
     setAgentMessages(prev => {
@@ -309,6 +328,15 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
 
   const sendAgentRef = useRef(sendAgent);
   sendAgentRef.current = sendAgent;
+
+  // She was at something when this was opened, and now she's done: her answer is in the thread
+  useEffect(() => {
+    if (job) { sawJob.current = job.id; return; }
+    const id = sawJob.current; sawJob.current = null;
+    if (id === null || id === ownJob.current || mode !== 'agent') return;
+    const known = new Set(agentMessages.map(m => m.id));
+    void belluhAgent.history().then(h => { if (!h) return; setRevealIds(prev => new Set([...prev, ...h.messages.filter(m => m.role === 'belluh' && !known.has(m.id)).map(m => m.id)])); setAgentMessages(h.messages); belluhAgent.markBelluhSeen(); });
+  }, [job?.id, mode]);
 
   const sendLegacy = async (originalInput: string) => {
     const userMsg: ChatMessage = { id: Date.now().toString(), role: 'user', text: originalInput, timestamp: new Date() };
@@ -371,6 +399,10 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
   // The check-in buttons sit under the latest weekly message only
   const weeklyCardOn = week ? [...agentMessages].reverse().find(m => m.meta?.action_id === week.id && (m.meta?.kind === 'weekly' || m.meta?.kind === 'checkin'))?.id : undefined;
 
+  const onMore = (added: AgentMessage[], updated: AgentMessage) => {
+    if (added.length) setRevealIds(prev => { const n = new Set(prev); added.forEach(m => { if (m.role === 'belluh') n.add(m.id); }); return n; });
+    setAgentMessages(prev => [...prev.map(m => (m.id === updated.id ? updated : m)), ...added]);
+  };
   const openMemories = async () => setMemories(await belluhAgent.memories());
 
   // Ways in, from what Belluh knows, until the person has started talking to it
@@ -394,6 +426,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
     setIsTyping(true);
     try { await sendAgent(text, null, extras); } finally { setIsTyping(false); }
   };
+  sendNowRef.current = sendNow;
   // From your photos: a screenshot becomes a plan (its words only, after their yes), or the next date from the gaps
   const planShot = (s: ShotPlan) => { const body = shotForBella(s); if (!body) return; setPhotosOpen(false); pickSpace('me'); trackEvent('screenshot_plan', { intent: s.intent }); sendNow(fillT(F.shots.ask, { name: s.subject }), { screenshot: body }); };
   const nextDate = (summary: string) => { setPhotosOpen(false); pickSpace('me'); trackEvent('gaps_next_date'); sendNow(F.gaps.ask, { gaps: summary }); };
@@ -531,6 +564,7 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
                        {msg.meta?.kind === 'weekly' && <p className={KIND}>{T.yourWeek}</p>}
                        {msg.meta?.kind === 'offer' && <p className={KIND}>{T.noticed}</p>}
                        {msg.meta?.kind === 'remind' && <p className={KIND}>{T.reminder}</p>}
+                       {(msg.meta?.kind === 'errand' ? msg.meta.title : msg.meta?.kind === 'settled' ? msg.meta.question : null) && <p className={KIND}>{msg.meta.kind === 'errand' ? msg.meta.title : msg.meta.question}</p>}
                        <p className="whitespace-pre-wrap">{revealIds.has(msg.id) ? <Reveal text={msg.body} onTick={() => messagesEndRef.current?.scrollIntoView({ block: 'end' })} /> : msg.body}</p>
                        </div>
                      </div>
@@ -542,10 +576,8 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
                            <Brain size={16} className="mt-0.5 shrink-0" /> {f(T.savedToMemory, { items: msg.meta.saved.join(', ') })}
                          </button>
                        )}
-                       <BelluhActions msg={msg} partnerName={partnerName} onCompose={onCompose} onAsk={t => setChatInput(t)} onBusy={setIsTyping} onAdded={(added, updated) => {
-                         if (added.length) setRevealIds(prev => { const n = new Set(prev); added.forEach(m => { if (m.role === 'belluh') n.add(m.id); }); return n; });
-                         setAgentMessages(prev => [...prev.map(m => (m.id === updated.id ? updated : m)), ...added]);
-                       }} />
+                       <BelluhActions msg={msg} partnerName={partnerName} onCompose={onCompose} onAsk={t => setChatInput(t)} onBusy={setIsTyping} onAdded={onMore} />
+                       <Under msg={msg} partnerName={partnerName} fresh={revealIds.has(msg.id)} onAdded={onMore} onNote={setToast} />
                        {week && msg.id === weeklyCardOn && <div className="mt-3"><WeeklyCard week={week} onChange={onWeekChange} compact /></div>}
                      </div>
                    </div>
@@ -570,12 +602,12 @@ const AICoach: React.FC<AICoachProps> = ({ insights, entryTexts, userName, initi
                    </div>
                ))}
 
-                {isTyping && (
+                {(isTyping || (job && mode === 'agent')) && (
                     <div className="flex items-end gap-2.5 animate-fade-in">
                         <BelluhAvatar thinking />
-                        <div className="pb-2">
+                        {job && job.steps.length > 0 && !lookup ? <Steps steps={job.steps} name={partnerName} /> : <div className="pb-2">
                             <span className="text-[15px] font-medium text-slate-700">{lookup ?? (agentMessages[agentMessages.length - 1]?.meta?.photo_preview ? ch.lookingPhoto : isConflictMode ? ch.findingWords : ch.thinking)}</span>
-                        </div>
+                        </div>}
                     </div>
                 )}
                 {/* Spacer the height of the input and tab bar, so the newest message is never hidden behind them */}

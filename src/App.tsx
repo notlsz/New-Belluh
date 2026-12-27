@@ -1,6 +1,8 @@
 import { chosenFace, facedIn, faceOf } from './lib/avatar';
 import { colorOf, isColorKey, keepColor, keptColor, keptTheirs } from './lib/colors';
 import { splash, wear, type At } from './lib/wear';
+import { isPlace } from './lib/open';
+import { turnTo } from './lib/useTurn';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import BelluhOrb from './components/BelluhOrb';
 import DragonflyMark from './components/DragonflyMark';
@@ -11,6 +13,7 @@ function later<P>(load: () => Promise<{ default: React.ComponentType<P> }>, whol
   return (p: P) => <React.Suspense fallback={whole ? <div className="min-h-screen bg-[#fcfcfc]" /> : null}><Screen {...(p as P & React.JSX.IntrinsicAttributes)} /></React.Suspense>;
 }
 const LoveMap = React.lazy(() => import('./pages/LoveMap'));
+const Settle = React.lazy(() => import('./components/works/Settle'));
 // Skip the blank page: photos read on this device become places, trips and firsts (with its EXIF reader, only when opened)
 const PhotoStory = React.lazy(() => import('./components/PhotoStory'));
 // Bring your story from the app you met on: a dating app's data download or screenshots, read on this device
@@ -249,6 +252,9 @@ const App: React.FC = () => {
   useEffect(() => { const open = () => setWordOpen(true); window.addEventListener('belluh:word', open); return () => window.removeEventListener('belluh:word', open); }, []);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [approvalsKey, setApprovalsKey] = useState(0);
+  /** A question put to the two of them, being swiped (src/components/works/Settle.tsx); a phone's notification leads straight to it */
+  const [settleId, setSettleId] = useState<string | null>(() => { const q = new URLSearchParams(window.location.search).get('settle'); return q && /^[0-9a-f-]{36}$/i.test(q) ? q : null; });
+  useEffect(() => { const open = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (id) setSettleId(id); }; window.addEventListener('belluh:settle', open); return () => window.removeEventListener('belluh:settle', open); }, []);
   
   // Pending Invites State
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
@@ -367,6 +373,8 @@ const App: React.FC = () => {
     // Once they've stopped sliding
     savingColor.current = window.setTimeout(() => { void saveColor(id, key); trackEvent('color_picked', { front: false }); }, 700);
   };
+  // "Make it lilac": Bella has saved it already, so here it only has to be worn
+  useEffect(() => { const on = (e: Event) => { const c = (e as CustomEvent<string>).detail; if (typeof c === 'string' && c !== user.color) handleColor(c, null); }; window.addEventListener('belluh:wear', on); return () => window.removeEventListener('belluh:wear', on); }, [user.color, user.id]);
   const saveColor = async (id: string, color: string) => { const { error } = await supabase.from('profiles').upsert({ id, color }, { onConflict: 'id' }); if (error) trackEvent('color_failed', { message: error.message.slice(0, 200) }); };
 
   // Sync authView with URL
@@ -963,6 +971,25 @@ const App: React.FC = () => {
     window.addEventListener('belluh:dates', go); window.addEventListener('belluh:duo', go);
     return () => { window.removeEventListener('belluh:dates', go); window.removeEventListener('belluh:duo', go); };
   }, []);
+
+  // Bella opens a place in here when she's asked to, and so does the button under her answer (src/lib/open.ts)
+  useEffect(() => {
+    const open = (e: Event) => {
+      const to = (e as CustomEvent<unknown>).detail; if (!isPlace(to)) return;
+      const there = (tab: string, turn?: string) => { setBelluhSheet(false); setBelluhMediate(false); setIsComposeOpen(false); setCurrentTab(tab); if (turn) turnTo(turn); window.scrollTo({ top: 0 }); };
+      if (to === 'goals' || to === 'activity' || to === 'memory') { turnTo(to); if (!belluhSheet && currentTab !== 'ai-coach') askBelluh(''); }
+      else if (to === 'colors') { setBelluhSheet(false); setColorsOpen(true); }
+      else if (to === 'write') { setBelluhSheet(false); handleCompose(); }
+      else if (to === 'journal' || to === 'museum' || to === 'song') there('timeline', to);
+      else if (to === 'map' || to === 'afterglow') there(to);
+      else if (to === 'calendar' || to === 'notifications' || to === 'settings' || to === 'dates') there('profile', to);
+      // Alone, there's no one to draw or play with yet: the way in for the other one
+      else if (to === 'draw' && !hasPartner) { there('today'); setDrawOpen(true); }
+      else if (to === 'word' && !hasPartner) { there('today'); setWordOpen(true); }
+      else there('today', to === 'home' || to === 'invite' ? undefined : to);
+    };
+    window.addEventListener('belluh:open', open); return () => window.removeEventListener('belluh:open', open);
+  }, [belluhSheet, currentTab, hasPartner]);
 
   const partnerHasEntry = useMemo(() => {
     const today = new Date();
@@ -1660,6 +1687,8 @@ const App: React.FC = () => {
       
       {wordOpen && isAuthenticated && partnerKnown && !hasPartner && <React.Suspense fallback={<div className="fixed inset-0 z-[110] bg-[#0b0b0c]" />}><InOwn><WordAlone me={user.name.split(' ')[0]} them={(user.partnerName ?? '').split(' ')[0]} invite={() => makeInviteLink(lang, country)} onClose={() => { setWordOpen(false); window.dispatchEvent(new Event('belluh:refresh')); }} /></InOwn></React.Suspense>}
       {drawOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[120] bg-[#fbd5ea]" />}><DrawMaker who={{ me: user.name.split(' ')[0], them: (user.partnerName ?? '').split(' ')[0] }} invite={() => makeInviteLink(lang, country)} onClose={() => { setDrawOpen(false); window.dispatchEvent(new Event('belluh:refresh')); }} onStart={() => { setDrawOpen(false); void putPair(); }} /></React.Suspense>}
+      {settleId && isAuthenticated && !isLoading && <React.Suspense fallback={<div className="fixed inset-0 z-[128] bg-[#fde9a9]" />}><Settle key={settleId} id={settleId} name={user.partnerName?.trim().split(/\s+/)[0] || null} onClose={() => { setSettleId(null); window.dispatchEvent(new Event('belluh:refresh')); }}
+        onAsk={t => { if (belluhSheet || currentTab === 'ai-coach') window.dispatchEvent(new CustomEvent('belluh:say', { detail: t })); else askBelluh(t); }} /></React.Suspense>}
       {askOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[120] bg-[#cfe9f3]" />}><AskMaker onClose={() => setAskOpen(false)} onStart={() => setAskOpen(false)} /></React.Suspense>}
       {halfOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[120] bg-[linear-gradient(90deg,#9bbecb_50%,#f0addd_50%)]" />}><HalfMaker link={halfOpen.link} me={user.name.split(' ')[0]} onClose={() => { setHalfOpen(null); window.dispatchEvent(new Event('belluh:refresh')); }} onStory={() => { setHalfOpen(null); void putHalf(); }} /></React.Suspense>}
       {howWeMetOpen && <React.Suspense fallback={null}><HowWeMet userId={user.id} circleId={user.activeCircleId === 'constellation' ? 'c1' : user.activeCircleId} partnerName={user.partnerName} onClose={() => setHowWeMetOpen(false)} onSave={saveHowWeMet} /></React.Suspense>}

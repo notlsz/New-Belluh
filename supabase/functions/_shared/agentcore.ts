@@ -783,6 +783,9 @@ async function usAdd(ctx: Ctx, author: string | null, role: 'user' | 'belluh' | 
   return data;
 }
 
+/** What she may do where both of them are reading: look things up, get things ready, and settle it between them */
+const US_TOOLS = new Set(['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience', 'settle', 'look_back', 'look_outside', 'look_up', 'read_link', 'when_free', 'find_spots']);
+
 /** One message into the shared thread; Belluh answers when asked (or named). */
 export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Promise<Result> {
   if (!ctx.partnerId || !ctx.partnerName) return res({ error: 'Connect with your partner first.' }, 400);
@@ -806,12 +809,28 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
     ? { role: 'model', parts: [{ text: m.body }] }
     : { role: 'user', parts: [{ text: `${names[m.author ?? ''] ?? 'Partner'}: ${m.body}` }] }));
   const system = (await buildUsSystem(ctx)) + (crisis ? crisisInstruction(ctx.country) : '');
-  const usLinks: ActionLink[] = [];
+  const usLinks: ActionLink[] = [], usSources: ActionLink[] = [], usPages: PageCard[] = [], usSpots: Spot[] = [];
+  let usSettle: string | null = null;
   const ran: string[] = [];
   const reply = await chatWithTools({
-    system, contents, ran, check: (said, did) => (!did.length && saysDone(said) ? { why: 'It says something is done, but no tool did it. If their last message asks for it, call the tool now; if it cannot be done here, say so plainly.', only: [] } : null), tools: TOOL_DECLARATIONS.filter((t: any) => ['plan_with_partner', 'find_table', 'plan_trip', 'order_food', 'find_experience'].includes(t.name)),
-    runTool: async (name, args) => {
-      const call = validateToolCall(name, args);
+    system, contents, ran, looks: LOOKS, until: Date.now() + TIME, check: (said, did, given) => amiss(text, said, did, given), tools: TOOL_DECLARATIONS.filter((t: any) => US_TOOLS.has(t.name)),
+    runTool: async (name, raw) => {
+      const call = US_TOOLS.has(name) ? validateToolCall(name, name === 'look_back' ? raw : ahead(raw ?? {}, isoToday(ctx.timezone))) : null;
+      // The same looks as in a thread of one's own, at what both of them may see
+      const looked = call?.name === 'look_back' ? await lookBack(ctx, call.args, true) : call?.name === 'look_outside' ? await lookOutside(ctx, call.args) : call?.name === 'look_up' ? await know(ctx, call.args) : call?.name === 'when_free' ? await whenFree(ctx, call.args)
+        : call?.name === 'read_link' ? await readLink(ctx, call.args, contents.filter(c => c.role === 'user').flatMap(c => c.parts.flatMap(p => linksIn(p.text ?? '')))) : call?.name === 'settle' ? await settleIt(ctx, call.args, usSpots) : null;
+      if (looked) {
+        if (looked.pages) usPages.push(...looked.pages.map(p => ({ ...p, by: p.who === 'both' ? null : p.who === 'me' ? ctx.userId : ctx.partnerId })));
+        if (looked.links) for (const l of looked.links) if (!usSources.some(x => x.url === l.url)) usSources.push(l);
+        if (looked.settle) { usSettle = looked.settle; await logActivity(ctx.userId, 'settle', activityDetail('settle', call!.name === 'settle' ? call!.args : {}), true, 'us', looked.undo ?? null); }
+        return looked.said;
+      }
+      if (call?.name === 'find_spots') {
+        const found = await findSpots(call.what, call.where, fetch, 6, osmCountry(ctx.country));
+        if (!found.length) return { ok: false, error: `Couldn't find ${call.what} in ${call.where}. Try the city alone, or a broader kind of place.` };
+        for (const x of found) if (!usSpots.some(y => y.name === x.name)) usSpots.push(x);
+        return { ok: true, note: `Real places, for you to choose from: ${found.map(s => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''})`).join('; ')}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why; their maps are under your reply.` };
+      }
       if (call?.name === 'plan_trip') {
         const l = tripLinks(call.args);
         if (!l.length) return { ok: false, error: 'Say where they want to go.' };
@@ -843,7 +862,8 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
   });
   let final = cleanReply(reply ?? '') || naturalFallback(ran) || "I'm having trouble thinking right now. Try me again in a moment.";
   if (crisis) final = withCrisisLine(final, ctx.country);
-  created.push(await usAdd(ctx, null, 'belluh', final, usLinks.length ? { links: usLinks.slice(0, 4) } : {}));
+  if (usSpots.length && !usSettle) usLinks.push(...usSpots.filter(s => final.includes(s.name)).slice(0, 3).map(s => ({ label: s.name, url: s.map })));
+  created.push(await usAdd(ctx, null, 'belluh', final, { ...(usLinks.length ? { links: usLinks.slice(0, 4) } : {}), ...(usSources.length ? { sources: usSources.slice(0, 3) } : {}), ...(usPages.length ? { pages: usPages.slice(0, 3) } : {}), ...(usSettle ? { settle: usSettle } : {}) }));
   return res({ messages: created });
 }
 

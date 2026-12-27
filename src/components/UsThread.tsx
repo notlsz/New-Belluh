@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BelluhOrb from './BelluhOrb';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
-import { belluhAgent, type UsMessage } from '../services/belluhAgent';
+import { belluhAgent, type AgentMessage, type UsMessage } from '../services/belluhAgent';
 import PlanCard from './PlanCard';
 import { trackEvent } from '../services/analytics';
 import { useI18n, useUi } from '../i18n';
@@ -9,6 +9,7 @@ import usThread from '../i18n/ui/usThread';
 import { ground, TONES } from '../lib/deck';
 import { useAutosize } from '../lib/useAutosize';
 import { Big } from '../lib/emoji3d';
+import Under from './works/Under';
 
 /** Each voice in the room has its own color: theirs on white, Bella's on her blue, yours in ink */
 const VOICE = { me: 'rounded-br-[.6rem] bg-slate-900 text-white', partner: 'rounded-bl-[.6rem] bg-white text-slate-900', belluh: 'rounded-bl-[.6rem] text-slate-900' };
@@ -92,7 +93,8 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
             const w = who(m);
             if (m.role === 'plan') return <div key={m.id} className="pl-11"><PlanCard planId={m.meta?.plan_id} partnerName={partnerName} /></div>;
             return (
-              <div key={m.id} className={`flex items-end gap-2.5 animate-slide-up ${w === 'me' ? 'justify-end' : ''}`}>
+              <React.Fragment key={m.id}>
+              <div className={`flex items-end gap-2.5 animate-slide-up ${w === 'me' ? 'justify-end' : ''}`}>
                 {w === 'belluh' && (
                   <div className="w-9 shrink-0 pb-1 flex justify-center"><BelluhOrb size={32} /></div>
                 )}
@@ -110,6 +112,8 @@ const UsThread: React.FC<{ partnerName: string; myName?: string | null; header: 
                   )}
                 </div>
               </div>
+              {w === 'belluh' && <div className="ml-[2.9rem] max-w-[85%] md:max-w-[80%] !mt-0"><Under msg={m as unknown as AgentMessage} partnerName={partnerName} me={me} /></div>}
+              </React.Fragment>
             );
           })}
           {busy && ask && (

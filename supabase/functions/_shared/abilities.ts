@@ -4,7 +4,7 @@
 // except that "settle it" puts the cards on the other one's phone, which is what they asked for.
 
 import { db, type Ctx } from './agentdb.ts';
-import { hideUnansweredDaily, visibleEntries, type EntryRow } from './agent.ts';
+import { hideUnansweredDaily, sharedBetween, visibleEntries, type EntryRow } from './agent.ts';
 import { cached, findArea } from './datesdb.ts';
 import { forBella, readAsk, searchStory, writtenIn, type Page } from './story.ts';
 import { forecastUrl, inF, lightOn, lookUp, openPage, readForecast, safeUrl, UA, weatherDays, WEATHER_CREDIT, WHY_NOT } from './outside.ts';
@@ -35,7 +35,8 @@ const str = (x: unknown, max = 120) => (typeof x === 'string' ? x.replace(/\s+/g
 /** A line short enough for a card, never cut inside a word */
 const cut = (t: string, max = 170) => { const x = t.replace(/\s+/g, ' ').trim(); if (x.length <= max) return x; const y = x.slice(0, max), i = y.lastIndexOf(' '); return `${(i > max * 0.6 ? y.slice(0, i) : y).replace(/[,;:、，]$/, '')}…`; };
 
-async function storyOf(ctx: Ctx, from: string | null, to: string | null): Promise<Page[]> {
+/** `us`: for the thread the two of them share, so only what both may see */
+async function storyOf(ctx: Ctx, from: string | null, to: string | null, us = false): Promise<Page[]> {
   const me = ctx.userId, them = ctx.partnerId, all = [me, ...ctx.partnerIds];
   // A day either side, for whoever writes at midnight in another country
   const lo = from ? new Date(Date.parse(`${from}T00:00:00Z`) - 86_400_000).toISOString() : null, hi = to ? new Date(Date.parse(`${to}T00:00:00Z`) + 2 * 86_400_000).toISOString() : null;
@@ -51,7 +52,7 @@ async function storyOf(ctx: Ctx, from: string | null, to: string | null): Promis
     db.from('date_nights').select('idea, starts_at').eq('status', 'on').or(`user_a.eq.${me},user_b.eq.${me}`).order('starts_at', { ascending: false }).limit(200),
   ]);
   const rows = first.length < 1000 ? first : [...first, ...(await Promise.all([1, 2, 3, 4].map(i => pages(i * 1000, i * 1000 + 999)))).flat()];
-  const out: Page[] = hideUnansweredDaily(me, visibleEntries(me, ctx.partnerIds, rows))
+  const out: Page[] = (us && them ? sharedBetween(me, them, rows) : hideUnansweredDaily(me, visibleEntries(me, ctx.partnerIds, rows)))
     .map(e => ({ kind: 'page', at: e.created_at, who: e.user_id, text: String(e.content), shared: !!e.is_shared, id: e.id, photo: !!e.photo_url, answering: e.title ?? null }));
   for (const n of (notes.data ?? []) as { from_user: string; body: string; created_at: string }[]) out.push({ kind: 'note', at: n.created_at, who: n.from_user, text: n.body, shared: true });
   for (const p of (plans.data ?? []) as { title: string; details: string | null; options: { id: string; starts_at: string }[]; chosen_option: string }[]) { const at = p.options.find(o => o.id === p.chosen_option)?.starts_at; if (at) out.push({ kind: 'plan', at, who: null, text: [p.title, p.details].filter(Boolean).join('. '), shared: true }); }
@@ -59,11 +60,11 @@ async function storyOf(ctx: Ctx, from: string | null, to: string | null): Promis
   return out;
 }
 
-export async function lookBack(ctx: Ctx, args: Record<string, unknown>): Promise<Out> {
+export async function lookBack(ctx: Ctx, args: Record<string, unknown>, us = false): Promise<Out> {
   const today = isoToday(ctx.timezone), ask = readAsk(args, today);
   if (!ask.words.length && !ask.from && !ask.to) return no('Give a few words to look for, or a stretch of time (from and to), or both.');
   const names = { [ctx.userId]: ctx.myName, ...(ctx.partnerId ? { [ctx.partnerId]: ctx.partnerName ?? 'their partner' } : {}) };
-  const story = await storyOf(ctx, ask.from, ask.to), found = searchStory(story, ask, ctx.userId, ctx.timezone);
+  const story = await storyOf(ctx, ask.from, ask.to, us), found = searchStory(story, ask, ctx.userId, ctx.timezone);
   return {
     said: { ok: true, ...forBella(found, names, ctx.userId, ask, today, writtenIn(story.map(p => p.text))) },
     pages: found.hits.slice(0, 3).map(h => ({ day: h.day, who: h.who === ctx.userId ? 'me' : h.who ? 'them' : 'both', line: cut(h.text), kind: h.kind, ...(h.photo ? { photo: true } : {}) })),
