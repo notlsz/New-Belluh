@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 process.env.PLAYWRIGHT ??= 'data:text/javascript,export const chromium={launch:async()=>({close(){}})}';
 const { API, couple, jwt, must, people, service, sql } = await import('./people.mjs');
 
@@ -97,6 +98,14 @@ test('Settled between them: the first both want is it, and nobody learns what th
   assert.deepEqual((await must(me.db.rpc('settle_one', { p_id: id }))).both, [2]); assert.equal((await swipe(me, id, 0, true)).status, 'settled', 'what is settled stays settled');
   const [eve] = await people(['Eve']); assert.equal((await eve.db.rpc('settle_one', { p_id: id })).data, null); assert.ok((await eve.db.rpc('settle_swipe', { p_id: id, p_card: 0, p_yes: true })).error); assert.equal((await eve.call('settled', { id })).told, false);
   await must(me.db.rpc('settle_seen', { p_id: id })); assert.equal((await must(me.db.rpc('settle_one', { p_id: id }))).seen, true); assert.equal((await must(them.db.rpc('settle_one', { p_id: id }))).seen, false);
+});
+test('By text the cards come as a link, and the other one still hears nothing before it’s opened', async () => {
+  const [me, them] = await couple(['Maya', 'Dan'], [], false), at = p => String(700000000 + Math.floor(Math.random() * 90000000) + (p === me ? 0 : 90000000)), mine = at(me), theirs = at(them), secret = crypto.createHash('sha256').update('belluh-telegram:tg-token').digest('hex').slice(0, 48);
+  for (const [p, chat] of [[me, mine], [them, theirs]]) await must(service.from('whatsapp_links').upsert({ user_id: p.id, phone_e164: `tg:${chat}`, channel: 'telegram', timezone: TZ, linked_at: new Date().toISOString(), last_inbound_at: new Date().toISOString() }, { onConflict: 'user_id' }));
+  const got = chat => log().filter(x => x.telegram?.chat_id === chat).map(x => x.telegram.text), n = Math.floor(Math.random() * 1e9);
+  const r = await fetch(`${API}/functions/v1/telegram-webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': secret }, body: JSON.stringify({ update_id: n, message: { message_id: n, chat: { id: +mine, type: 'private' }, from: { id: +mine, first_name: 'Maya' }, text: `we can’t decide [[settle ${JSON.stringify({ question: 'What do we eat?', options: FOOD })}]]` } }) });
+  assert.equal(r.status, 200); for (let i = 0; i < 40 && !got(mine).length; i++) await new Promise(x => setTimeout(x, 150));
+  assert.match(got(mine).at(-1), /What do we eat\?: https:\/\/belluh\.com\/\?settle=[0-9a-f-]{36}/); assert.deepEqual(got(theirs), []);
 });
 test('Names for the cat: all the ones both like, at the end; nothing in common is said kindly; alone, one phone goes round', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), ask = async (one = false) => (await say(me, `[[settle ${JSON.stringify({ question: 'A name for the cat?', one, options: FOOD })}]]`)).last.meta.settle;

@@ -227,7 +227,7 @@ export async function stopDoing(ctx: Ctx, args: Record<string, unknown>): Promis
 
 /** She deals them to whoever asked. The other one has them the moment that one begins to swipe (sendCards), because nothing goes to a partner without a tap;
  *  in the thread the two of them share (`here`) both are looking at them already. */
-export async function settleIt(ctx: Ctx, args: Record<string, unknown>, spots: Spot[], here = false): Promise<Out> {
+export async function settleIt(ctx: Ctx, args: Record<string, unknown>, spots: Spot[], here = false, texting = false): Promise<Out> {
   const d = readSettle(args, Object.fromEntries(spots.map(s => [keyOf(s.name), s.map])));
   if (typeof d === 'string') return no(d);
   const [a, b] = ctx.partnerId ? [ctx.userId, ctx.partnerId].sort() : [ctx.userId, null];
@@ -238,10 +238,10 @@ export async function settleIt(ctx: Ctx, args: Record<string, unknown>, spots: S
   return {
     said: {
       ok: true, cards: d.options.length,
-      note: ctx.partnerId ? `The cards are under your reply. ${here ? '' : `${ctx.partnerName} gets the same ones the moment ${ctx.myName} starts to swipe, and hears nothing before that. `}Each swipes on their own; ${d.one ? 'the first one they both want is it' : 'you tell them the ones they both want'}, and neither hears what the other turned down. Say that in one short line, without listing the cards. Say nothing about what ${ctx.partnerName} might want.`
+      note: ctx.partnerId ? `${texting ? 'They are texting, so the cards are behind the link that goes along with your message: say that.' : 'The cards are under your reply.'} ${here ? '' : `${ctx.partnerName} gets the same ones the moment ${ctx.myName} starts to swipe, and hears nothing before that. `}Each swipes on their own; ${d.one ? 'the first one they both want is it' : 'you tell them the ones they both want'}, and neither hears what the other turned down. Say that in one short line, without listing the cards. Say nothing about what ${ctx.partnerName} might want.`
         : 'Nobody has joined them yet, so it is played on this one phone: they swipe first, then hand it over. Say that in one short line, without listing the cards.',
     },
-    settle: data.id, undo: { t: 'settles', id: data.id, do: 'set', set: { status: 'closed' } },
+    ...(texting ? { links: [{ label: d.question, url: `https://belluh.com/?settle=${data.id}` }] } : {}), settle: data.id, undo: { t: 'settles', id: data.id, do: 'set', set: { status: 'closed' } },
   };
 }
 

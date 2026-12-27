@@ -2,7 +2,8 @@
 
 A dating app is about day 1. Belluh is for the days after, and it's worked by the gesture the two of them already know:
 one card at a time, to the right for yes. The difference is that this deck ends, and its last card isn't a card: it's the kiss
-(docs/kiss.md), which stays on Home for the rest of the day and shows today's picture once there's been one.
+(docs/kiss.md), which stays on Home for the rest of the day and shows today's picture once there's been one. For two who live in two places it's
+the same card with a gap in it: a thumb each, on two phones (docs/afar.md).
 
 ## The day's deck
 

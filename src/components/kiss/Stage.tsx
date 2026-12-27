@@ -106,12 +106,19 @@ const Stage: React.FC<{
     const stop = (e: Event) => e.preventDefault(); window.addEventListener('keydown', down); window.addEventListener('keyup', up); b.addEventListener('gesturestart', stop); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); b.removeEventListener('gesturestart', stop); };
   });
   /** On a small phone something has to go: first the line that's only there for the fun of it, then what their song gets next, then the site's own bar. Never the picture, and never a button. */
-  const [tight, setTight] = useState(0), asking = shy && at === 'ready'; useLayoutEffect(() => { setTight(0); }, [at, asking, act]);
+  const [tight, setTight] = useState(0), asking = shy && at === 'ready', [size, resized] = useState(0); useLayoutEffect(() => { setTight(0); }, [at, asking, act, size]);
+  useEffect(() => { const b = box.current; if (!b) return; let was = `${b.clientWidth}x${b.clientHeight}`; const ro = new ResizeObserver(() => { const now = `${b.clientWidth}x${b.clientHeight}`; if (now !== was) { was = now; resized(n => n + 1); } }); ro.observe(b); return () => ro.disconnect(); }, []);
+  /** What it asks gets smaller, in a long language on a small phone, until it stands between the bar and the picture */
+  useLayoutEffect(() => {
+    const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'); if (!b || !up) return; b.style.removeProperty('--ask'); if (at === 'on' || at === 'done') return;
+    const c = getComputedStyle(up), room = up.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), tall = () => Array.from(up.children, x => (x as HTMLElement).offsetHeight + parseFloat(getComputedStyle(x).marginTop)).reduce((n, x) => n + x, 0);
+    for (let s = .94; s > .6 && tall() > room + 1; s -= .06) b.style.setProperty('--ask', s.toFixed(2));
+  });
   useLayoutEffect(() => {
     const b = box.current, up = b?.querySelector<HTMLElement>('.kiss-top'), low = b?.querySelector<HTMLElement>('.kiss-low'); if (!b || !up || !low || tight > 2) return;
     if (at === 'ready' && !asking && b.clientHeight * AT + wide(b) * .41 > low.offsetTop - GAP) { if (!tight) setTight(1); return; }
     if (at === 'done') { const top = up.offsetTop + Math.max(0, ...Array.from(up.children, c => (c as HTMLElement).offsetTop + (c as HTMLElement).offsetHeight)); if (low.offsetTop - top < (tight < 2 ? SMALL : SMALL * .75)) setTight(tight + 1); }
-  }, [at, asking, act, tight, res, names?.[0], names?.[1]]);
+  }, [at, asking, act, tight, res, size, names?.[0], names?.[1]]);
   useLayoutEffect(() => {
     const b = box.current; if (!b || !res) { fit.current = null; return; } let id = 0; const still = () => { if (!tape.current) draw(res, res.ms / 1000); };
     const go = (soft: boolean) => { const to = fits(); if (!to) return; cancelAnimationFrame(id); const was = fit.current ?? { at: AT, tall: tallOf(b) }, t0 = performance.now(); if (!soft || calm() || (Math.abs(was.at - to.at) < .004 && Math.abs(was.tall - to.tall) < .004)) { fit.current = to; still(); return; } const step = () => { const p = Math.min(1, (performance.now() - t0) / 420), e = 1 - (1 - p) ** 3; fit.current = { at: was.at + (to.at - was.at) * e, tall: was.tall + (to.tall - was.tall) * e }; still(); if (p < 1) id = requestAnimationFrame(step); }; step(); };

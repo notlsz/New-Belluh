@@ -544,7 +544,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
         case 'when_free': return took(await whenFree(ctx, call.args));
         case 'do_later': return took(await doLater(ctx, call.args, text));
         case 'stop_doing': return took(await stopDoing(ctx, call.args));
-        case 'settle': return took(await settleIt(ctx, call.args, spots));
+        case 'settle': { const o = await settleIt(ctx, call.args, spots, false, channel !== 'app'); if (channel !== 'app') links.push(...(o.links ?? [])); return took({ ...o, links: undefined }); }
         case 'in_app': return took(await inApp(ctx, call.args, channel === 'app'));
         case 'undo': return took(await undoLast(ctx, call.args, id => planCancel(ctx, id)));
         case 'take_time': parts = (Array.isArray(call.args.parts) ? call.args.parts : []).filter((x): x is string => typeof x === 'string' && x.trim().length > 1).map(x => x.trim().slice(0, 120)).slice(0, 6); return { ok: true, note: 'You have time now, up to twelve steps and more thought. Do the parts one after another, several looks at once where they don\'t depend on each other, and stop when it is really taken care of. A day or an evening ends with lay_out. Then say in two or three sentences what you did, what you would pick, and what waits for their yes.' };
@@ -552,7 +552,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           const d = readDay(call.args, isoToday(ctx.timezone), Object.fromEntries(spots.map(x => [keyOf(x.name), x.map])), keyOf);
           if (typeof d === 'string') return { ok: false, error: d };
           day = d;
-          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again. ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
+          return { ok: true, parts: d.parts.length, note: `It is laid out for ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d.day}T00:00:00Z`))}. If that isn't the day they meant, lay it out again with the right one. ${channel === 'app' ? `It is a card under your reply${ctx.partnerId ? `, with a button that asks ${ctx.partnerName}` : ''}. In one or two lines say what makes it theirs and the one thing to know (the weather, a table to book). Don't go through the parts again.` : `They are texting and see no card: write the day out, a line for each part with its time and place, then the one thing to know.`} ${ctx.partnerId ? `${ctx.partnerName} knows nothing of it yet.` : ''}` };
         }
       }
   }

@@ -54,6 +54,8 @@ export const RIDGE = .052;
 export const apartOf = (days: number | undefined): number => (days === undefined ? 0 : .06 + .2 * (1 - Math.exp(-Math.max(0, days) / 14)));
 /** What's between them: nothing of either */
 export const BETWEEN = '#ffffff';
+/** What the gap is a part of: the paper's width, as on a phone. On a computer's wide screen the heart is only as large as the height allows, and the gap no wider for it (styles.css, .is-far). */
+const across = (w: number, h: number): number => Math.min(w, h * .82);
 
 // ---------- On a canvas ----------
 type C2 = CanvasRenderingContext2D;
@@ -70,7 +72,7 @@ export const scaleOf = (n: number, p: Paper): number => { const room = p.room ??
  * All of it, as it stood after `t` seconds. `beat`, 0 to 1: how far into a heartbeat it is. `down`: which thumbs are there (the other half waits, paler).
  */
 export function paint(c: C2, k: Pick<Kiss, 'ms' | 'at' | 'shake' | 'far'>, seed: number, p: Paper, t = k.ms / 1000, extra: { beat?: number; down?: readonly [boolean, boolean]; min?: number; /** How open the gap still is, 1 to 0, while it closes */ open?: number } = {}): void {
-  const secs = Math.min(t, k.ms / 1000), full = Math.floor(secs + 1e-6), part = secs - full, n = Math.max(extra.min ?? 0, full + ease(part * 1.5) * (part > .02 ? 1 : 0)), gap = gapAt(n), gone = apartOf(k.far) * (extra.open ?? 1) * p.w, z = scaleOf(n, gone ? { ...p, w: p.w - gone } : p) * (1 + (extra.beat ?? 0) * .035), mid = p.w / 2, y = p.h * (p.at ?? .5) - LIFT(n) * z;
+  const secs = Math.min(t, k.ms / 1000), full = Math.floor(secs + 1e-6), part = secs - full, n = Math.max(extra.min ?? 0, full + ease(part * 1.5) * (part > .02 ? 1 : 0)), gap = gapAt(n), gone = apartOf(k.far) * (extra.open ?? 1) * across(p.w, p.h), z = scaleOf(n, gone ? { ...p, w: p.w - gone } : p) * (1 + (extra.beat ?? 0) * .035), mid = p.w / 2, y = p.h * (p.at ?? .5) - LIFT(n) * z;
   if (!p.bare) { c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = p.tones[0].ground; c.fillRect(0, 0, Math.ceil(mid), p.h); c.fillStyle = p.tones[1].ground; c.fillRect(Math.ceil(mid), 0, p.w, p.h); if (gone) { c.fillStyle = BETWEEN; c.fillRect(mid - gone / 2, 0, gone, p.h); } }
   let two = sheets.get(c); const W = c.canvas.width, H = c.canvas.height; if (!two) { two = [document.createElement('canvas'), document.createElement('canvas')]; sheets.set(c, two); }
   const m = c.getTransform();

@@ -30,7 +30,7 @@ It's white because everything else in Belluh has a color. It is the only white b
 1. **It's never called a kiss.** It's holding on: "Don't let go." The act that's kept is `hands`, everywhere, so nothing has to be adapted where a kiss isn't talked about. Only what closes it is said by name, by what is done first there
    (`shuts`: the next kiss, hug, or time they hold hands).
 2. **Nobody is asked where they are,** and nothing says how far it is. How many days is something they know anyway.
-3. **The other one's phone says so once in ten minutes at most** (`callFar`, `_shared/kisscall.ts`), never between 23:00 and 7:00 there. Whoever waits is told that it's night there and what time it is, so they don't wait for nothing.
+3. **The other one's phone says so once in ten minutes at most** (`callFar`, `_shared/kisscall.ts`), never between 23:00 and 7:00 there. Whoever waits is told that it's night there and what time it is, so they don't wait for nothing, but only if both know that they're apart (`known_apart`: two places to go out, or they've held on from afar before). A phone's clock may be the one thing that gives away a trip, a surprise or a way out, so Belluh never says anything by it first.
 4. **Never where one of them may be afraid of the other** (`eitherMayBeUnsafe`): that phone stays quiet, and whoever waits isn't told why, or what time it is there.
 5. **What the two phones say to each other is kept nowhere:** down, up, how much a thumb moved in each second, and at the end the one line. The line and the number of days are kept, as of any other.
 6. **The room is a long random name.** On the web page it's behind the `#`, which no server is sent. In Belluh only the two of them can ask for it (`far_open`), and it changes after twelve hours. A third one who has the link is told that there are two already.
@@ -46,7 +46,8 @@ It's white because everything else in Belluh has a color. It is the only white b
   the same name, and it's there once however one of them loses its connection.
 - Database (`supabase/migrations/20261231020000_afar.sql`): `kisses.far` (the days) and `closed_at`, `fars` (the room of the two), `far_open`, `far_shut`, `kiss_keep(…, p_far)`, and in `kiss_day` what Home needs: is a thumb waiting, how many days, how many gaps.
 - Home: "Ana's thumb is there" jumps the line for ten minutes (`kiss:far:`), and the last card of the day says how many gaps there are to close. The museum writes "From afar" under it.
-- **"Now." for two whose clocks don't agree:** once a day too, when both are awake (8:30 to 21:20 in both places) and outside working hours if there is such a time, and it says "wherever you are" (`kiss_due`, `farCall`). Before December 27 they had no moment at all.
+- **Who begins with two phones:** two whose places to go out are more than 60 kilometres apart (`two_places`, from what both can see anyway), and two who held on from afar the last time, until they kiss on one phone again. Then the last card of the day is this one, "Hold on", and "Same room after all" is one tap from it. **Never by their clocks.**
+- **"Now." for two who are apart:** once a day too, and it says "wherever you are" (`kiss_due`, `farCall`). With two places and one clock it's an evening like anybody's; when the clocks don't agree it's when both are awake (8:30 to 21:20 in both places), outside working hours if there is such a time. Only for two who know it (`known_apart`). Before December 27 they had no moment at all.
 
 ## At home
 

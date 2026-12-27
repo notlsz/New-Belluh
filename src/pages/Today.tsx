@@ -286,7 +286,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const itemFor = (id: string, kind: CardKind, tone: Tone): Item | null => {
     const next = { label: T.next, run: () => gone(id) }, later = { label: T.later, run: () => gone(id) };
     if (kind === 'kiss' && id.startsWith('kiss:far:')) { const open = { label: FA.cta, stay: true, run: () => K.setOpen('far') }, head = f(FA.card, { name }); return { id, tone, label: head, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} head={head} song={FA.cardB} far={K.x?.days ?? 0} />, left: later, right: open }; }
-    if (kind === 'kiss') { const away = K.now && !!K.x?.apart, open = { label: away ? FA.cta : f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(away ? 'far' : true) }; if (id === FIRST_KISS) { const here = f(KI.here, { name }); return { id, tone, label: here, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} head={here} />, left: { label: KI.later, run: () => gone(id) }, right: open }; } return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={away ? undefined : K.x?.owed} song={away ? FA.nowB : undefined} far={away ? K.x?.days ?? 0 : undefined} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
+    if (kind === 'kiss') { const away = K.now && !!K.x?.apart, open = { label: away ? FA.cta : f(KI.cta[nth], { name }), stay: true, run: () => K.setOpen(away ? 'far' : true) }; if (id === FIRST_KISS && K.x?.away) return { id, tone, label: FA.page.ask, open: () => K.setOpen('far'), face: <KissFace tones={tones} names={[who.me.name, name]} act={act} head={FA.page.ask} song={FA.page.askB} far={K.x.days ?? 0} />, left: { label: KI.later, run: () => gone(id) }, right: { label: FA.cta, stay: true, run: () => K.setOpen('far') } }; if (id === FIRST_KISS) { const here = f(KI.here, { name }); return { id, tone, label: here, open: open.run, face: <KissFace tones={tones} names={[who.me.name, name]} act={act} owed={K.x?.owed} head={here} />, left: { label: KI.later, run: () => gone(id) }, right: open }; } return { id, tone, label: KI.now, open: open.run, face: <KissFace now tones={tones} names={[who.me.name, name]} act={act} owed={away ? undefined : K.x?.owed} song={away ? FA.nowB : undefined} far={away ? K.x?.days ?? 0 : undefined} />, left: { label: KI.hush, run: () => { gone(id); K.hush(); } }, right: open }; }
     if (kind === 'word' && solo) { const open = { label: V.show, stay: true, run: () => window.dispatchEvent(new Event('belluh:word')) }; return { id, tone, label: V.cover, open: open.run, face: <WordFace title={V.cover} body={named ? f(V.cardB, { name }) : V.coverB} />, left: { label: T.later, run: () => { keepOff(said.day); gone(id); } }, right: open }; }
     if (kind === 'word' && said.today) {
       // What yesterday came to is on it, for whoever hasn't looked since
@@ -377,6 +377,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   // ---------- The end of it ----------
   /** The longest of today's, if there's been one */
   const hungToday = K.x?.today.length ? [...K.x.today].sort(realFirst)[0] : null;
+  // Two who live in two places, or who held on from afar the last time, begin with two phones; "Same room after all" is one tap from there (docs/afar.md)
+  const kissNow = () => K.setOpen(them && K.x?.away ? 'far' : true), live = !!them && !!K.x?.away && !hungToday;
   const more: { id: string; label: string; run: () => void }[] = [
     ...(drawing.today && !drawing.today.mine && !cards.some(c => c.kind === 'draw' || c.kind === 'drawme') ? [{ id: 'more-draw', label: f(X.drawName, { name }), run: () => drawing.setOpen(drawing.day) }] : []),
     ...(five.today && !five.today.mine && !cards.some(c => c.kind === 'jinx') ? [{ id: 'more-jinx', label: J.name, run: () => setJinxOpen(jinxDay) }] : []),
@@ -441,12 +443,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
           </div>
         </> : (
           <div className="flex-1 lg:flex-none flex flex-col" data-testid="deck-done">
-            <button type="button" onClick={() => K.setOpen(true)} aria-label={named ? f(KI.cta[nth], { name }) : KI.ctaOne[nth]} className="relative block w-full flex-1 min-h-[21rem] max-h-[36rem] lg:max-h-none lg:flex-none lg:h-[min(39rem,62dvh)] rounded-[2.4rem] lg:rounded-[2.75rem] overflow-hidden kiss-last" data-testid="kiss-last">
-              <KissFace tones={tones} names={named ? [who.me.name, name] : null} act={act} song={songNext} hung={hungToday} owed={K.x?.owed} me={me.id} />
+            <button type="button" onClick={kissNow} aria-label={live ? FA.cta : named ? f(KI.cta[nth], { name }) : KI.ctaOne[nth]} className="relative block w-full flex-1 min-h-[21rem] max-h-[36rem] lg:max-h-none lg:flex-none lg:h-[min(39rem,62dvh)] rounded-[2.4rem] lg:rounded-[2.75rem] overflow-hidden kiss-last" data-testid="kiss-last">
+              <KissFace tones={tones} names={named ? [who.me.name, name] : null} act={act} head={live ? FA.page.ask : undefined} song={live ? FA.page.askB : songNext} hung={hungToday} owed={live ? undefined : K.x?.owed} me={me.id} far={live ? K.x?.days ?? 0 : undefined} />
             </button>
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => (hungToday ? K.setOpen(true) : onStory())} className="deck-btn bg-white text-slate-900 hover:bg-slate-50">{hungToday ? KI.again : T.story}</button>
-              <button type="button" onClick={() => (hungToday ? onStory() : K.setOpen(true))} className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="kiss-go">{hungToday ? T.story : named ? f(KI.cta[nth], { name }) : KI.ctaOne[nth]}</button>
+              <button type="button" onClick={() => (hungToday ? kissNow() : onStory())} className="deck-btn bg-white text-slate-900 hover:bg-slate-50">{hungToday ? KI.again : T.story}</button>
+              <button type="button" onClick={() => (hungToday ? onStory() : kissNow())} className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="kiss-go">{hungToday ? T.story : live ? FA.cta : named ? f(KI.cta[nth], { name }) : KI.ctaOne[nth]}</button>
             </div>
             {/* What wasn't today's is still here for whoever wants more of it */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5" data-testid="more-today">

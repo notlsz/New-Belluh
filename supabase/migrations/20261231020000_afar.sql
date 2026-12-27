@@ -5,7 +5,7 @@ alter table public.kisses add column if not exists far smallint check (far betwe
 alter table public.kisses drop constraint if exists kisses_line_check;
 alter table public.kisses add constraint kisses_line_check check (line ~ '^k1-[0-9a-z]{1,4}-[0-2]{3}-[0-9a-z]{1,3}-[0-9a-g]{4}-[0-9]{1,99}-[0-9]{1,99}(-[0-9a-z]{1,2})?$' and (far is not null) = (split_part(line, '-', 8) <> ''));
 create index if not exists kisses_open on public.kisses (owner, at) where far is not null and closed_at is null;
-/* Two whose clocks don't agree are called too, at a moment when both are awake */
+/* Two who are apart are called too, at a moment when both are awake */
 alter table public.kiss_calls add column if not exists far boolean not null default false;
 create table if not exists public.fars (
   a uuid not null references auth.users(id) on delete cascade, b uuid not null references auth.users(id) on delete cascade,
@@ -23,6 +23,18 @@ create or replace function public.kiss_days(p_a uuid, p_b uuid, p_day date) retu
   select case when max(k.day) is not null then greatest(0, least(999, p_day - max(k.day))) end from kisses k where k.owner in (p_a, p_b) and k.far is null;
 $$;
 
+/* Two who live in two places, going by what both of them can already see: where each goes out (date_prefs) is more than 60 kilometres from where the other one does. Never by their clocks:
+   that somebody's phone is suddenly in another time zone is theirs to tell. */
+create or replace function public.two_places(p_a uuid, p_b uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from date_prefs x join date_prefs y on y.user_id = p_b where x.user_id = p_a and x.lat is not null and x.lng is not null and y.lat is not null and y.lng is not null
+    and sqrt(power((x.lat - y.lat) * 111.2, 2) + power((x.lng - y.lng) * 111.2 * cos(radians((x.lat + y.lat) / 2)), 2)) > 60);
+$$;
+
+/* Both of them know that they're apart now and then: they live in two places, or they've held on from afar before. Only then does anything say so by itself. */
+create or replace function public.known_apart(p_a uuid, p_b uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select two_places(p_a, p_b) or exists (select 1 from kisses k where k.owner in (p_a, p_b) and k.far is not null);
+$$;
+
 /* Where the two of them stand, as before; and whether the other one's thumb is waiting somewhere else, how long it's been, and how many gaps there are to close */
 create or replace function public.kiss_day(p_day date, p_partner uuid) returns jsonb language plpgsql stable security definer set search_path = public, auth as $$
 declare v_me uuid := auth.uid(); v_them uuid := word_them(p_partner); c kiss_calls;
@@ -33,6 +45,8 @@ begin
     'n', (select count(*) from kisses k where k.owner in (v_me, v_them) and k.far is null), 'best', (select max(k.ms) from kisses k where k.owner in (v_me, v_them) and k.far is null),
     'today', (select coalesce(jsonb_agg(kiss_json(row(x.*)::kisses) order by x.at desc), '[]'::jsonb) from (select * from kisses k where k.owner in (v_me, v_them) and k.day = p_day order by k.at desc limit 20) x),
     'call', word_ms(c.told_at), 'apart', coalesce(c.far, false),
+    -- Home begins with two phones: they live in two places, or that's how they did it last
+    'away', v_them is not null and (two_places(v_me, v_them) or coalesce((select k.far is not null from kisses k where k.owner in (v_me, v_them) order by k.at desc limit 1), false)),
     'far', (select word_ms(f.at) from fars f where v_them is not null and f.a = least(v_me, v_them) and f.b = greatest(v_me, v_them) and f.by = v_them and not f.gone and f.at > now() - interval '10 minutes'),
     'days', kiss_days(v_me, v_them, p_day), 'gaps', (select count(*) from kisses k where v_them is not null and k.owner in (v_me, v_them) and k.far is not null and k.closed_at is null),
     'owed', case when v_them is null then jsonb_build_object('me', 0, 'them', 0) else (select jsonb_build_object('me', count(*) filter (where o.who = v_me), 'them', count(*) filter (where o.who = v_them)) from kiss_owed(v_me, v_them) o) end);
@@ -75,7 +89,7 @@ create or replace function public.far_shut(p_partner uuid) returns boolean langu
 declare v_me uuid := auth.uid(); v_them uuid := word_them(p_partner);
 begin if v_me is null then raise exception 'not signed in'; end if; update fars set gone = true where a = least(v_me, v_them) and b = greatest(v_me, v_them) and by = v_me; return found; end $$;
 
-/* The moment, once a day, as before (20261229010000_kisses.sql); and for two whose clocks don't agree, one when both are awake, outside of working hours if there is any */
+/* The moment, once a day, as before (20261229010000_kisses.sql); and for two who know that they're apart and whose clocks don't agree, one when both are awake, outside of working hours if there is any */
 drop function if exists public.kiss_due(timestamptz);
 create or replace function public.kiss_due(p_now timestamptz default now()) returns table (a uuid, b uuid, day date, far boolean) language plpgsql security definer set search_path = public, auth as $$
 begin
@@ -87,8 +101,8 @@ begin
     where c.status = 'connected' and s.timezone in (select name from pg_timezone_names) and o.timezone in (select name from pg_timezone_names) and s.reminders_enabled is not false and o.reminders_enabled is not false and coalesce(s.proactivity, '') <> 'quiet' and coalesce(o.proactivity, '') <> 'quiet'
       -- Somebody who knows what it is: they've done it lately, or they've only just come
       and (c.created_at > p_now - interval '7 days' or exists (select 1 from kisses k where k.owner in (c.user_id, c.partner_id) and k.at > p_now - interval '21 days'));
-  insert into kiss_calls (a, b, day, at)
-  select p.a, p.b, p.d, case when to_char(p.d, 'MM-DD') = '12-31' then p.d0 + interval '23 hours 54 minutes' else coalesce((select n.starts_at + interval '55 minutes' + random() * interval '75 minutes' from date_nights n where n.status = 'on' and not n.apart and ((n.user_a = p.a and n.user_b = p.b) or (n.user_a = p.b and n.user_b = p.a)) and (n.starts_at at time zone p.tz)::date = p.d and n.starts_at > p_now - interval '45 minutes' order by n.starts_at limit 1),
+  insert into kiss_calls (a, b, day, far, at)
+  select p.a, p.b, p.d, public.two_places(p.a, p.b), case when to_char(p.d, 'MM-DD') = '12-31' then p.d0 + interval '23 hours 54 minutes' else coalesce((select n.starts_at + interval '55 minutes' + random() * interval '75 minutes' from date_nights n where n.status = 'on' and not n.apart and ((n.user_a = p.a and n.user_b = p.b) or (n.user_a = p.b and n.user_b = p.a)) and (n.starts_at at time zone p.tz)::date = p.d and n.starts_at > p_now - interval '45 minutes' order by n.starts_at limit 1),
     p.d0 + greatest(p.from_s, extract(epoch from p.t) + 420) * interval '1 second' + random() * (77400 - greatest(p.from_s, extract(epoch from p.t) + 420)) * interval '1 second') end
   from (
     select x.a, x.b, x.tz, (p_now at time zone x.tz)::date as d, (p_now at time zone x.tz)::time as t, ((p_now at time zone x.tz)::date::timestamp at time zone x.tz) as d0, case when extract(isodow from (p_now at time zone x.tz)) >= 6 then 37800 else 63000 end as from_s
@@ -101,7 +115,7 @@ begin
     select p.a, p.b, p.d, (select g + random() * interval '9 minutes' from generate_series(p_now + interval '8 minutes', p_now + interval '23 hours', interval '10 minutes') g
       where (g at time zone p.tz)::date = p.d and (g at time zone p.tz)::time between '08:30' and '21:20' and (g at time zone p.tz2)::time between '08:30' and '21:20'
       order by (select count(*) from (values (p.tz), (p.tz2)) z(tz) where extract(isodow from g at time zone z.tz) < 6 and (g at time zone z.tz)::time between '09:00' and '17:00'), random() limit 1) m
-    from (select x.*, (p_now at time zone x.tz)::date as d from kiss_two x where (p_now at time zone x.tz) <> (p_now at time zone x.tz2)) p
+    from (select x.*, (p_now at time zone x.tz)::date as d from kiss_two x where (p_now at time zone x.tz) <> (p_now at time zone x.tz2) and public.known_apart(x.a, x.b)) p
     where not exists (select 1 from kiss_calls k where k.a = p.a and k.b = p.b and k.day = p.d) and public.kiss_worth(p.a, p.b, p.d)
   ) q where q.m is not null on conflict do nothing;
   return query with due as (update kiss_calls k set told_at = p_now where k.told_at is null and not k.hush and k.at <= p_now and k.at > p_now - interval '40 minutes' and ((to_char(k.day, 'MM-DD') = '12-31' and not k.far) or not exists (select 1 from kisses z where z.owner in (k.a, k.b) and z.day = k.day)) returning k.a, k.b, k.day, k.far) select due.a, due.b, due.day, due.far from due;
@@ -112,7 +126,7 @@ create or replace function public.kiss_worth(p_a uuid, p_b uuid, p_day date) ret
   select extract(isodow from p_day) = 6 or (select count(*) from (select k.day from kiss_calls k where k.a = p_a and k.b = p_b and k.told_at is not null order by k.day desc limit 5) l where not exists (select 1 from kisses z where z.owner in (p_a, p_b) and z.day = l.day)) < 5;
 $$;
 
-revoke all on function public.kiss_json(public.kisses), public.kiss_days(uuid, uuid, date), public.kiss_worth(uuid, uuid, date), public.kiss_due(timestamptz) from public, anon, authenticated;
+revoke all on function public.kiss_json(public.kisses), public.kiss_days(uuid, uuid, date), public.two_places(uuid, uuid), public.known_apart(uuid, uuid), public.kiss_worth(uuid, uuid, date), public.kiss_due(timestamptz) from public, anon, authenticated;
 revoke all on function public.kiss_day(date, uuid), public.kiss_keep(uuid, date, text, bigint, text, integer, integer, uuid, text, integer), public.far_open(uuid, date), public.far_shut(uuid) from public, anon;
 grant execute on function public.kiss_day(date, uuid), public.kiss_keep(uuid, date, text, bigint, text, integer, integer, uuid, text, integer), public.far_open(uuid, date), public.far_shut(uuid) to authenticated;
-grant execute on function public.kiss_due(timestamptz) to service_role;
+grant execute on function public.kiss_due(timestamptz), public.known_apart(uuid, uuid) to service_role;
