@@ -120,7 +120,8 @@ http.createServer((req, res) => {
     const known = t => scripts.find(x => t.includes(x.when)), asked = (body.contents ?? []).filter(c => c.role === 'user').flatMap(c => c.parts ?? []).map(p => p.text ?? '').filter(t => t.includes('[[') || known(t)).at(-1);
     if (asked && body.tools) {
       const from = (body.contents ?? []).findLastIndex(c => c.role === 'user' && c.parts?.some(p => p.text === asked)), round = body.contents.slice(from + 1).filter(c => c.parts?.some(p => p.functionResponse)).length, line = known(asked), plan = toolsIn(line?.does ?? asked);
-      const say = plan.rounds[round]?.length ? plan.rounds[round].map(functionCall => ({ functionCall })) : [{ text: plan.says || 'That is all done.' }];
+      // Told to answer in words, she does, whatever else the script had in mind
+      const words = body.toolConfig?.functionCallingConfig?.mode === 'NONE', say = !words && plan.rounds[round]?.length ? plan.rounds[round].map(functionCall => ({ functionCall })) : [{ text: plan.says || 'That is all done.' }];
       return void setTimeout(() => reply(res, say), line?.wait ?? 0);
     }
     if (lastText.includes('in your own words')) return reply(res, [{ text: said.includes('mute') ? '{"ok":true}' : "Pho is ready to order below, from the place you both loved. You just check out." }]);

@@ -596,10 +596,11 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'find_spots',
-    description: 'Find real places near them for a date or a plan: restaurants by cuisine, bars, cafes, museums, parks. Each comes with its address, phone, hours and a way to book or get there.',
+    description: 'Find real places for a date, a plan or an errand, anywhere in the world: restaurants by cuisine, bars, cafes, museums, cinemas, parks, viewpoints, bowling, spas, florists, bakeries, jewelers, hotels, or one place by its name. Each comes with its address, phone, a way to book or get there, and whether it is open when they would go: places that are closed then are left out.',
     parameters: { type: 'OBJECT', properties: {
-      what: { type: 'STRING', description: 'A cuisine or kind of place, e.g. "ramen", "wine bar", "italian restaurant", "museum"' },
-      where: { type: 'STRING', description: 'Neighborhood and city, e.g. "Mission District, San Francisco" or "Brooklyn"' },
+      what: { type: 'STRING', description: 'One cuisine or kind of place, in English, e.g. "ramen", "wine bar", "italian restaurant", "museum", "florist", or the name of one place as it is written there' },
+      where: { type: 'STRING', description: 'Neighborhood and city, as people there write it, e.g. "Mission District, San Francisco", "Brooklyn", "下北沢"' },
+      when: { type: 'STRING', description: 'When they would be there, on the clock there, as YYYY-MM-DDTHH:MM. Leave out for right now', nullable: true },
     }, required: ['what', 'where'] },
   },
   {
@@ -692,7 +693,7 @@ export type ToolCall =
   | { name: 'send_flowers'; args: Record<string, unknown> }
   | { name: 'gift_ideas'; args: Record<string, unknown> }
   | { name: 'shop_style'; pieces: string[]; style: string | null; budgetEach: number | null }
-  | { name: 'find_spots'; what: string; where: string }
+  | { name: 'find_spots'; what: string; where: string; when: string | null }
   | { name: 'set_country'; country: string }
   | { name: 'mood_playlist'; vibe: string }
   | { name: 'find_research'; keywords: string[]; topic: 'relationships' | 'behavior' | 'health'; recent: boolean }
@@ -743,7 +744,7 @@ export function validateToolCall(name: string, args: Record<string, unknown> | u
     }
     case 'find_spots': {
       const what = clean(a.what, 60), where = clean(a.where, 80);
-      return what.length >= 2 && where.length >= 2 ? { name, what, where } : null;
+      return what.length >= 2 && where.length >= 2 ? { name, what, where, when: /^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}/.exec(clean(a.when, 20))?.[0] ?? null } : null;
     }
     case 'set_goal': return typeof a.kind === 'string' && typeof a.title === 'string' ? { name, args: a } : null; // checked by validateGoal
     case 'watch_for': return typeof a.kind === 'string' && typeof a.what === 'string' ? { name, args: a } : null; // checked by validateWatch

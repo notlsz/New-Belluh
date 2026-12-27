@@ -403,3 +403,12 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "x-cron-secret: $CRON_SECRET" "https://${PROJECT_REF}.supabase.co/functions/v1/belluh-weekly")
           echo "belluh-weekly with the secret returned $code (expect 200)"
           [ "$code" = "200" ]
+
+      # From a laptop every map and forecast answers. What counts is whether they answer the server (docs/map.md).
+      - name: Can Bella see outside from there?
+        run: |
+          for i in 1 2 3 4; do
+            r=$(curl -s -m 40 "https://$PROJECT_REF.supabase.co/functions/v1/belluh-agent?sees" || true); echo "$r"
+            echo "$r" | jq -e '.map and .weather and .wiki' > /dev/null 2>&1 && exit 0; sleep 30
+          done
+          echo "::warning::Bella can't see everything outside from the live server: $r"

@@ -75,7 +75,7 @@ Turning it off: turning Clarity off in Settings or on the page deletes your answ
 2.7 Your Dates
 Dates are optional. When one of you sets them up, Belluh keeps how often you want one, the evenings that suit each of you, the neighborhood you go out in (or one for each of you when you live apart), the hour and what you like to spend. You both see these and can change them;
 What either of you asks Bella to avoid is used to choose, and is sent to the AI provider with the rest for that. It is never shown to your partner and never given as a reason;
-To find real places, Belluh's server sends the neighborhood you typed to OpenStreetMap's search (Nominatim), and a point rounded to about 1 km to an OpenStreetMap server run by private.coffee. Neither receives your name, your account or anything about who asked. The places around that point are kept without any link to you, and looked up again after 30 days;
+To find real places, Belluh keeps its own copy of the map, made from OpenStreetMap (© OpenStreetMap contributors, Open Database License) and GeoNames (CC BY 4.0), so the neighborhood you typed is looked up on Belluh's own files and is not sent to a map service. Only a name that is not on our copy is looked up on Wikipedia, and only while our copy cannot be reached, on OpenStreetMap's search or with a server run by private.coffee (which gets a point rounded to about 1 km). None of them receives your name, your account or anything about who asked. The places around a point are kept without any link to you, and looked up again after 30 days;
 To choose between them, Bella sends Google's Gemini API (or a backup AI provider) the places, the evening, your first names, what you like to spend, the dates she planned before, and recent entries that you have both chosen to share with each other. Private entries are never used;
 How a date was is for Bella. Your partner sees it only when you both loved it;
 An invitation that asks someone out shows whoever opens the link the day and the title of the date, never the place, until they join you; and
@@ -138,7 +138,7 @@ If you do not tap Leave, both are deleted by themselves about a day later.
 
 2.16 What Bella Does for You
 Looking back: when you ask about your past, Bella searches your own entries, notes, plans and dates and what your partner has shared with you, all the way back. She never sees your partner's private entries;
-Looking outside: for the weather, Belluh's server sends MET Norway a point rounded to about 1 km; for facts, it sends Wikipedia and Wikivoyage the name of what is being looked up. None of them receives your name, your account or anything about who asked. A forecast is kept for two days at most, without any link to you;
+Looking outside: for the weather, Belluh's server sends MET Norway a point rounded to about 1 km; places to go come from Belluh's own copy of the map; for facts, it sends Wikipedia and Wikivoyage the name of what is being looked up. None of them receives your name, your account or anything about who asked. A forecast is kept for two days at most, without any link to you;
 A page you send her: Belluh's server opens it, so the site sees a visit from Belluh and not from you, and sends what it says to the AI provider to answer you. The page itself is not kept;
 Your calendar: if you paste your calendar's link in Settings, Belluh's server reads it from time to time and keeps only when you are taken, for the next two months. What an event is called, where it is and who comes is never kept and never sent to an AI provider. Your partner is told that you are taken, never by what. The link is kept until you remove it, and is not shown again to anyone, you included, because whoever has it can read your calendar;
 Later, and again and again: what you ask her to do later is kept with your account until you stop it, or for a month after it is over. Your partner is not told about it;
@@ -199,7 +199,7 @@ Messaging providers you choose to connect (Meta for WhatsApp, Twilio for SMS, LI
 Vapi - placing a phone call you ask Bella to make;
 Ticketmaster and Instacart - only when you ask Bella about tickets or groceries;
 Stripe - payments for Duo and for gifts: your card is typed on Stripe's own page, and Belluh receives the payment's status, price and dates, never your card. For a gift, Stripe also receives your email address, for the receipt, the names on it and, if you ask for a card by mail, the address it goes to;
-Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, Wikivoyage, TVmaze, and OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for; and
+Search and map services (OpenFreeMap, Photon, Open Library, Wikipedia, Wikivoyage, TVmaze, and, only while our own copy of the map cannot be reached, OpenStreetMap through Nominatim and private.coffee) - they receive only the place, book or title you search for; and
 MET Norway - weather: it receives only a point rounded to about 1 km.
 These providers may use your data only to provide their service to us.
 

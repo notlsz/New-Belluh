@@ -139,6 +139,30 @@ test('What she was told to forget can come back for a day, and then it’s nowhe
   assert.ok((await sweep()).works_dropped >= 3); assert.equal(kept(), '0'); assert.equal(cards(), '0'); assert.equal(sql(`select count(*) from date_areas where key = 'sky:1.00,1.00'`), '0');
 });
 
+test('Places to go come from our own map: open when they’d go, by name when they name one, with the map’s name under them, and nobody outside is asked', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), from = mark(), at = h => `${dayAt(2)}T${h}`;
+  const r = await say(me, `ramen on Tuesday? [[find_spots {"what":"good ramen place","where":"the mission sf","when":"${at('19:00')}"}]] says: Taishoken.`), said = r.heard('find_spots').private_guidance;
+  assert.match(said, /Taishoken \(Ramen, 665 Valencia Street, San Francisco; open until 23:00/); assert.match(said, /All around Mission District, San Francisco, California, US/);
+  assert.deepEqual([r.last.meta.spots[0].name, r.last.meta.spots[0].phone, r.last.meta.spots[0].bookable], ['Taishoken', '+14155550134', true]); assert.ok(r.last.meta.sources.some(s => s.label === 'Places: OpenStreetMap' && /openstreetmap\.org\/copyright/.test(s.url)));
+  // French, and shut at seven: left out, unless it's the one they ask about
+  assert.match(JSON.stringify((await say(me, `[[find_spots {"what":"french","where":"Mission District, San Francisco","when":"${at('19:00')}"}]]`)).heard('find_spots')), /didn't find one, not that there is none/);
+  assert.match(JSON.stringify((await say(me, `[[find_spots {"what":"Closed Kitchen","where":"Mission District, San Francisco","when":"${at('19:00')}"}]]`)).heard('find_spots')), /Closed Kitchen \(French, San Francisco; closed at that time/);
+  assert.match(JSON.stringify((await say(me, '[[find_spots {"what":"ramen","where":"Atlantis Heights"}]]')).heard('find_spots')), /isn't on the map/);
+  assert.ok(!log().slice(from).some(x => x.osm || x.overpass), 'no map service hears about it');
+});
+
+test('Whether she can see outside is asked of the server itself, and says nothing about anybody', async () => {
+  const r = await fetch(`${API}/functions/v1/belluh-agent?sees`); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { map: true, weather: true, wiki: true });
+  assert.equal((await fetch(`${API}/functions/v1/belluh-agent`)).status, 405);
+});
+
+test('What didn’t work isn’t tried again the same way, nor again and again another way', async () => {
+  const [me] = await couple(['Maya', 'Dan'], [], false), ask = w => `[[look_outside {"place":"Atlantis ${w}"}]]`;
+  const tried = async script => { const from = mark(), r = await say(me, `will it rain? ${script} says: I can't look at the weather there.`); assert.match(r.last.body, /can't look/); return new Set(log().slice(from).flatMap(x => x.body?.contents ?? []).flatMap(c => c.parts ?? []).filter(p => p.functionResponse?.name === 'look_outside').map(p => JSON.stringify(p.functionResponse.response))); };
+  assert.equal((await tried([ask('Heights'), ask('Heights'), ask('Heights')].join(' >> '))).size, 1);
+  const three = [...await tried([ask('Hills'), ask('Bay'), ask('Cove'), ask('Point'), ask('Beach')].join(' >> '))]; assert.equal(three.length, 3); assert.ok(!three.some(t => /Point|Beach/.test(t)), 'three times is enough');
+});
+
 test('A day laid out part by part is theirs until they ask; then the other one sees all of it and says yes', async () => {
   const [me, them] = await couple(['Maya', 'Dan'], [], false), day = dayAt(3), parts = [{ at: '13:00', what: 'Ramen at Taishoken', place: 'Taishoken', emoji: '🍜' }, { at: '10:30', what: 'Coffee and a walk' }];
   const r = await say(me, `[[find_spots {"what":"ramen","where":"Mission District, San Francisco"}]] >> [[lay_out ${JSON.stringify({ title: 'A slow Saturday', day, parts })}]] says: All laid out.`), card = r.last.meta.day;

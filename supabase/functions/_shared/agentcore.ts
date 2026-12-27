@@ -24,8 +24,8 @@ import { localized } from './localize.ts';
 import { startDates, answerDate, pauseDates, moveDate, rhythmOf, datesView, dateStatus } from './datesdb.ts';
 import type { DateView } from './dates.ts';
 import { whenText as dateWhen } from './datewords.ts';
-import { findSpots, type Spot } from './places.ts';
-import { regionLinks, osmCountry, KITS } from './region.ts';
+import { PLACES_CREDIT, spotsForBella, type Spot } from './places.ts';
+import { regionLinks, KITS } from './region.ts';
 import { playlistLinks } from './jarvis.ts';
 import { findResearch } from './research.ts';
 import { activityDetail } from './activity.ts';
@@ -324,7 +324,7 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           const people = Number(call.args.people);
           const table = prepared.find(b => b.kind === 'table' && !b.phone);
           if (table && ctx.country === 'US' && callsOn() && table.starts_at && people >= 1 && people <= 20 && new Date(table.starts_at).getTime() > Date.now() + 3600_000) {
-            const found = await findPlace([call.args.what, call.args.where].filter(x => typeof x === 'string').join(' '));
+            const found = await findPlace(String(call.args.what ?? ''), String(call.args.where ?? ''), ctx.country);
             if (found) Object.assign(table, { phone: found.phone, people, call_status: 'ready', place: found.name });
             if (found) restaurant = found;
             if (found) return { ok: true, restaurant: found.name, note: `Booking links are shown under your reply, plus a "Call for me" button: if they tap it, you phone ${found.name} yourself and book it. Say in one line what you set up (${found.name}, time, people) and that you can call them for it. Never say it is booked.` };
@@ -399,10 +399,12 @@ async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknow
           return { ok: true, note: `Real options are shown under your reply as cards with photos, each opening its checkout: ${found.map(p => `${p.piece}: ${p.title} (${p.price}, ${p.seller})`).join('; ')}. Compare in a few lines: your pick for each piece and why it fits them and their space, and the rough total of your picks. Do not paste links or list every card.` };
         }
         case 'find_spots': {
-          const found = await findSpots(call.what, call.where, fetch, 6, osmCountry(ctx.country));
-          if (!found.length) return { ok: false, error: `Couldn't find ${call.what} in ${call.where}. Try the city alone, or a broader kind of place.` };
+          const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when });
+          if ('why' in got) return { ok: false, error: got.why };
+          const found = got.spots;
           for (const f of found) if (!spots.some(x => x.name === f.name)) spots.push(f);
-          return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${found.map(s => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''})`).join('; ')}. Recommend the two or three that fit them best, a line each on why. Never say anything is booked. Do not paste links.` };
+          if (!sources.some(x => x.url === PLACES_CREDIT.url)) sources.push(PLACES_CREDIT);
+          return { ok: true, note: `${found.length} real places are shown under your reply as cards with the address, hours and a ${found.some(s => s.bookable) ? 'Reserve button (it books the table; you call the place when it has a phone and calls are on)' : 'map'}: ${got.list}. Recommend the two or three that fit them best, a line each on why. Never say anything is booked. Do not paste links.` };
         }
         case 'gift_ideas': {
           // A gift for the partner comes from stores where they are
@@ -826,10 +828,12 @@ export async function usSend(ctx: Ctx, message: string, askBelluh: boolean): Pro
         return looked.said;
       }
       if (call?.name === 'find_spots') {
-        const found = await findSpots(call.what, call.where, fetch, 6, osmCountry(ctx.country));
-        if (!found.length) return { ok: false, error: `Couldn't find ${call.what} in ${call.where}. Try the city alone, or a broader kind of place.` };
+        const got = await spotsForBella(call.what, call.where, { country: ctx.country, tz: ctx.timezone, when: call.when });
+        if ('why' in got) return { ok: false, error: got.why };
+        const found = got.spots;
+        if (!usSources.some(x => x.url === PLACES_CREDIT.url)) usSources.push(PLACES_CREDIT);
         for (const x of found) if (!usSpots.some(y => y.name === x.name)) usSpots.push(x);
-        return { ok: true, note: `Real places, for you to choose from: ${found.map(s => `${s.name} (${s.kind}${s.address ? `, ${s.address}` : ''})`).join('; ')}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why; their maps are under your reply.` };
+        return { ok: true, note: `Real places, for you to choose from: ${got.list}. If the two of them can't decide, deal these as cards (settle). Otherwise recommend one or two and say why; their maps are under your reply.` };
       }
       if (call?.name === 'plan_trip') {
         const l = tripLinks(call.args);

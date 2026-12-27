@@ -13,12 +13,18 @@ const OSM = () => env('OSM_SEARCH_BASE') || 'https://nominatim.openstreetmap.org
 
 export interface FoundPlace { name: string; phone: string; address: string | null }
 
-/** The best match for "Lilia Brooklyn" (or "ramen in Mission"), with a callable number in E.164. */
-export async function findPlace(query: string, fetchImpl: typeof fetch = fetch): Promise<FoundPlace | null> {
+/** The best match for "Lilia" in "Brooklyn" (or "ramen" in "Mission"), with a callable number in E.164: with Google's key from there, without it from our own map. */
+export async function findPlace(what: string, where = '', country: string | null = 'US', fetchImpl: typeof fetch = fetch): Promise<FoundPlace | null> {
   const key = env('GOOGLE_PLACES_API_KEY');
-  const q = query.replace(/\s+/g, ' ').trim().slice(0, 160);
+  const q = `${what} ${where}`.replace(/\s+/g, ' ').trim().slice(0, 160);
   if (q.length < 2) return null;
-  if (!key) return findPlaceOsm(q, fetchImpl);
+  if (!key) {
+    try {
+      const { spotsFor } = await import('./places.ts');
+      const s = where.trim().length >= 2 ? (await spotsFor(what, where, { country, limit: 8 }, fetchImpl)).spots.find(x => x.bookable && x.phone) : null;
+      return s?.phone ? { name: s.name, phone: s.phone, address: s.address } : null;
+    } catch { return findPlaceOsm(q, fetchImpl); }
+  }
   try {
     const r = await fetchImpl(`${PLACES()}/v1/places:searchText`, {
       method: 'POST',

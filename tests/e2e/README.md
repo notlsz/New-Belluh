@@ -9,7 +9,7 @@ These run Belluh against a local stand-in for Supabase, so the real database rul
 - **API:** PostgREST 12 (`db-anon-role anon`, JWT secret below), behind `gateway.mjs`, which plays Supabase's gateway (`/rest/v1`, `/auth/v1/user`, `/functions/v1/*`, a small in-memory `/storage/v1/object`, CORS).
 - **Server functions:** `belluh-agent`, `gemini-proxy` and `belluh-weekly` (with `CRON_SECRET=cron-test`) run in Deno via `fnwrap.ts` (`PORT`, `FN_PATH`), with `SUPABASE_URL=http://127.0.0.1:3000` and `GEMINI_API_BASE=http://127.0.0.1:3002`.
 - **AI:** `fake-gemini.mjs` gives scripted answers and logs every request to `$GEMINI_LOG`, so tests can check what Belluh sent. A test can teach it what to do with a sentence: `POST :3002/script {"when": "…", "does": "[[tool {args}]] says: …", "wait": 400}`; `[[tool {args}]]` in a message is the tool she calls, `>>` begins the next round.
-- **The world outside:** the same stand-in plays MET Norway, Wikipedia, Wikivoyage and any web page she's sent (`WEATHER_BASE=http://127.0.0.1:3002/met`, `WIKI_BASE=…/wiki`, `OUTSIDE_BASE=…/web`). Without these three the functions would ask the real ones.
+- **The world outside:** the same stand-in plays MET Norway, Wikipedia, Wikivoyage and any web page she's sent (`WEATHER_BASE=http://127.0.0.1:3002/met`, `WIKI_BASE=…/wiki`, `OUTSIDE_BASE=…/web`), and holds a little map of the world (`MAP_BASE=…/map`, fake-map.mjs). Without these four the functions would ask the real ones.
 - **Two phones talking:** `realtime.mjs`, inside `gateway.mjs`, plays the few words of Supabase's Realtime that `src/lib/far/wire.ts` speaks.
 
 Secret used throughout: `JWT_SECRET=belluh-local-test-secret-0123456789abcdef`.

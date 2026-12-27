@@ -210,13 +210,14 @@ test('No model tonight: still a real evening, with only the names of places in i
 
 test('A place that is not on the map is said so, and nothing is set up; free things only means free things only', async () => {
   const [sam] = await couple(['Sam', 'Maya']);
-  assert.deepEqual(await sam.call('dates_place', { place: 'Atlantis Heights' }), { found: false }); assert.equal((await sam.call('dates_place', { place: SF.place })).found, true);
+  assert.deepEqual(await sam.call('dates_place', { place: 'Atlantis Heights' }), { found: false });
+  assert.deepEqual(await sam.call('dates_place', { place: SF.place }), { found: true, country: 'US', name: 'Mission District, San Francisco' }); assert.equal((await sam.call('dates_place', { place: 'the castro sf' })).name, 'Castro, San Francisco', 'what was understood is read back');
   const bad = await sam.call('dates_start', { ...SF, place: 'Atlantis Heights' });
   assert.equal(bad.status, 422); assert.equal(bad.error.need, 'place'); assert.equal((await sam.call('dates')).dates.setup, null);
   assert.equal((await sam.call('dates_start', { every: 'week', evenings: [5] })).error.need, 'place');
-  for (let i = 0; i < 28; i++) await sam.call('dates_place', { place: SF.place });
+  for (let i = 0; i < 27; i++) await sam.call('dates_place', { place: SF.place });
   assert.equal((await sam.call('dates_place', { place: SF.place })).found, null, 'thirty an hour, then the map is left alone');
-  const agent = log().trim().split('\n').filter(l => l.includes('"osm"')).at(-1); assert.match(agent, /Belluh\/1\.0 \(https:\/\/belluh\.com/);
+  const heard = log(); assert.match(heard, /"map":"bytes=\d+-\d+"/); assert.ok(!heard.includes('"osm"') && !heard.includes('"overpass"'), 'no map service hears where anybody lives');
 });
 
 test('The other one’s own evenings count, changing the setup plans again, and pausing stops it for both', async () => {

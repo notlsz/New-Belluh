@@ -35,7 +35,7 @@ Belluh is the same Belluh tab, now with a memory and the ability to act. It is b
   These are cards on Home with their buttons, in the Belluh tab, as notifications and by text. Pausing reminders pauses them too.
 - **The standing date.** One evening, every week, two weeks or month, that neither of them had to plan. It's the first card on Home, what Duo is for (docs/payments.md), and the only thing Bella plans without being asked.
   - **Set up once:** where they go out, which evenings, how often, the hour, what they like to spend, and anything to avoid, which only Bella knows. The other one says which evenings suit them, later, in one tap. Where they go out is one thing for both, whoever changes it; two cities is two.
-  - **About four days ahead** she has one whole evening: real places from OpenStreetMap that are open then, a second stop within a short walk, what it comes to, why it suits these two (only from what both have shared), and a question for them to ask each other. The model picks from a numbered list and can't name a place that isn't on it. If no model answers, a plain evening from the map alone goes out.
+  - **About four days ahead** she has one whole evening: real places from Belluh's own map (docs/map.md) that are open then, a second stop within a short walk, what it comes to, why it suits these two (only from what both have shared), and a question for them to ask each other. The model picks from a numbered list and can't name a place that isn't on it. If no model answers, a plain evening from the map alone goes out.
   - **Each of them answers:** I'm in, Another idea (cheaper, closer, at home, something new), Not this week. Two yeses and it's on, and a ticket prints for each of them: both calendars, a table to book or have Bella ring, one word on the day, "How was it?" the morning after. By text the same: IN, ANOTHER, NOT THIS WEEK.
   - **Who hears what:** whoever set it up sees the first one on the screen. The other hears once there's a yes to go with it, or the next day. One nudge at most, and only when the other is already in. Only in the daytime, on the reader's own clock. "Not this week" never says why, and means next week, whatever the rhythm.
   - **When something changes** (the place, the hour, the day), the evening it replaces never counts as one they had, turned down or ignored, and whoever had heard of it hears what it became. A table still booked for an evening that's off is said once.
@@ -105,7 +105,7 @@ not even to whoever wrote it. Read again every half hour.
 
 - **MET Norway** (https://docs.api.met.no/doc/TermsOfService): free, also for a business, with its name on the answer (it is, as a link), its own User-Agent, asked at most every three hours for the same kilometre. Its terms want a person to read and accept them; when that was is in docs/growth/CHANGELOG.md. `WEATHER` in `outside.ts` turns it off, and then she says that she can't
   see the weather.
-- **Wikipedia and Wikivoyage**: CC BY-SA, linked under the answer. **OpenStreetMap**: one question a second for all of us (`places.ts`).
+- **Wikipedia and Wikivoyage**: CC BY-SA, linked under the answer. **OpenStreetMap**: our own copy (docs/map.md), named under every reply that names a place.
 - Real web search would need billing on the Gemini key; she says what she can't look up.
 
 Checks: `npm test` (`tests/moretools.test.ts`, `outside`, `story`, `errands`, `busy`, `settle`, `honest`), `tests/e2e/works.e2e.test.mjs`, the walk `tests/e2e/works.app.e2e.mjs`, and the exam: the workflow **AI check** on GitHub with `what=bella` (`asks` for only some of them).
@@ -122,7 +122,7 @@ It doesn't flirt, play a romantic role or try to replace the partner. Grok's com
 4. For the weekly loop: apply `20261012030000_weekly_loop.sql`, deploy `belluh-weekly --no-verify-jwt`, and schedule it hourly (see `docs/DEPLOY.md`).
 5. For plans and calendars: apply `20261013020000_plans_calendar.sql` and deploy `belluh-calendar --no-verify-jwt`.
 6. For reminders and reaching out: apply `20261015000000_belluh_acts.sql`, deploy `belluh-nudges --no-verify-jwt`, and schedule it every 5 minutes. The deploy workflow does all of this.
-7. For the standing date: apply `20261224010000_standing_date.sql` and deploy `belluh-agent`, `belluh-nudges` and the texting webhooks again. Optional: `DATES_OVERPASS_URL` for another OpenStreetMap server. For Duo: docs/payments.md.
+7. For the standing date: apply `20261224010000_standing_date.sql` and deploy `belluh-agent`, `belluh-nudges` and the texting webhooks again. Optional: `MAP_BASE` for another home of our map's files (docs/map.md). For Duo: docs/payments.md.
 
 Until it is deployed, the Belluh tab falls back to the original chat. That chat also needs the `gemini-proxy` function (all AI now runs on the server), so deploy both together.
 

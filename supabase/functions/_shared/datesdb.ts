@@ -9,7 +9,7 @@ import { jsonAnswer } from './gemini.ts';
 import { entriesBlock, factsBlock, sharedBetween, type EntryRow } from './agent.ts';
 import { nextOccurrence, daysBetween, type StoredOccasion } from './occasions.ts';
 import { pairOf } from './weekly.ts';
-import { KITS, countryOf, osmCountry, regionLinks } from './region.ts';
+import { KITS, countryOf, mapLink, osmCountry, regionLinks } from './region.ts';
 import { tableLinks } from './actions.ts';
 import { callsOn } from './vapi.ts';
 import { proactivityOf } from './activity.ts';
@@ -18,6 +18,7 @@ import { currencyOf, duoIn, eachOf, minor, money, SEASON, spends } from './price
 import { payView, subsOf, covers, paymentsOn, remindNow, soldAt, soldIn } from './pay.ts';
 import { zoneAt } from './zones.ts';
 import { mapTurn } from './places.ts';
+import { areaPlaces, placeCalled, reachOf } from './ownmap.ts';
 import { dateWords, fillIn, tagFor, whenText, wordsIdOf, LANGUAGE, type DateReply } from './datewords.ts';
 import {
   areaQuery, readArea, shortlist, planPrompt, readIdeas, plainIdea, wordsIn, pickEvening, eveningOn, dueToPlan, tooLate, isOver, onClock, localDay, addDays, metres, readSetup, feltTogether, outAt,
@@ -48,13 +49,18 @@ interface Side extends Person { id: string | null; name: string; tag: string | n
 
 // ---------- The map ----------
 
-export interface Found { lat: number; lng: number; country: string; radius: number; tz: string | null }
+/** `name`: what it's called on the map, with its city. `rough`: only the city could be found, not the street or the corner */
+export interface Found { lat: number; lng: number; country: string; radius: number; tz: string | null; name?: string; rough?: boolean }
+/** Nobody could look: not the same as "it isn't there" */
+export class MapDown extends Error {}
 
 export async function cached<T>(key: string, days: number, get: () => Promise<T | null>): Promise<T | null> {
   const { data: had } = await db.from('date_areas').select('data, fetched_at').eq('key', key).maybeSingle();
   if (had && Date.now() - Date.parse(had.fetched_at) < days * 86_400_000) return had.data as T;
-  const got = await get().catch(e => { console.error('map', String(e?.message ?? e).slice(0, 120)); return null; });
+  let down: MapDown | null = null;
+  const got = await get().catch(e => { console.error('map', String(e?.message ?? e).slice(0, 120)); if (e instanceof MapDown) down = e; return null; });
   if (got) await db.from('date_areas').upsert({ key, data: got, fetched_at: new Date().toISOString() });
+  if (!got && !had && down) throw down;
   return got ?? (had?.data as T) ?? null;                  // last month's map is better than none
 }
 
@@ -68,27 +74,37 @@ async function nominatim(q: string, country: string | null, limit = 1): Promise<
   return Array.isArray(j) ? j : [];
 }
 
-/** "Mission District, San Francisco" → a point, a radius to look within, and its clock. Their own country is tried first. */
-export async function findArea(place: string, country: string | null): Promise<Found | null> {
+/** "Mission District, San Francisco" → a point, a radius to look within, and its clock. On our own map (ownmap.ts), and only if that can't be reached on the open map's. */
+export async function findArea(place: string, country: string | null, o: { tz?: string | null; home?: boolean } = {}): Promise<Found | null> {
   const p = place.replace(/\s+/g, ' ').trim().slice(0, 80);
   if (p.length < 2) return null;
-  return cached<Found>(`geo:${country ?? ''}:${p.toLowerCase()}`, 180, async () => {
-    let hit = (await nominatim(p, country))[0];
-    if (!hit && country) hit = (await nominatim(p, null))[0];
-    const lat = Number(hit?.lat), lng = Number(hit?.lon), cc = String(hit?.address?.country_code ?? '').toUpperCase();
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !/^[A-Z]{2}$/.test(cc)) return null;
-    const box = (hit.boundingbox ?? []).map(Number), wide = box.length === 4 && box.every(Number.isFinite) ? metres({ lat: box[0], lng: box[2] }, { lat: box[1], lng: box[3] }) / 2 : 3000;
-    // A neighbourhood is looked at whole; a city from its middle, where most evenings happen
-    return { lat: +lat.toFixed(3), lng: +lng.toFixed(3), country: cc, radius: Math.round(Math.min(3500, Math.max(1500, wide))), tz: zoneAt(lat, lng, cc) };
+  return cached<Found>(`place:${o.home ? 'home:' : ''}${country ?? ''}:${o.tz ?? ''}:${p.toLowerCase()}`, 180, async () => {
+    const at = await placeCalled(p, { country, ...o }).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return undefined; });
+    if (at !== undefined) return at && { lat: +at.lat.toFixed(3), lng: +at.lng.toFixed(3), country: at.country, radius: reachOf(at.kind), tz: zoneAt(at.lat, at.lng, at.country), name: at.label, ...(at.rough ? { rough: true } : {}) };
+    try {
+      let hit = (await nominatim(p, country))[0];
+      if (!hit && country) hit = (await nominatim(p, null))[0];
+      const lat = Number(hit?.lat), lng = Number(hit?.lon), cc = String(hit?.address?.country_code ?? '').toUpperCase();
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !/^[A-Z]{2}$/.test(cc)) return null;
+      const box = (hit.boundingbox ?? []).map(Number), wide = box.length === 4 && box.every(Number.isFinite) ? metres({ lat: box[0], lng: box[2] }, { lat: box[1], lng: box[3] }) / 2 : 3000;
+      // A neighbourhood is looked at whole; a city from its middle, where most evenings happen
+      return { lat: +lat.toFixed(3), lng: +lng.toFixed(3), country: cc, radius: Math.round(Math.min(3500, Math.max(1500, wide))), tz: zoneAt(lat, lng, cc) };
+    } catch (e) { throw new MapDown(String((e as Error)?.message ?? e)); }
   });
 }
 
-/** What's around a point: OpenStreetMap, kept for a month per kilometre square, so a second couple there costs nothing */
+/** What's around a point: OpenStreetMap, on our own map, kept for a month per kilometre square, so a second couple there costs nothing */
 async function placesAround(a: { lat: number; lng: number; country: string }, radius: number, place: string): Promise<Place[]> {
   const lat = +a.lat.toFixed(2), lng = +a.lng.toFixed(2), house = !['DE', 'AT', 'CH', 'ES', 'IT', 'PT', 'NL', 'BE', 'BR', 'MX', 'AR', 'CL', 'CO', 'PL', 'CZ', 'HU', 'RO', 'SE', 'NO', 'DK', 'FI', 'GR', 'TR'].includes(a.country);
   const dial = a.country === 'US' || a.country === 'CA' ? '1' : '';
-  const got = await cached<Place[]>(`area:${lat},${lng}:${radius}`, 30, async () => {
-    // Private.coffee's server is open to commercial use; nothing but a rounded point is sent
+  const got = await cached<Place[]>(`spots:${lat},${lng}:${radius}`, 30, async () => {
+    // Where few people live an evening is a drive away: the circle grows until there's something to choose from
+    for (const reach of [radius, Math.max(8000, radius * 3), 25_000]) {
+      const own = await areaPlaces({ lat, lng, country: a.country }, reach).catch(e => { console.error('own map', String(e?.message ?? e).slice(0, 120)); return null; });
+      if (!own) break;
+      if (own.length && (reach === 25_000 || own.filter(p => p.s === 'eat').length >= 6)) return own;
+    }
+    // Only when our own map can't be reached. Private.coffee's server is open to commercial use; nothing but a rounded point is sent
     for (const url of (env('DATES_OVERPASS_URL') ?? 'https://overpass.private.coffee/api/interpreter').split(',')) {
       try {
         const r = await fetch(url, { method: 'POST', body: `data=${encodeURIComponent(areaQuery(lat, lng, radius))}`, headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(28_000) });
@@ -115,10 +131,12 @@ export async function lookAround(ctx: Ctx, place: string): Promise<Result> {
   // The map is somebody else's server, asked one thing a second at most: thirty places an hour each, and a ceiling for everyone
   const { data: may } = await db.rpc('ai_take_call', { p_user: ctx.userId, p_limit: 30, p_kind: 'maps', p_global_limit: 3000 });
   if (may !== true) return res({ found: null });
-  const at = await findArea(place, ctx.country);
+  const at = await findArea(place, ctx.country, { tz: ctx.timezone, home: true }).catch(() => undefined);
+  if (at === undefined) return res({ found: null });
   if (!at) return res({ found: false });
   await placesAround(at, at.radius, place).catch(() => []);
-  return res({ found: true, country: at.country });
+  // What was understood, to be read back: "Mission District, San Francisco"
+  return res({ found: true, country: at.country, name: at.name?.split(', ').slice(0, 2).join(', ') ?? null, ...(at.rough ? { rough: true } : {}) });
 }
 
 // ---------- Who they are ----------
@@ -183,7 +201,7 @@ async function ideasFor(r: Rhythm, sides: { lead: Side; other: Side }, e: Evenin
   const around = async (s: Side, radius = 2500) => (s.lat === null || s.lng === null || home ? [] : placesAround({ lat: s.lat, lng: s.lng, country: s.country }, radius, s.place ?? ''));
   const ids = [lead.id, other.id].filter(Boolean) as string[];
   const [near, far, { data: rows }, { data: occ }] = await Promise.all([
-    around(lead, (await findArea(lead.place ?? '', lead.country))?.radius), apart ? around(other, (await findArea(other.place ?? '', other.country))?.radius) : Promise.resolve([] as Place[]),
+    around(lead, (await findArea(lead.place ?? '', lead.country, { tz: lead.tz, home: true }).catch(() => null))?.radius), apart ? around(other, (await findArea(other.place ?? '', other.country, { tz: other.tz, home: true }).catch(() => null))?.radius) : Promise.resolve([] as Place[]),
     db.from('journal_entries').select('id, user_id, content, title, mood, is_shared, tags, created_at').in('user_id', ids).eq('is_shared', true).order('created_at', { ascending: false }).limit(120),
     db.from('occasions').select('label, kind, month, day, year, repeats_yearly').in('user_id', ids).eq('kind', 'anniversary'),
   ]);
@@ -264,13 +282,6 @@ async function plan(r: Rhythm, ns: Night[], now: Date, o: { evening?: Evening | 
 }
 
 // ---------- What they see ----------
-
-export function mapLink(s: { name: string; at?: string | null; lat: number; lng: number }, country: string): string {
-  const q = encodeURIComponent(s.name), kind = KITS[country]?.maps ?? 'google';
-  if (kind === 'amap') return `https://uri.amap.com/search?keyword=${q}`;
-  if (kind === 'naver') return `https://map.naver.com/p/search/${q}`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name}${s.at ? `, ${s.at}` : ''} ${s.lat},${s.lng}`)}`;
-}
 
 const localStart = (iso: string, tz: string) => { const c = onClock(iso, tz); return `${c.date}T${String(Math.floor(c.minutes / 60)).padStart(2, '0')}:${String(c.minutes % 60).padStart(2, '0')}`; };
 /** Somewhere two people would want a table: the first stop that serves food, or a bar */
@@ -452,7 +463,9 @@ export async function startDates(ctx: Ctx, raw: unknown, o: { resume?: boolean }
   // Where I go out: what I said just now, or what's known already, whichever of us said it
   const known = my?.place && my.lat != null && my.lng != null ? my : mine?.place && mine.lat != null ? mine : null, place = s.place ?? known?.place ?? null;
   if (!place) return res({ error: 'place', need: 'place' }, 400);
-  const at = s.place || !known ? await findArea(place, ctx.country) : null;
+  const looked = (p: string, country: string | null, o = {}) => findArea(p, country, o).catch(e => { if (e instanceof MapDown) return 'down' as const; throw e; });
+  const at = s.place || !known ? await looked(place, ctx.country, { tz: ctx.timezone, home: true }) : null;
+  if (at === 'down') return res({ error: 'map' }, 503);
   if (!at && (s.place || !known)) return res({ error: 'place', need: 'place' }, 422);
   const spot = (p: string, x: { lat: number; lng: number; country: string }) => ({ place: p, lat: x.lat, lng: x.lng, country: x.country });
   const me = spot(place, (at ?? known) as { lat: number; lng: number; country: string }), nowhere = { place: null, lat: null, lng: null, country: null };
@@ -460,7 +473,9 @@ export async function startDates(ctx: Ctx, raw: unknown, o: { resume?: boolean }
   // Two places: what was said, or simply what the map says about where each of us said they go out
   let apart = had_?.apart ?? false, them: Found | null = null;
   if (s.theirPlace) {
-    them = await findArea(s.theirPlace, null);
+    const far = await looked(s.theirPlace, null);
+    if (far === 'down') return res({ error: 'map' }, 503);
+    them = far;
     if (!them) return res({ error: 'their_place', need: 'their_place' }, 422);
     apart = metres(me, them) > 60_000;
   } else if (s.theirPlace === null) apart = false;

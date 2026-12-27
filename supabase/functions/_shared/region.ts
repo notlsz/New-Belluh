@@ -1137,6 +1137,14 @@ function fallback(kind: Kind, kit: Kit | undefined): Tpl[] {
   }
 }
 
+/** A place on the map people there have on their phones */
+export function mapLink(s: { name: string; at?: string | null; lat: number; lng: number }, country: string): string {
+  const q = encodeURIComponent(s.name), kind = KITS[country]?.maps ?? 'google';
+  if (kind === 'amap') return `https://uri.amap.com/search?keyword=${q}`;
+  if (kind === 'naver') return `https://map.naver.com/p/search/${q}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.name}${s.at ? `, ${s.at}` : ''} ${s.lat},${s.lng}`)}`;
+}
+
 /** The OpenStreetMap country code for finding spots there. */
 export const osmCountry = (country: string) => country.toLowerCase();
 

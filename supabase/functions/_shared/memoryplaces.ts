@@ -47,6 +47,25 @@ area.a${i}["place"~"^(suburb|quarter|neighbourhood|city|town|village)$"]->.p${i}
   return `[out:json][timeout:50][maxsize:67108864];\n${parts.join('\n')}`;
 }
 
+// ---------- The same from Belluh's own map (ownmap.ts), which is asked first ----------
+
+/** What a kind of place on our own map is called here; null for the ones nobody names a photo by */
+export function ownKind(kind: string): string | null {
+  if (kind === 'beach_resort') return 'beach';
+  if (kind === 'shop:wine') return 'wine_bar';
+  if (kind.startsWith('sport:')) return 'sports_centre';
+  const k = kind.replace(/^(shop|craft):/, '');
+  return AMENITY.includes(k) || TOURISM.includes(k) || LEISURE.includes(k) || SHOP.includes(k) || ['marketplace', 'beach', 'brewery', 'winery'].includes(k) ? k : null;
+}
+
+/** One square, from what's in it and what people call where it is */
+export function ownCell(cell: string, spots: { name: string; en: string | null; kind: string; cuisine: string[]; lat: number; lng: number; worth: number }[], here: { neighborhood: string | null; city: string | null; metro: string | null; country: string | null }): CellPlaces {
+  const [s, w, n, e] = bbox(cell);
+  const venues = spots.filter(x => x.lat >= s && x.lat < n && x.lng >= w && x.lng < e).sort((a, b) => b.worth - a.worth).flatMap(x => { const kind = ownKind(x.kind); return kind ? [{ name: (x.en ?? x.name).slice(0, 80), kind, cuisine: x.cuisine.length ? x.cuisine.join(';').slice(0, 60) : null, lat: x.lat, lng: x.lng }] : []; });
+  let country: string | null = null; try { country = here.country ? new Intl.DisplayNames(['en'], { type: 'region' }).of(here.country) ?? null : null; } catch { /* no name for it */ }
+  return { cell, neighborhood: here.neighborhood, city: here.city, metro: here.metro, country, countryCode: here.country, venues: venues.slice(0, MAX_VENUES) };
+}
+
 const nameOf = (t: Record<string, string>) => t['name:en'] || t.name || null;
 
 /** Turns the Overpass answer (elements in order, a "cell" marker before each cell's results) into places per cell */

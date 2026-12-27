@@ -8,7 +8,7 @@ export type { Answer, DateView, Every, Felt, Hint, NightView, PayView, StopView 
 
 /** What the sheet sends. Only what's there changes; null clears it. */
 export interface DateForm { every?: Every; evenings?: number[]; hour?: string | null; budget?: number | null; place?: string; their_place?: string | null; avoid?: string | null }
-export interface DateReply { dates?: DateView; no_more?: boolean; said?: string | null; found?: boolean; country?: string | null; error?: string; need?: 'place' | 'their_place' }
+export interface DateReply { dates?: DateView; no_more?: boolean; said?: string | null; found?: boolean | null; name?: string | null; country?: string | null; error?: string; need?: 'place' | 'their_place' }
 
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
@@ -33,8 +33,8 @@ export const dates = {
   /** What this screen showed last, for this person */
   last: (me: string): DateView | null => (last?.me === me ? last.view : null),
   view: async (me: string): Promise<DateView | null> => (await agent(me, { action: 'dates' }))?.dates ?? null,
-  /** Is it on the map? The answer also gets what's around it ready, so planning is quick. */
-  place: async (place: string): Promise<boolean | null> => { const r = await ask<DateReply>('belluh-agent', { action: 'dates_place', place }); return typeof r?.found === 'boolean' ? r.found : null; },
+  /** Is it on the map, and which place is it? `found` is null when nobody could look. The answer also gets what's around it ready, so planning is quick. */
+  place: async (place: string): Promise<{ found: boolean | null; name: string | null }> => { const r = await ask<DateReply>('belluh-agent', { action: 'dates_place', place }); return { found: typeof r?.found === 'boolean' ? r.found : null, name: r?.name ?? null }; },
   start: (me: string, form: DateForm) => agent(me, { action: 'dates_start', ...form }),
   answer: (me: string, night: string, answer: Answer, hint: Hint | null = null) => agent(me, { action: 'dates_answer', night_id: night, answer, ...(hint ? { hint } : {}) }),
   felt: (me: string, night: string, felt: Felt) => agent(me, { action: 'dates_felt', night_id: night, felt }),
