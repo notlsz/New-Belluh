@@ -78,6 +78,11 @@ She goes back through everything, looks outside, does big jobs in steps that can
 without a tap. She may not say it unless she did it (`honest.ts`). What one of them turned down is never shown to the other. A place she can open goes in `PLACES` in both `_shared/moretools.ts` and `src/lib/open.ts`. After changing any of it: `npm test`,
 `tests/e2e/works.e2e.test.mjs`, the walk `works`, and the exam with the real model (the workflow AI check, `what=bella`).
 
+## The map is ours: read docs/map.md
+
+Where two people might go and what every place is called, the whole world, in files of our own (`supabase/functions/_shared/ownmap.ts`, made monthly by `scripts/map`). Nothing on the server asks a public map service: they refuse Supabase's addresses, and
+where somebody lives is nobody's business. A new source outside is only done when it has answered the live server (`belluh-agent?sees`, asked after every release): a laptop always gets an answer. After changing any of it: `npm test` (`tests/ownmap.test.ts`), and `node --experimental-strip-types scripts/map/check.mjs` on a built map.
+
 ## The standing date and Duo
 
 One evening, planned by Bella for the two of them, is the first card on Home and what people pay for. How it behaves is in docs/belluh-agent.md ("The standing date"); prices, Stripe and where Duo isn't sold yet in docs/payments.md. Prices are written once, in `supabase/functions/_shared/prices.ts`. What Bella sends is written by hand in `_shared/datewords.ts`, every key in every language. After changing any of it: `npm run test:e2e` and `tests/e2e/dates.app.e2e.mjs`.
