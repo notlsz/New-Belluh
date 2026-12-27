@@ -126,7 +126,7 @@ save('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http
   `  <url><loc>${SITE}${pathIn(p, l)}</loc>${every(p).map(x => `<xhtml:link rel="alternate" hreflang="${x.hreflang}" href="${SITE}${pathIn(p, x)}"/>`).join('')}</url>`)).join('\n')}\n</urlset>\n`);
 // (Invitations and gifts say "noindex" themselves. They aren't disallowed here: some chat apps ask this file before they
 // draw a link's preview, and that picture is half of what's being sent.)
-save('robots.txt', `# Everyone may read the public pages, assistants included. The app itself has nothing to index.\nUser-agent: *\nAllow: /\nDisallow: /login\nDisallow: /signup\n\nSitemap: ${SITE}/sitemap.xml\n`);
+save('robots.txt', `# Everyone may read the public pages, assistants included. The app itself has nothing to index.\nUser-agent: *\nAllow: /\nDisallow: /login\nDisallow: /signup\nDisallow: /try\n\nSitemap: ${SITE}/sitemap.xml\n`);
 const en = LOCALES[0], said = await Promise.all(listed.map(async p => [p, await draw(p, en)])), home = said[0][1];
 save('llms.txt', `# Belluh\n\n> ${home.description}\n\nBelluh is a shared journal for two people in a relationship, with an AI called Bella who remembers what they write, plans dates, and reminds them both before the days that count. Entries are private until they're shared. It works in the browser and over text, in ${LOCALES.length} languages and regional versions.\n\n## Pages\n\n${said.map(([p, m]) => `- [${m.title}](${SITE}${p}): ${m.description}`).join('\n')}\n\n## Questions people ask\n\n${home.faq.map(x => `### ${x.q}\n${x.a}`).join('\n\n')}\n\n## In other languages\n\n${LOCALES.slice(1).map(l => `- ${l.hreflang}: ${SITE}${pathIn('/', l)}`).join('\n')}\n`);
 

@@ -28,6 +28,12 @@ Once a day both phones say "Now.", the two put a thumb each on one phone and kis
 anything daily, say which of the three it is, and if it's none of them, don't add it. It takes both all the way through, no camera, no streak, "Not tonight" isn't told, a lock screen says "Now." and never what for, and nothing goes
 out where one may be afraid of the other. Where a kiss isn't talked about it's a hand or a hug (`src/lib/kiss/where.ts`). After changing any of it: `npm test`, `tests/e2e/kiss.e2e.test.mjs`, and the walk `tests/e2e/kiss.app.e2e.mjs`.
 
+## What a kiss sounds like: read docs/kiss-song.md
+
+For as long as the two of them kiss it plays their song, and the next kiss goes on where it stopped. Every note is worked out from the one line that's kept, so it's the same on every phone: change `src/lib/kiss/song.ts` and everybody's
+song changes with it, also the ones they've finished. Only instruments that are ours to use (CC0 or made here), nothing by anybody else, nothing recorded from anybody's phone. Never a sound before a tap, never a flash faster than
+.75 seconds. After changing any of it: `npm test` (`tests/song.test.ts`), the walks `kiss` and `try`, and listen to it on the speaker of a phone.
+
 ## Home is one deck a day: read docs/deck.md first
 
 Home, the front page, signing up and the invitation are all worked by the swipe people met with, and share one look: one

@@ -114,6 +114,8 @@ http.createServer((req, res) => {
     return;
   }
   if (u.pathname === '/auth/v1/logout') { res.writeHead(204); return res.end(); }
+  // Somebody's account is deleted (delete-account), and everything that hangs on it goes along
+  const drop = /^\/auth\/v1\/admin\/users\/([\da-f-]{36})$/.exec(u.pathname); if (drop && req.method === 'DELETE') { if (verify((req.headers.authorization || '').replace(/^Bearer /, ''))?.role !== 'service_role') { res.writeHead(403); return res.end('{}'); } return void rest('test_drop', { p_id: drop[1] }).then(() => { res.writeHead(200, { 'content-type': 'application/json' }); res.end('{}'); }); }
   // A guest keeps it with Google: Supabase answers with Google's address, signed in as they are
   if (u.pathname === '/auth/v1/user/identities/authorize') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ url: `http://127.0.0.1:3000/__google?${u.searchParams}` })); }
   if (u.pathname === '/__google') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<p>Google</p>'); }

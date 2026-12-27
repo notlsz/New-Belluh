@@ -1,6 +1,7 @@
 // The two of them's kisses on Home (docs/kiss.md): what there's been today, what's owed, and whether both phones have just said "now"
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { keep, newId } from '../../lib/kiss/keep';
+import { wake } from '../../lib/kiss/ear';
 import { write, type Kiss } from '../../lib/kiss/kiss';
 import { dayIn, endOf, zone } from '../../lib/word/day';
 import { shown, keepShown } from '../../lib/word/keep';
@@ -25,5 +26,7 @@ export function useKiss(me: string, them: string | null, tick: number): Kissing 
     // It's on this phone already; the museum gets it now, or as soon as there's a connection
     void kisses.keep(it, them).then(async r => { if (!r) return; const { drop } = await import('../../lib/kiss/keep'); drop([it.id]); put(r); setLast(l => (l?.hung.id === it.id ? { hung: r.today.find(t => t.id === it.id) ?? l.hung, paid: r.paid, nth: r.n } : l)); window.dispatchEvent(new Event('belluh:hung')); if (r.paid) window.dispatchEvent(new Event('belluh:refresh')); });
   };
-  return { day, known, x: d, now, open, setOpen, last, done, down: async id => { const ok = await kisses.down(id); if (ok) { setLast(l => (l?.hung.id === id ? null : l)); put(await kisses.day(day, them)); window.dispatchEvent(new Event('belluh:hung')); } return ok; }, hush: () => { keepShown(`call:${day}`); if (them) void kisses.hush(day, them); bump(n => n + 1); } };
+  /** Whatever opens it is a tap, and that's when a phone lets itself be heard (src/lib/kiss/ear.ts) */
+  const show = (v: boolean) => { if (v) wake(); setOpen(v); };
+  return { day, known, x: d, now, open, setOpen: show, last, done, down: async id => { const ok = await kisses.down(id); if (ok) { setLast(l => (l?.hung.id === id ? null : l)); put(await kisses.day(day, them)); window.dispatchEvent(new Event('belluh:hung')); } return ok; }, hush: () => { keepShown(`call:${day}`); if (them) void kisses.hush(day, them); bump(n => n + 1); } };
 }

@@ -12,7 +12,7 @@ import { Paper } from './Paper';
 import { Plaque, usePlaque } from './Plaque';
 import { HEAD } from './Unveil';
 import { Look, useTitle } from './Daily';
-import { Big } from '../../lib/emoji3d';
+import { Big, Emoji } from "../../lib/emoji3d";
 import { calm } from '../../lib/useSeen';
 import { monthColor } from '../../lib/colors';
 import { lineOf, roundOf } from '../../lib/deck';
@@ -28,12 +28,16 @@ import kissWords from '../../i18n/ui/kiss';
 import Heart from '../kiss/Heart';
 import Print from '../kiss/Print';
 import KissLook from '../kiss/Look';
+import { useSong } from '../kiss/useSong';
+import { CHORD, minutes } from '../../lib/kiss/song';
+import { wake } from '../../lib/kiss/ear';
 import { useSaid } from '../kiss/said';
 import { tonesOf, useAct } from '../kiss/Ours';
 import { ACTS, factsOf } from '../../lib/kiss/kiss';
 import { kisses, type Hung as OurKiss } from '../../services/kiss';
 
-const sizeNow = () => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440) * .824)));
+const Song = React.lazy(() => import('../kiss/Song'));
+const SONG = 68, sizeNow = (sings: boolean) => Math.round(Math.min(window.innerWidth * .6, 272, Math.max(150, (window.innerHeight - 440 - (sings ? SONG : 0)) * .824)));
 const wall = (room: string) => { const m = /^(\d{4})-(\d\d)$/.exec(room); return `var(--own, ${monthColor(m ? new Date(+m[1], +m[2] - 1, 1) : new Date()).bg})`; };
 
 const Museum: React.FC<{
@@ -41,7 +45,7 @@ const Museum: React.FC<{
   /** Today's, or the one of a day that hasn't been unveiled */ onDraw: (day?: string) => void; onEntry?: (id: string) => void; /** Today's kiss, which hangs by the door (docs/kiss.md) */ onKiss?: () => void; /** Only once there's something in it */ quiet?: boolean; 
 }> = ({ me, them, theirName, entries, day, now, tick, onDraw, onEntry, onKiss, quiet }) => {
   const T = useUi(words), V = useUi(wordUi), { f, num, date, lang, at: pathOf } = useI18n(), titleOf = useTitle(), P = usePlaque(), rooms = roomsOf(me, them), names = useMemo(() => ({ me: me.name, them: them?.name ?? theirName }), [me.name, them?.name, theirName]);
-  const [rows, setRows] = useState<Row[] | null>(null), [done, setDone] = useState(false), [fw, setFw] = useState(sizeNow), [view, setView] = useState({ at: 0, wide: window.innerWidth }), [look, setLook] = useState<Row | null>(null), [note, setNote] = useState<string | null>(null), [making, setMaking] = useState(false), walk = useRef<HTMLDivElement>(null), loading = useRef(false);
+  const [rows, setRows] = useState<Row[] | null>(null), [done, setDone] = useState(false), [win, setWin] = useState(0), sings = entries.some(e => e.kiss), fw = useMemo(() => sizeNow(sings), [win, sings]), [view, setView] = useState({ at: 0, wide: window.innerWidth }), [look, setLook] = useState<Row | null>(null), [note, setNote] = useState<string | null>(null), [making, setMaking] = useState(false), walk = useRef<HTMLDivElement>(null), loading = useRef(false);
   const PAGE = 30, load = async (before: string | null) => {
     if (loading.current) return; loading.current = true; const r = await museum.wall(them?.id ?? null, before, names, PAGE); loading.current = false; if (!r) { if (!before) setRows(o => o ?? []); setDone(true); return; }
     setRows(o => (before ? [...(o ?? []), ...r] : r)); setDone(new Set(r.map(x => x.day)).size < PAGE);
@@ -51,7 +55,7 @@ const Museum: React.FC<{
   useLayoutEffect(() => {
     const el = walk.current; if (!el) return; let id = 0, w = window.innerWidth, h = window.innerHeight; const see = () => { cancelAnimationFrame(id); id = requestAnimationFrame(() => setView(v => (Math.abs(v.at - el.scrollLeft) < 24 && v.wide === el.clientWidth ? v : { at: el.scrollLeft, wide: el.clientWidth }))); };
     // The bar of a phone's browser coming and going isn't another size
-    const size = () => { if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 160) { w = window.innerWidth; h = window.innerHeight; setFw(sizeNow()); } see(); };
+    const size = () => { if (window.innerWidth !== w || Math.abs(window.innerHeight - h) > 160) { w = window.innerWidth; h = window.innerHeight; setWin(n => n + 1); } see(); };
     see(); el.addEventListener('scroll', see, { passive: true }); window.addEventListener('resize', size); return () => { cancelAnimationFrame(id); el.removeEventListener('scroll', see); window.removeEventListener('resize', size); };
   }, [shown]);
 
@@ -68,7 +72,7 @@ const Museum: React.FC<{
   /** What they said hangs here as well */
   const works = all + entries.filter(e => e.said || e.kiss).length;
   // A kiss hangs the way it was made: whoever held the phone is on the left
-  const KW = useUi(kissWords), KS = useSaid(), tones = tonesOf(me, them), [kiss, setKiss] = useState<OurKiss | null>(null), sides = (k: OurKiss) => { const own = k.owner === me.id, n: [string, string] | null = names.them ? (own ? [names.me, names.them] : [names.them, names.me]) : null; return { tones: own ? tones : ([tones[1], tones[0]] as const), names: n }; };
+  const KW = useUi(kissWords), KS = useSaid(), tones = tonesOf(me, them), [kiss, setKiss] = useState<OurKiss | null>(null), song = useSong(me.id, them?.id ?? null, tick), [singing, setSinging] = useState(false), sides = (k: OurKiss) => { const own = k.owner === me.id, n: [string, string] | null = names.them ? (own ? [names.me, names.them] : [names.them, names.me]) : null; return { tones: own ? tones : ([tones[1], tones[0]] as const), names: n }; };
   /** The next thing to do here today. Nothing left but to look, once there's been a kiss and the drawing is done or isn't today's. */
   const [act] = useAct(), kissThem = f(KW.cta[ACTS.indexOf(act)], { name: names.them }), next = sealed ? { say: T.unveil, run: () => onDraw(), what: 'unveil' } : them && onKiss && !kissed ? { say: kissThem, run: onKiss, what: 'kiss' } : !them ? { say: names.them ? f(T.solo, { name: names.them }) : T.first, run: () => onDraw(), what: 'draw' } : forDraw && !mine ? { say: f(T.drawName, { name: names.them }), run: () => onDraw(), what: 'draw' } : null;
   const roomFor = (r: Row) => (r.ofMe ? rooms.theirs : rooms.mine), when = (d: string) => date(new Date(`${d}T12:00:00`), { weekday: 'long', month: 'long', day: 'numeric' }), long = (d: string) => date(new Date(`${d}T12:00:00`), { month: 'long', day: 'numeric', year: 'numeric' });
@@ -87,7 +91,7 @@ const Museum: React.FC<{
   const spot = (key: string, x: number, w: number, label: React.ReactNode, body: React.ReactNode) => <div key={key} className="museum-stop" style={{ left: x, width: w }}><p className="museum-day">{label}</p>{body}</div>;
   const work = (r: Row, small = true) => { const c = roomFor(r), cloth = r.ofMe && !r.link && r.price === null && r.day !== day && Date.parse(day) - Date.parse(r.day) < 3 * 86_400_000 && !wasUnveiled(me.id, r.day); return <button type="button" onClick={() => (cloth ? onDraw(r.day) : setLook(r))} className="museum-work" data-testid="museum-work" data-day={r.day} aria-label={P.by(r.work)}><Framed small={small} color={c.frame} paper={c.paper} gold={r.price !== null} cloth={cloth ? c.cloth : null}>{!cloth && <Paper drawing={r.work.drawing} />}</Framed>{cloth ? <span className="museum-under">{T.ready}</span> : <Plaque small wall work={r.work} as={titleOf(r) || undefined} or={r.work.muse} price={r.price} className={`museum-plaque ${r.link ? '' : 'is-day'}`} />}</button>; };
   const bare = (c: typeof rooms.mine, inside: React.ReactNode, say: string, cloth: string | null, run?: () => void, id?: string) => { const body = <><Framed small color={c.frame} paper={c.paper} cloth={cloth}>{inside}</Framed><span className="museum-under">{say}</span></>; return run ? <button type="button" onClick={run} className="museum-work" data-testid={id}>{body}</button> : <div className="museum-work" data-testid={id}>{body}</div>; };
-  const kissOf = (h: Hung) => { const k = h.kiss!, x = sides(k), fact = factsOf(k.kiss)[0]; return <button type="button" onClick={() => setKiss(k)} className="museum-work" data-testid="museum-kiss" data-day={k.day} aria-label={`${KW.name}: ${KS.secs(k.kiss.ms)}`}><Framed small color={rooms[k.owner === me.id ? 'mine' : 'theirs'].frame} paper={x.tones[0].ground}><Print kiss={k.kiss} tones={x.tones} room={.93} className="absolute inset-0" /></Framed><span className="museum-under">{KS.secs(k.kiss.ms)}{(h.times ?? 1) > 1 ? ` ×${num(h.times!)}` : ''}{fact && <span className="block font-medium text-slate-700">{KS.fact(fact, x.names)}</span>}</span></button>; };
+  const kissOf = (h: Hung) => { const k = h.kiss!, x = sides(k), fact = factsOf(k.kiss)[0]; return <button type="button" onClick={() => { wake(); setKiss(k); }} className="museum-work" data-testid="museum-kiss" data-day={k.day} aria-label={`${KW.name}: ${KS.secs(k.kiss.ms)}`}><Framed small color={rooms[k.owner === me.id ? 'mine' : 'theirs'].frame} paper={x.tones[0].ground}><Print kiss={k.kiss} tones={x.tones} room={.93} className="absolute inset-0" /></Framed><span className="museum-under">{KS.secs(k.kiss.ms)}{(h.times ?? 1) > 1 ? ` ×${num(h.times!)}` : ''}{fact && <span className="block font-medium text-slate-700">{KS.fact(fact, x.names)}</span>}</span></button>; };
   const pen = <span className="absolute inset-0 flex items-center justify-center"><Big e="✏️" size="46%" className="easel-hint" /></span>, ask = <span className="absolute inset-0 flex items-center justify-center font-display text-[4.2rem] text-slate-900/60">?</span>;
   const first = (s: Stop & { day?: string | null }) => (s.day ? when(s.day) : '\u00a0');
   const oneOf = (s: Stop) => {
@@ -104,12 +108,13 @@ const Museum: React.FC<{
   return (
     <section className="museum" style={{ ['--room' as any]: wall(room), ['--fw' as any]: `${fw}px` }} data-testid="museum" data-room={room} data-n={rows ? all : -1}>
       <header className="museum-head"><div className="flex items-start justify-between gap-3"><h1 className={`${HEAD} text-[clamp(2.3rem,10vw,4.6rem)] !leading-[.98]`}><Phrased text={title} whole={[me.name, names.them]} /></h1><span className="hidden md:flex shrink-0 -mr-3 lg:mt-2">{([-1, 1] as const).map(w => <button key={w} type="button" onClick={() => go(w)} disabled={w < 0 ? view.at < 8 : view.at + view.wide > wide - 8} aria-label={w < 0 ? T.prev : T.further} className="w-12 h-12 flex items-center justify-center hover:opacity-65 disabled:opacity-25">{w < 0 ? <ChevronLeft size={30} /> : <ChevronRight size={30} />}</button>)}</span></div>
-        <div className="mt-2.5 min-h-[1.6rem] text-[16.5px] font-medium text-slate-800">{rows ? (works ? f(T.open, { n: num(works) }) : T.openNone) : '\u00a0'}</div></header>
+        <div className="mt-2.5 min-h-[1.6rem] text-[16.5px] font-medium text-slate-800">{rows ? (works ? f(T.open, { n: num(works) }) : T.openNone) : '\u00a0'}</div>
+        {/* Its place is kept as soon as there's been a kiss, so nothing moves when the song is in */}{sings && <div className="museum-sings">{song.now && <button type="button" onClick={() => { wake(); setSinging(true); }} className="museum-song" data-testid="museum-song"><Emoji e="🎧" size="1.6em" now /><span>{KW.playOurs}</span><b>{minutes(song.now.chords * CHORD)}</b></button>}</div>}</header>
       <div ref={walk} className="museum-walk" tabIndex={0} role="region" aria-label={title} onKeyDown={e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(e.key === 'ArrowRight' ? 1 : -1); } }}>
         <div className="museum-wall" style={{ width: Math.max(wide, view.wide) }}>
           {them && now !== undefined && <>
             {came.map((r, i) => spot(`came-${r.slot}`, margin + i * (fw + near), fw, i ? '\u00a0' : born ? T.began : T.today, work(r)))}
-            {forKiss && spot('door-kiss', door, fw, came.length && !born ? '\u00a0' : T.today, kissed ? kissOf(kissed) : <button type="button" onClick={onKiss} className="museum-work" data-testid="museum-kiss-go"><Framed small color={rooms.mine.frame} paper={tones[0].ground}><span className="kiss-wait absolute inset-0" style={{ ['--a' as any]: tones[0].ground, ['--b' as any]: tones[1].ground }}><Heart tones={tones} /></span></Framed><span className="museum-under">{kissThem}</span></button>)}
+            {forKiss && spot('door-kiss', door, fw, came.length && !born ? '\u00a0' : T.today, kissed ? kissOf(kissed) : <button type="button" onClick={() => { wake(); onKiss?.(); }} className="museum-work" data-testid="museum-kiss-go"><Framed small color={rooms.mine.frame} paper={tones[0].ground}><span className="kiss-wait absolute inset-0" style={{ ['--a' as any]: tones[0].ground, ['--b' as any]: tones[1].ground }}><Heart tones={tones} /></span></Framed><span className="museum-under">{kissThem}</span></button>)}
             {forDraw && spot('door-a', pads, fw, (came.length && !born) || forKiss ? '\u00a0' : T.today, mine && !sealed ? work(mine) : sealed ? bare(rooms.theirs, null, T.readyB, rooms.theirs.cloth, () => onDraw(), 'museum-unveil') : bare(rooms.mine, pen, f(T.drawName, { name: names.them }), null, () => onDraw(), 'museum-draw'))}
             {forDraw && spot('door-b', pads + fw + near, fw, '\u00a0', theirs && !sealed ? work(theirs) : sealed ? bare(rooms.mine, null, '\u00a0', rooms.mine.cloth, () => onDraw()) : bare(rooms.theirs, now?.played ? null : ask, now?.played ? f(T.drewYou, { name: names.them }) : f(T.notYet, { name: names.them }), now?.played ? rooms.theirs.cloth : null, () => onDraw(), 'museum-theirs'))}
           </>}
@@ -118,10 +123,11 @@ const Museum: React.FC<{
         </div>
       </div>
       <div className="museum-floor"><div className="museum-foot">
-        {next && <button type="button" onClick={next.run} className="deck-btn px-6 bg-slate-900 text-white hover:bg-black" data-testid="museum-go" data-do={next.what}>{next.say}</button>}
+        {next && <button type="button" onClick={() => { if (next.what === 'kiss') wake(); next.run(); }} className="deck-btn px-6 bg-slate-900 text-white hover:bg-black" data-testid="museum-go" data-do={next.what}>{next.say}</button>}
         {(all > 0 || entries.some(e => e.kiss)) && <button type="button" onClick={() => void send()} disabled={making} className={!next ? 'deck-btn px-6 bg-slate-900 text-white hover:bg-black' : 'min-h-[3rem] px-3 text-left text-[16px] leading-tight font-semibold hover:opacity-65 disabled:opacity-60'} data-testid="museum-post">{making ? T.posting : note ?? T.postM}</button>}
       </div></div>
-      {kiss && <KissLook hung={kiss} {...sides(kiss)} onClose={() => setKiss(null)} onDown={() => { const k = kiss; setKiss(null); void kisses.down(k.id).then(ok => { if (ok) { trackEvent('kiss_down'); window.dispatchEvent(new Event('belluh:hung')); window.dispatchEvent(new Event('belluh:refresh')); } }); }} />}
+      {singing && song.now && <React.Suspense fallback={null}><Song song={song} title={names.them ? `${names.me} & ${names.them}` : names.me} sides={id => (song.mine(id) ? tones : [tones[1], tones[0]])} next={them && onKiss ? { say: kissThem, run: () => { wake(); setSinging(false); onKiss(); } } : undefined} onClose={() => setSinging(false)} /></React.Suspense>}
+      {kiss && <KissLook hung={kiss} played={song.of(kiss)} {...sides(kiss)} onClose={() => setKiss(null)} onDown={() => { const k = kiss; setKiss(null); void kisses.down(k.id).then(ok => { if (ok) { trackEvent('kiss_down'); window.dispatchEvent(new Event('belluh:hung')); window.dispatchEvent(new Event('belluh:refresh')); } }); }} />}
       {look && <Look row={look} room={roomFor(look)} when={look.link ? long(look.day) : when(look.day)} onClose={() => setLook(null)} onBuy={i => void buy(i)} onDrop={() => void drop()} />}
     </section>
   );

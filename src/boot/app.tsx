@@ -6,6 +6,11 @@ import { I18nProvider, reader } from '../i18n';
 import { loadWords } from '../i18n/words';
 import { Boundary } from './Boundary';
 import Extras from './Extras';
+import { tidy } from '../site/routes';
+
+const Try = React.lazy(() => import('../pages/Try')), TryBar = React.lazy(() => import('../components/TryBar'));
+/** Two made-up people live on this phone for now (docs/try.md) */
+const trying = (() => { try { return !!localStorage.getItem('belluh_trying'); } catch { return false; } })();
 
 /** Takes the splash away once the app has drawn over it */
 const Ready: React.FC = () => { React.useEffect(() => { delete document.documentElement.dataset.boot; }, []); return null; };
@@ -22,7 +27,8 @@ export async function startApp(el: HTMLElement): Promise<void> {
     <React.StrictMode>
       <Boundary>
         <I18nProvider>
-          <React.Suspense fallback={null}><App /><Ready /></React.Suspense>
+          <React.Suspense fallback={null}>{tidy(window.location.pathname) === '/try' ? <Try /> : <App />}<Ready /></React.Suspense>
+          {trying && <React.Suspense fallback={null}><TryBar /></React.Suspense>}
           <Extras />
         </I18nProvider>
       </Boundary>

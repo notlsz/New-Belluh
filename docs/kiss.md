@@ -1,7 +1,7 @@
 # The kiss: the one thing
 
 Once a day, at a time nobody knows, both phones say **"Now."** The two of them find each other, put one thumb each on the same phone, kiss, and let go when it's over.
-Belluh times it, draws it, and says who let go first.
+It plays a song for as long as they do, and tomorrow it goes on from there (docs/kiss-song.md). Belluh times it, draws it, and says who let go first.
 
 Asked for on 2026-12-26: "Now compare everything together, do they work harmoniously like Instagram does one thing super well, same as BeReal. We want to be the place for couples to go
 to for everything."
@@ -31,10 +31,10 @@ timed and drawn. Don't claim nobody has ever put two thumbs on a screen.
 
 1. **Reasons.** Somebody says the word; somebody calls "Jinx!" first; somebody buys their portrait for a kiss. Each is one owed.
 2. **"Now."** The phone may say so because it's asked for right after a kiss (`Bell.tsx`), not in Settings, where nobody looks: one question, once in three days at most, and a line under the last card until it's on. Or whenever they like: the last card of every day is the kiss, and "Pay up" is on the word's board.
-3. **Two thumbs.** One on each half. The first one up ends it.
+3. **Two thumbs.** One on each half. The first one up ends it. What they're playing meanwhile is their song: docs/kiss-song.md.
 4. **What came of it.** The seconds, who let go first, one more true thing (after a "Now.", how long it took them to find each other; else who had to wait, whose thumb wouldn't keep still), and the picture. Every second paid one back, on both sides, the oldest first.
-5. **It hangs in the museum,** one a day (of several, the longest), first on the wall: until there's been one today, the frame by the door is the waiting heart. One can be posted as a picture or a clip that draws itself, and the whole
-   wall as one picture with the seconds under each.
+5. **It hangs in the museum,** one a day (of several, the longest), first on the wall: until there's been one today, the frame by the door is the waiting heart. One can be posted as a film with its music, sent as a link that plays, or as a picture; the whole song
+   too, and the whole wall as one picture with the seconds under each.
 
 ## Midnight on December 31
 
@@ -44,7 +44,7 @@ screen, on the picture and in the museum; the first one of the new year says tha
 ## The picture
 
 `src/lib/kiss/print.ts`. Two lobes in the shape of a thumb make a heart; each second is a ring around both; two inks in the colors the two of them wear are printed over each other across the line between them. How much each
-thumb moved, second by second, is how much its rings do. Nothing about it is made up, and it's the same on every phone: all of it comes from one line of text (`src/lib/kiss/kiss.ts`):
+thumb moved, second by second, is how much its rings do, and how many notes it plays. Nothing about it is made up, and it's the same on every phone: all of it comes from one line of text (`src/lib/kiss/kiss.ts`):
 
 `k1-4xs-001-7-9a7b-1112121-0101001` is a version, how long, what it was, whose thumb was first and whose let go first, how long the first one waited, where they were, and how still each of them was.
 
@@ -53,7 +53,7 @@ The seed is fixed when the second thumb comes down, so the drawing that grows is
 ## Rules it keeps
 
 1. **It takes both, all the way through.** Either lifts a thumb and it's over. Nobody can be kissed by an app, and nothing counts for one of them alone.
-2. **No camera, no microphone, no account.** `/kiss` asks a server for nothing. It isn't a fingerprint: a browser can't read one, and it's a drawing of a thumb, not of theirs.
+2. **No camera, no microphone, no account.** `/kiss` asks a server for nothing, and nothing is recorded: the music is instruments playing notes. It isn't a fingerprint: a browser can't read one, and it's a drawing of a thumb, not of theirs.
 3. **Nothing's lost by not answering.** No streak, no list of who kisses most, nobody else is told. After five evenings without an answer it's once a week.
 4. **"Not tonight" is one tap,** and the other one isn't told that it was said.
 5. **Never where one of them may be afraid of the other** (`eitherMayBeUnsafe`): nothing goes out, and neither of them is told that it didn't. The day one of them tells Bella about a fight has no moment either (`notToday`).
@@ -75,7 +75,7 @@ The rule for everything new is in docs/growth/global-decisions.md, "Home". What 
 ## Where things are
 
 - `src/lib/kiss/`: `kiss.ts` (what's kept, what's true about it), `hold.ts` (two thumbs, read), `print.ts` (the drawing), `beat.ts` (the heartbeat you feel, or hear on an iPhone, which can't be felt from a page), `post.ts` (the picture and the
-  clip), `keep.ts` (on this phone, until there's a Belluh), `where.ts`. Pure where it can be.
+  film), the song (docs/kiss-song.md), `keep.ts` (on this phone, until there's a Belluh), `where.ts`. Pure where it can be.
 - `src/components/kiss/`: `Stage` (the whole screen, everywhere the same), `Ours` (in Belluh), `useKiss` (Home's), `KissFace` (the card), `Look` (close up, from the museum), `useHung` (one a day for the wall), `Pay` (from a game by link), `Scan` (the other
   one hasn't joined and is sitting next to them), `Bell` (may this phone ring), `usePost`.
 - `src/pages/Kiss.tsx` is belluh.com/kiss; `src/components/front/KissIt.tsx` is the part right under the front page's first screen.

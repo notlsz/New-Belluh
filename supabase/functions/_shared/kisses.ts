@@ -12,7 +12,7 @@ function said(k: KissRow, them: Record<string, string>): string {
 export function kissLine(rows: KissRow[], n: number, best: KissRow | null, owed: { name: string; n: number }[], names: Record<string, string>, today: string): string | null {
   if (!n || !rows.length) return null; const now = rows.filter(k => k.day === today).sort((a, b) => b.ms - a.ms)[0], due = owed.filter(o => o.n > 0);
   return [
-    `The kiss of the day (once a day both their phones say "Now."; they put a thumb each on one phone and kiss, the app times it and draws it, and it hangs in their museum): ${n} so far.`,
+    `The kiss of the day (once a day both their phones say "Now."; they put a thumb each on one phone and kiss, and it plays their song for as long as it lasts; the next kiss goes on where it stopped, about a month of kisses is a whole song, and each one hangs in their museum): ${n} so far.`,
     now ? `Today: ${said(now, names)}.` : 'None yet today.', best ? `The longest: ${said(best, names)}, on ${best.day}.` : '',
     due.length ? `Still owed, from saying the word of the day and the like: ${due.map(o => `${o.name} ${o.n}`).join(', ')}. A kiss pays one back every second.` : '',
     'Answer when they ask, lightly and with these numbers only. Never grade it, never tell them to, and leave it out altogether after a fight or when something is wrong.',
