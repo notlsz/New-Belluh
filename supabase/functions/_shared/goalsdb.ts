@@ -3,11 +3,11 @@
 
 import { db, type Ctx } from './agentdb.ts';
 import { localDateParts } from './occasions.ts';
-import { buildIdeas, type Idea } from './ideas.ts';
+import { buildIdeas, daysAhead, type DayAhead, type Idea } from './ideas.ts';
 import { logProgress, type Goal, type Step } from './goals.ts';
 import { proactivityOf } from './activity.ts';
 
-export async function ideasFor(ctx: Ctx): Promise<{ ideas: Idea[] }> {
+export async function ideasFor(ctx: Ctx): Promise<{ ideas: Idea[]; days: DayAhead[] }> {
   const today = localDateParts(new Date(), ctx.timezone);
   const pair = `created_by.eq.${ctx.userId},partner_id.eq.${ctx.userId}`;
   const [occ, mem, plans, goals, watches, lastOut] = await Promise.all([
@@ -20,7 +20,7 @@ export async function ideasFor(ctx: Ctx): Promise<{ ideas: Idea[] }> {
     db.from('bookings').select('starts_at').eq('status', 'booked').or(`user_id.eq.${ctx.userId},partner_id.eq.${ctx.userId}`)
       .lte('starts_at', new Date().toISOString()).order('starts_at', { ascending: false }).limit(1),
   ]);
-  return { ideas: buildIdeas({
+  return { days: daysAhead({ occasions: (occ.data ?? []) as any, country: ctx.country }, today), ideas: buildIdeas({
     country: ctx.country,
     occasions: (occ.data ?? []) as any,
     memories: (mem.data ?? []).map(m => m.fact),

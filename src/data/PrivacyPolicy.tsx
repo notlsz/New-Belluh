@@ -1,5 +1,5 @@
 export const PRIVACY_POLICY_TEXT = `BELLUH AI - PRIVACY POLICY
-Effective Date: December 27, 2026
+Effective Date: December 30, 2026
 
 1. INTRODUCTION
 Belluh AI ("we," "us," "our," or "Company") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and protect your personal information when you use our relationship journaling platform and services ("Service").
@@ -145,6 +145,14 @@ Later, and again and again: what you ask her to do later is kept with your accou
 Settling something: when the two of you cannot agree, each of you swipes cards alone. You both see what you both want. What either of you turned down is never shown to the other and never mentioned by Bella, and all of it is deleted after about a week;
 Taking it back: for a day after Bella does something for you, you can undo it, and so for that day Belluh keeps what she removed when you asked her to forget something. After that it is gone; and
 All of this is listed under Bella, in what she did for you and what she has going. Only you see that list.
+
+2.17 What Day You Two Are On
+This is optional and needs no account. The day you pick, and what it was, stay on your device until you send something;
+Asking the other one: your first name, and theirs, are in the part of the link that is never sent to our server. The day you said is in it too, sealed with a key that exists only in the link, and is shown to them only once they have said theirs. If nobody answers, nothing was ever sent to us. When they answer, both days and both first names are sealed in their browser and Belluh's server carries them to you. It cannot open them, and deletes them after 60 days;
+Day 999,999: the two first names and your day 1 are in the part of the invitation's link that is never sent to our server. Everybody you give it to can read them there. When somebody says they are coming, Belluh's server keeps their first name, sealed the same way, what they bring (one of twelve things) and when. Whoever has the link sees who is coming. A guest can take their own name off, and the two of you can take off anybody's;
+How long we keep it: a list nobody has joined for a year is deleted, unless it is in your Belluh, where it stays until you delete your account or put it away;
+Your calendar: the file with your big days is made on your device; and
+In your Belluh: the day you started is kept with your account and shared with your partner, like your other dates.
 
 3. HOW WE USE YOUR INFORMATION
 3.1 To Provide and Improve the Service

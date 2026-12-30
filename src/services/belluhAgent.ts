@@ -1,7 +1,7 @@
 import { signedIn, supabase, supabaseUrl } from '../lib/supabaseClient';
 import { supabaseKey } from '../lib/supabaseUrl';
 import type { PlanOption } from '../../supabase/functions/_shared/plans';
-import type { Idea } from '../../supabase/functions/_shared/ideas';
+import type { DayAhead, Idea } from '../../supabase/functions/_shared/ideas';
 import type { Goal } from '../../supabase/functions/_shared/goals';
 
 export type { Idea };
@@ -159,7 +159,7 @@ export const belluhAgent = {
   /** Their answer to Bella's one "Did it go through?" for something she can't confirm herself. */
   bookingAnswer: (bookingId: string, answer: 'yes' | 'not_yet' | 'no', messageId?: string) => call<{ booking: any; message: AgentMessage | null }>({ action: 'booking_answer', booking_id: bookingId, answer, ...(messageId ? { message_id: messageId } : {}) }),
   bookingCall: (bookingId: string) => call<{ booking: any; message: AgentMessage | null; called: boolean }>({ action: 'booking_call', booking_id: bookingId }),
-  ideas: () => call<{ ideas: Idea[] }>({ action: 'ideas' }),
+  ideas: () => call<{ ideas: Idea[]; /** What's coming up that isn't one of their own numbers (docs/day.md) */ days?: DayAhead[] }>({ action: 'ideas' }),
   goalLog: (goalId: string, amount: number) => call<{ goal: CoupleGoal; reached: boolean }>({ action: 'goal_log', goal_id: goalId, amount }),
   goalStep: (goalId: string, index: number, done: boolean) => call<{ goal: CoupleGoal }>({ action: 'goal_step', goal_id: goalId, index, done }),
   activity: () => call<{ done: BellaActivity[]; planned: BellaPlanned[]; proactivity: Proactivity }>({ action: 'activity' }),

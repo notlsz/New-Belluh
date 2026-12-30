@@ -1,0 +1,62 @@
+# The business, checked ten ways
+
+*2026-12-29. The founder asked for the model to be checked the way ten people who have built very large companies would check it (one of them lost his). Nobody here is quoted about Belluh: each
+row takes a rule they've made public and holds Belluh to it. The scores are ours, out of ten, and meant to hurt.*
+
+## The answer first
+
+**Every dating app loses its customers on the day it works. That day is our day 1.** Nobody owns what comes after it, because everybody who could sells a piece of it: a table, a bunch of flowers, a hotel, a
+message, a photo. What none of them knows is the one thing that ties the pieces together: **which day is coming, for these two.** That's what Belluh is for, from day 1 to day 999,999, and it's why there's nobody to
+fight. Restaurants, florists and hotels are who Bella buys from. Tinder and Hinge are where couples come from.
+
+Before this check: **4.8 out of 10.** After what was built for it: **6.1.** The rest can't be built. It's a Stripe key, and a hundred couples who'd be sorry if it went away.
+
+## Ten rules
+
+| Whose | The rule | Where Belluh failed it | What changed | Was | Is | What a ten takes |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Nikita Bier** (tbh, Gas) | Value in the first three seconds; build on something people already try to do; launch where life has just changed | The first thing asked for was two people, one phone and a kiss. Alone, there was nothing to do | One question anybody can answer: what day are you two on? The number comes before any account. 20 million people already count days in one Korean app | 4 | 7 | A guest list that begins the next one: `day_via / day_table` over a third |
+| **Peter Thiel** | Escape competition; own a small market first; be the last mover | "Everything for couples" sounds like ten markets with an incumbent in each | One thing nobody has: the day that's coming, and all of it on one screen. The pieces are bought, not fought | 5 | 7 | One place where most new couples use it: one campus, before February 14 |
+| **Elon Musk** | Question it, delete it, simplify, then speed it up | Six things to do a day and a front page of more than thirty parts | The first screen asks one thing, and the page behind it is that one thing. Nothing was taken off the front page: that's the founder's to say | 5 | 6 | Half of what's inside goes, by what people open in their second week |
+| **Larry Page** | Something used once or twice a day that makes life better; ten times better, not a tenth | A journal is written when there's something to say | The number is another one every morning, and says what's next. "The Empire State Building, tomorrow" is a reason to look | 6 | 7 | Four days a week, both of them, in week eight |
+| **Larry Ellison** | Be where the data is, and expensive to leave | Their songs, pictures and dates were here; nothing of anybody else's | The people who've said they'll come to day 999,999 are on their list, and it's on both phones. Everything still goes with them if they leave: a lock that isn't one is worth more to a couple | 7 | 8 | Ten years of days that are nowhere else |
+| **Eric Schmidt** | Revenue solves all known problems; nothing scales before it works | Payments are off: there's no key, so nobody can pay. The free AI key is used up at 500 requests a day, about 160 questions | Something worth paying for once, and ready to be paid for. Still nobody can | 2 | 3 | The first hundred payments |
+| **Adam Neumann** | Community is the product, and it has to stand on its own feet: his didn't | No way for two to bring the people around them | Friends come by themselves, with a cake or a cat. And no price below what it costs, no growth that's bought | 5 | 6 | A room full of couples, somewhere, paid for by the people in it |
+| **Masayoshi Son** | Think in 300 years; what works in one country works in the next, later | Belluh was made for 51 places, but its best idea was Korea's and nobody had taken it along | Korea has counted days together for a generation. Now it's asked in 28 languages, with a plan for 2,737 years | 8 | 8 | Korea itself: KakaoTalk (build-list.md) |
+| **Sam Altman** | A few who love it over many who like it; growth tricks stop, word of mouth doesn't | No couple we could name | Nothing. It can't be built | 2 | 3 | A hundred couples who'd be sorry, and we know their names |
+| **Jeff Bezos** | So good a deal it would be careless not to; build on what won't change in ten years | $29.99 a month against a free calendar and a phone call | A dollar a day for one year and then nothing, until day 999,999. In ten years people will still forget a day and still be sorry | 4 | 6 | One in twenty of the couples who've had two dates pays |
+
+## What the numbers say
+
+- **Couples already count.** Been Together, a Korean counter with nothing else in it, says more than 20 million people have used it ([App Store](https://apps.apple.com/kr/app/id539392422)); Been Love Memory says
+  5 million downloads ([App Store](https://apps.apple.com/app/id1170963853)). Between, the first app for two, had a million downloads four months after it came out
+  ([VentureBeat](https://venturebeat.com/mobile/between-couples-app)). None of them does anything with the day it counts to.
+- **Loud isn't lasting.** Gas had about 7.4 million installs and $7 million in sales within months (NBC Bay Area, Appfigures) and was closed on November 7, 2023 (TechCrunch); tbh went in 2018 for lack of use. BeReal
+  lost 61% of its daily users from October 2022 to March 2023 (Dazed). All three asked everybody to do the same thing every day and had nothing for the day they didn't feel like it. A count goes on by
+  itself.
+- **Yearly plans leak.** The median app keeps 28% of its yearly subscribers after a year, and 35% of those who cancel do it in the first month; 35% of apps now sell something once beside the
+  subscription (RevenueCat, 2025). So: twelve months' price, once.
+- **The money is spent anyway.** In 2026 Americans meant to spend $29.1 billion on Valentine's Day, $14.5 billion of it on their partner, $6.3 billion on evenings out ([NRF](https://nrf.com/valentinesday)). Bella needs a
+  sliver of what she's already asked to arrange.
+
+## What it is, and what it won't be
+
+**It is** the day, everything on it, and the two people it belongs to: dinner, trips, flowers, presents, something to do (`docs/day.md`), a kiss (`docs/kiss.md`), what's remembered of it (the museum), and what
+somebody would rather ask than say (Bella).
+
+**It won't be** a dating app, a chat app, a booking engine, a feed, or a place for ads. Each has an incumbent who'd win, and each would make Belluh somebody else's.
+
+## The loop
+
+One person says a day → asks the other one (one link, one answer) → 47 days apart (posted) → day 999,999 (an invitation in every group chat they have) → a guest brings a cat → "And you two?" → one person says a day.
+
+Every arrow is counted (docs/day.md, "What it's for, in numbers"). **It works if** six in ten who say a day ask the other one, half of those are answered within a day, and one table in three was begun by somebody who came
+as a guest to another. Those are guesses, written down before there's anything to compare them with, so that nobody can say afterwards that what happened was the plan. **It has failed if**, after the first
+thousand people, fewer than one in ten tables began with a guest. Then the next month goes into the second week of the people who are here, not into the door.
+
+## What only the founder can do, in this order
+
+1. **A Stripe key** (docs/payments.md, "Switch it on"). Until then the best offer in the world can't be taken.
+2. **Billing on the Google AI key**, with a cap. The free key ends at 500 requests a day, which is about 160 questions.
+3. **A hundred couples, by name, in one place,** before February 14. One campus, one group chat, somebody who knows them. The question fits on a cup: *What day are you two on?*
+4. **Ask them on day 14 of using it** whether they'd be very disappointed without it. Forty in a hundred is a business. Fewer is a reason to change it, not to advertise it.

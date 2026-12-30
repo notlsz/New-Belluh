@@ -9,7 +9,7 @@ import { build } from 'esbuild';
 
 /** Which part of the site each table belongs to. Anything not named here is the signed-in app's. */
 export const GROUPS = {
-  front: ['site', 'hero', 'deck', 'datesLanding', 'dateCard', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'quietNotice', 'science', 'receipt', 'two', 'colors', 'twist', 'forAll', 'drawFront', 'wordFront', 'kissFront'],
+  front: ['site', 'hero', 'deck', 'datesLanding', 'dateCard', 'siteMeta', 'footerLinks', 'footerBubble', 'film', 'logoStrip', 'metOnApp', 'textingDemo', 'cameraRoll', 'clarityLanding', 'understood', 'quietNotice', 'science', 'receipt', 'two', 'colors', 'twist', 'forAll', 'drawFront', 'wordFront', 'kissFront', 'dayFront', 'ever'],
   invite: ['invitePage'],
   gift: ['giftPage'],
   half: ['half'],
@@ -17,6 +17,7 @@ export const GROUPS = {
   draw: ['draw'],
   word: ['word'],
   kiss: ['kiss', 'far'],
+  day: ['day', 'dayThings'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],
   careers: ['careersPage'],

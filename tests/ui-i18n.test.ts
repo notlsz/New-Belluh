@@ -7,7 +7,8 @@ import { pickUi } from '../src/i18n/ui.ts';
 const DIR = path.join(import.meta.dirname, '../src/i18n/ui');
 const LANGS = ['ja', 'fr', 'it', 'pt', 'zh', 'de', 'es', 'ko'] as const;
 const walk = (o: any, p = ''): [string, string][] => typeof o === 'string' ? [[p, o]] : Array.isArray(o) ? o.flatMap((x, i) => walk(x, `${p}[${i}]`)) : o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => walk(v, p ? `${p}.${k}` : k)) : [];
-const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+// {days} and {secs} (day.ts) are a number with its unit; a language that writes the unit itself has only the number
+const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map(m => (m[1] === 'days' || m[1] === 'secs' ? 'n' : m[1])).sort().join(',');
 
 test('Every part of the app is translated into every language, with its placeholders, and no em dashes or dots', async () => {
   const files = fs.existsSync(DIR) ? fs.readdirSync(DIR).filter(f => f.endsWith('.ts')) : [];

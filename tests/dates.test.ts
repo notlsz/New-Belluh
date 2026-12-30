@@ -266,7 +266,7 @@ test('Bella’s tool passes on only what they said, checked', () => {
 
 test('Prices: one ladder for the site, the app and the checkout, a year at about six months', () => {
   const doc = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs/growth/global-decisions.md'), 'utf8');
-  assert.deepEqual(duoIn('US'), { country: 'US', currency: 'USD', month: 29.99, year: 179.99 }); assert.deepEqual(duoIn('ZZ'), duoIn('US'));
+  assert.deepEqual(duoIn('US'), { country: 'US', currency: 'USD', month: 29.99, year: 179.99, ever: 365, aDay: 1 }); assert.deepEqual(duoIn('ZZ'), duoIn('US'));
   // What each evening of the year comes to is never said lower than what's paid
   assert.equal(eachOf(179.99, SEASON.week, 'USD'), 3.47); assert.equal(eachOf(17400, SEASON.week, 'JPY'), 335); assert.equal(eachOf(179.99, SEASON.month, 'USD'), 15);
   for (const c of Object.keys(KITS)) { const d = duoIn(c); for (const n of Object.values(SEASON)) assert.ok(eachOf(d.year, n, d.currency) * n >= d.year - 0.001, `${c} ${n}`); }

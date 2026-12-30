@@ -58,5 +58,23 @@ const w: OwnWords = {
     full: 'Di sini sudah ada dua orang.', off: 'Nggak ada koneksi. Dicoba lagi.', back: 'Ternyata seruangan', link: '{name} lagi jauh, jempolnya sudah menunggu.',
     linkOne: 'Ada yang lagi jauh, jempolnya sudah menunggu.', post: 'Begini bunyi kami bergandengan dari jauh. Kalau kamu, sama siapa?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Pilih hari mulainya. Lihat kalian sudah hari ke berapa, sudah lebih lama dari apa, dan apakah kalian berdua menyebut hari yang sama.',
+    ask: 'Kalian sudah hari ke berapa?', askB: 'Pilih hari mulainya.', when: 'Hari mulainya', what: 'Hari apa itu?', why: { msg: 'Pesan pertama', date: 'Pertama pergi berdua', kiss: 'Pertama pergi berdua', said: 'Hari kami resmi', met: 'Hari kami bertemu' }, go: 'Lihat', no: 'Pilih hari yang sudah lewat.',
+    day: 'Hari ke-{n}', left: 'Tinggal {n} lagi.', than: 'Kalian sudah lebih lama dari {thing}.', early: 'Baru saja mulai.', next: '{days} lagi: {thing}.', nextOne: 'Besok: {thing}.',
+    same: 'Apakah {name} menyebut hari yang sama?', sameNone: 'Apakah pasanganmu menyebut hari yang sama?', ask1: 'Tanya {name}', ask0: 'Tanya', tell: 'Kita mulainya kapan, sih? Aku sudah jawab. Kelihatan begitu kamu jawab juga.',
+    wait: 'Menunggu {name}.', waitB: 'Terbuka di sini begitu dijawab.', turn: '{name} sudah menjawab kapan kalian mulai.', turnB: 'Jawab dulu. Baru kelihatan.', sealed: 'Disegel sampai saat itu.',
+    equal: 'Hari yang sama.', equalB: 'Dan nggak ada yang mengintip.', apart: 'Selisih {days}.', unheard: 'Selama {days}, {a} sudah merasa berdua. {b} belum tahu.', owe: 'Gantinya, genggam tangan {secs}.', oweMost: 'Anggap saja satu menit genggam tangan.', hands: 'Gantinya, genggam tangan {secs}.', handsMost: 'Anggap saja satu menit genggam tangan.', pay: 'Tebus sekarang',
+    from: 'Jadi, hitungnya dari mana?', settled: 'Sepakat.', back: 'Kirim ke {name}', result: 'Kata {a}: {x}. Kata {b}: {y}.',
+    end: 'Hari ke-{last} jatuh di hari {weekday}.', endB: '{date}. Catat tanggalnya.', invite: 'Undang orang', save: 'Catat tanggalnya', text: 'Catat tanggalnya: {date}. Itu hari ke-{last} kami. Kamu datang?',
+    dinner: 'Makan malam, {date}.', dinnerB: 'Itu hari ke-{last} mereka. Kamu datang?', yes: 'Aku datang', bring: 'Kamu bawa apa?', put: 'Catat namaku', seen: 'Sampai ketemu di sana.', coming: '{n} orang datang', one: 'Satu orang datang', none: 'Belum ada. Masih lama.', and: 'Kalau kalian? Sudah hari ke berapa?', more: 'Undang lagi', off: 'Hapus {name} dari daftar', full: 'Mejanya penuh.',
+    things: ['kue', 'musik', 'pizza', 'es batu', 'lilin', 'kopi', 'kucing', 'bunga', 'keju', 'kembang api', 'gitar', 'popcorn'],
+    cal: 'Simpan hari besar kami di kalender', calYear: '{n} tahun', calYearOne: 'Satu tahun', calSaid: 'Tersimpan. Buka, dan semuanya masuk kalender.', safe: 'Tanpa akun. Nggak ada yang keluar dari HP-mu sampai kamu kirim, dan itu pun disegel.', again: 'Ulang dari awal', gone: 'Yang ini sudah nggak ada.',
+  },
+  things: {
+    all: ['pertandingan tenis terlama sepanjang masa', 'susu kotak yang sudah dibuka', 'perjalanan pulang pergi pertama ke Bulan', 'Olimpiade Paris', 'Februari sebulan penuh', 'Piala Dunia yang terakhir', 'keliling dunia dalam delapan puluh hari', 'labu dari biji sampai panen', 'setahun di Venus', 'satu putaran penuh mengelilingi Matahari', 'pembangunan Empire State Building', 'rekor tinggal terlama di luar angkasa', 'setahun di Mars', 'pembangunan Menara Eiffel', 'pelayaran pertama keliling dunia', 'penantian Piala Dunia berikutnya', 'pembangunan Jembatan Golden Gate', 'pembangunan Burj Khalifa', 'The Beatles', 'penerbangan ke Pluto', 'sepuluh musim Friends', 'pembangunan Gedung Opera Sydney', 'iPod', 'Tembok Berlin', 'setahun di Saturnus', 'Concorde', 'satu putaran penuh Komet Halley'],
+    here: 'suramadu:pembangunan Jembatan Suramadu',
+  },
 };
 export default w;

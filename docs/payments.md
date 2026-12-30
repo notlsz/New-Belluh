@@ -1,6 +1,6 @@
-# Payments: Duo, and a year of it as a gift
+# Payments: Duo, Duo until day 999,999, and a year of it as a gift
 
-Duo is one subscription for the two of them, bought by either one. A gift is a year of it, paid once by anybody. Until
+Duo is one subscription for the two of them, bought by either one. It can also be paid for once and kept ("Once", below). A gift is a year of it, paid once by anybody. Until
 there's a Stripe key, payments are off: nobody is asked to pay, nothing is limited, and everything below waits.
 
 ## Switch it on
@@ -69,6 +69,21 @@ as the season ticket once they've both loved one, and on Me.
 - In the iPhone and Android apps there's no price and no checkout, because the stores don't allow it; whoever has Duo has
   it there too.
 
+## Once: until day 999,999
+
+Some people would rather own a thing than rent it, and nobody who says "until day 999,999" (docs/day.md) should be asked again next month. So Duo can be paid for once:
+US $365, which is a dollar a day for one year and then nothing. Everywhere else it's what about twelve months cost, and where a coin or a small note a day comes to that, exactly that:
+100 yen, 1,000 won, 10 pesos, 2 reais, 20 rupees (`EVER` in `prices.ts`; `aDay` when it's a coin). Every price but the US one is an estimate, like the ladder it comes from.
+
+- **Why it isn't giving it away.** A year costs six months' price, and most years aren't renewed: RevenueCat's 2025 figures have a median of 28% of yearly plans still paying after a year.
+  Somebody who pays for twelve months at once pays about twice what an average year brings in, on day one, when it's needed. What it can cost later is Bella's model and the calls she makes,
+  so look at what the heaviest tenth of them use before selling it to more than the first thousand couples.
+- **Where it's offered.** On the price list, on Me (also to whoever has it by the month or the year), and on day 999,999 itself (src/components/day/Ahead.tsx). Never in the store apps, never where Duo isn't sold.
+- **How it's kept.** Among the subscriptions, as `ever_<Stripe's payment>`, with no last day (`isEver`, `settleEver`). It's paid when Stripe says so, asked for by the return from the checkout and by the webhook.
+  What either of them still pays by the month or the year is set to end by itself, so nobody pays twice.
+- **Giving it back.** Refund the whole payment in Stripe and the webhook ends it. Deleting an account ends it as well, with nothing to cancel.
+- **What it promises.** "It lasts as long as there's a Belluh", never "forever" (Terms, 9.3).
+
 ## Gifts
 
 A year of Duo from anyone, with no account, to any two people: $179.99, once, the same everywhere (`GIFT_USD` in `prices.ts`).
@@ -94,7 +109,7 @@ by the server alone; the code in the link is the only key to it.
 - **Mail the cards.** Someone who chose a card in the mail paid for it to be sent. In Stripe, the payment's metadata has
   `mail_to`, `address`, `by` (the day it should be there, if they picked one) and `card` (what to write on it); the gift's link
   is in the payment's description. Belluh doesn't keep the address itself.
-- **Refund** a gift nobody opened when its giver asks (the Terms promise it, 9.3): refund the whole payment in Stripe. The
+- **Refund** a gift nobody opened when its giver asks (the Terms promise it, 9.4): refund the whole payment in Stripe. The
   webhook closes the gift; one that was open ends.
 
 Orders from before 2026-12-24 (status `requested`, no `code`) were only ever written down: nobody paid, and nobody was told.
@@ -102,6 +117,6 @@ If there are any, somebody should write to those people.
 
 ## Tests
 
-`npm test` (tests/pay.test.ts, tests/gifts.test.ts), the two `Payments` scenarios in `tests/e2e/dates.e2e.test.mjs` and
+`npm test` (tests/pay.test.ts, tests/gifts.test.ts), the `Payments` scenarios and `Until day 999,999` in `tests/e2e/dates.e2e.test.mjs` and
 `tests/e2e/gifts.e2e.test.mjs`, with a stand-in for Stripe (`tests/e2e/fake-world.mjs`); in a browser,
 `tests/e2e/dates.app.e2e.mjs` and `tests/e2e/gifts.app.e2e.mjs`. It hasn't met the real Stripe yet: that's step 4 above.

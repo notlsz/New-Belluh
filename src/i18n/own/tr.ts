@@ -58,5 +58,23 @@ const w: OwnWords = {
     full: 'Burada zaten iki kişi var.', off: 'Bağlantı yok. Yeniden deneniyor.', back: 'Aslında aynı odadayız', link: '{name} uzakta, başparmağını koymuş bekliyor.',
     linkOne: 'Uzakta biri, başparmağını koymuş bekliyor.', post: 'Uzaktan el ele, biz böyle duyuluyoruz. Ya sen, kiminle?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Başladığı günü seç. Kaçıncı gündesiniz, neden daha uzun sürdünüz, ikiniz de aynı günü mü söylüyorsunuz, gör.',
+    ask: 'Siz kaçıncı gündesiniz?', askB: 'Başladığı günü seç.', when: 'Başladığı gün', what: 'O gün neydi?', why: { msg: 'İlk mesaj', date: 'İlk buluşma', kiss: 'İlk öpücük', said: 'Sevgili olduğumuz gün', met: 'Tanıştığımız gün' }, go: 'Göster', no: 'Geçmişte kalan bir gün seç.',
+    day: '{n}. gün', left: '{n} gün kaldı.', than: 'Siz daha uzun sürdünüz: {thing}.', early: 'Daha yeni başladı.', next: '{days} sonra: {thing}.', nextOne: 'Yarın: {thing}.',
+    same: '{name} aynı günü mü söyler?', sameNone: 'Karşındaki aynı günü mü söyler?', ask1: 'Sor: {name}', ask0: 'Sor', tell: 'Biz ne zaman başladık? Ben kendi günümü söyledim. Sen seninkini söyler söylemez görürsün.',
+    wait: 'Sıra onda: {name}.', waitB: 'Cevap geldiği an burada açılır.', turn: '{name} ne zaman başladığınızı söyledi.', turnB: 'Sen de söyle. Sonra görürsün.', sealed: 'O zamana kadar mühürlü.',
+    equal: 'Aynı gün.', equalB: 'Üstelik ikiniz de bakmadınız.', apart: 'Arada {days} var.', unheard: '{days} boyunca {a} bir ilişki içindeydi. Haberi olmayan: {b}.', owe: 'Telafisi: {secs} öpüşmek.', oweMost: 'Bir dakika öpüşmek diyelim.', hands: 'Telafisi: {secs} el ele durmak.', handsMost: 'Bir dakika el ele durmak diyelim.', pay: 'Telafi et',
+    from: 'Peki hangi günden sayıyorsunuz?', settled: 'Anlaştık.', back: 'Gönder: {name}', result: '{a}: {x}. {b}: {y}.',
+    end: '{last}. gün: {weekday}.', endB: '{date}. O günü boş tut.', invite: 'Davet et', save: 'O günü boş tut', text: 'O günü boş tut: {date}. Bizim {last}. günümüz. Geliyor musun?',
+    dinner: 'Akşam yemeği: {date}.', dinnerB: 'Onların {last}. günü. Geliyor musun?', yes: 'Geliyorum', bring: 'Ne getiriyorsun?', put: 'Adımı yaz', seen: 'Orada görüşürüz.', coming: '{n} kişi geliyor', one: 'Bir kişi geliyor', none: 'Henüz kimse yok. Vakit var.', and: 'Ya siz? Siz kaçıncı gündesiniz?', more: 'Daha çok kişi çağır', off: 'Listeden sil: {name}', full: 'Masa dolu.',
+    things: ['pasta', 'müzik', 'pizza', 'buz', 'mum', 'kahve', 'kedi', 'çiçek', 'peynir', 'havai fişek', 'gitar', 'patlamış mısır'],
+    cal: 'Önemli günlerimizi takvimime ekle', calYear: '{n}. yıl', calYearOne: 'Birinci yıl', calSaid: 'Kaydedildi. Aç, takvimine eklensin.', safe: 'Hesap yok. Sen gönderene kadar telefonundan hiçbir şey çıkmaz, çıkınca da mühürlüdür.', again: 'Baştan başla', gone: 'Bu artık burada değil.',
+  },
+  things: {
+    all: ['tarihin en uzun tenis maçı', 'açılmış bir kutu süt', 'Ay’a ilk gidiş dönüş', 'Paris Olimpiyatları', 'koca bir şubat', 'son Dünya Kupası', 'seksen günde dünya turu', 'çekirdekten hasada bir bal kabağı', 'Venüs’te bir yıl', 'Güneş’in etrafında tam bir tur', 'Empire State Binası’nın inşaatı', 'uzayda en uzun kalma rekoru', 'Mars’ta bir yıl', 'Eyfel Kulesi’nin inşaatı', 'denizden ilk dünya turu', 'iki Dünya Kupası arasındaki bekleyiş', 'Golden Gate Köprüsü’nün inşaatı', 'Burj Khalifa’nın inşaatı', 'The Beatles', 'Plüton yolculuğu', 'Friends’in on sezonu', 'Sidney Opera Binası’nın inşaatı', 'iPod', 'Berlin Duvarı', 'Satürn’de bir yıl', 'Concorde', 'Halley kuyruklu yıldızının tam bir turu'],
+    here: 'bosphorus:Boğaziçi Köprüsü’nün inşaatı',
+  },
 };
 export default w;

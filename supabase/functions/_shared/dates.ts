@@ -486,8 +486,8 @@ export interface NightView {
   book: { state: 'none' | 'calling' | 'booked' | 'failed'; by: 'bella' | 'me' | 'partner' | null; ref: string | null; note: string | null; call: boolean; url: string | null } | null;
 }
 export interface PayView {
-  on: boolean; duo: boolean; mine: boolean; month: string; year: string;
-  every: 'month' | 'year' | null; paid: string | null; until: string | null; ending: boolean; failed: boolean;
+  on: boolean; duo: boolean; mine: boolean; month: string; year: string; /** Until day 999,999, paid once, and what that is a day for a year where it's a coin; older servers don't say */ ever?: string; aDay?: string | null;
+  every: 'month' | 'year' | 'ever' | null; paid: string | null; until: string | null; ending: boolean; failed: boolean;
   /** Who gave it to them, when it was a gift */ gift?: string | null;
 }
 export interface DateView {

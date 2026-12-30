@@ -22,6 +22,12 @@ for links that need it. A new public page goes in `src/site/routes.ts` and `src/
 page uses goes in `GROUPS` in `scripts/words.mjs`; an address of the app needs a rewrite in `vercel.json`. The first
 drawing in the browser must match the HTML. After changing a public page run the checks listed there, in every language.
 
+## Day one to day 999,999: read docs/day.md
+
+"What day are you two on?" (belluh.com/day) is the front door: the number first, no account, nothing leaves the phone until it's sent. A thing two people have outlasted has its first and last day in
+`tests/day.test.ts`; nothing goes in without both. In Belluh the number on Home opens the days ahead (`src/components/day/Ahead.tsx`), each with everything that can be on it. What the business is and what it leaves to others: docs/growth/ten-founders.md.
+After changing any of it: `npm test`, `tests/e2e/day.e2e.test.mjs` and the walk `day`.
+
 ## One thing: the kiss. Read docs/kiss.md first
 
 Once a day both phones say "Now.", the two put a thumb each on one phone and kiss, and Belluh times and draws it. Everything else is a reason to owe one, the place it happens or the wall it hangs on: before adding

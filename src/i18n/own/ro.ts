@@ -59,5 +59,23 @@ const w: OwnWords = {
     full: 'Aici sunt deja două persoane.', off: 'Fără conexiune. Se încearcă din nou.', back: 'De fapt, aceeași cameră', link: '{name} e departe și nu dă drumul.',
     linkOne: 'Cineva e departe și nu dă drumul.', post: 'Așa sunăm noi, de mână de la distanță. Tu cu cine?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Alege ziua în care a început. Vezi în a câta zi sunteți, ce a ținut mai puțin decât voi și dacă spuneți aceeași zi.',
+    ask: 'În a câta zi sunteți?', askB: 'Alege ziua în care a început.', when: 'Ziua în care a început', what: 'Ce a fost atunci?', why: { msg: 'Primul mesaj', date: 'Prima întâlnire', kiss: 'Primul sărut', said: 'Ziua în care a devenit oficial', met: 'Ziua în care ne-am cunoscut' }, go: 'Arată', no: 'Alege o zi care a trecut deja.',
+    day: 'Ziua {n}', left: 'Mai sunt {n}.', than: 'Ați ținut deja mai mult decât {thing}.', early: 'Abia a început.', next: 'Peste {days}: {thing}.', nextOne: 'Mâine: {thing}.',
+    same: 'Spune și {name} aceeași zi?', sameNone: 'Spune și jumătatea ta aceeași zi?', ask1: 'Întrebare pentru {name}', ask0: 'Întreabă', tell: 'Când a început la noi? Eu am spus ziua mea. O vezi imediat ce o spui și tu.',
+    wait: 'Urmează {name}.', waitB: 'Se deschide aici imediat ce vine răspunsul.', turn: '{name} a spus în ce zi a început.', turnB: 'Spune-o pe a ta. Apoi vezi.', sealed: 'Sigilat până atunci.',
+    equal: 'Aceeași zi.', equalB: 'Și fără să trageți cu ochiul.', apart: 'Diferență: {days}.', unheard: 'Timp de {days}, {a} avea o relație. {b} încă nu aflase.', owe: 'Se repară cu {secs} de sărutat.', oweMost: 'Să zicem un minut de sărutat.', hands: 'Se repară cu {secs} de ținut de mână.', handsMost: 'Să zicem un minut de ținut de mână.', pay: 'Repară',
+    from: 'Atunci din ce zi numărați?', settled: 'S-a stabilit.', back: 'Trimite către {name}', result: '{a} spune {x}. {b} spune {y}.',
+    end: 'Ziua {last} cade {weekday}.', endB: '{date}. Notează data.', invite: 'Invită lumea', save: 'Notează data', text: 'Notează data: {date}. E ziua noastră {last}. Vii?',
+    dinner: 'Cina e {date}.', dinnerB: 'E ziua lor {last}. Vii?', yes: 'Vin', bring: 'Ce aduci?', put: 'Trece-mă pe listă', seen: 'Ne vedem acolo.', coming: 'Pe listă: {n}', one: 'Pe listă: 1', none: 'Încă nimeni. Mai e timp.', and: 'Și voi? În a câta zi sunteți?', more: 'Invită mai mulți', off: 'Șterge de pe listă: {name}', full: 'Masa e plină.',
+    things: ['un tort', 'muzica', 'pizza', 'gheață', 'lumânări', 'cafea', 'pisica', 'flori', 'brânză', 'artificii', 'o chitară', 'popcorn'],
+    cal: 'Pune zilele noastre mari în calendar', calYear: '{years}', calYearOne: 'Un an', calSaid: 'Salvat. Deschide fișierul și apar în calendar.', safe: 'Fără cont. Nimic nu pleacă din telefon până nu trimiți, iar atunci e sigilat.', again: 'De la capăt', gone: 'Asta nu mai e aici.',
+  },
+  things: {
+    all: ['cel mai lung meci de tenis din istorie', 'o cutie de lapte deschisă', 'primul drum până la Lună și înapoi', 'Olimpiada de la Paris', 'un februarie întreg', 'ultimul Mondial', 'ocolul lumii în optzeci de zile', 'un dovleac, de la sămânță la cules', 'un an pe Venus', 'o tură completă în jurul Soarelui', 'construcția Empire State Building', 'cea mai lungă ședere în spațiu', 'un an pe Marte', 'construcția Turnului Eiffel', 'prima călătorie pe mare în jurul lumii', 'așteptarea de la un Mondial la altul', 'construcția podului Golden Gate', 'construcția Burj Khalifa', 'Beatles', 'zborul până la Pluto', 'toate cele zece sezoane din „Prietenii tăi”', 'construcția Operei din Sydney', 'iPodul', 'Zidul Berlinului', 'un an pe Saturn', 'Concorde', 'o tură completă a cometei Halley'],
+    here: '',
+  },
 };
 export default w;

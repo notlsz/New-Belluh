@@ -12,7 +12,7 @@ import howWeMetUi from '../i18n/ui/howWeMet';
 import oneTap from '../i18n/ui/oneTap';
 import { DAILY_PROMPTS } from '../constants';
 import { questionForDay, isSameDay } from '../lib/daily';
-import { FIRST_KISS, bigDaySoon, dateKey, dayNumber, dayOneOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, roundOf, unsee, ground, type CardKind, type Tone } from '../lib/deck';
+import { FIRST_KISS, bigDaySoon, dateKey, dayNumber, dayOneOf, dinnerOf, deckOf, isBigDay, keepSeen, lineOf, localDate, lovedLine, memoryOf, newLines, period, readSeen, roundOf, unsee, ground, type CardKind, type Tone } from '../lib/deck';
 import { colorOf, monthColor } from '../lib/colors';
 import { middleOf, type At } from '../lib/wear';
 import colorsUi from '../i18n/ui/colors';
@@ -71,9 +71,11 @@ import farUi from '../i18n/ui/far';
 import { realFirst } from '../lib/kiss/wall';
 import { settle, waitsForMe, type Settle } from '../services/settle';
 import { useTurn } from '../lib/useTurn';
+import aheadUi from '../i18n/ui/dayAhead';
+import { TONES as COLORS } from '../lib/deck';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
-const Daily = React.lazy(() => import('../components/draw/Daily')), WordDay = React.lazy(() => import('../components/word/Day')), KissDay = React.lazy(() => import('../components/kiss/Ours'));
+const Daily = React.lazy(() => import('../components/draw/Daily')), WordDay = React.lazy(() => import('../components/word/Day')), KissDay = React.lazy(() => import('../components/kiss/Ours')), DayAhead = React.lazy(() => import('../components/day/Ahead'));
 
 interface Props {
   /** Only this browser can open it so far (src/components/KeepIt.tsx) */
@@ -86,6 +88,10 @@ interface Props {
   /** The dates either of you saved, as they're kept (src/pages/Profile.tsx) */
   facts?: string;
   onDayOne: (d: Date) => Promise<boolean>;
+  /** Their table on day 999,999, kept with the dates (docs/day.md) */
+  onDinner: (t: { id: string; owner: string; key: string }) => void;
+  /** Puts something to Bella in their words */
+  onAsk: (text: string) => void;
   onLike: (id: string) => void;
   onCompose: (prompt?: string) => void;
   onOpenBella: () => void;
@@ -113,7 +119,7 @@ const came = { draw: false, word: false, kiss: false };
 type Item = DeckItem & { tone: Tone; third?: { label: string; run: () => void }; bare?: boolean };
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'America/New_York'; } };
 
-const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, draw, word, kiss, onDayOne, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
+const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, colors, onColor, themId, draw, word, kiss, onDayOne, onDinner, onAsk, onLike, onCompose, onOpenBella, onStory, onPhotos, onHowWeMet, onHalf, approvals, reply, onReply, say }) => {
   const T = useUi(words), C = useUi(card), D = useUi(datesUi), S = useUi(storyUi), P = useUi(photoStoryUi), H = useUi(howWeMetUi), G = useUi(oneTap), CO = useUi(colorsUi), J = useUi(jinxUi), TW = useUi(twistUi), colorName = useColorName();
   const { d: dict, f, num, date, tag } = useI18n();
   const a = dict.app, now = new Date(), deck = useRef<DeckHandle>(null);
@@ -180,7 +186,10 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const gone = useCallback((id: string) => setSeen(keepSeen(me.id, id)), [me.id]);
   const back = (id: string | null) => setSeen(unsee(me.id, id));
   const [rather, setRather] = useState(false);
-  const [sheet, setSheet] = useState<'setup' | 'evening' | 'tickets' | 'dayone' | null>(null);
+  const [sheet, setSheet] = useState<'setup' | 'evening' | 'tickets' | null>(null);
+  // Their day, opened from the number at the top (docs/day.md)
+  const AH = useUi(aheadUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | null>(null);
+  useEffect(() => { const open = () => setDayOpen('count'); window.addEventListener('belluh:day', open); return () => window.removeEventListener('belluh:day', open); }, []);
   const [planOpen, setPlanOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [felt, setFelt] = useState<{ id: string; title: string } | null>(null);
@@ -281,7 +290,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     const head = [dayText(e.timestamp), longDate(e.timestamp)].filter(Boolean).join(', '), r = await belluhAgent.usSend(e.content.trim() ? `${head}: “${lineOf(e.content, 280)}”` : head, false);
     if (r) say(f(T.sent, { name })); else { back(id); say(D.failed, 'error'); }
   };
-  const saveOne = async (v: string) => { const x = localDate(v); if (!x) return; setBusy(true); const ok = await onDayOne(x); setBusy(false); if (ok) setSheet(s => (s === 'dayone' ? null : s)); else say(D.failed, 'error'); };
+  const saveOne = async (v: string) => { const x = localDate(v); if (!x) return; setBusy(true); const ok = await onDayOne(x); setBusy(false); if (!ok) say(D.failed, 'error'); };
 
   // The two of you look the same on every card as you do at the top
   const face = (e: JournalEntry): Face => { const who = (e.authorName || '').split(' ')[0]; return e.userId === me.id ? me : them && (!who || who === them.name.split(' ')[0]) ? { ...them, name: who || name } : { name: who, avatar: e.authorAvatar || them?.avatar || me.avatar }; };
@@ -301,7 +310,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       return { id, tone, label: title, open: run, face: <PlainFace art={(won.length ? won : s.options).slice(0, 2).map(o => o.emoji)} tone={tone} label={won.length || s.status === 'none' ? s.question : s.mine_asked || s.phone ? WK.settle.still : f(WK.settle.home, { name })} title={title} body={won.length ? (won.length === 1 ? WK.settle.both : WK.settle.these) : s.status === 'none' ? WK.settle.noneLine : `${s.one ? WK.settle.rule : WK.settle.ruleAll}${s.mine_asked && !s.sent && !s.phone ? ` ${f(WK.settle.goes, { name })}` : ''}`} />, left: later, right: open };
     }
     if (kind === 'reply' && reply) return { id, tone, label: 'Bella', open: () => onReply(true), face: <BellaFace label="Bella" body={reply} />, left: { label: T.gotIt, run: () => { gone(id); onReply(false); } }, right: { label: T.talk, stay: true, run: () => onReply(true) } };
-    if (kind === 'day' && day) return { id, tone, label: f(T.day, { n: num(day) }), face: <BigDayFace day={f(T.day, { n: num(day) })} since={f(T.since, { date: longDate(dayOne!) })} faces={them ? [me, them] : [me]} />, left: next, right: { label: T.writeDown, run: () => { gone(id); onCompose(f(T.day, { n: num(day) })); } } };
+    if (kind === 'day' && day) return { id, tone, label: f(T.day, { n: num(day) }), face: <BigDayFace day={f(T.day, { n: num(day) })} since={f(T.since, { date: longDate(dayOne!) })} faces={them ? [me, them] : [me]} />, left: next, right: { label: T.writeDown, run: () => { gone(id); onCompose(f(T.day, { n: num(day) })); } }, third: { label: AH.all, run: () => { trackEvent('day_ask', { what: 'all', from: 'deck' }); gone(id); onAsk(`${f(T.day, { n: num(day) })}, ${date(now, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}. ${AH.askAll}`); } } };
     if (kind === 'after' && view?.after) { const p = view.after; return { id, tone, label: C.howWas, face: <PlainFace art={[stickerFor(p.title)]} tone={tone} label={p.title} title={C.howWas} body={C.onlyBella} />, left: { label: C.notUs, run: () => void feel(id, p, 'not_us') }, right: { label: C.loved, run: () => void feel(id, p, 'loved') }, third: { label: C.fine, run: () => void feel(id, p, 'fine') } }; }
     if (kind === 'wrote' && felt) return { id, tone, label: C.writeIt, face: <PlainFace art={['😍']} tone={tone} label={C.loved} title={felt.title} body={C.writeIt} />, left: later, right: { label: T.writeDown, run: () => { gone(id); onCompose(felt.title); } } };
     if (kind === 'tonight' && night) return { id, tone, label: night.title, open: () => setSheet('evening'), face: <EveningFace night={night} them={them} name={name} tonight />, left: { label: T.gotIt, run: () => gone(id) }, right: { label: T.seeIt, stay: true, run: () => setSheet('evening') } };
@@ -390,8 +399,8 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
 
   // ---------- The tickets ----------
   const stubs: Stub[] = [
-    ...(night && (night.status === 'on' || (night.mine && !solo)) ? [{ id: night.id, when: whenText(night.starts_at, night.tz, tag), title: night.title, icon: artOf(night)[0], n: (view?.count ?? 0) + 1, half: night.status !== 'on', night, open: () => setSheet('evening') }] : []),
-    ...plans.filter(p => p.status === 'confirmed' && p.id !== night?.plan).flatMap(p => { const o = p.options.find(x => x.id === p.chosen_option); return o ? [{ id: p.id, when: whenText(o.starts_at, tz(), tag), title: p.title, icon: stickerFor(p.title), n: null, half: false, open: () => setPlanOpen(p.id) }] : []; }),
+    ...(night && (night.status === 'on' || (night.mine && !solo)) ? [{ id: night.id, when: whenText(night.starts_at, night.tz, tag), title: night.title, icon: artOf(night)[0], n: (view?.count ?? 0) + 1, half: night.status !== 'on', at: night.starts_at, night, open: () => setSheet('evening') }] : []),
+    ...plans.filter(p => p.status === 'confirmed' && p.id !== night?.plan).flatMap(p => { const o = p.options.find(x => x.id === p.chosen_option); return o ? [{ id: p.id, when: whenText(o.starts_at, tz(), tag), title: p.title, icon: stickerFor(p.title), n: null, half: false, at: o.starts_at, open: () => setPlanOpen(p.id) }] : []; }),
   ];
   const past: Stub[] = (view?.past ?? []).map((p, i) => ({ id: p.starts_at, when: date(new Date(p.starts_at), { month: 'long', day: 'numeric', year: 'numeric', timeZone: p.tz }), title: p.title, icon: p.icon ?? stickerFor(p.title), n: (view?.count ?? 0) - i, half: false, loved: p.loved }));
   const soon = day ? bigDaySoon(day) : null, coming = stubs[0] ?? null;
@@ -410,7 +419,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     <div className="min-h-[100dvh] flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-10 xl:gap-20 lg:pl-14 xl:pl-20 lg:pr-24 xl:pr-28 transition-[background-color] duration-500" style={{ background: floor }} data-testid="today">
       <header className="relative w-full max-w-[33rem] mx-auto px-6 pt-[max(1.35rem,env(safe-area-inset-top))] lg:max-w-none lg:p-0 lg:self-center">
         <div className="flex items-center justify-between h-[46px] pr-[58px] lg:pr-0">
-          <button type="button" onClick={() => { setOne(dayOne ? dateKey(dayOne) : ''); setSheet('dayone'); }} aria-label={dayLine ?? T.oneTitle} className="flex shrink-0 items-center">
+          <button type="button" onClick={() => setDayOpen('count')} aria-label={dayLine ?? T.oneTitle} className="flex shrink-0 items-center" data-testid="open-day">
             {[me, ...(them ? [them] : [])].map((p, i) => <img key={i} src={p.avatar} alt="" className="w-[42px] h-[42px] lg:w-14 lg:h-14 rounded-full object-cover bg-white ring-[3px] ring-white" style={{ marginLeft: i ? -10 : 0, zIndex: 2 - i }} />)}
           </button>
           {bar && <WordBar {...bar} className="lg:hidden mx-2.5 flex-1 max-w-[13rem]" />}
@@ -419,7 +428,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
           </button>
         </div>
         {/* On one line when that leaves it large enough: what's under it needs the room. On a wide screen as large as its longest word allows. */}
-        <div className="mt-2 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.4rem,13.2vw,3.25rem),max(2.1rem,calc((min(100vw,33rem)-3rem)/var(--w,6))))] lg:text-[length:min(clamp(4rem,8.2vw,7.6rem),calc(100cqw/var(--word,4)))] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]" style={{ ['--w' as any]: (ems(headline) * wider).toFixed(2), ['--word' as any]: (Math.max(...phrases(headline, names).map((x, i, all) => ems(x.trim()) + (/^&/.test(all[i + 1]?.trim() ?? '') ? 1 : 0))) * wider).toFixed(2) }}><Phrased text={headline} whole={names} /></h1></div>
+        <div className="mt-2 lg:mt-7 [container-type:inline-size]"><h1 className="font-display text-slate-900 text-[length:min(clamp(2.4rem,13.2vw,3.25rem),max(2.1rem,calc((min(100vw,33rem)-3rem)/var(--w,6))))] lg:text-[length:min(clamp(4rem,8.2vw,7.6rem),calc(100cqw/var(--word,4)))] leading-[1.02] lg:leading-[.95] lg:!tracking-[-0.03em]" style={{ ['--w' as any]: (ems(headline) * wider).toFixed(2), ['--word' as any]: (Math.max(...phrases(headline, names).map((x, i, all) => ems(x.trim()) + (/^&/.test(all[i + 1]?.trim() ?? '') ? 1 : 0))) * wider).toFixed(2) }}>{dayLine ? <button type="button" onClick={() => setDayOpen('count')} className="text-left hover:opacity-80" data-testid="day-line"><Phrased text={headline} whole={names} /></button> : <Phrased text={headline} whole={names} />}</h1></div>
         {bar && <WordBar {...bar} className="max-lg:!hidden mt-7 !h-[3.4rem] !px-6 max-w-full" />}
         <div className="hidden lg:block mt-9 max-w-[26rem]">
           {strip ?? <p className="text-[19px] leading-relaxed text-slate-700 [text-wrap:pretty]">{view?.setup?.paused ? D.paused : view?.setup && !night ? (view.count ? D.next : D.searching) : T.noTickets}</p>}
@@ -457,7 +466,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
               {more.map(m => <button key={m.label} type="button" onClick={m.run} className="h-11 text-[16px] font-semibold text-slate-900 hover:opacity-65" data-testid={m.id}>{m.label}</button>)}
               {seen.today.length > 0 && <button type="button" onClick={() => back(null)} className="h-11 text-[16px] font-semibold text-slate-600 hover:text-slate-900">{T.again}</button>}
             </div>
-            {(ending || hungToday) && <p className="mt-1 text-center text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:balance]">{ending ?? (them ? f(T.be, { name }) : T.alone)}</p>}
+            {ending ? <button type="button" onClick={() => setDayOpen('coming')} className="mt-1 min-h-[2.75rem] text-center text-[16.5px] font-semibold leading-[1.45] text-slate-900 underline underline-offset-4 [text-wrap:balance] hover:opacity-65" data-testid="day-soon">{ending}</button> : hungToday && <p className="mt-1 text-center text-[16.5px] leading-[1.45] text-slate-700 [text-wrap:balance]">{them ? f(T.be, { name }) : T.alone}</p>}
             {/* The next one is at a moment nobody knows, and this phone couldn't say so yet */}
             {them && (bell.state === 'off' || bell.state === 'needs-install') && <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-[16px] text-slate-700">{KI.every}<button type="button" onClick={() => setRinging(true)} className="h-11 font-semibold text-slate-900 underline underline-offset-4 hover:opacity-65" data-testid="ring">{KI.ring}</button></p>}
             {strip && <div className="lg:hidden mt-5 w-full max-w-[24rem] mx-auto">{strip}</div>}
@@ -475,14 +484,9 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
       {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} season={sellable && view ? { n: view.pay.season, year: view.pay.year, month: view.pay.month, each: view.pay.each, state: d.pay, buy: every => void d.checkout(every) } : null} />}
-      {sheet === 'dayone' && (
-        <Sheet title={T.oneTitle} onClose={() => setSheet(null)} testid="day-one">
-          <p className="text-[16px] leading-relaxed text-slate-600">{T.oneBody}</p>
-          <input type="date" value={one} max={dateKey(now)} min="1950-01-01" onChange={e => setOne(e.target.value)} aria-label={T.oneTitle} className="mt-5 w-full h-[3.6rem] rounded-2xl bg-[#fdeaf5] px-4 text-[18px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
-          {localDate(one) && <p className="mt-5 font-display text-[2.4rem] leading-none text-slate-900">{f(T.day, { n: num(dayNumber(localDate(one), now) ?? 1) })}</p>}
-          <button type="button" disabled={!localDate(one) || busy} onClick={() => void saveOne(one)} className="deck-btn w-full mt-6 bg-slate-900 text-white hover:bg-black">{T.oneYes}</button>
-        </Sheet>
-      )}
+      {dayOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: COLORS.sky.bg }} />}><DayAhead me={me.name.split(' ')[0]} them={named ? name : null} one={dayOne} first={dayOpen === 'coming' ? 'coming' : undefined} onDayOne={async v => { const x = localDate(v); return x ? onDayOne(x) : false; }} onAsk={onAsk} onClose={() => setDayOpen(null)}
+        ever={view?.pay.on && view.pay.ever && view.pay.every !== 'ever' && !isNative() ? { price: view.pay.ever, buy: () => void d.checkout('ever') } : null}
+        table={{ read: () => dinnerOf(facts), save: onDinner }} on={stubs.flatMap(s => (s.half || !s.at ? [] : [{ id: s.id, date: dateKey(new Date(s.at)), title: s.title, when: s.when, open: () => { setDayOpen(null); s.open?.(); } }]))} /></React.Suspense>}
       {planOpen && <Sheet title={T.tickets} heading={false} onClose={() => setPlanOpen(null)}><div className="pt-6"><PlanCard planId={planOpen} partnerName={name} onChanged={() => { setTick(t => t + 1); }} /></div></Sheet>}
       {on && night && night.id === on && night.status === 'on' && them && <ItsOn night={night} no={(view?.count ?? 0) + 1} me={me} them={them} name={name} onClose={() => setOn(null)} onSee={() => { setOn(null); setSheet('evening'); }} onCall={() => { d.call(); setOn(null); setSheet('evening'); }} />}
     </div>

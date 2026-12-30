@@ -9,6 +9,8 @@ import { PRESS, PRESS_QUIET } from '../SettingCard';
 import { isNative } from '../../lib/native/platform';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/dates';
+import everUi from '../../i18n/ui/ever';
+import { LAST } from '../../lib/day/count';
 import { duo, type PayView } from '../../services/dates';
 import { useReturned } from '../../lib/useReturned';
 import { trackEvent } from '../../services/analytics';
@@ -17,8 +19,8 @@ import { trackEvent } from '../../services/analytics';
 const PINK = '#f7a8d3';
 
 const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
-  const T = useUi(words);
-  const { d, f, date, at } = useI18n();
+  const T = useUi(words), E = useUi(everUi);
+  const { d, f, num, date, at } = useI18n(), last = num(LAST);
   const [pay, setPay] = useState<PayView | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
@@ -42,8 +44,9 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
     if (p) setPay(p); else setFailed(true);
   };
   // From someone who gave it to them: nothing to stop, nothing to renew, whichever of them opened it
-  const given = pay.duo && pay.gift != null;
+  const given = pay.duo && pay.gift != null, ever = pay.duo && pay.every === 'ever';
   const line = !pay.duo ? null
+    : ever ? (pay.mine ? f(E.have, { last, price: pay.paid ?? '' }) : f(E.theirs, { last, name: partnerName || d.common.partner }))
     : given ? `${pay.gift ? `${f(T.giftOn, { name: pay.gift })} ` : ''}${f(T.giftUntil, { date: day(pay.until) })}`
     : !pay.mine ? f(T.theyPay, { name: partnerName || d.common.partner })
     : `${f(pay.every === 'year' ? T.coversYear : T.covers, { price: pay.paid ?? '' })} ${f(pay.ending ? T.ends : T.renews, { date: day(pay.until) })}`;
@@ -66,8 +69,9 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
       ) : (
         <div className="mt-1.5 -mx-2 flex flex-wrap items-center gap-x-1">
           {!isNative() && <a href={at('/give')} className={`${PRESS_QUIET} !text-slate-900 inline-flex items-center`}>{T.giveOne}</a>}
+          {/* whoever's covered isn't asked for a card */ !ever && pay.ever && (pay.mine || given) && !isNative() && <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'ever', from: 'me' }); void go(() => duo.checkout('ever')); }} className={`${PRESS_QUIET} !text-slate-900`} data-testid="ever-up">{f(E.up, { last })}: {pay.ever}</button>}
           {pay.mine && !given && <>
-            {pay.ending ? <button type="button" disabled={busy} onClick={() => change('keep')} className={`${PRESS_QUIET} !text-slate-900`}>{T.keep}</button> : <button type="button" disabled={busy} onClick={() => setSure(true)} className={PRESS_QUIET}>{T.stop}</button>}
+            {ever ? null : pay.ending ? <button type="button" disabled={busy} onClick={() => change('keep')} className={`${PRESS_QUIET} !text-slate-900`}>{T.keep}</button> : <button type="button" disabled={busy} onClick={() => setSure(true)} className={PRESS_QUIET}>{T.stop}</button>}
             <button type="button" disabled={busy} onClick={() => go(async () => ({ url: await duo.portal() }))} className={PRESS_QUIET}>{T.receipts}</button>
           </>}
         </div>
@@ -78,7 +82,7 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
 
   // What they could have: the season ticket, with its stub to press
   return (
-    <section aria-label={T.duo} className="season mb-12 [--cut:12.75rem] md:[--cut:19rem] [word-break:auto-phrase]" style={{ background: PINK, ['--line' as any]: '#fff' }}>
+    <section aria-label={T.duo} className="season mb-12 [--cut:15.5rem] md:[--cut:19rem] [word-break:auto-phrase]" style={{ background: PINK, ['--line' as any]: '#fff' }}>
       <div className="px-6 md:px-8 pt-5 md:py-8 pb-5 flex flex-col justify-between">
         <div>
           <p className="flex items-center gap-2 text-[16px] font-semibold text-slate-900"><Big e="🎟️" size={26} className="shrink-0" now={false} />{T.duo}</p>
@@ -89,6 +93,7 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
       <div className="season-stub px-6 md:py-8 flex flex-col items-center justify-center text-center">
         <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'month', from: 'me' }); void go(() => duo.checkout('month')); }} className="deck-btn w-full bg-slate-900 text-white hover:bg-black">{busy ? T.opening : T.start}</button>
         <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'year', from: 'me' }); void go(() => duo.checkout('year')); }} className="min-h-[3rem] mt-1 text-[16.5px] font-semibold text-slate-900 hover:opacity-65">{f(T.orYear, { price: pay.year })}</button>
+        {pay.ever && <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'ever', from: 'me' }); void go(() => duo.checkout('ever')); }} className="min-h-[2.75rem] text-[16.5px] font-semibold leading-tight text-slate-900 hover:opacity-65 [text-wrap:balance]" data-testid="ever-buy">{f(E.or, { price: pay.ever, last })}</button>}
         <p role={failed ? 'alert' : undefined} className={`mt-1 text-[14px] leading-snug text-slate-900 [text-wrap:balance] ${failed ? 'font-semibold' : ''}`}>{failed ? T.failed : T.keepNote}</p>
       </div>
     </section>
