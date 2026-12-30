@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { newKey } from '../src/lib/ask/quiz.ts';
-import { between, daysOf, getsThere, isOpen, LONG, longest, namesOf, numberAt, openLine, openWho, road, sealLine, sealWho, standing, whoFrom, type Entry } from '../src/lib/day/book.ts';
+import { between, daysOf, eveOf, getsThere, isOpen, LONG, longest, namesOf, numberAt, openLine, openWho, road, sealLine, sealWho, standing, whoFrom, type Entry } from '../src/lib/day/book.ts';
 import { bookLink, cameWith, inviteLink, letters, tableId } from '../src/lib/day/link.ts';
 import { linesCalendar } from '../src/lib/day/ics.ts';
 import { localDate } from '../src/lib/deck.ts';
@@ -47,6 +47,10 @@ test('Until two are left standing', () => {
   let was = 0; for (let ms = 0; ms <= s.ms + 500; ms += 7) { const n = numberAt(ms, s); assert.ok(n >= was, `${ms}`); was = n; for (const x of s.falls) if (ms < x.at) assert.ok(n <= x.days, `${n} at ${ms}`); } assert.equal(was, 20_723);
   // A room of two hundred is over in under a minute, and one couple alone is, too
   const many = standing(Array.from({ length: 200 }, (_, i) => e(i + 1, 100 + i * 137))); assert.ok(many.ms > 12_000 && many.ms < 75_000, `${many.ms}`); const one = standing([e(1, 50)]); assert.deepEqual(one.falls, []); assert.equal(numberAt(one.ms, one), 50); assert.equal(standing([]).ms, 0); assert.equal(numberAt(0, standing([])), 1);
+});
+test('On New Year’s Eve the room counts the last ten seconds, once a second, and has the year', () => {
+  const at = (h: number, m: number, s: number, ms = 0) => eveOf(new Date(2026, 11, 31, h, m, s, ms)); assert.equal(at(12, 0, 0).at, null); assert.equal(at(12, 0, 0).next, 3_600_000, 'it looks again every hour, whatever a computer does with a long wait'); assert.equal(at(23, 59, 40).next, 10_000); let t = +new Date(2026, 11, 31, 23, 59, 30); const seen: (number | null)[] = [];
+  for (let i = 0; i < 14; i++) { const e = eveOf(new Date(t)); if (seen[seen.length - 1] !== e.at) seen.push(e.at); assert.ok(e.next > 0 && e.next <= 3_600_000); t += e.next; } assert.deepEqual(seen, [null, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, null]); assert.equal(eveOf(new Date(2027, 5, 30, 23, 59, 55)).at, null, 'only that night');
 });
 test('Every line is in their own calendar on its day, however far off', () => {
   const f = linesCalendar([{ id: 'x-1', on: localDate('2082-08-09')!, title: 'From Nana & Joe' }, { id: 'x-2', on: localDate('2026-12-31')!, title: 'From Leo' }], 'https://belluh.com/day#g=1', now); assert.equal((f.match(/BEGIN:VEVENT/g) ?? []).length, 2); assert.match(f, /DTSTART;VALUE=DATE:20820809/); assert.equal(new Set(f.match(/^UID:.*$/gm)).size, 2); for (const l of f.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);

@@ -9,6 +9,8 @@ const { API, sql, couple } = await import('./people.mjs');
 const make = n => Array.from(crypto.randomBytes(n), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''), KEY = make(32), was = sql(`select prosrc from pg_proc where proname = 'numbers_key'`);
 sql(`create or replace function public.numbers_key(p_key text) returns boolean language sql immutable set search_path = public as $$ select coalesce(p_key, '') ~ '^[a-z2-9]{32}$' and word_hash(p_key) = '${crypto.createHash('sha256').update(KEY).digest('hex')}' $$`);
 sql('delete from server_keys');
+// Whoever paid in the scenarios before this one doesn't any more: it's only off once nobody does
+sql(`update subscriptions set status = 'canceled' where id like 'sub_%'`);
 test.after(() => { sql(`create or replace function public.numbers_key(p_key text) returns boolean language sql immutable set search_path = public as $$${was}$$`); sql('delete from server_keys'); });
 const post = async (fn, body, headers = {}) => { const r = await fetch(`${API}/functions/v1/${fn}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }), t = await r.text(); let d = null; try { d = JSON.parse(t); } catch { /* words */ } return { http: r.status, text: t, ...d }; };
 const keys = (action, more = {}, k = KEY) => post('belluh-keys', { k, action, ...more }), hand = key => keys('hand', { key }), stripe = path => fetch(`http://127.0.0.1:3002/stripe/${path}`, { method: 'POST' }).then(r => r.json());

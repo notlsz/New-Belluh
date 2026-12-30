@@ -63,7 +63,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Välj dagen då det började. Se vilken dag ni är på, vad ni redan har varat längre än och om ni båda säger samma dag.',
     ask: 'Vilken dag är ni på?', askB: 'Välj dagen då det började.', when: 'Dagen då det började', what: 'Vad hände då?', why: { msg: 'Första meddelandet', date: 'Första dejten', kiss: 'Första kyssen', said: 'Dagen vi blev ihop', met: 'Dagen vi träffades' }, go: 'Visa oss', no: 'Välj en dag som redan har varit.',
-    day: 'Dag {n}', left: '{n} kvar.', than: 'Ni har redan varat längre än {thing}.', early: 'Det har precis börjat.', next: 'Om {days}: {thing}.', nextOne: 'I morgon: {thing}.',
+    day: 'Dag {n}', left: '{n} kvar.', than: 'Ni har redan varat längre än {thing}.', eve: 'Vi börjar {year} på dag {n}.', early: 'Det har precis börjat.', next: 'Om {days}: {thing}.', nextOne: 'I morgon: {thing}.',
     same: 'Säger {name} samma dag?', sameNone: 'Säger din andra hälft samma dag?', ask1: 'Fråga {name}', ask0: 'Fråga', tell: 'När började det mellan oss? Jag har sagt min dag. Du ser den så fort du har sagt din.',
     wait: 'Väntar på {name}.', waitB: 'Det öppnas här så fort svaret kommer.', turn: '{name} har sagt vilken dag det började.', turnB: 'Säg din. Sen får du se.', sealed: 'Förseglat till dess.',
     equal: 'Samma dag.', equalB: 'Och ingen har tjuvkikat.', apart: '{days} isär.', unheard: 'I {days} var {a} i ett förhållande. {b} hade inte hört något om det.', owe: 'Det blir {secs} kyssande för att gottgöra det.', oweMost: 'Vi säger en minuts kyssande.', hands: 'Det blir {secs} hand i hand för att gottgöra det.', handsMost: 'Vi säger en minut hand i hand.', pay: 'Gottgör det',

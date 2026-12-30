@@ -28,6 +28,7 @@ Dating apps are for day 0. This is for the days after it, and there's an end to 
    same: who's ahead of *you*? It took the place of the list "Who's been together the longest?" on December 30: the same people, the same ranking for everybody who writes, and a reason for it to be there in ten years.
    A list somebody still has a link to opens as before (`#e`).
 5. **What else?** Everything that's for one phone, a line each: a letter, the lock screen, the calendar, day 999,999.
+   In the week of New Year's Eve the picture to post says which day the new year begins on, "We start 2027 on day 414." (`newYear`, `dayPost.ts`), in the place of "Post it": that's what everybody is posting then.
 6. **The calendar.** Ten years of big days as a file for their own calendar, two weeks ahead and on the morning itself. It works without Belluh, and the link in it opens the day.
 
 ### The lock screen
@@ -53,7 +54,7 @@ line every morning for a while, and then one every few years for the rest of the
   keep it: `update day_books set breaks_at = now()` is all it takes.
 - **Somebody whose other half has died** still writes for the two of them, with the days it was. It's asked for as a date, and nothing says why. In the room nobody is made to stand up for it.
 - **The room** (`Room.tsx`): on a big screen everybody stands up, a number climbs, and whoever it passes sits down, until two are left. It's the anniversary dance without a band, and nobody has to call out the years. At midnight
-  everybody has one day more. The link for the computer (`&s=room`) can't open anything.
+  everybody has one day more, and on New Year's Eve, when a room is looking at a screen anyway, it counts the last ten seconds and shows the year (`eveOf`). The link for the computer (`&s=room`) can't open anything.
 - **Cards for the tables** (`Cards.tsx`) print themselves, four on a sheet. **belluh.com/wedding** says all of this to somebody who's planning one. It works as well for a birthday, a New Year's Eve, or a family's chat tonight.
 - **In Belluh** it's on both phones: a card on Home on the day a line opens (`waited` in `src/lib/deck.ts`), and at nine in the morning a word that there's one, never whose (`linesOpen` in `_shared/lettertell.ts`), and nothing where one
   of the two may be afraid of the other.

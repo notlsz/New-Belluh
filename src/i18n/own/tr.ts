@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Başladığı günü seç. Kaçıncı gündesiniz, neden daha uzun sürdünüz, ikiniz de aynı günü mü söylüyorsunuz, gör.',
     ask: 'Siz kaçıncı gündesiniz?', askB: 'Başladığı günü seç.', when: 'Başladığı gün', what: 'O gün neydi?', why: { msg: 'İlk mesaj', date: 'İlk buluşma', kiss: 'İlk öpücük', said: 'Sevgili olduğumuz gün', met: 'Tanıştığımız gün' }, go: 'Göster', no: 'Geçmişte kalan bir gün seç.',
-    day: '{n}. gün', left: '{n} gün kaldı.', than: 'Siz daha uzun sürdünüz: {thing}.', early: 'Daha yeni başladı.', next: '{days} sonra: {thing}.', nextOne: 'Yarın: {thing}.',
+    day: '{n}. gün', left: '{n} gün kaldı.', than: 'Siz daha uzun sürdünüz: {thing}.', eve: '{year} yılına {n}. günde giriyoruz.', early: 'Daha yeni başladı.', next: '{days} sonra: {thing}.', nextOne: 'Yarın: {thing}.',
     same: '{name} aynı günü mü söyler?', sameNone: 'Karşındaki aynı günü mü söyler?', ask1: 'Sor: {name}', ask0: 'Sor', tell: 'Biz ne zaman başladık? Ben kendi günümü söyledim. Sen seninkini söyler söylemez görürsün.',
     wait: 'Sıra onda: {name}.', waitB: 'Cevap geldiği an burada açılır.', turn: '{name} ne zaman başladığınızı söyledi.', turnB: 'Sen de söyle. Sonra görürsün.', sealed: 'O zamana kadar mühürlü.',
     equal: 'Aynı gün.', equalB: 'Üstelik ikiniz de bakmadınız.', apart: 'Arada {days} var.', unheard: '{days} boyunca {a} bir ilişki içindeydi. Haberi olmayan: {b}.', owe: 'Telafisi: {secs} öpüşmek.', oweMost: 'Bir dakika öpüşmek diyelim.', hands: 'Telafisi: {secs} el ele durmak.', handsMost: 'Bir dakika el ele durmak diyelim.', pay: 'Telafi et',

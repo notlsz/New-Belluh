@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Pilih hari mulainya. Lihat kalian sudah hari ke berapa, sudah lebih lama dari apa, dan apakah kalian berdua menyebut hari yang sama.',
     ask: 'Kalian sudah hari ke berapa?', askB: 'Pilih hari mulainya.', when: 'Hari mulainya', what: 'Hari apa itu?', why: { msg: 'Pesan pertama', date: 'Pertama pergi berdua', kiss: 'Pertama pergi berdua', said: 'Hari kami resmi', met: 'Hari kami bertemu' }, go: 'Lihat', no: 'Pilih hari yang sudah lewat.',
-    day: 'Hari ke-{n}', left: 'Tinggal {n} lagi.', than: 'Kalian sudah lebih lama dari {thing}.', early: 'Baru saja mulai.', next: '{days} lagi: {thing}.', nextOne: 'Besok: {thing}.',
+    day: 'Hari ke-{n}', left: 'Tinggal {n} lagi.', than: 'Kalian sudah lebih lama dari {thing}.', eve: 'Kami memulai {year} di hari ke-{n}.', early: 'Baru saja mulai.', next: '{days} lagi: {thing}.', nextOne: 'Besok: {thing}.',
     same: 'Apakah {name} menyebut hari yang sama?', sameNone: 'Apakah pasanganmu menyebut hari yang sama?', ask1: 'Tanya {name}', ask0: 'Tanya', tell: 'Kita mulainya kapan, sih? Aku sudah jawab. Kelihatan begitu kamu jawab juga.',
     wait: 'Menunggu {name}.', waitB: 'Terbuka di sini begitu dijawab.', turn: '{name} sudah menjawab kapan kalian mulai.', turnB: 'Jawab dulu. Baru kelihatan.', sealed: 'Disegel sampai saat itu.',
     equal: 'Hari yang sama.', equalB: 'Dan nggak ada yang mengintip.', apart: 'Selisih {days}.', unheard: 'Selama {days}, {a} sudah merasa berdua. {b} belum tahu.', owe: 'Gantinya, genggam tangan {secs}.', oweMost: 'Anggap saja satu menit genggam tangan.', hands: 'Gantinya, genggam tangan {secs}.', handsMost: 'Anggap saja satu menit genggam tangan.', pay: 'Tebus sekarang',

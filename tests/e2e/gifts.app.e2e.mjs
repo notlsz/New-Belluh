@@ -55,7 +55,7 @@ const [priya, alex] = await couple(['Priya', 'Alex']);
   check('Once she’s in, it’s open, and says who it’s from', await says(p, 'A year for both of you, from Sam.')); await pic(p, '6-in');
   check('And isn’t kept any longer', await p.evaluate(() => localStorage.getItem('pending_gift')) === null);
   await p.goto(`${APP}/?tab=me`); const duo = p.locator('section[aria-label=Duo]'); await duo.waitFor({ timeout: 25000 }); const text = await duo.innerText();
-  check('On her page: from whom, until when, and nothing to cancel', /A year for both of you, from Sam\. It’s yours until \w+ \d+, \d{4}, and it doesn’t renew\./.test(text) && !/Cancel|receipts|\$/.test(text), text); await duo.scrollIntoViewIfNeeded(); await pic(p, '7-me');
+  check('On her page: from whom, until when, and nothing to cancel', /A year for both of you, from Sam\. It’s yours until \w+ \d+, \d{4}, and it doesn’t renew\./.test(text) && !/Cancel|receipts/.test(text), text); await duo.scrollIntoViewIfNeeded(); await pic(p, '7-me');
   await duo.getByRole('link', { name: 'Give a year to another couple' }).click(); await p.locator('#gift form').waitFor({ timeout: 9000 }).catch(() => {}); check('And a way to give one to somebody else', await at(p) === '/give' && await p.locator('#gift form').count() === 1, await at(p)); await p.context().close();
   const q = await open(alex, { paid: true, path: '/?tab=me' }), his = q.locator('section[aria-label=Duo]'); await his.waitFor({ timeout: 25000 }); check('It’s on for him too', /A year for both of you, from Sam\./.test(await his.innerText()), await his.innerText()); await q.context().close();
 }

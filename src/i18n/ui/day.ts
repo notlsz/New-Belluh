@@ -6,7 +6,7 @@ import type { UiTable } from '../ui';
 const en = {
   docTitle: 'What day are you two on?', docLine: 'Pick the day it started. See what day it is for the two of you, what you’ve outlasted, and whether you both say the same day.',
   ask: 'What day are you two on?', askB: 'Pick the day it started.', when: 'The day it started', what: 'What was it?', why: { msg: 'First message', date: 'First date', kiss: 'First kiss', said: 'Made it official', met: 'The day we met' }, go: 'Show us', no: 'Pick a day that has already been.',
-  day: 'Day {n}', left: '{n} to go.', than: 'You two have outlasted {thing}.', early: 'It has only just started.', next: 'In {days}: {thing}.', nextOne: 'Tomorrow: {thing}.',
+  day: 'Day {n}', left: '{n} to go.', than: 'You two have outlasted {thing}.', eve: 'We start {year} on day {n}.', early: 'It has only just started.', next: 'In {days}: {thing}.', nextOne: 'Tomorrow: {thing}.',
   same: 'Does {name} say the same day?', sameNone: 'Does your other half say the same day?', ask1: 'Ask {name}', ask0: 'Ask them', you: 'Your name', them: 'Their name', tell: 'When did we start? I’ve said my day. You see it as soon as you’ve said yours.',
   wait: 'Waiting for {name}.', waitB: 'It opens here the second they’ve said it.', turn: '{name} has said what day you two started.', turnB: 'Say yours. Then you see it.', sealed: 'Sealed until then.',
   equal: 'The same day.', equalB: 'And neither of you looked.', apart: '{days} apart.', unheard: 'For {days}, {a} was in a relationship. {b} hadn’t heard.', owe: 'That’s {secs} of kissing to make up for it.', oweMost: 'Call it a minute of kissing.', hands: 'That’s {secs} of holding hands to make up for it.', handsMost: 'Call it a minute of holding hands.', pay: 'Make up for it',
@@ -22,7 +22,7 @@ const day: UiTable<typeof en> = {
   ja: {
     docTitle: 'ふたりは今日で何日目？', docLine: 'はじまった日を選ぶだけ。ふたりが何日目か、もう何より長いのか、そしてふたりとも同じ日を答えるかどうか。',
     ask: 'ふたりは今日で何日目？', askB: 'はじまった日を選んでください。', when: 'はじまった日', what: 'それは、何の日？', why: { msg: '最初のメッセージ', date: 'はじめてのデート', kiss: 'はじめてのキス', said: '付き合いはじめた日', met: '出会った日' }, go: '見てみる', no: 'もう過ぎた日を選んでください。',
-    day: '{n}日目', left: 'あと{n}日。', than: 'ふたりは、もう{thing}より長い。', early: 'まだ、はじまったばかり。', next: 'あと{n}日で、{thing}。', nextOne: '明日は、{thing}。',
+    day: '{n}日目', left: 'あと{n}日。', than: 'ふたりは、もう{thing}より長い。', eve: '{year}は、{n}日目から。', early: 'まだ、はじまったばかり。', next: 'あと{n}日で、{thing}。', nextOne: '明日は、{thing}。',
     same: '{name}さんも、同じ日を答える？', sameNone: '相手も、同じ日を答える？', ask1: '{name}さんに聞く', ask0: '聞いてみる', you: 'あなたの名前', them: '相手の名前', tell: '私たち、いつからだっけ？こっちはもう答えたよ。そっちが答えたら見られるから。',
     wait: '{name}さんを待っています。', waitB: '答えたとたん、ここで開きます。', turn: '{name}さんは、はじまった日を答えました。', turnB: '次はあなた。答えたら見られます。', sealed: 'それまでは封をしてあります。',
     equal: '同じ日でした。', equalB: 'しかも、どちらも見ていません。', apart: '{n}日ちがい。', unheard: '{n}日のあいだ、{a}さんだけが付き合っていました。{b}さんは、まだ知りませんでした。', owe: 'おわびに、キス{n}秒。', oweMost: 'おわびに、キス1分ということで。', hands: 'おわびに、手をつなぐこと{n}秒。', handsMost: 'おわびに、手をつなぐこと1分で。', pay: '埋め合わせる',
@@ -36,7 +36,7 @@ const day: UiTable<typeof en> = {
   ko: {
     docTitle: '두 사람, 오늘이 며칠째예요?', docLine: '시작한 날만 고르면 돼요. 오늘이 며칠째인지, 벌써 무엇보다 오래됐는지, 그리고 둘 다 같은 날을 말하는지.',
     ask: '두 사람, 오늘이 며칠째예요?', askB: '시작한 날을 골라 주세요.', when: '시작한 날', what: '무슨 날이었어요?', why: { msg: '첫 메시지', date: '첫 데이트', kiss: '첫 키스', said: '사귀기로 한 날', met: '처음 만난 날' }, go: '보여 줘요', no: '이미 지난 날을 골라 주세요.',
-    day: '{n}일째', left: '{n}일 남았어요.', than: '두 사람은 벌써 {thing}보다 오래됐어요.', early: '이제 막 시작했어요.', next: '{n}일 뒤: {thing}.', nextOne: '내일: {thing}.',
+    day: '{n}일째', left: '{n}일 남았어요.', than: '두 사람은 벌써 {thing}보다 오래됐어요.', eve: '{year}은 {n}일째로 시작해요.', early: '이제 막 시작했어요.', next: '{n}일 뒤: {thing}.', nextOne: '내일: {thing}.',
     same: '{name}님도 같은 날을 말할까요?', sameNone: '상대도 같은 날을 말할까요?', ask1: '{name}님에게 물어보기', ask0: '물어보기', you: '내 이름', them: '상대 이름', tell: '우리 언제부터 사귀었지? 난 벌써 답했어. 네가 답하면 내 답도 보여.',
     wait: '{name}님을 기다리는 중.', waitB: '답하는 순간 여기서 열려요.', turn: '{name}님이 두 사람이 시작한 날을 말했어요.', turnB: '이제 내 차례. 말하면 보여요.', sealed: '그때까지는 봉해 둬요.',
     equal: '같은 날이에요.', equalB: '게다가 둘 다 안 봤어요.', apart: '{n}일 차이.', unheard: '{n}일 동안 {a}님만 연애 중이었어요. {b}님은 몰랐대요.', owe: '그럼 뽀뽀 {n}초로 갚아요.', oweMost: '그럼 뽀뽀 1분으로 해요.', hands: '그럼 손잡기 {n}초로 갚아요.', handsMost: '그럼 손잡기 1분으로 해요.', pay: '지금 갚기',
@@ -50,7 +50,7 @@ const day: UiTable<typeof en> = {
   zh: {
     docTitle: '你们俩今天是第几天？', docLine: '选一下开始的那天，看看今天是第几天、你们已经比什么更久，还有你们俩说的是不是同一天。',
     ask: '你们俩今天是第几天？', askB: '选一下开始的那天。', when: '开始的那天', what: '那天是什么日子？', why: { msg: '第一条消息', date: '第一次约会', kiss: '第一次接吻', said: '在一起的那天', met: '认识的那天' }, go: '看看', no: '请选一个已经过去的日子。',
-    day: '第 {n} 天', left: '还有{n}天。', than: '你们已经比{thing}还久了。', early: '才刚刚开始。', next: '再过{n}天：{thing}。', nextOne: '明天：{thing}。',
+    day: '第 {n} 天', left: '还有{n}天。', than: '你们已经比{thing}还久了。', eve: '{year}，从第{n}天开始。', early: '才刚刚开始。', next: '再过{n}天：{thing}。', nextOne: '明天：{thing}。',
     same: '{name}说的会是同一天吗？', sameNone: '另一半说的会是同一天吗？', ask1: '去问{name}', ask0: '去问问', you: '你的名字', them: '对方的名字', tell: '我们是哪天开始的？我已经答了，你答完就能看到我的。',
     wait: '在等{name}。', waitB: '对方一答完，这里马上揭晓。', turn: '{name}已经说了你们是哪天开始的。', turnB: '轮到你了，说完就能看到。', sealed: '在那之前先封好。',
     equal: '同一天。', equalB: '而且谁都没偷看。', apart: '差了{n}天。', unheard: '有{n}天，{a}已经在谈恋爱了，{b}还不知道。', owe: '那就补上{n}秒的亲亲。', oweMost: '那就补上一分钟的亲亲吧。', hands: '那就补上{n}秒的牵手。', handsMost: '那就补上一分钟的牵手吧。', pay: '现在补上',
@@ -64,7 +64,7 @@ const day: UiTable<typeof en> = {
   fr: {
     docTitle: 'Vous en êtes à quel jour, tous les deux ?', docLine: 'Le jour où ça a commencé, et vous saurez à quel jour vous en êtes, ce que vous avez déjà battu, et si vous dites tous les deux le même jour.',
     ask: 'Vous en êtes à quel jour ?', askB: 'Choisis le jour où ça a commencé.', when: 'Le jour où ça a commencé', what: 'C’était quoi ?', why: { msg: 'Le premier message', date: 'Le premier rendez-vous', kiss: 'Le premier baiser', said: 'Le jour où c’est devenu officiel', met: 'La rencontre' }, go: 'Fais voir', no: 'Choisis un jour déjà passé.',
-    day: 'Jour {n}', left: 'Plus que {n}.', than: 'Vous durez déjà depuis plus longtemps que {thing}.', early: 'Ça vient à peine de commencer.', next: 'Dans {days} : {thing}.', nextOne: 'Demain : {thing}.',
+    day: 'Jour {n}', left: 'Plus que {n}.', than: 'Vous durez déjà depuis plus longtemps que {thing}.', eve: 'On commence {year} au jour {n}.', early: 'Ça vient à peine de commencer.', next: 'Dans {days} : {thing}.', nextOne: 'Demain : {thing}.',
     same: 'Et {name}, ça donne le même jour ?', sameNone: 'Et ta moitié, ça donne le même jour ?', ask1: 'Demander à {name}', ask0: 'Demander', you: 'Ton prénom', them: 'Son prénom', tell: 'On a commencé quand, nous deux ? J’ai déjà répondu. Tu vois ma réponse dès que tu as donné la tienne.',
     wait: 'On attend {name}.', waitB: 'Ça s’ouvre ici à la seconde où la réponse arrive.', turn: '{name} a dit quel jour vous avez commencé.', turnB: 'À toi. Ensuite, tu vois.', sealed: 'Scellé d’ici là.',
     equal: 'Le même jour.', equalB: 'Et sans tricher.', apart: '{days} d’écart.', unheard: 'Pendant {days}, {a} était en couple. {b} n’était pas au courant.', owe: 'Ça fait {secs} de bisous à rattraper.', oweMost: 'Disons une minute de bisous.', hands: 'Ça fait {secs} main dans la main à rattraper.', handsMost: 'Disons une minute main dans la main.', pay: 'Rattraper ça',
@@ -78,7 +78,7 @@ const day: UiTable<typeof en> = {
   it: {
     docTitle: 'A che giorno siete, voi due?', docLine: 'Scegli il giorno in cui è cominciata: a che giorno siete, che cosa avete già superato, e se dite tutti e due lo stesso giorno.',
     ask: 'A che giorno siete, voi due?', askB: 'Scegli il giorno in cui è cominciata.', when: 'Il giorno in cui è cominciata', what: 'Che cos’era?', why: { msg: 'Il primo messaggio', date: 'Il primo appuntamento', kiss: 'Il primo bacio', said: 'Il giorno in cui è ufficiale', met: 'Il giorno dell’incontro' }, go: 'Fammi vedere', no: 'Scegli un giorno già passato.',
-    day: 'Giorno {n}', left: 'Ne mancano {n}.', than: 'Avete già superato {thing}.', early: 'È appena cominciata.', next: 'Tra {days}: {thing}.', nextOne: 'Domani: {thing}.',
+    day: 'Giorno {n}', left: 'Ne mancano {n}.', than: 'Avete già superato {thing}.', eve: 'Cominciamo il {year} al giorno {n}.', early: 'È appena cominciata.', next: 'Tra {days}: {thing}.', nextOne: 'Domani: {thing}.',
     same: 'E {name}, dice lo stesso giorno?', sameNone: 'E la tua metà, dice lo stesso giorno?', ask1: 'Chiedi a {name}', ask0: 'Chiedi', you: 'Il tuo nome', them: 'L’altro nome', tell: 'Noi due, quando abbiamo cominciato? Io ho già risposto. Vedi la mia risposta appena dai la tua.',
     wait: 'Aspettiamo {name}.', waitB: 'Si apre qui nell’istante in cui risponde.', turn: '{name} ha detto che giorno avete cominciato.', turnB: 'Tocca a te. Poi lo vedi.', sealed: 'Fino ad allora resta sigillato.',
     equal: 'Lo stesso giorno.', equalB: 'E senza sbirciare.', apart: '{days} di differenza.', unheard: 'Per {days} {a} aveva una relazione. {b} non ne sapeva niente.', owe: 'Sono {secs} di baci da recuperare.', oweMost: 'Facciamo un minuto di baci.', hands: 'Sono {secs} mano nella mano da recuperare.', handsMost: 'Facciamo un minuto mano nella mano.', pay: 'Recuperate adesso',
@@ -92,7 +92,7 @@ const day: UiTable<typeof en> = {
   de: {
     docTitle: 'Der wievielte Tag ist es für euch zwei?', docLine: 'Sag, an welchem Tag es anfing: bei welchem Tag ihr seid, was ihr schon überdauert habt, und ob ihr beide denselben Tag sagt.',
     ask: 'Der wievielte Tag ist es für euch zwei?', askB: 'Wähl den Tag, an dem es anfing.', when: 'Der Tag, an dem es anfing', what: 'Was war da?', why: { msg: 'Die erste Nachricht', date: 'Das erste Date', kiss: 'Der erste Kuss', said: 'Da war es offiziell', met: 'Der Tag, an dem wir uns trafen' }, go: 'Zeig her', no: 'Wähl einen Tag, der schon war.',
-    day: 'Tag {n}', left: 'Noch {n}.', than: 'Ihr haltet schon länger als {thing}.', early: 'Es hat gerade erst angefangen.', next: 'Noch {days}: {thing}.', nextOne: 'Morgen: {thing}.',
+    day: 'Tag {n}', left: 'Noch {n}.', than: 'Ihr haltet schon länger als {thing}.', eve: '{year} beginnen wir mit Tag {n}.', early: 'Es hat gerade erst angefangen.', next: 'Noch {days}: {thing}.', nextOne: 'Morgen: {thing}.',
     same: 'Sagt {name} denselben Tag?', sameNone: 'Sagt deine bessere Hälfte denselben Tag?', ask1: '{name} fragen', ask0: 'Fragen', you: 'Dein Name', them: 'Der andere Name', tell: 'Seit wann sind wir eigentlich zusammen? Ich hab schon geantwortet. Du siehst es, sobald du deinen Tag gesagt hast.',
     wait: 'Wir warten auf {name}.', waitB: 'Es geht hier auf, sobald die Antwort da ist.', turn: '{name} hat gesagt, an welchem Tag es mit euch anfing.', turnB: 'Jetzt du. Dann siehst du es.', sealed: 'Bis dahin versiegelt.',
     equal: 'Derselbe Tag.', equalB: 'Und keiner hat geguckt.', apart: '{days} auseinander.', unheard: '{days} lang war {a} in einer Beziehung. {b} wusste nichts davon.', owe: 'Das sind {secs} Küssen zum Nachholen.', oweMost: 'Sagen wir: eine Minute Küssen.', hands: 'Das sind {secs} Händchenhalten zum Nachholen.', handsMost: 'Sagen wir: eine Minute Händchenhalten.', pay: 'Gleich nachholen',
@@ -106,7 +106,7 @@ const day: UiTable<typeof en> = {
   es: {
     docTitle: '¿Por qué día vais?', docLine: 'Elige el día en que empezó: por qué día vais, qué habéis superado ya y si los dos decís el mismo día.',
     ask: '¿Por qué día vais?', askB: 'Elige el día en que empezó.', when: 'El día en que empezó', what: '¿Qué pasó ese día?', why: { msg: 'El primer mensaje', date: 'La primera cita', kiss: 'El primer beso', said: 'El día que se hizo oficial', met: 'El día que nos conocimos' }, go: 'A ver', no: 'Elige un día que ya haya pasado.',
-    day: 'Día {n}', left: 'Quedan {n}.', than: 'Ya habéis durado más que {thing}.', early: 'Acaba de empezar.', next: 'Dentro de {days}: {thing}.', nextOne: 'Mañana: {thing}.',
+    day: 'Día {n}', left: 'Quedan {n}.', than: 'Ya habéis durado más que {thing}.', eve: 'Empezamos {year} en el día {n}.', early: 'Acaba de empezar.', next: 'Dentro de {days}: {thing}.', nextOne: 'Mañana: {thing}.',
     same: '¿Y {name} dice el mismo día?', sameNone: '¿Y tu media naranja dice el mismo día?', ask1: 'Preguntar a {name}', ask0: 'Preguntar', you: 'Tu nombre', them: 'Su nombre', tell: '¿Cuándo empezamos tú y yo? Yo ya he contestado. Ves mi respuesta en cuanto des la tuya.',
     wait: 'Esperando a {name}.', waitB: 'Se abre aquí en cuanto conteste.', turn: '{name} ha dicho qué día empezasteis.', turnB: 'Te toca. Luego lo ves.', sealed: 'Hasta entonces, sellado.',
     equal: 'El mismo día.', equalB: 'Y sin mirar.', apart: '{days} de diferencia.', unheard: 'Durante {days}, {a} tenía pareja. {b} no se había enterado.', owe: 'Son {secs} de besos para compensar.', oweMost: 'Dejémoslo en un minuto de besos.', hands: 'Son {secs} de la mano para compensar.', handsMost: 'Dejémoslo en un minuto de la mano.', pay: 'Compensarlo ya',
@@ -120,7 +120,7 @@ const day: UiTable<typeof en> = {
   'es-MX': {
     docTitle: '¿En qué día van ustedes dos?', docLine: 'Elige el día en que empezó: en qué día van, qué han superado ya y si los dos dicen el mismo día.',
     ask: '¿En qué día van ustedes dos?', askB: 'Elige el día en que empezó.', when: 'El día en que empezó', what: '¿Qué pasó ese día?', why: { msg: 'El primer mensaje', date: 'La primera cita', kiss: 'El primer beso', said: 'El día que se hizo oficial', met: 'El día que nos conocimos' }, go: 'A ver', no: 'Elige un día que ya pasó.',
-    day: 'Día {n}', left: 'Faltan {n}.', than: 'Ya duraron más que {thing}.', early: 'Apenas empezó.', next: 'En {days}: {thing}.', nextOne: 'Mañana: {thing}.',
+    day: 'Día {n}', left: 'Faltan {n}.', than: 'Ya duraron más que {thing}.', eve: 'Empezamos {year} en el día {n}.', early: 'Apenas empezó.', next: 'En {days}: {thing}.', nextOne: 'Mañana: {thing}.',
     same: '¿Y {name} dice el mismo día?', sameNone: '¿Y tu media naranja dice el mismo día?', ask1: 'Preguntarle a {name}', ask0: 'Preguntar', you: 'Tu nombre', them: 'Su nombre', tell: '¿Cuándo empezamos tú y yo? Yo ya contesté. Ves mi respuesta en cuanto des la tuya.',
     wait: 'Esperando a {name}.', waitB: 'Se abre aquí en cuanto conteste.', turn: '{name} ya dijo qué día empezaron.', turnB: 'Te toca. Luego lo ves.', sealed: 'Hasta entonces, sellado.',
     equal: 'El mismo día.', equalB: 'Y sin ver.', apart: '{days} de diferencia.', unheard: 'Durante {days}, {a} tenía pareja. {b} no tenía idea.', owe: 'Son {secs} de besos para compensar.', oweMost: 'Dejémoslo en un minuto de besos.', hands: 'Son {secs} de la mano para compensar.', handsMost: 'Dejémoslo en un minuto de la mano.', pay: 'Compensarlo ya',
@@ -134,7 +134,7 @@ const day: UiTable<typeof en> = {
   pt: {
     docTitle: 'Em que dia vocês dois estão?', docLine: 'Escolha o dia em que começou: em que dia vocês estão, o que já superaram e se os dois dizem o mesmo dia.',
     ask: 'Em que dia vocês dois estão?', askB: 'Escolha o dia em que começou.', when: 'O dia em que começou', what: 'O que foi nesse dia?', why: { msg: 'A primeira mensagem', date: 'O primeiro encontro', kiss: 'O primeiro beijo', said: 'O dia em que ficou sério', met: 'O dia em que nos conhecemos' }, go: 'Mostra', no: 'Escolha um dia que já passou.',
-    day: 'Dia {n}', left: 'Faltam {n}.', than: 'Vocês já duraram mais que {thing}.', early: 'Acabou de começar.', next: 'Em {days}: {thing}.', nextOne: 'Amanhã: {thing}.',
+    day: 'Dia {n}', left: 'Faltam {n}.', than: 'Vocês já duraram mais que {thing}.', eve: 'Começamos {year} no dia {n}.', early: 'Acabou de começar.', next: 'Em {days}: {thing}.', nextOne: 'Amanhã: {thing}.',
     same: 'Será que {name} diz o mesmo dia?', sameNone: 'Será que o seu amor diz o mesmo dia?', ask1: 'Perguntar: {name}', ask0: 'Perguntar', you: 'Seu nome', them: 'O outro nome', tell: 'Quando foi que a gente começou? Eu já respondi. Você vê a minha resposta assim que der a sua.',
     wait: 'Esperando {name}.', waitB: 'Abre aqui no segundo em que a resposta chegar.', turn: '{name} já disse em que dia vocês começaram.', turnB: 'Sua vez. Aí você vê.', sealed: 'Lacrado até lá.',
     equal: 'O mesmo dia.', equalB: 'E ninguém espiou.', apart: '{days} de diferença.', unheard: 'Durante {days}, {a} estava namorando. {b} nem sabia.', owe: 'São {secs} de beijos para compensar.', oweMost: 'Digamos: um minuto de beijos.', hands: 'São {secs} de mãos dadas para compensar.', handsMost: 'Digamos: um minuto de mãos dadas.', pay: 'Compensar agora',
@@ -148,7 +148,7 @@ const day: UiTable<typeof en> = {
   'pt-PT': {
     docTitle: 'Em que dia vão vocês os dois?', docLine: 'Escolhe o dia em que começou: em que dia vão, o que já superaram e se os dois dizem o mesmo dia.',
     ask: 'Em que dia vão vocês os dois?', askB: 'Escolhe o dia em que começou.', when: 'O dia em que começou', what: 'O que foi nesse dia?', why: { msg: 'A primeira mensagem', date: 'O primeiro encontro', kiss: 'O primeiro beijo', said: 'O dia em que ficou oficial', met: 'O dia em que nos conhecemos' }, go: 'Mostra', no: 'Escolhe um dia que já passou.',
-    day: 'Dia {n}', left: 'Faltam {n}.', than: 'Já duraram mais do que {thing}.', early: 'Acabou de começar.', next: 'Daqui a {days}: {thing}.', nextOne: 'Amanhã: {thing}.',
+    day: 'Dia {n}', left: 'Faltam {n}.', than: 'Já duraram mais do que {thing}.', eve: 'Começamos {year} no dia {n}.', early: 'Acabou de começar.', next: 'Daqui a {days}: {thing}.', nextOne: 'Amanhã: {thing}.',
     same: 'E {name}, diz o mesmo dia?', sameNone: 'E a tua cara-metade, diz o mesmo dia?', ask1: 'Perguntar: {name}', ask0: 'Perguntar', you: 'O teu nome', them: 'O outro nome', tell: 'Quando é que começámos? Eu já respondi. Vês a minha resposta assim que deres a tua.',
     wait: 'À espera: {name}.', waitB: 'Abre aqui no segundo em que a resposta chegar.', turn: '{name} já disse em que dia começaram.', turnB: 'É a tua vez. Depois vês.', sealed: 'Selado até lá.',
     equal: 'O mesmo dia.', equalB: 'E ninguém espreitou.', apart: '{days} de diferença.', unheard: 'Durante {days}, {a} namorava. {b} não fazia ideia.', owe: 'São {secs} de beijos para compensar.', oweMost: 'Digamos: um minuto de beijos.', hands: 'São {secs} de mãos dadas para compensar.', handsMost: 'Digamos: um minuto de mãos dadas.', pay: 'Compensar já',

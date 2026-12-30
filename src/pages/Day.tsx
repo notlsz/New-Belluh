@@ -11,6 +11,7 @@ import Gap, { saidOf } from '../components/day/Gap';
 import { Guest1, lastDay, Ours } from '../components/day/Dinner';
 import { useSay } from '../components/day/useSay';
 import { usePost } from '../components/day/usePost';
+import { dayPost } from '../components/day/dayPost';
 import Title from '../components/front/Title';
 import OurBook, { type Ours as OurOwn } from '../components/day/Book';
 import Came from '../components/day/Came';
@@ -25,13 +26,11 @@ import { cameByInvite, day, isPlace, place as places, type Place } from '../lib/
 import { calendar, saveCalendar } from '../lib/day/ics';
 import { cameWith, letters, openBoth, openQuestion, ownLink, resultLink, sealBoth, tableId, type Book, type Both, type Envelope, type Invitation, type List, type Question, type Why } from '../lib/day/link';
 import { asked as askedAll, books, cameFrom, keepAsked, keepBook, keepCame, keepOwn, ourBook, own as keptDay, type Asked } from '../lib/day/keep';
-import { outlasted } from '../lib/day/things';
 import { dayNumber, localDate, TONES, type Tone } from '../lib/deck';
 import { nameFrom } from '../lib/invite';
 import { passOn } from '../lib/passOn';
 import { webOrigin } from '../lib/address';
 import { openTwo, setTwo } from '../lib/two';
-import { left } from '../lib/day/count';
 import { rememberCta, trackEvent } from '../services/analytics';
 import { go } from '../lib/go';
 import { hasSession } from '../site/routes';
@@ -86,7 +85,7 @@ const Day: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onGe
   const settle = (side: 0 | 1) => { if (!out) return; const x = side ? out.both.b : out.both.a; void day.settle(out.id, side); setD(x.d); setW(x.w); keepOwn({ d: x.d, w: x.w }); setNames(out.me === 1 ? [out.both.b.n, out.both.a.n] : [out.both.a.n, out.both.b.n]); trackEvent('day_settled', { side }); setStill(false); to('count'); setNote(W.settled); };
   const pay = () => { if (!out) return; setTwo({ me: out.both.a.n, them: out.both.b.n }); trackEvent('day_paid', { n: saidOf(say, out.both).n }); window.location.assign(at('/kiss')); };
   const cal = () => { saveCalendar(calendar(localDate(d)!, { big: say.big, url: ownLink(webOrigin(), at('/day'), d) }, new Date(), place).file); setNote(W.calSaid); trackEvent('day_calendar', {}); };
-  const picture = () => post.go(`day-${n}`, `${say.day(n)}. ${f(W.left, { n: num(left(n)) })} ${webOrigin()}${at('/day')}`, async k => { const all = outlasted(n, place, N), last = all[all.length - 1]; return (await import('../lib/day/print')).countPicture({ ...k, day: say.day(n), left: f(W.left, { n: num(left(n)) }), than: last ? f(W.than, { thing: last.name }) : W.early, pics: all.map(t => t.pic), bg: TONES.sky.bg }); });
+  const posting = localDate(d) ? dayPost(say, post, localDate(d)!) : { label: post.label, go: () => {} };
   const postGap = () => { if (!out) return; const t = saidOf(say, out.both), x = (s: Both['a']) => ({ name: s.n, date: say.long(localDate(s.d)!), why: s.w ? W.why[s.w] : '' }); void post.go('day-one', `${t.apart} ${t.under} ${webOrigin()}${at('/day')}`, async k => (await import('../lib/day/print')).gapPicture({ ...k, a: x(out.both.a), b: x(out.both.b), apart: t.apart, under: t.under, bg: [TONES.rose.bg, TONES.sky.bg] })); };
 
   const them = nameFrom(names[1]), bg = TONES[ON[where]].bg, line = note || post.note;
@@ -102,7 +101,7 @@ const Day: React.FC<{ onGetStarted: () => void; onLogin: () => void }> = ({ onGe
           {spot && spot.left > 0 ? <Here say={say} M={M} spot={spot} setSpot={setSpot} d={d} onTake={start}><button type="button" onClick={() => to('two')} className="word-link" data-testid="day-same">{asked && !asked.shut ? f(W.wait, { name: asked.them }) : them ? f(W.same, { name: them }) : W.sameNone}</button></Here> : <>
             {!asked?.shut && !(out && out.new) && <button type="button" onClick={() => to('two')} className="deck-btn w-full bg-slate-900 text-white hover:bg-black" data-testid="day-same">{asked ? f(W.wait, { name: asked.them }) : them ? f(W.same, { name: them }) : W.sameNone}</button>}
             <button type="button" onClick={() => to('book')} className={`deck-btn w-full ${asked?.shut || out?.new ? 'bg-slate-900 text-white hover:bg-black' : 'bg-white text-slate-900 hover:bg-slate-50'}`} data-testid="day-who">{B.ahead}</button></>}
-          <div className="day-links"><button type="button" onClick={() => void picture()} className="word-link" data-testid="day-picture">{post.label}</button><button type="button" onClick={() => to('more')} className="word-link" data-testid="day-more">{M.more}</button></div>
+          <div className="day-links"><button type="button" onClick={posting.go} className="word-link" data-testid="day-picture">{posting.label}</button><button type="button" onClick={() => to('more')} className="word-link" data-testid="day-more">{M.more}</button></div>
         </Count>}
         {where === 'more' && <More say={say} M={M} d={d} n={n} note={line} onLetter={() => to('letter')} onLock={() => to('lock')} onCal={cal} onLast={() => to('dinner')} onKeep={start} onAgain={() => to('ask')} onBack={() => to('count')} />}
         {where === 'book' && <OurBook say={say} M={M} B={B} d={d} names={names} setNames={setNames} post={post} ours={ours} onOurs={setOurs} onKeep={start} onRoom={setRoom} onCards={setCards} onBack={() => to('count')} />}

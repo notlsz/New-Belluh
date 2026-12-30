@@ -11,6 +11,7 @@ import Letter, { Outside, Received } from './Letter';
 import More from './More';
 import { useSay } from './useSay';
 import { usePost } from './usePost';
+import { dayPost } from './dayPost';
 import Title from '../front/Title';
 import { Big } from '../../lib/emoji3d';
 import aheadUi from '../../i18n/ui/dayAhead';
@@ -21,14 +22,13 @@ import ourUi from '../../i18n/ui/ourDays';
 import bookUi from '../../i18n/ui/dayBook';
 import everUi from '../../i18n/ui/ever';
 import { useUi } from '../../i18n';
-import { ahead, canBe, left } from '../../lib/day/count';
+import { ahead, canBe } from '../../lib/day/count';
 import { calendar, saveCalendar } from '../../lib/day/ics';
 import { ownLink, type Book } from '../../lib/day/link';
 import { dropLetter } from '../../lib/day/keep';
 import type { Kept } from '../../services/together';
 import { until } from '../../lib/day/letter';
 import { envelopeOf, ourLetters, type Ours as Mail } from '../../services/together';
-import { outlasted } from '../../lib/day/things';
 import { dateKey, dayNumber, localDate, TONES, type Tone } from '../../lib/deck';
 import { ems } from '../../lib/ems';
 import { webOrigin } from '../../lib/address';
@@ -54,7 +54,7 @@ const AheadDay: React.FC<{ me: string; them: string | null; one: Date | null; on
   const ask = (what: typeof THINGS[number] | 'all') => { if (!x) return; const how = what === 'all' ? A.askAll : what === 'dinner' ? A.askDinner : what === 'trip' ? A.askTrip : what === 'fun' ? A.askFun : them ? f(what === 'flowers' ? A.askFlowers : A.askGift, { name: them }) : `${A[what]}.`; trackEvent('day_ask', { what }); onClose(); onAsk(`${x.name}, ${say.full(x.on)}. ${how}`); };
   const save = async (v: string) => { setBusy(true); const ok = await onDayOne(v); setBusy(false); if (!ok) { setNote(W.trouble); return; } setD(v); setStill(false); trackEvent('day_said', { n: dayNumber(localDate(v)) ?? 0, from: 'home' }); go('count'); };
   const cal = () => { if (!start) return; saveCalendar(calendar(start, { big: say.big, url: ownLink(webOrigin(), say.at('/day'), d) }, new Date(), place).file); setNote(W.calSaid); trackEvent('day_calendar', { from: 'home' }); };
-  const picture = () => post.go(`day-${n}`, `${say.day(n)}. ${f(W.left, { n: num(left(n)) })} ${webOrigin()}${say.at('/day')}`, async k => { const all = outlasted(n, place, N), last = all[all.length - 1]; return (await import('../../lib/day/print')).countPicture({ ...k, day: say.day(n), left: f(W.left, { n: num(left(n)) }), than: last ? f(W.than, { thing: last.name }) : W.early, pics: all.map(t => t.pic), bg: TONES.sky.bg }); });
+  const posting = start ? dayPost(say, post, start) : { label: post.label, go: () => {} };
   const floor: Tone = at === 'count' || at === 'more' ? 'sky' : at === 'last' ? 'mint' : at === 'coming' ? TONE[pick % TONE.length] : at === 'book' ? 'butter' : at === 'envelope' ? 'rose' : at === 'lock' ? tone : 'butter', line = note || post.note, here = x ? on.filter(o => o.date === x.key) : [], waits = x ? (letters?.all ?? []).filter(l => l.on === x.key && !l.read) : [], env = mail && envelopeOf(mail, me, them ?? '');
   const ours = useMemo<OurOwn | null>(() => (book.kept ? { ...book.kept, a: names[0], b: names[1], mine: [], at: 0 } : null), [book.kept, names]);
   const inside = letters && them ? { keep: async (e: { id: string; mine: string; key: string; day: number }) => { const ok = await ourLetters.keep(e); if (ok) letters.changed(); return ok; }, hold: f(O.hold, { name: them }), sent: f(O.inside, { name: them }), done: T.gotIt } : undefined;
@@ -68,7 +68,7 @@ const AheadDay: React.FC<{ me: string; them: string | null; one: Date | null; on
         {line && <p className="day-note" role="status">{line}</p>}
         <button type="button" onClick={() => { setPick(0); go('coming'); }} className="deck-btn w-full bg-slate-900 text-white hover:bg-black" data-testid="day-coming-up">{days[0] ? `${days[0].name}: ${away(days[0].on).toLocaleLowerCase(tag)}` : A.coming}</button>
         <button type="button" onClick={() => go('book')} className="deck-btn w-full bg-white text-slate-900 hover:bg-slate-50" data-testid="day-who">{B.ahead}</button>
-        <div className="day-links"><button type="button" onClick={() => void picture()} className="word-link">{post.label}</button><button type="button" onClick={() => go('more')} className="word-link" data-testid="day-more">{M.more}</button></div>
+        <div className="day-links"><button type="button" onClick={posting.go} className="word-link" data-testid="day-picture">{posting.label}</button><button type="button" onClick={() => go('more')} className="word-link" data-testid="day-more">{M.more}</button></div>
       </Count>}
       {at === 'coming' && <div className="day-in is-coming">
         <div className="day-tabs" role="tablist" aria-label={A.coming}>{days.map((v, i) => <button key={v.key} type="button" role="tab" aria-selected={i === pick} onClick={() => setPick(i)}>{v.name}</button>)}</div>

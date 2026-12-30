@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: '選一下開始的那天，看看今天是第幾天、你們已經比什麼還久，還有兩個人說的是不是同一天。',
     ask: '你們在一起第幾天了？', askB: '選一下開始的那天。', when: '開始的那天', what: '那天是什麼日子？', why: { msg: '第一則訊息', date: '第一次約會', kiss: '第一次接吻', said: '正式在一起', met: '認識的那天' }, go: '看看', no: '請選一個已經過去的日子。',
-    day: '第{n}天', left: '還有{n}天。', than: '你們已經比{thing}還久。', early: '才剛開始而已。', next: '再過{n}天：{thing}。', nextOne: '明天：{thing}。',
+    day: '第{n}天', left: '還有{n}天。', than: '你們已經比{thing}還久。', eve: '{year}，從第{n}天開始。', early: '才剛開始而已。', next: '再過{n}天：{thing}。', nextOne: '明天：{thing}。',
     same: '{name}說的會是同一天嗎？', sameNone: '對方說的會是同一天嗎？', ask1: '問{name}', ask0: '問問看', tell: '我們是哪天開始的？我已經答了。你答完馬上就看得到。',
     wait: '等{name}回答。', waitB: '一答完，這裡馬上打開。', turn: '{name}已經說了你們是哪天開始的。', turnB: '換你說。說完就看得到。', sealed: '在那之前先封著。',
     equal: '同一天。', equalB: '而且兩個人都沒偷看。', apart: '差了{n}天。', unheard: '有{n}天，{a}已經在談戀愛了，{b}還不知道。', owe: '補償方式：親{n}秒。', oweMost: '就算親一分鐘吧。', hands: '補償方式：牽手{n}秒。', handsMost: '就算牽手一分鐘吧。', pay: '來補償',

@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Pilih hari ia bermula. Lihat kamu berdua dah hari ke berapa, dah lebih lama daripada apa, dan sama ada kamu berdua sebut hari yang sama.',
     ask: 'Kamu berdua dah hari ke berapa?', askB: 'Pilih hari ia bermula.', when: 'Hari ia bermula', what: 'Hari apa itu?', why: { msg: 'Mesej pertama', date: 'Pertama kali keluar bersama', kiss: 'Pertama kali keluar bersama', said: 'Hari kami rasmi', met: 'Hari kami bertemu' }, go: 'Tunjukkan', no: 'Pilih hari yang dah berlalu.',
-    day: 'Hari ke-{n}', left: 'Tinggal {n} lagi.', than: 'Kamu berdua dah lebih lama daripada {thing}.', early: 'Baru saja bermula.', next: '{days} lagi: {thing}.', nextOne: 'Esok: {thing}.',
+    day: 'Hari ke-{n}', left: 'Tinggal {n} lagi.', than: 'Kamu berdua dah lebih lama daripada {thing}.', eve: 'Kami mulakan {year} pada hari ke-{n}.', early: 'Baru saja bermula.', next: '{days} lagi: {thing}.', nextOne: 'Esok: {thing}.',
     same: 'Adakah {name} sebut hari yang sama?', sameNone: 'Adakah pasangan awak sebut hari yang sama?', ask1: 'Tanya {name}', ask0: 'Tanya', tell: 'Bila sebenarnya kita bermula? Saya dah jawab. Awak boleh lihat sebaik saja awak jawab juga.',
     wait: 'Menunggu {name}.', waitB: 'Terbuka di sini sebaik saja dijawab.', turn: '{name} dah jawab bila kamu berdua bermula.', turnB: 'Jawab dulu. Baru boleh lihat.', sealed: 'Dimeterai sampai saat itu.',
     equal: 'Hari yang sama.', equalB: 'Dan tiada siapa mengintai.', apart: 'Beza {days}.', unheard: 'Selama {days}, {a} dah rasa berdua. {b} belum tahu.', owe: 'Gantinya, genggam tangan {secs}.', oweMost: 'Kira saja seminit genggam tangan.', hands: 'Gantinya, genggam tangan {secs}.', handsMost: 'Kira saja seminit genggam tangan.', pay: 'Tebus sekarang',

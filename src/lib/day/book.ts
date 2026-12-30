@@ -54,3 +54,9 @@ export function numberAt(ms: number, s: { falls: Fall[]; last: Entry[]; ms: numb
   for (let i = 1; i < stops.length; i++) if (ms < stops[i].at) { const a = stops[i - 1], b = stops[i], p = (ms - a.at) / Math.max(1, b.at - a.at), slow = i === stops.length - 1 ? 1 - (1 - p) ** 3 : p; return Math.max(1, Math.floor(a.days + (b.days - a.days) * slow)); }
   return stops[stops.length - 1].days;
 }
+
+/** New Year's Eve in the room: the last ten seconds of the year, 10 to 1, and 0 while the new one is looked at. Null for the rest of it. `next`: when to look again. */
+export const eveOf = (now: Date): { at: number | null; next: number } => {
+  const y = now.getFullYear(), left = +new Date(y + 1, 0, 1) - +now, since = +now - +new Date(y, 0, 1);
+  return since < 12_000 ? { at: 0, next: 12_000 - since } : left <= 10_000 ? { at: Math.ceil(left / 1000), next: left % 1000 || 1000 } : { at: null, next: Math.min(left - 10_000, 3_600_000) };
+};

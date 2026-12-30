@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Chọn ngày bắt đầu. Xem hai bạn đang ở ngày thứ mấy, đã bên nhau lâu hơn những gì, và hai người có nói cùng một ngày không.',
     ask: 'Hai bạn đang ở ngày thứ mấy?', askB: 'Chọn ngày bắt đầu.', when: 'Ngày bắt đầu', what: 'Hôm đó có gì?', why: { msg: 'Tin nhắn đầu tiên', date: 'Buổi hẹn đầu tiên', kiss: 'Nụ hôn đầu tiên', said: 'Ngày chính thức quen nhau', met: 'Ngày gặp nhau' }, go: 'Cho xem', no: 'Chọn một ngày đã qua nhé.',
-    day: 'Ngày thứ {n}', left: 'Còn {n} ngày.', than: 'Hai bạn đã bên nhau lâu hơn {thing}.', early: 'Chỉ mới bắt đầu thôi.', next: 'Còn {days} nữa: {thing}.', nextOne: 'Ngày mai: {thing}.',
+    day: 'Ngày thứ {n}', left: 'Còn {n} ngày.', than: 'Hai bạn đã bên nhau lâu hơn {thing}.', eve: 'Tụi mình bước vào năm {year} ở ngày thứ {n}.', early: 'Chỉ mới bắt đầu thôi.', next: 'Còn {days} nữa: {thing}.', nextOne: 'Ngày mai: {thing}.',
     same: '{name} có nói cùng ngày không?', sameNone: 'Người ấy có nói cùng ngày không?', ask1: 'Hỏi {name}', ask0: 'Hỏi thử', tell: 'Tụi mình bắt đầu từ ngày nào nhỉ? Bên này trả lời rồi. Trả lời xong là xem được.',
     wait: 'Đang chờ {name}.', waitB: 'Trả lời xong là mở ra ngay tại đây.', turn: '{name} đã nói ngày hai bạn bắt đầu.', turnB: 'Tới lượt bạn. Nói rồi sẽ thấy.', sealed: 'Niêm phong đến lúc đó.',
     equal: 'Cùng một ngày.', equalB: 'Mà không ai nhìn trước cả.', apart: 'Lệch nhau {days}.', unheard: 'Suốt {days}, {a} đã có người yêu. {b} thì chưa hay biết.', owe: 'Phải bù bằng {secs} hôn nhau.', oweMost: 'Thôi tính tròn một phút hôn nhau.', hands: 'Phải bù bằng {secs} nắm tay.', handsMost: 'Thôi tính tròn một phút nắm tay.', pay: 'Bù ngay',

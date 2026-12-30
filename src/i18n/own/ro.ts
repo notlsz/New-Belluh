@@ -63,7 +63,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Alege ziua în care a început. Vezi în a câta zi sunteți, ce a ținut mai puțin decât voi și dacă spuneți aceeași zi.',
     ask: 'În a câta zi sunteți?', askB: 'Alege ziua în care a început.', when: 'Ziua în care a început', what: 'Ce a fost atunci?', why: { msg: 'Primul mesaj', date: 'Prima întâlnire', kiss: 'Primul sărut', said: 'Ziua în care a devenit oficial', met: 'Ziua în care ne-am cunoscut' }, go: 'Arată', no: 'Alege o zi care a trecut deja.',
-    day: 'Ziua {n}', left: 'Mai sunt {n}.', than: 'Ați ținut deja mai mult decât {thing}.', early: 'Abia a început.', next: 'Peste {days}: {thing}.', nextOne: 'Mâine: {thing}.',
+    day: 'Ziua {n}', left: 'Mai sunt {n}.', than: 'Ați ținut deja mai mult decât {thing}.', eve: 'Începem {year} în ziua {n}.', early: 'Abia a început.', next: 'Peste {days}: {thing}.', nextOne: 'Mâine: {thing}.',
     same: 'Spune și {name} aceeași zi?', sameNone: 'Spune și jumătatea ta aceeași zi?', ask1: 'Întrebare pentru {name}', ask0: 'Întreabă', tell: 'Când a început la noi? Eu am spus ziua mea. O vezi imediat ce o spui și tu.',
     wait: 'Urmează {name}.', waitB: 'Se deschide aici imediat ce vine răspunsul.', turn: '{name} a spus în ce zi a început.', turnB: 'Spune-o pe a ta. Apoi vezi.', sealed: 'Sigilat până atunci.',
     equal: 'Aceeași zi.', equalB: 'Și fără să trageți cu ochiul.', apart: 'Diferență: {days}.', unheard: 'Timp de {days}, {a} avea o relație. {b} încă nu aflase.', owe: 'Se repară cu {secs} de sărutat.', oweMost: 'Să zicem un minut de sărutat.', hands: 'Se repară cu {secs} de ținut de mână.', handsMost: 'Să zicem un minut de ținut de mână.', pay: 'Repară',

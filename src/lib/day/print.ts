@@ -43,6 +43,15 @@ export async function gapPicture(p: { a: { name: string; date: string; why: stri
     const y = put(c, p.apart, { y: 900, at: W / 2, w: W - 130, max: 190, min: 84, lines: 1 }, p); put(c, p.under, { y: y + 70, at: W / 2, w: W - 190, max: 76, min: 44, lines: 6, low: 1690 }, p); mark(c, p.foot); return await out(cv);
   } catch { return null; }
 }
+/** One sentence as large as a story takes it, with everything they've outlasted under it. In Japanese and Chinese it breaks at its pause. */
+export async function linePicture(p: { line: string; pics: string[]; bg: string; foot: string } & Look): Promise<Blob | null> {
+  try {
+    const { cv, c } = await sheet(p.bg, p.line, p), said = square(p.line) && !/[\uac00-\ud7af]/.test(p.line) ? p.line.split(/(?<=[、，])/) : null; let y = 200;
+    if (said) { let px = 230; for (; px > 70; px -= 2) { face(c, p.line, px, 'big', p); if (said.every(l => c.measureText(l).width <= W - 130)) break; } for (const l of said) y = put(c, l, { y: y + 10, at: W / 2, w: W - 120, max: px, min: px, lines: 1 }, p); }
+    else y = put(c, p.line, { y, at: W / 2, w: W - 140, max: 236, min: 90, lines: 4, low: 1010 }, p);
+    await heap(c, p.pics, Math.max(y + 40, 960), 1712); mark(c, p.foot); return await out(cv);
+  } catch { return null; }
+}
 /** An invitation, like the ones on a fridge */
 export async function invitePicture(p: { save: string; names: string; week: string; date: string; day: string; bg: string; paper: string; foot: string } & Look): Promise<Blob | null> {
   try {

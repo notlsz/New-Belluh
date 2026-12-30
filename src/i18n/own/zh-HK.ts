@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: '揀返開始嗰日，睇下今日第幾日、你哋已經耐過啲乜，仲有兩個人講嘅係咪同一日。',
     ask: '你哋今日第幾日？', askB: '揀返開始嗰日。', when: '開始嗰日', what: '嗰日係咩日子？', why: { msg: '第一個訊息', date: '第一次約會', kiss: '第一次錫', said: '正式拍拖', met: '識咗嗰日' }, go: '睇下', no: '揀個已經過咗嘅日子。',
-    day: '第{n}日', left: '仲有{n}日。', than: '你哋已經耐過{thing}。', early: '啱啱開始咋。', next: '再過{n}日：{thing}。', nextOne: '聽日：{thing}。',
+    day: '第{n}日', left: '仲有{n}日。', than: '你哋已經耐過{thing}。', eve: '{year}，由第{n}日開始。', early: '啱啱開始咋。', next: '再過{n}日：{thing}。', nextOne: '聽日：{thing}。',
     same: '{name}會唔會講同一日？', sameNone: '對方會唔會講同一日？', ask1: '問{name}', ask0: '問下', tell: '我哋係邊日開始㗎？我答咗喇。你一答完就睇到。',
     wait: '等緊{name}答。', waitB: '一答完，呢度即刻開。', turn: '{name}已經講咗你哋係邊日開始。', turnB: '到你講。講完就睇到。', sealed: '之前封住先。',
     equal: '同一日。', equalB: '而且兩個都冇偷睇。', apart: '差咗{n}日。', unheard: '有{n}日，{a}已經拍緊拖，{b}仲未知。', owe: '補償：錫{n}秒。', oweMost: '當錫一分鐘啦。', hands: '補償：拖手{n}秒。', handsMost: '當拖手一分鐘啦。', pay: '即刻補償',

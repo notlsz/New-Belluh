@@ -63,7 +63,7 @@ const w: OwnWords = {
   day: {
     docLine: 'Wybierz dzień, w którym się zaczęło. Zobacz, który to wasz dzień, od czego trwacie już dłużej i czy podajecie tę samą datę.',
     ask: 'Który to wasz dzień?', askB: 'Wybierz dzień, w którym się zaczęło.', when: 'Dzień, w którym się zaczęło', what: 'Co to było?', why: { msg: 'Pierwsza wiadomość', date: 'Pierwsza randka', kiss: 'Pierwszy pocałunek', said: 'Od tego dnia oficjalnie', met: 'Pierwsze spotkanie' }, go: 'Pokaż', no: 'Wybierz dzień, który już był.',
-    day: 'Dzień {n}', left: 'Zostało {n}.', than: 'Trwacie już dłużej niż {thing}.', early: 'To dopiero początek.', next: 'Za {days}: {thing}.', nextOne: 'Jutro: {thing}.',
+    day: 'Dzień {n}', left: 'Zostało {n}.', than: 'Trwacie już dłużej niż {thing}.', eve: 'Rok {year} zaczynamy w dniu {n}.', early: 'To dopiero początek.', next: 'Za {days}: {thing}.', nextOne: 'Jutro: {thing}.',
     same: 'Czy {name} powie ten sam dzień?', sameNone: 'Czy druga połówka powie ten sam dzień?', ask1: 'Zapytaj: {name}', ask0: 'Zapytaj', tell: 'Kiedy to się u nas zaczęło? Mój dzień już jest zapisany. Zobaczysz go, jak tylko podasz swój.',
     wait: 'Teraz kolej: {name}.', waitB: 'Otworzy się tutaj, gdy tylko przyjdzie odpowiedź.', turn: '{name} już wie, którego dnia się zaczęło.', turnB: 'Podaj swój dzień. Wtedy zobaczysz.', sealed: 'Do tego czasu zapieczętowane.',
     equal: 'Ten sam dzień.', equalB: 'I to bez podglądania.', apart: 'Różnica: {days}.', unheard: 'Przez {days} {a} jest już w związku. {b} jeszcze o tym nie wie.', owe: 'Do odrobienia: {secs} całowania.', oweMost: 'Niech będzie minuta całowania.', hands: 'Do odrobienia: {secs} za rękę.', handsMost: 'Niech będzie minuta za rękę.', pay: 'Odrób to',
