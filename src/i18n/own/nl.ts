@@ -59,5 +59,23 @@ const w: OwnWords = {
     full: 'Er zijn er hier al twee.', off: 'Geen verbinding. We proberen het opnieuw.', back: 'Toch in dezelfde kamer', link: '{name} is ver weg en laat niet los.',
     linkOne: 'Iemand is ver weg en laat niet los.', post: 'Dit zijn wij, hand in hand op afstand. En jij, met wie?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Kies de dag waarop het begon. Zie de hoeveelste dag het voor jullie is, waar jullie al langer duren dan, en of jullie allebei dezelfde dag zeggen.',
+    ask: 'De hoeveelste dag is het voor jullie?', askB: 'Kies de dag waarop het begon.', when: 'De dag waarop het begon', what: 'Wat was het?', why: { msg: 'Eerste berichtje', date: 'Eerste date', kiss: 'Eerste kus', said: 'Toen was het aan', met: 'De dag dat we elkaar ontmoetten' }, go: 'Laat zien', no: 'Kies een dag die al geweest is.',
+    day: 'Dag {n}', left: 'Nog {n} te gaan.', than: 'Jullie duren al langer dan {thing}.', early: 'Het is nog maar net begonnen.', next: 'Over {days}: {thing}.', nextOne: 'Morgen: {thing}.',
+    same: 'Zegt {name} dezelfde dag?', sameNone: 'Zegt de ander dezelfde dag?', ask1: 'Vraag het aan {name}', ask0: 'Vraag het', tell: 'Wanneer is het tussen ons begonnen? Ik heb mijn dag al gezegd. Je ziet hem zodra jij de jouwe zegt.',
+    wait: 'Wachten op {name}.', waitB: 'Het gaat hier open zodra het antwoord er is.', turn: '{name} heeft gezegd op welke dag het begon.', turnB: 'Zeg de jouwe. Dan zie je het.', sealed: 'Tot dan verzegeld.',
+    equal: 'Dezelfde dag.', equalB: 'En niemand heeft gespiekt.', apart: '{days} verschil.', unheard: 'Bij {a} was het al {days} aan. {b} wist nog van niks.', owe: 'Dat is {secs} kussen om het goed te maken.', oweMost: 'Laten we zeggen: een minuut kussen.', hands: 'Dat is {secs} hand in hand om het goed te maken.', handsMost: 'Laten we zeggen: een minuut hand in hand.', pay: 'Maak het goed',
+    from: 'Vanaf welke dag tellen jullie dan?', settled: 'Afgesproken.', back: 'Stuur het naar {name}', result: '{a} zegt {x}. {b} zegt {y}.',
+    end: 'Dag {last} is een {weekday}.', endB: '{date}. Hou hem vrij.', invite: 'Nodig mensen uit', save: 'Hou deze dag vrij', text: 'Hou {date} vrij. Dat is onze dag {last}. Kom je ook?',
+    dinner: 'Etentje op {date}.', dinnerB: 'Het is hun dag {last}. Kom je ook?', yes: 'Ik ben erbij', bring: 'Wat neem je mee?', put: 'Zet me op de lijst', seen: 'Tot dan.', coming: 'Er komen er {n}', one: 'Er komt er één', none: 'Nog niemand. Er is tijd.', and: 'En jullie? De hoeveelste dag is het?', more: 'Nodig meer mensen uit', off: 'Haal {name} van de lijst', full: 'De tafel zit vol.',
+    things: ['een taart', 'de muziek', 'pizza', 'ijsblokjes', 'kaarsen', 'koffie', 'de kat', 'bloemen', 'kaas', 'vuurwerk', 'een gitaar', 'popcorn'],
+    cal: 'Zet onze grote dagen in mijn agenda', calYear: '{n} jaar', calYearOne: 'Eén jaar', calSaid: 'Opgeslagen. Open het, en ze staan in je agenda.', safe: 'Geen account. Er gaat niets van je telefoon tot je het verstuurt, en dan is het verzegeld.', again: 'Opnieuw', gone: 'Deze is opgeborgen.',
+  },
+  things: {
+    all: ['de langste tennispartij ooit', 'een open pak melk', 'de eerste reis naar de maan en terug', 'de Spelen van Parijs', 'een hele februari', 'het laatste WK', 'een reis om de wereld in tachtig dagen', 'een pompoen, van zaadje tot oogst', 'een jaar op Venus', 'een heel rondje om de zon', 'de bouw van het Empire State Building', 'het langste verblijf in de ruimte', 'een jaar op Mars', 'de bouw van de Eiffeltoren', 'de eerste zeereis om de wereld', 'het wachten van het ene WK op het andere', 'de bouw van de Golden Gate Bridge', 'de bouw van de Burj Khalifa', 'The Beatles', 'de vlucht naar Pluto', 'alle tien de seizoenen van Friends', 'de bouw van het operahuis van Sydney', 'de iPod', 'de Berlijnse Muur', 'een jaar op Saturnus', 'de Concorde', 'een heel rondje van de komeet van Halley'],
+    here: 'noordzuid:de bouw van de Noord/Zuidlijn|belgium:de 541 dagen dat België geen regering had',
+  },
 };
 export default w;

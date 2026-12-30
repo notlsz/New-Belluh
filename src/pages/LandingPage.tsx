@@ -1,5 +1,5 @@
 // belluh.com. One thought from top to bottom: a dating app is about day 1, and this is for the days after. A night out and one
-// line on it; the word nobody can say today and what saying it costs; ten seconds to draw each other and the wall it hangs on; two people as one face and how to become one of them; two names, and from there on it's about them (Names.tsx); a
+// line on it; what day they're on, answered in a second; two thumbs and a kiss; the word nobody can say today and what saying it costs; ten seconds to draw each other and the wall it hangs on; two people as one face and how to become one of them; two names, and from there on it's about them (Names.tsx); a
 // deck of the days after; who's the better half. Then what
 // she does (the night you forgot, a date a week, the days between), a minute of film, the ordinary Tuesdays and what she notices
 // when they go quiet, the photos you already have and where they stay, texting her, the science, one price for two. The order
@@ -14,6 +14,8 @@ import dates from '../i18n/ui/datesLanding';
 import deckUi from '../i18n/ui/deck';
 import logoStrip from '../i18n/ui/logoStrip';
 import science from '../i18n/ui/science';
+import everUi from '../i18n/ui/ever';
+import { LAST } from '../lib/day/count';
 import { ORGANIZATIONS } from '../data/organizations';
 import BelluhFilm from '../components/BelluhFilm';
 import GiftSection from '../components/GiftSection';
@@ -31,6 +33,7 @@ import HeroPhoto from '../components/front/HeroPhoto';
 import KissIt from '../components/front/KissIt';
 import TwoHalves from '../components/front/TwoHalves';
 import ForAll from '../components/front/ForAll';
+import DayIt from '../components/front/DayIt';
 import DayZero from '../components/front/DayZero';
 import Names from '../components/front/Names';
 import Colors from '../components/front/Colors';
@@ -65,7 +68,7 @@ const LEAD = 'text-[18px] md:text-[1.3rem] leading-[1.5] text-slate-600 [text-wr
 interface Props { onGetStarted: () => void; onLogin: () => void; onTry: () => void }
 
 const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin, onTry }) => {
-  const { d, f, country, lang, textApps } = useI18n();
+  const { d, f, num, tag, country, lang, textApps } = useI18n(), E = useUi(everUi);
   const T = useUi(hero), L = useUi(dates), K = useUi(deckUi), LS = useUi(logoStrip), SC = useUi(science), app = leadingApp(country, lang);
   const price = usePrices(), says = { apps: textApps, month: price.month, year: price.year };
   // The weekly date is the last of the questions in the list (the help center counts them) and the third one asked
@@ -90,7 +93,9 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin, onTry }) => {
         links={[{ label: d.nav.inside, onClick: () => go('/inside') }, { label: d.nav.pricing, onClick: () => show('pricing'), section: 'pricing' }, { label: d.nav.faq, onClick: () => show('faq'), section: 'faq' }]}
         onHome={() => window.scrollTo({ top: 0, behavior: 'smooth' })} onLogin={onLogin} onGetStarted={start('nav')} />
 
-      <HeroPhoto onKiss={() => { trackEvent('kiss_cta', { from: 'hero' }); go('/kiss'); }} onStart={start('hero')} onTry={() => { trackEvent('try_cta', { from: 'hero' }); onTry(); }} />
+      <HeroPhoto onDay={() => { trackEvent('day_cta', { from: 'hero' }); go('/day'); }} onStart={start('hero')} onTry={() => { trackEvent('try_cta', { from: 'hero' }); onTry(); }} />
+
+      <DayIt />
 
       <KissIt />
 
@@ -188,6 +193,8 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin, onTry }) => {
                     </div>
                   </div>
                   <ul className="mt-9 grid gap-x-10 gap-y-3.5 md:grid-cols-2">{duo.items.map(it => <li key={it} className="flex items-start gap-3 text-[17px] leading-snug text-slate-800"><Check size={20} className="shrink-0 mt-px" /><span className="[text-wrap:pretty]">{it}</span></li>)}</ul>
+                  <p className="mt-10 font-display text-[1.75rem] md:text-[2.3rem] leading-[1.08] text-slate-900 [text-wrap:balance]" data-testid="ever">{full(f(E.or, { price: price.ever, last: num(LAST) }).replace(/^./, c => c.toLocaleUpperCase(tag)))}</p>
+                  <p className="mt-2.5 text-[17px] leading-snug text-slate-600 max-w-xl [text-wrap:pretty]">{price.aDay ? full(f(E.aDay, { price: price.aDay })) : ''}{E.note}</p>
                 </div>
                 <div className="season-stub flex flex-col items-center justify-center text-center px-6 py-9 md:px-7">
                   <p className="font-display text-[3rem] md:text-[3.7rem] leading-[.98] text-slate-900">{K.admit}<br />{K.two}</p>

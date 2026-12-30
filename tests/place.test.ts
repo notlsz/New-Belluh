@@ -66,7 +66,7 @@ test('two people who could live there, and the evening they forgot', () => {
 });
 
 test('a language only the games speak has three pages, and everything else opens in English', () => {
-  assert.equal(OWNS.length, 17); assert.equal(OWN_LOCALES.length, 17); assert.deepEqual(OWN_PAGES, ['/word', '/dare', '/kiss']);
+  assert.equal(OWNS.length, 17); assert.equal(OWN_LOCALES.length, 17); assert.deepEqual(OWN_PAGES, ['/word', '/dare', '/kiss', '/day']);
   for (const l of OWN_LOCALES) { assert.equal(splitPath(`${l.prefix}/word`).locale.own, l.own); assert.equal(splitPath(`${l.prefix}/dare`).page, '/dare'); assert.equal(pathIn('/word', l), `${l.prefix}/word`); assert.equal(pathIn('/privacy', l), '/privacy'); assert.notEqual(splitPath(`${l.prefix}/about`).locale.own, l.own); }
   assert.equal(ownOf(['nl-NL', 'en']), 'nl'); assert.equal(ownOf(['en-NL', 'nl']), null, 'somebody who reads English first is asked in English'); assert.equal(ownOf(['no']), 'nb'); assert.equal(ownOf(['nn-NO']), 'nb'); assert.equal(ownOf(['iw']), 'he'); assert.equal(ownOf(['zh-CN']), null); assert.equal(ownOf(['zh-Hant']), 'zh-TW'); assert.equal(ownOf(['zh-HK']), 'zh-HK'); assert.equal(ownOf(['zh-Hant-MO']), 'zh-HK'); assert.equal(ownOf(['fi']), null);
   assert.equal(detect(['en-NL', 'nl'], 'Europe/Amsterdam').lang, 'en');

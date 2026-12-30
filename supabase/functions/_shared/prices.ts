@@ -27,7 +27,18 @@ const DUO: Record<string, number> = {
   PH: 549, PE: 44.9, KE: 1299, NG: 9900, BD: 799,
 };
 
-export interface Duo { country: string; currency: string; month: number; year: number }
+/** Duo until day 999,999, paid once: about what twelve months cost. Where a small coin a day comes to that, it's exactly that, a day for a year, and then nothing (`aDay`). */
+const EVER: Record<string, number> = {
+  US: 365, CA: 480, AU: 540, NZ: 575, CH: 365, NO: 3650, DK: 2400, IL: 1190,
+  GB: 275, IE: 325, DE: 300, FR: 300, NL: 300, BE: 300, AT: 300, FI: 300, SE: 3650, SG: 365, HK: 2190, AE: 950,
+  IT: 240, ES: 240, PT: 205, GR: 205, JP: 36500, KR: 365000, SA: 830, MX: 3650,
+  PL: 730, CZ: 4800, HU: 73000, RO: 730, TW: 5900, CL: 155900,
+  BR: 730, CO: 479000, TR: 4800, ZA: 2630, MY: 599, TH: 3650, VN: 2750000, KZ: 59900,
+  IN: 7300, ID: 1550000, EG: 3650,
+  PH: 6600, PE: 540, KE: 15600, NG: 119000, BD: 9600,
+};
+
+export interface Duo { country: string; currency: string; month: number; year: number; ever: number; /** What `ever` is a day, for a year, where that's a coin people have */ aDay: number | null }
 export const currencyOf = (country: string): string => MONEY[country]?.[0] ?? 'USD';
 
 /** The year, rounded the way prices are written there: $179.99, ¥17,400, R$359.40 → R$359.90 */
@@ -37,9 +48,11 @@ function yearly(month: number, currency: string): number {
   const ending = Math.round((month % 1) * 100) / 100;                    // .99, .90 or .98, as the month ends
   return Math.round((Math.ceil(six) - 1 + ending) * 100) / 100;
 }
+/** Coins and small notes: what somebody may well have in a pocket */
+const COINS = new Set([1, 2, 10, 20, 100, 200, 1000]);
 export function duoIn(country: string): Duo {
   const c = DUO[country] && MONEY[country] ? country : 'US', currency = currencyOf(c);
-  return { country: c, currency, month: DUO[c], year: yearly(DUO[c], currency) };
+  return { country: c, currency, month: DUO[c], year: yearly(DUO[c], currency), ever: EVER[c], aDay: COINS.has(EVER[c] / 365) ? EVER[c] / 365 : null };
 }
 
 /** An amount the way it's written there: $29.99, 24,99 €, ¥2,900, R$ 59,90. No cents when there are none, and dollars

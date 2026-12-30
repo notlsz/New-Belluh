@@ -396,6 +396,21 @@ test('Payments on: two dates are on us, then Duo; one pays and both are covered;
   assert.equal((await hook(event)).status, 200); assert.equal((await pay(sam, 'status')).pay.duo, false, 'what Stripe says when asked, not what the event claims');
 });
 
+test('Until day 999,999: paid once, theirs for good, what they had by the month isn’t renewed, and money given back ends it', async () => {
+  const [sam, maya, zoe] = [...await couple(['Sam', 'Maya']), ...(await couple(['Zoe', 'Kim'])).slice(0, 1)], pay = (p, action, more) => p.call(action, more, 'belluh-pay'), at = path => fetch(`http://127.0.0.1:3002/stripe/${path}`, { method: 'POST' }).then(r => r.json());
+  const hook = event => { const body = JSON.stringify(event), t = Math.floor(Date.now() / 1000); return fetch(`${URL_}/functions/v1/stripe-webhook`, { method: 'POST', body, headers: { 'stripe-signature': `t=${t},v1=${crypto.createHmac('sha256', 'whsec_local').update(`${t}.${body}`).digest('hex')}` } }); };
+  const first = (await pay(maya, 'status')).pay; assert.equal(first.ever, '$365'); assert.equal(first.aDay, '$1');
+  // Maya has it by the month; Sam makes it last
+  const month = (await pay(maya, 'checkout', { every: 'month' })).url.split('/').at(-1), { subscription } = await at(`__pay/${month}`); assert.equal((await pay(maya, 'done', { session: month })).pay.every, 'month');
+  const { url } = await pay(sam, 'checkout', { every: 'ever' }), cs = url.split('/').at(-1), sent = JSON.parse(log().trim().split('\n').filter(l => l.includes('checkout/sessions') && l.includes('"POST"')).at(-1)).stripe; assert.deepEqual([sent.mode, sent['line_items[0][price_data][unit_amount]'], sent['line_items[0][price_data][product]'], sent['line_items[0][price_data][recurring][interval]']], ['payment', '36500', 'belluh_ever', undefined]);
+  assert.equal((await pay(sam, 'done', { session: cs })).pay.every, 'month', 'not before it is paid'); const { charge } = await at(`__pay/${cs}`); assert.equal((await pay(zoe, 'done', { session: cs })).pay.duo, false, 'somebody else’s checkout'); let his = (await pay(sam, 'done', { session: cs })).pay; assert.deepEqual([his.duo, his.every, his.paid, his.until, his.mine], [true, 'ever', '$365', null, true]); assert.equal((await pay(sam, 'done', { session: cs })).pay.duo, true, 'looked at twice, it’s one');
+  const hers = (await pay(maya, 'status')).pay; assert.deepEqual([hers.duo, hers.every, hers.mine], [true, 'ever', false]); assert.equal((await must(service.from('subscriptions').select('ending').eq('id', subscription).single())).ending, true, 'nobody pays twice'); assert.deepEqual(await pay(maya, 'checkout', { every: 'ever' }), { already: true }); assert.deepEqual(await pay(maya, 'checkout', { every: 'year' }), { already: true });
+  assert.equal((await pay(sam, 'stop')).status, 404, 'there’s nothing to stop'); assert.match((await pay(sam, 'portal')).url, /^https:\/\/billing\.stripe\.com/, 'but there’s a receipt'); assert.equal((await must(service.from('subscriptions').select('id').eq('payer', sam.id))).length, 1);
+  // The webhook alone is enough, and money that went back, all of it, takes it with it
+  const other = (await pay(zoe, 'checkout', { every: 'ever' })).url.split('/').at(-1), paid = await at(`__pay/${other}`); assert.equal((await hook({ type: 'checkout.session.completed', data: { object: { id: other, mode: 'payment', metadata: { ever: zoe.id } } } })).status, 200); assert.equal((await pay(zoe, 'status')).pay.every, 'ever');
+  assert.equal((await hook({ type: 'charge.refunded', data: { object: { id: paid.charge, metadata: { ever: zoe.id } } } })).status, 200); assert.equal((await pay(zoe, 'status')).pay.duo, true, 'not on an event’s word'); await at(`__refund/${paid.charge}`); await hook({ type: 'charge.refunded', data: { object: { id: paid.charge, metadata: { ever: zoe.id } } } }); assert.equal((await pay(zoe, 'status')).pay.duo, false); assert.ok(charge);
+});
+
 test('Where Duo isn’t sold yet, nobody is asked to pay and nothing stops; whoever pays elsewhere is told before it renews', async () => {
   const PARIS = { timezone: 'Europe/Paris', country: 'FR', lang: 'fr-FR' }, [lea, tom] = await couple(['Lea', 'Tom'], [PARIS, PARIS]);
   let v = (await lea.call('dates_start', { ...SF, place: 'Le Marais, Paris' }, 'paid-agent')).dates; assert.equal(v.pay.on, false); assert.equal(v.pay.left, null);

@@ -16,6 +16,7 @@ const COMPANY = { words: ['company'] };
 const PAGES: Record<string, Route> = {
   '/': { file: 'src/pages/LandingPage.tsx', load: () => import('../pages/LandingPage'), words: ['kiss'] },
   '/inside': { file: 'src/pages/Inside.tsx', load: () => import('../pages/Inside'), words: [] },
+  '/day': { file: 'src/pages/Day.tsx', load: () => import('../pages/Day'), words: ['day'] },
   '/kiss': { file: 'src/pages/Kiss.tsx', load: () => import('../pages/Kiss'), words: ['kiss'] },
   '/word': { file: 'src/pages/Word.tsx', load: () => import('../pages/Word'), words: ['word', 'kiss'] },
   '/dare': { file: 'src/pages/Dare.tsx', load: () => import('../pages/Dare'), words: ['word', 'kiss'] },

@@ -1,5 +1,5 @@
 export const TOS_TEXT = `BELLUH AI - TERMS OF SERVICE
-Effective Date: December 25, 2026
+Effective Date: December 30, 2026
 
 1. ACCEPTANCE OF TERMS
 By accessing or using Belluh AI ("Service," "Platform," "we," "us," or "our"), you ("User," "you," or "your") agree to be bound by these Terms of Service ("Terms"). If you do not agree, do not use the Service.
@@ -103,7 +103,7 @@ Access the Service to build a competitive product.
 
 9. PAYMENT AND SUBSCRIPTIONS
 9.1 Duo
-Duo is a paid subscription. One subscription covers two connected accounts.
+Duo is a paid subscription, or paid for once (9.3). One of you paying covers two connected accounts.
 The first two dates Bella plans for you are free and need no payment method. A free date never turns into a charge.
 The price, in your currency, and whether you pay by the month or by the year are shown before you pay and again on Stripe's payment page, with any tax.
 Prices may change with 30 days' notice before your next renewal.
@@ -115,7 +115,12 @@ Whoever pays may cancel anytime on their own page in Belluh (Me, Duo), without c
 Cancellation takes effect at the end of the current billing period. Until then both of you keep Duo.
 Where the law gives you a right to withdraw from a purchase, these Terms do not limit it.
 
-9.3 Gifts
+9.3 Duo Until Day 999,999
+Duo can also be paid for once, instead of by the month or by the year. It never renews, and nothing more is charged for it.
+It covers whoever paid and the partner they are connected with, for as long as Belluh offers Duo. Day 999,999 is 2,737 years after day 1, so its name is a wish and not a promise that Belluh will be there.
+If one of you already pays by the month or by the year when it is bought, that subscription is canceled and is not renewed. What was already paid for it is not refunded unless required by law.
+
+9.4 Gifts
 A gift is one year of Duo for two people, paid once by whoever gives it. It never renews, and nobody else is charged for it.
 Whoever holds the gift's link can open it, once. The year starts on the day it is opened, and covers whoever opened it and the partner they are connected with.
 Until it is opened, whoever paid can have it refunded in full: write to support@belluh.com from the email address on the receipt. Once refunded, it can no longer be opened.

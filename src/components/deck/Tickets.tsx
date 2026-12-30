@@ -13,7 +13,7 @@ import card from '../../i18n/ui/dateCard';
 import datesUi from '../../i18n/ui/dates';
 import type { NightView } from '../../../supabase/functions/_shared/dates';
 
-export interface Stub { id: string; when: string; title: string; icon: string | null; n: number | null; half: boolean; loved?: boolean; night?: NightView; open?: () => void }
+export interface Stub { id: string; when: string; title: string; icon: string | null; n: number | null; half: boolean; /** When it begins, for the day it's on (src/components/day/Ahead.tsx) */ at?: string; loved?: boolean; night?: NightView; open?: () => void }
 /** Each on its own color of stock, the same one every time */
 const STOCK = (['rose', 'sky', 'butter', 'peach', 'mint', 'lilac'] as const).map(t => TONES[t]);
 

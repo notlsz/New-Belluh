@@ -59,5 +59,23 @@ const w: OwnWords = {
     full: 'Są tu już dwie osoby.', off: 'Brak połączenia. Próbujemy dalej.', back: 'Jednak ten sam pokój', link: '{name} jest daleko i nie puszcza.',
     linkOne: 'Ktoś jest daleko i nie puszcza.', post: 'To my, za rękę na odległość. A ty, z kim?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Wybierz dzień, w którym się zaczęło. Zobacz, który to wasz dzień, od czego trwacie już dłużej i czy podajecie tę samą datę.',
+    ask: 'Który to wasz dzień?', askB: 'Wybierz dzień, w którym się zaczęło.', when: 'Dzień, w którym się zaczęło', what: 'Co to było?', why: { msg: 'Pierwsza wiadomość', date: 'Pierwsza randka', kiss: 'Pierwszy pocałunek', said: 'Od tego dnia oficjalnie', met: 'Pierwsze spotkanie' }, go: 'Pokaż', no: 'Wybierz dzień, który już był.',
+    day: 'Dzień {n}', left: 'Zostało {n}.', than: 'Trwacie już dłużej niż {thing}.', early: 'To dopiero początek.', next: 'Za {days}: {thing}.', nextOne: 'Jutro: {thing}.',
+    same: 'Czy {name} powie ten sam dzień?', sameNone: 'Czy druga połówka powie ten sam dzień?', ask1: 'Zapytaj: {name}', ask0: 'Zapytaj', tell: 'Kiedy to się u nas zaczęło? Mój dzień już jest zapisany. Zobaczysz go, jak tylko podasz swój.',
+    wait: 'Teraz kolej: {name}.', waitB: 'Otworzy się tutaj, gdy tylko przyjdzie odpowiedź.', turn: '{name} już wie, którego dnia się zaczęło.', turnB: 'Podaj swój dzień. Wtedy zobaczysz.', sealed: 'Do tego czasu zapieczętowane.',
+    equal: 'Ten sam dzień.', equalB: 'I to bez podglądania.', apart: 'Różnica: {days}.', unheard: 'Przez {days} {a} jest już w związku. {b} jeszcze o tym nie wie.', owe: 'Do odrobienia: {secs} całowania.', oweMost: 'Niech będzie minuta całowania.', hands: 'Do odrobienia: {secs} za rękę.', handsMost: 'Niech będzie minuta za rękę.', pay: 'Odrób to',
+    from: 'To od którego dnia liczycie?', settled: 'Ustalone.', back: 'Wyślij: {name}', result: '{a}: {x}. {b}: {y}.',
+    end: 'Dzień {last} to {weekday}.', endB: '{date}. Zapisz tę datę.', invite: 'Zaproś gości', save: 'Zapisz tę datę', text: 'Zapisz tę datę: {date}. To nasz dzień {last}. Będziesz?',
+    dinner: 'Kolacja: {date}.', dinnerB: 'To ich dzień {last}. Będziesz?', yes: 'Będę', bring: 'Co przyniesiesz?', put: 'Wpisz mnie', seen: 'Do zobaczenia.', coming: 'Na liście: {n}', one: 'Na liście: 1', none: 'Jeszcze nikt. Jest czas.', and: 'A wy? Który to wasz dzień?', more: 'Zaproś więcej osób', off: 'Skreśl z listy: {name}', full: 'Wszystkie miejsca zajęte.',
+    things: ['tort', 'muzyka', 'pizza', 'lód', 'świece', 'kawa', 'kot', 'kwiaty', 'ser', 'fajerwerki', 'gitara', 'popcorn'],
+    cal: 'Dodaj nasze ważne dni do kalendarza', calYear: '{years}', calYearOne: 'Rok', calSaid: 'Zapisane. Otwórz, a trafią do kalendarza.', safe: 'Bez konta. Nic nie wychodzi z telefonu, dopóki tego nie wyślesz, a wtedy jest zapieczętowane.', again: 'Od nowa', gone: 'Tego już tu nie ma.',
+  },
+  things: {
+    all: ['najdłuższy mecz tenisa w historii', 'otwarty karton mleka', 'pierwsza podróż na Księżyc i z powrotem', 'igrzyska w Paryżu', 'cały luty', 'ostatni mundial', 'podróż dookoła świata w osiemdziesiąt dni', 'dynia, od nasionka do zbioru', 'rok na Wenus', 'pełne okrążenie Słońca', 'budowa Empire State Building', 'najdłuższy pobyt w kosmosie', 'rok na Marsie', 'budowa wieży Eiffla', 'pierwszy rejs dookoła świata', 'czekanie od mundialu do mundialu', 'budowa mostu Golden Gate', 'budowa Burj Khalifa', 'The Beatles', 'lot na Plutona', 'wszystkie dziesięć sezonów „Przyjaciół”', 'budowa opery w Sydney', 'iPod', 'mur berliński', 'rok na Saturnie', 'Concorde', 'pełne okrążenie komety Halleya'],
+    here: 'pkin:budowa Pałacu Kultury',
+  },
 };
 export default w;

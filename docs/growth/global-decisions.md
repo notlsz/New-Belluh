@@ -67,6 +67,8 @@ The current plan prices annual at 6× monthly ($179.99 vs $29.99). Keep that rat
 
 The ladder is live in the product: `supabase/functions/_shared/prices.ts` holds one Duo price per country, and the website, the app and the checkout read it (docs/payments.md). Change a price there and in the table above together.
 
+**Once, until day 999,999** (`EVER` in the same file, docs/payments.md): about twelve months' price in every tier, US $365. Where a coin or a small note a day comes to it, it's exactly that, because "a dollar a day for a year, then nothing" is easier to say yes to than a sum: ¥100, ₩1,000, MX$10, R$2, ₹20, CHF 1, NOK 10, ฿10, 2 zł, 200 Ft, 2 lei, E£10, S$1. Estimates, like the ladder.
+
 Two adjustments override the ladder. **Japan should test above its tier**: it had by far the highest per-capita App Store spend in Sensor Tower's 2012 to 2017 series ($214 against about $92 in the US), so run ¥2,900 against a higher price ([Sensor Tower](https://sensortower.com/blog/per-capita-app-store-spending)). **Messaging costs set the floor in Western Europe**: WhatsApp Business bills proactive template messages per country, and "anniversary in 3 days" nudges are templates. DE, FR and NL are among the dearest†, so model template cost per paying couple before locking T2 prices.
 
 ### Bella's channel decides the market, not the UI language

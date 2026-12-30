@@ -39,11 +39,11 @@ put it together on 2026-12-24 with the page before it and this one side by side:
 of the old page back in the new look. **Ask him before anything on it is taken away.**
 
 1. **A night out, and one line** (`src/components/front/HeroPhoto.tsx`): "{app} finds love. Belluh keeps it.", then the sentence that
-   says what Belluh is, because a stranger has five seconds: "The app for couples. Once a day, both your phones say when to kiss." (Never that they *say* kiss: a lock screen only says "Now.") The two of them are beside the words on a laptop and above them on
-   a phone; no word lies on a face. "What does your kiss sound like?" is first and goes to `/kiss`, which needs nobody signed in, "Start free" second. Once the page is up the window behind them
+   says what Belluh is, because a stranger has five seconds: "The app for couples, from day 1 to day 999,999." The two of them are beside the words on a laptop and above them on
+   a phone; no word lies on a face. "What day are you two on?" is first and goes to `/day` (docs/day.md), which anybody can answer alone, in a second, with nobody signed in; "Start free" second. Once the page is up the window behind them
    moves: a few drops run down the glass and now and then a car's light passes over the rain (`rain.ts`, drawn with the photo's own
    pixels, only on the glass; off for reduced motion and data saving, and it stops itself on a slow phone).
-   Right under it, **the one thing all of it leads to** (`KissIt.tsx`, docs/kiss.md): "Write a song by kissing." The two on the page kiss for 6.4 seconds, 2.3 and 11.7, over and over, and it draws each one; "Hear this one" plays it (docs/kiss-song.md), and until somebody taps that the page is silent and fetches no music. Where the reader's place would rather
+   Right under it, **the question itself** (`DayIt.tsx`): pick the day it started, and the number is a page away. Then **the one thing all of it leads to** (`KissIt.tsx`, docs/kiss.md): "Write a song by kissing." The two on the page kiss for 6.4 seconds, 2.3 and 11.7, over and over, and it draws each one; "Hear this one" plays it (docs/kiss-song.md), and until somebody taps that the page is silent and fetches no music. Where the reader's place would rather
    not talk about a kiss it's holding hands. Then **the word nobody can say** (`SayIt.tsx`, docs/dont-say-it.md): somebody says it three times, blacked out, and owes more kisses each time. In the last two
    weeks of December "Happy New ████!" comes up after it, in the greeting of wherever the reader is, with the 51 places midnight gets to one after the other (`Eve.tsx`, `Hello.tsx`, docs/dont-say-it.md), and before the day of lovers that one; both are in the page and the calendar shows one before anything is
    drawn (`data-eve`, `src/boot/head.ts`). Then **you draw each other** (`DrawEach.tsx`, docs/draw-me.md): two real drawings in their frames, stroke by stroke as they were
@@ -106,7 +106,7 @@ listening: `src/boot/head.ts` keeps it, `Up` in `src/boot/site.tsx` gives it bac
 "It's tonight. You forgot.", a first date and the price go by `place`. The page is drawn for its own language's country first, and the reader's own place comes in once it's on screen, so the first drawing always
 matches the HTML; whatever `place` changes has to keep its size, or be out of sight. Everything in English outside the US and the Philippines is spelled the British way.
 
-`/word`, `/dare` and `/kiss` have 17 languages more than the rest of the site (`OWN_LOCALES`): their pages are written by `scripts/prerender.mjs` like the others, and everything else in them links to English.
+`/word`, `/dare`, `/kiss` and `/day` have 17 languages more than the rest of the site (`OWN_LOCALES`): their pages are written by `scripts/prerender.mjs` like the others, and everything else in them links to English.
 
 ## Words
 

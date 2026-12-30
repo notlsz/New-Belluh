@@ -10,7 +10,7 @@ import { duoIn, eachOf, GIFT_USD, money, SEASON } from '../../supabase/functions
 export function pricesIn(where: string, lang: Lang) {
   const p = duoIn(where), own = `${lang}-${where}`;
   let tag = lang as string; try { if (Intl.NumberFormat.supportedLocalesOf([own]).length) tag = own; } catch { /* the language alone */ }
-  return { where, currency: p.currency, amount: p.month, month: money(p.month, p.currency, tag), year: money(p.year, p.currency, tag), each: money(eachOf(p.year, SEASON.week, p.currency), p.currency, tag), none: money(0, p.currency, tag), dollars: p.currency === 'USD' && where !== 'US', gift: money(GIFT_USD, 'USD', tag) };
+  return { where, currency: p.currency, amount: p.month, month: money(p.month, p.currency, tag), year: money(p.year, p.currency, tag), each: money(eachOf(p.year, SEASON.week, p.currency), p.currency, tag), none: money(0, p.currency, tag), ever: money(p.ever, p.currency, tag), aDay: p.aDay === null ? null : money(p.aDay, p.currency, tag), dollars: p.currency === 'USD' && where !== 'US', gift: money(GIFT_USD, 'USD', tag) };
 }
 
 export function usePrices() {

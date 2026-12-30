@@ -63,6 +63,10 @@ export function withDayOne(facts: string | null | undefined, one: Date | null, m
   return JSON.stringify({ ...f, ...(one ? { firstMet: dateKey(one) } : {}), ...(met ? { met } : {}) });
 }
 
+/** Their table on day 999,999 (docs/day.md): the number that shows it's theirs, and the key the names on it are sealed with. It's with their other facts, so both phones have the same one. */
+export function dinnerOf(facts: string | null | undefined): { owner: string; key: string } | null { try { const x = JSON.parse(facts || '{}')?.dinner; return typeof x?.owner === 'string' && /^[a-z2-9]{32}$/.test(x.owner) && /^[\w-]{22}$/.test(x.key ?? '') ? { owner: x.owner, key: x.key } : null; } catch { return null; } }
+export function withDinner(facts: string | null | undefined, t: { owner: string; key: string }): string { let f: Record<string, unknown> = {}; try { const x = JSON.parse(facts || '{}'); if (x && typeof x === 'object' && !Array.isArray(x)) f = x; } catch { /* starts fresh */ } return JSON.stringify({ ...f, dinner: { owner: t.owner, key: t.key } }); }
+
 const dayIndex = (now: Date) => Math.floor(atNoon(now) / 86_400_000);
 /** The same number for n days in a row: part of a card's name when "Later" should mean longer than until tomorrow */
 export const period = (n: number, now = new Date()) => Math.floor(dayIndex(now) / n);

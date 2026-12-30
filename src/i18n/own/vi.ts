@@ -58,5 +58,23 @@ const w: OwnWords = {
     full: 'Ở đây đã đủ hai người.', off: 'Mất kết nối. Đang thử lại.', back: 'Thật ra đang cùng phòng', link: '{name} ở xa, và đang giữ ngón cái chờ bạn.',
     linkOne: 'Có người ở xa, và đang giữ ngón cái chờ bạn.', post: 'Nắm tay từ xa nghe như thế này. Còn bạn, với ai?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Chọn ngày bắt đầu. Xem hai bạn đang ở ngày thứ mấy, đã bên nhau lâu hơn những gì, và hai người có nói cùng một ngày không.',
+    ask: 'Hai bạn đang ở ngày thứ mấy?', askB: 'Chọn ngày bắt đầu.', when: 'Ngày bắt đầu', what: 'Hôm đó có gì?', why: { msg: 'Tin nhắn đầu tiên', date: 'Buổi hẹn đầu tiên', kiss: 'Nụ hôn đầu tiên', said: 'Ngày chính thức quen nhau', met: 'Ngày gặp nhau' }, go: 'Cho xem', no: 'Chọn một ngày đã qua nhé.',
+    day: 'Ngày thứ {n}', left: 'Còn {n} ngày.', than: 'Hai bạn đã bên nhau lâu hơn {thing}.', early: 'Chỉ mới bắt đầu thôi.', next: 'Còn {days} nữa: {thing}.', nextOne: 'Ngày mai: {thing}.',
+    same: '{name} có nói cùng ngày không?', sameNone: 'Người ấy có nói cùng ngày không?', ask1: 'Hỏi {name}', ask0: 'Hỏi thử', tell: 'Tụi mình bắt đầu từ ngày nào nhỉ? Bên này trả lời rồi. Trả lời xong là xem được.',
+    wait: 'Đang chờ {name}.', waitB: 'Trả lời xong là mở ra ngay tại đây.', turn: '{name} đã nói ngày hai bạn bắt đầu.', turnB: 'Tới lượt bạn. Nói rồi sẽ thấy.', sealed: 'Niêm phong đến lúc đó.',
+    equal: 'Cùng một ngày.', equalB: 'Mà không ai nhìn trước cả.', apart: 'Lệch nhau {days}.', unheard: 'Suốt {days}, {a} đã có người yêu. {b} thì chưa hay biết.', owe: 'Phải bù bằng {secs} hôn nhau.', oweMost: 'Thôi tính tròn một phút hôn nhau.', hands: 'Phải bù bằng {secs} nắm tay.', handsMost: 'Thôi tính tròn một phút nắm tay.', pay: 'Bù ngay',
+    from: 'Vậy tính từ ngày nào?', settled: 'Chốt vậy nhé.', back: 'Gửi cho {name}', result: '{a} nói {x}. {b} nói {y}.',
+    end: 'Ngày thứ {last} rơi vào {weekday}.', endB: '{date}. Nhớ giữ ngày này.', invite: 'Mời mọi người', save: 'Giữ ngày này nhé', text: 'Giữ ngày này nhé: {date}. Đó là ngày thứ {last} của tụi mình. Đến được không?',
+    dinner: 'Bữa tối: {date}.', dinnerB: 'Đó là ngày thứ {last} của hai bạn ấy. Bạn đến chứ?', yes: 'Mình sẽ đến', bring: 'Bạn mang gì đến?', put: 'Ghi tên mình', seen: 'Hẹn gặp ở đó.', coming: '{n} người sẽ đến', one: 'Một người sẽ đến', none: 'Chưa có ai. Còn nhiều thời gian.', and: 'Còn hai bạn? Đang ở ngày thứ mấy?', more: 'Mời thêm người', off: 'Gạch tên {name}', full: 'Bàn đã đầy.',
+    things: ['bánh kem', 'nhạc', 'pizza', 'đá lạnh', 'nến', 'cà phê', 'con mèo', 'hoa', 'phô mai', 'pháo hoa', 'đàn guitar', 'bỏng ngô'],
+    cal: 'Thêm các ngày kỷ niệm vào lịch', calYear: '{n} năm', calYearOne: 'Một năm', calSaid: 'Đã lưu. Mở ra là có trong lịch.', safe: 'Không cần tài khoản. Không gì rời khỏi điện thoại của bạn cho đến khi bạn gửi, và khi gửi thì đã được niêm phong.', again: 'Làm lại', gone: 'Cái này không còn nữa.',
+  },
+  things: {
+    all: ['trận quần vợt dài nhất lịch sử', 'một hộp sữa đã mở', 'chuyến đi về Mặt Trăng đầu tiên', 'Olympic Paris', 'trọn một tháng Hai', 'kỳ World Cup vừa rồi', 'chuyến vòng quanh thế giới trong 80 ngày', 'một quả bí ngô từ hạt đến khi hái', 'một năm trên sao Kim', 'trọn một vòng quanh Mặt Trời', 'thời gian xây tòa Empire State', 'kỷ lục ở lâu nhất ngoài vũ trụ', 'một năm trên sao Hỏa', 'thời gian xây tháp Eiffel', 'chuyến đi biển đầu tiên vòng quanh thế giới', 'khoảng chờ giữa hai kỳ World Cup', 'thời gian xây cầu Cổng Vàng', 'thời gian xây Burj Khalifa', 'The Beatles', 'chuyến bay tới sao Diêm Vương', 'cả mười mùa phim Friends', 'thời gian xây nhà hát Opera Sydney', 'iPod', 'Bức tường Berlin', 'một năm trên sao Thổ', 'máy bay Concorde', 'trọn một vòng của sao chổi Halley'],
+    here: 'landmark:thời gian xây Landmark 81',
+  },
 };
 export default w;

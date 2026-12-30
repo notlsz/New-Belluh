@@ -2,7 +2,7 @@
 // Deploy with: supabase functions deploy belluh-pay --no-verify-jwt   (it checks the sign-in itself, like belluh-agent)
 //
 // POST body: { action: 'status' }                       → { pay }
-//            { action: 'checkout', every: 'month'|'year' } → { url } to Stripe's page, or { already: true } when one of them pays
+//            { action: 'checkout', every: 'month'|'year'|'ever' } → { url } to Stripe's page, or { already: true } when one of them pays
 //            { action: 'done', session: 'cs_...' }       → { pay }   back from the checkout, looked up at Stripe
 //            { action: 'stop' } / { action: 'keep' }     → { pay }   ends with what's already paid, or takes that back
 //            { action: 'portal' }                        → { url }   cards and receipts, on Stripe's page
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     switch (body.action) {
       case 'status': return json({ pay: await pay() });
       // Nobody pays for something only one browser can open: an email or Google first (src/components/KeepIt.tsx)
-      case 'checkout': return user.is_anonymous ? json({ error: 'keep' }, 409) : !sold ? json({ error: 'Not sold there yet' }, 409) : json(await startCheckout(db, { user: user.id, partner: ctx.partnerId, email: user.email ?? null, country, tag, every: body.every === 'year' ? 'year' : 'month', origin }));
+      case 'checkout': return user.is_anonymous ? json({ error: 'keep' }, 409) : !sold ? json({ error: 'Not sold there yet' }, 409) : json(await startCheckout(db, { user: user.id, partner: ctx.partnerId, email: user.email ?? null, country, tag, every: body.every === 'year' || body.every === 'ever' ? body.every : 'month', origin }));
       case 'done': return json({ done: await finishCheckout(db, user.id, String(body.session ?? '')), pay: await pay() });
       case 'stop': case 'keep': return (await setEnding(db, user.id, body.action === 'stop')) ? json({ pay: await pay() }) : json({ error: 'Nothing to change' }, 404);
       case 'portal': { const url = await portal(db, user.id, origin, tag); return url ? json({ url }) : json({ error: 'Nothing to show' }, 404); }

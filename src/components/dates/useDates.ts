@@ -30,7 +30,7 @@ export interface Dates {
   booked: () => void;
   call: () => void;
   pause: (on: boolean) => void;
-  checkout: (every: 'month' | 'year') => Promise<void>;
+  checkout: (every: 'month' | 'year' | 'ever') => Promise<void>;
   /** Before they've joined, the evening is the invitation */
   askOut: () => Promise<void>;
 }

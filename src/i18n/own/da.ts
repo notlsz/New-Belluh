@@ -59,5 +59,23 @@ const w: OwnWords = {
     full: 'Der er allerede to her.', off: 'Ingen forbindelse. Prøver igen.', back: 'Samme rum alligevel', link: '{name} er langt væk og slipper ikke.',
     linkOne: 'Nogen er langt væk og slipper ikke.', post: 'Sådan lyder vi hånd i hånd på afstand. Og dig, med hvem?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Vælg dagen, hvor det begyndte. Se, hvilken dag I er på, hvad I allerede har holdt længere end, og om I begge siger samme dag.',
+    ask: 'Hvilken dag er I på?', askB: 'Vælg dagen, hvor det begyndte.', when: 'Dagen, hvor det begyndte', what: 'Hvad skete der?', why: { msg: 'Første besked', date: 'Første date', kiss: 'Første kys', said: 'Dagen, vi blev kærester', met: 'Dagen, vi mødtes' }, go: 'Vis os', no: 'Vælg en dag, der allerede har været.',
+    day: 'Dag {n}', left: '{n} tilbage.', than: 'I har allerede holdt længere end {thing}.', early: 'Det er kun lige begyndt.', next: 'Om {days}: {thing}.', nextOne: 'I morgen: {thing}.',
+    same: 'Siger {name} samme dag?', sameNone: 'Siger din bedre halvdel samme dag?', ask1: 'Spørg {name}', ask0: 'Spørg', tell: 'Hvornår begyndte det mellem os? Jeg har sagt min dag. Du ser den, så snart du har sagt din.',
+    wait: 'Venter på {name}.', waitB: 'Det åbner sig her, så snart svaret kommer.', turn: '{name} har sagt, hvilken dag det begyndte.', turnB: 'Sig din. Så ser du det.', sealed: 'Forseglet indtil da.',
+    equal: 'Samme dag.', equalB: 'Og ingen har smugkigget.', apart: '{days} fra hinanden.', unheard: 'I {days} var {a} i et forhold. {b} havde ikke hørt om det.', owe: 'Det bliver {secs} kysseri for at gøre det godt igen.', oweMost: 'Lad os sige et minuts kysseri.', hands: 'Det bliver {secs} hånd i hånd for at gøre det godt igen.', handsMost: 'Lad os sige et minut hånd i hånd.', pay: 'Gør det godt igen',
+    from: 'Så hvilken dag tæller I fra?', settled: 'Så siger vi det.', back: 'Send det til {name}', result: '{a} siger {x}. {b} siger {y}.',
+    end: 'Dag {last} er en {weekday}.', endB: '{date}. Sæt kryds i kalenderen.', invite: 'Invitér folk', save: 'Sæt kryds i kalenderen', text: 'Sæt kryds i kalenderen: {date}. Det er vores dag {last}. Kommer du?',
+    dinner: 'Middag {date}.', dinnerB: 'Det er deres dag {last}. Kommer du?', yes: 'Jeg kommer', bring: 'Hvad tager du med?', put: 'Skriv mig på', seen: 'Vi ses der.', coming: '{n} kommer', one: 'Én kommer', none: 'Ingen endnu. Der er god tid.', and: 'Og jer to? Hvilken dag er I på?', more: 'Invitér flere', off: 'Slet {name} fra listen', full: 'Bordet er fuldt.',
+    things: ['en kage', 'musikken', 'pizza', 'isterninger', 'stearinlys', 'kaffe', 'katten', 'blomster', 'ost', 'fyrværkeri', 'en guitar', 'popcorn'],
+    cal: 'Sæt vores store dage i min kalender', calYear: '{n} år', calYearOne: 'Et år', calSaid: 'Gemt. Åbn filen, så står de i din kalender.', safe: 'Ingen konto. Intet forlader din telefon, før du sender det, og så er det forseglet.', again: 'Start forfra', gone: 'Den her findes ikke længere.',
+  },
+  things: {
+    all: ['tidernes længste tenniskamp', 'en åbnet karton mælk', 'den første rejse til Månen og tilbage', 'OL i Paris', 'en hel februar', 'det seneste VM i fodbold', 'en rejse jorden rundt på firs dage', 'et græskar, fra frø til høst', 'et år på Venus', 'en hel tur rundt om Solen', 'opførelsen af Empire State Building', 'det længste ophold i rummet', 'et år på Mars', 'opførelsen af Eiffeltårnet', 'den første sejlads jorden rundt', 'ventetiden fra det ene VM til det næste', 'opførelsen af Golden Gate-broen', 'opførelsen af Burj Khalifa', 'The Beatles', 'turen til Pluto', 'alle ti sæsoner af Venner', 'opførelsen af operahuset i Sydney', 'iPod’en', 'Berlinmuren', 'et år på Saturn', 'Concorde', 'en hel tur for Halleys komet'],
+    here: 'matador:Matador',
+  },
 };
 export default w;

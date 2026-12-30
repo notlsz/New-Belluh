@@ -59,5 +59,23 @@ const w: OwnWords = {
     full: 'Det är redan två här.', off: 'Ingen anslutning. Försöker igen.', back: 'Samma rum ändå', link: '{name} är långt borta och håller kvar.',
     linkOne: 'Någon är långt borta och håller kvar.', post: 'Så här låter vi hand i hand på avstånd. Och du, med vem?',
   },
+  // What day are you two on? (docs/day.md)
+  day: {
+    docLine: 'Välj dagen då det började. Se vilken dag ni är på, vad ni redan har varat längre än och om ni båda säger samma dag.',
+    ask: 'Vilken dag är ni på?', askB: 'Välj dagen då det började.', when: 'Dagen då det började', what: 'Vad hände då?', why: { msg: 'Första meddelandet', date: 'Första dejten', kiss: 'Första kyssen', said: 'Dagen vi blev ihop', met: 'Dagen vi träffades' }, go: 'Visa oss', no: 'Välj en dag som redan har varit.',
+    day: 'Dag {n}', left: '{n} kvar.', than: 'Ni har redan varat längre än {thing}.', early: 'Det har precis börjat.', next: 'Om {days}: {thing}.', nextOne: 'I morgon: {thing}.',
+    same: 'Säger {name} samma dag?', sameNone: 'Säger din andra hälft samma dag?', ask1: 'Fråga {name}', ask0: 'Fråga', tell: 'När började det mellan oss? Jag har sagt min dag. Du ser den så fort du har sagt din.',
+    wait: 'Väntar på {name}.', waitB: 'Det öppnas här så fort svaret kommer.', turn: '{name} har sagt vilken dag det började.', turnB: 'Säg din. Sen får du se.', sealed: 'Förseglat till dess.',
+    equal: 'Samma dag.', equalB: 'Och ingen har tjuvkikat.', apart: '{days} isär.', unheard: 'I {days} var {a} i ett förhållande. {b} hade inte hört något om det.', owe: 'Det blir {secs} kyssande för att gottgöra det.', oweMost: 'Vi säger en minuts kyssande.', hands: 'Det blir {secs} hand i hand för att gottgöra det.', handsMost: 'Vi säger en minut hand i hand.', pay: 'Gottgör det',
+    from: 'Så vilken dag räknar ni från?', settled: 'Då säger vi så.', back: 'Skicka till {name}', result: '{a} säger {x}. {b} säger {y}.',
+    end: 'Dag {last} är en {weekday}.', endB: '{date}. Boka datumet.', invite: 'Bjud in folk', save: 'Boka datumet', text: 'Boka datumet: {date}. Det är vår dag {last}. Kommer du?',
+    dinner: 'Middag {date}.', dinnerB: 'Det är deras dag {last}. Kommer du?', yes: 'Jag kommer', bring: 'Vad tar du med dig?', put: 'Skriv upp mig', seen: 'Vi ses där.', coming: '{n} kommer', one: 'En kommer', none: 'Ingen än. Det finns tid.', and: 'Och ni två? Vilken dag är ni på?', more: 'Bjud in fler', off: 'Ta bort {name} från listan', full: 'Bordet är fullt.',
+    things: ['en tårta', 'musiken', 'pizza', 'isbitar', 'ljus', 'kaffe', 'katten', 'blommor', 'ost', 'fyrverkerier', 'en gitarr', 'popcorn'],
+    cal: 'Lägg våra stora dagar i min kalender', calYear: '{n} år', calYearOne: 'Ett år', calSaid: 'Sparat. Öppna filen, så finns de i din kalender.', safe: 'Inget konto. Inget lämnar din telefon förrän du skickar det, och då är det förseglat.', again: 'Börja om', gone: 'Den här finns inte kvar.',
+  },
+  things: {
+    all: ['den längsta tennismatchen någonsin', 'ett öppnat mjölkpaket', 'den första resan till månen och tillbaka', 'OS i Paris', 'en hel februari', 'förra fotbolls-VM', 'en resa jorden runt på åttio dagar', 'en pumpa, från frö till skörd', 'ett år på Venus', 'ett helt varv runt solen', 'bygget av Empire State Building', 'den längsta vistelsen i rymden', 'ett år på Mars', 'bygget av Eiffeltornet', 'den första seglingen jorden runt', 'väntan från ett fotbolls-VM till nästa', 'bygget av Golden Gate-bron', 'bygget av Burj Khalifa', 'The Beatles', 'färden till Pluto', 'alla tio säsonger av Vänner', 'bygget av operahuset i Sydney', 'iPoden', 'Berlinmuren', 'ett år på Saturnus', 'Concorde', 'ett helt varv för Halleys komet'],
+    here: 'vasa:Vasas enda resa',
+  },
 };
 export default w;

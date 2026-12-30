@@ -17,6 +17,16 @@ export type Idea =
   | { kind: 'watching'; key: string; what: string }
   | { kind: 'novelty'; key: string; days: number | null };
 
+/** A day worth having something on: one of their own (a birthday, an anniversary), or one couples there celebrate. Their day counts the app works out itself (src/lib/day/count.ts). */
+export type DayAhead = { kind: 'occasion'; label: string; on: string } | { kind: 'love_day'; name: string; local?: string; on: string };
+/** The next of them, the soonest first, one a day; their own before everybody's */
+export function daysAhead(x: Pick<IdeasInput, 'occasions' | 'country'>, today: LocalDate, within = 120, most = 8): DayAhead[] {
+  const iso = (d: LocalDate) => `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`, out: DayAhead[] = [], taken = new Set<string>();
+  const own = x.occasions.filter(o => ['birthday', 'anniversary'].includes(o.kind ?? '')).flatMap(o => { const n = nextOccurrence({ month: o.month, day: o.day, year: o.year, repeats_yearly: o.repeats_yearly ?? true }, today); return n && daysBetween(today, n) <= within ? [{ kind: 'occasion' as const, label: o.label.slice(0, 80), on: iso(n) }] : []; });
+  for (const d of [...own, ...loveDaysSoon(x.country, today, within).map(d => ({ kind: 'love_day' as const, name: d.name, ...(d.local ? { local: d.local } : {}), on: iso(d.on) }))]) if (!taken.has(d.on)) { taken.add(d.on); out.push(d); }
+  return out.sort((a, b) => (a.on < b.on ? -1 : 1)).slice(0, most);
+}
+
 export interface IdeasInput {
   occasions: (DatedOccasion & { kind?: string | null; repeats_yearly?: boolean | null })[];
   country: string;

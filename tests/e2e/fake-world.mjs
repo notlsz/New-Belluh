@@ -107,8 +107,8 @@ export function world(req, res, raw, log) {
     const c = S.sessions.get(paid[1]); if (!c) return error(res, 404, 'resource_missing');
     // Paid once, like a gift: a charge that carries what the payment was told
     if (c.mode === 'payment') {
-      const ch = { id: id('ch'), object: 'charge', refunded: false, amount: c.amount_total, metadata: Object.fromEntries(Object.entries(c.f).flatMap(([k, v]) => { const m = /^payment_intent_data\[metadata\]\[(\w+)\]$/.exec(k); return m ? [[m[1], v]] : []; })) };
-      S.charges.set(ch.id, ch); c.status = 'complete'; c.payment_status = 'paid'; return json(res, { charge: ch.id });
+      const ch = { id: id('ch'), object: 'charge', payment_intent: id('pi'), refunded: false, amount: c.amount_total, metadata: Object.fromEntries(Object.entries(c.f).flatMap(([k, v]) => { const m = /^payment_intent_data\[metadata\]\[(\w+)\]$/.exec(k); return m ? [[m[1], v]] : []; })) };
+      S.charges.set(ch.id, ch); c.status = 'complete'; c.payment_status = 'paid'; c.payment_intent = ch.payment_intent; c.customer ??= c.f.customer_creation === 'always' ? id('cus') : null; return json(res, { charge: ch.id });
     }
     const s = { id: id('sub'), object: 'subscription', customer: c.customer ?? id('cus'), status: 'active', cancel_at_period_end: false, currency: c.f['line_items[0][price_data][currency]'], metadata: { user: c.f['subscription_data[metadata][user]'] },
       items: { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 30 * 86400, price: { currency: c.f['line_items[0][price_data][currency]'], unit_amount: Number(c.f['line_items[0][price_data][unit_amount]']), recurring: { interval: c.f['line_items[0][price_data][recurring][interval]'] } } }] } };
@@ -125,7 +125,7 @@ export function world(req, res, raw, log) {
   if (v.startsWith('products/')) { const x = S.products.get(v.slice(9)); return x ? json(res, x) : error(res, 404, 'resource_missing'); }
   if (v === 'checkout/sessions') {
     if (!S.products.has(f['line_items[0][price_data][product]'])) return error(res, 400, 'resource_missing');
-    const c = { id: id('cs_test'), object: 'checkout.session', mode: f.mode, status: 'open', payment_status: 'unpaid', client_reference_id: f.client_reference_id, subscription: null, customer: f.customer ?? null, currency: f['line_items[0][price_data][currency]'], amount_total: Number(f['line_items[0][price_data][unit_amount]']), metadata: { ...(f['metadata[user]'] ? { user: f['metadata[user]'] } : {}), ...(f['metadata[gift]'] ? { gift: f['metadata[gift]'] } : {}) }, f };
+    const c = { id: id('cs_test'), object: 'checkout.session', mode: f.mode, status: 'open', payment_status: 'unpaid', client_reference_id: f.client_reference_id, subscription: null, customer: f.customer ?? null, currency: f['line_items[0][price_data][currency]'], amount_total: Number(f['line_items[0][price_data][unit_amount]']), metadata: { ...(f['metadata[user]'] ? { user: f['metadata[user]'] } : {}), ...(f['metadata[gift]'] ? { gift: f['metadata[gift]'] } : {}), ...(f['metadata[ever]'] ? { ever: f['metadata[ever]'] } : {}) }, f };
     c.url = `http://127.0.0.1:3002/stripe/pay/${c.id}`; S.sessions.set(c.id, c); return json(res, c);
   }
   if (v.startsWith('checkout/sessions/')) { const c = S.sessions.get(v.slice(18)); return c ? json(res, { ...c, f: undefined }) : error(res, 404, 'resource_missing'); }
