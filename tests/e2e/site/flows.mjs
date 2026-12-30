@@ -141,6 +141,9 @@ await t('on the smallest phone the first question can be answered in all 28 lang
   }
   return is(bad.join('; ') || 'all of them', 'all of them');
 });
+await t('from the book to the page for whoever’s planning a wedding, in the language they’re reading', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async p => {
+  await p.goto(`${base}/ja/day`); await p.waitForSelector('[data-ready]'); const d = new Date(Date.now() - 411 * 864e5); await p.getByTestId('day-date').first().fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); await p.getByTestId('day-go').click(); await p.getByTestId('day-who').click({ timeout: 9000 }); await p.getByTestId('book-wed').click(); await p.waitForURL(/\/wedding/, { timeout: 9000 }); await wait(p, 900); return is(`${await at(p)} ${/結婚式/.test(await p.locator('h1').first().innerText())}`, '/ja/wedding true');
+});
 await t('a wedding: one line that says what it is, and one date from there to asking who’s ahead of them', {}, async p => {
   await p.goto(base + '/wedding'); const h = await p.locator('h1').innerText(); await p.getByRole('button', { name: 'Make yours' }).first().click(); await p.waitForURL('**/day?book'); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 15000 }); const d = new Date(Date.now() - 30 * 864e5); await p.getByTestId('day-date').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); await p.getByTestId('day-go').click(); await p.getByTestId('book-ask').waitFor({ timeout: 6000 });
   return is(`${h.replace(/\s+/g, ' ')} ${/2083|2082/.test(await p.locator('.book-ahead').innerText())}`, 'Every couple at your wedding writes you one line. true');

@@ -55,7 +55,7 @@ line every morning for a while, and then one every few years for the rest of the
 - **Somebody whose other half has died** still writes for the two of them, with the days it was. It's asked for as a date, and nothing says why. In the room nobody is made to stand up for it.
 - **The room** (`Room.tsx`): on a big screen everybody stands up, a number climbs, and whoever it passes sits down, until two are left. It's the anniversary dance without a band, and nobody has to call out the years. At midnight
   everybody has one day more, and on New Year's Eve, when a room is looking at a screen anyway, it counts the last ten seconds and shows the year (`eveOf`). The link for the computer (`&s=room`) can't open anything.
-- **Cards for the tables** (`Cards.tsx`) print themselves, four on a sheet. **belluh.com/wedding** says all of this to somebody who's planning one. It works as well for a birthday, a New Year's Eve, or a family's chat tonight.
+- **Cards for the tables** (`Cards.tsx`) print themselves, four on a sheet. **belluh.com/wedding** says all of this to somebody who's planning one. The way there is under "Who's ahead of you two?", in the language it's read in. It works as well for a birthday, a New Year's Eve, or a family's chat tonight.
 - **In Belluh** it's on both phones: a card on Home on the day a line opens (`waited` in `src/lib/deck.ts`), and at nine in the morning a word that there's one, never whose (`linesOpen` in `_shared/lettertell.ts`), and nothing where one
   of the two may be afraid of the other.
 

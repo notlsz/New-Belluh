@@ -13,7 +13,7 @@ const en = {
   yours: 'Now you: who’s ahead of you two?', who: 'Who’s on it?',
   break: 'Break every seal', breakB: 'It takes a week. Then all of it opens at once, and nothing can be sealed again. It’s for when you have to, not for when you’re curious.', breakGo: 'Start the week', breakOn: 'Every seal breaks on {date}.', breakNo: 'Leave them sealed', broken: 'Every seal is broken.',
   room: '{days} in this room.', go: 'Until two are left', up: 'Everybody up.', down: 'Sit down when it passes you.', last: 'Nobody here has been together longer.', how: 'Ask them how.', send: 'Open this on the computer the screen is plugged into.', sendGo: 'Send myself the link', midnight: 'One more day for everybody.',
-  pic: '{who} wrote us one line.', picB: 'It opens in {year}.', card: 'Write {names} one line. It opens on the day they get to where you are now.', close: 'Close',
+  pic: '{who} wrote us one line.', picB: 'It opens in {year}.', card: 'Write {names} one line. It opens on the day they get to where you are now.', close: 'Close', wed: 'For a wedding',
 };
 export type DayBookWords = typeof en;
 const dayBook: UiTable<typeof en> = {
@@ -29,7 +29,7 @@ const dayBook: UiTable<typeof en> = {
     yours: '次はおふたり。先を行くのは、だれ？', who: 'だれがいる？',
     break: '封をぜんぶ切る', breakB: '1週間かかります。そのあと、すべてが一度に開き、もう封はできません。どうしても必要なときのためのもので、気になるときのためではありません。', breakGo: '1週間を始める', breakOn: '{date}に、すべての封が切れます。', breakNo: '封をしたままにする', broken: '封はすべて切れています。',
     room: 'この部屋に、{days}。', go: '最後のふたりになるまで', up: 'みんな、立って。', down: '数字が自分たちを越えたら、座ってください。', last: 'ここで、いちばん長いふたりです。', how: '秘訣を聞いてみて。', send: '画面につながっているパソコンで、これを開いてください。', sendGo: '自分にリンクを送る', midnight: 'みんな、また一日。',
-    pic: '{who}が、ひとこと書いてくれた。', picB: '開くのは、{year}。', card: '{names}に、ひとこと。開くのは、ふたりがいまのあなたに追いついた日。', close: '閉じる',
+    pic: '{who}が、ひとこと書いてくれた。', picB: '開くのは、{year}。', card: '{names}に、ひとこと。開くのは、ふたりがいまのあなたに追いついた日。', close: '閉じる', wed: '結婚式で使う',
   },
   ko: {
     ahead: '두 사람보다 앞서 있는 건 누구예요?', aheadB: '더 오래 함께한 사람들이 한 줄씩 써 줘요. 두 사람이 그 사람들의 오늘을 따라잡는 날에 열려요.', grand: '할머니, 할아버지', parents: '부모님', friends: '제일 친한 커플', brother: '남동생',
@@ -42,7 +42,7 @@ const dayBook: UiTable<typeof en> = {
     yours: '이제 두 사람 차례. 앞서 있는 건 누구예요?', who: '누가 있어요?',
     break: '모든 봉인 뜯기', breakB: '일주일이 걸려요. 그 뒤엔 한꺼번에 다 열리고, 다시 봉할 수 없어요. 꼭 필요할 때를 위한 거예요. 궁금할 때 말고요.', breakGo: '일주일 시작하기', breakOn: '{date}에 모든 봉인이 풀려요.', breakNo: '그대로 두기', broken: '모든 봉인이 풀렸어요.',
     room: '이 자리에 {days}.', go: '마지막 둘이 남을 때까지', up: '모두 일어나세요.', down: '숫자가 지나가면 앉으세요.', last: '여기서 제일 오래된 두 사람이에요.', how: '비결을 물어보세요.', send: '화면에 연결된 컴퓨터에서 이걸 여세요.', sendGo: '나에게 링크 보내기', midnight: '모두에게 하루 더.',
-    pic: '{who}님이 한 줄 써 줬어요.', picB: '{year}에 열려요.', card: '{names}에게 한 줄 써 주세요. 두 사람이 지금의 당신을 따라잡는 날에 열려요.', close: '닫기',
+    pic: '{who}님이 한 줄 써 줬어요.', picB: '{year}에 열려요.', card: '{names}에게 한 줄 써 주세요. 두 사람이 지금의 당신을 따라잡는 날에 열려요.', close: '닫기', wed: '결혼식에서 쓰기',
   },
   zh: {
     ahead: '谁走在你们前面？', aheadB: '在一起更久的人，每人给你们写一句话。等你们走到他们现在的天数，那天才会打开。', grand: '爷爷奶奶', parents: '爸爸妈妈', friends: '最好的朋友', brother: '弟弟',
@@ -55,7 +55,7 @@ const dayBook: UiTable<typeof en> = {
     yours: '轮到你们了：谁走在你们前面？', who: '都有谁？',
     break: '拆开所有封口', breakB: '要等一个星期。之后全部一起打开，再也封不回去。这是给非拆不可的时候用的，不是给好奇的时候用的。', breakGo: '开始这一个星期', breakOn: '{date}，所有封口都会拆开。', breakNo: '让它们封着', broken: '所有封口都拆开了。',
     room: '这间屋子里，一共{days}。', go: '直到只剩两个人', up: '大家起立。', down: '数字超过你们，就请坐下。', last: '这里没有人比他们更久。', how: '问问他们是怎么做到的。', send: '在连着大屏幕的电脑上打开这个链接。', sendGo: '把链接发给自己', midnight: '每个人又多了一天。',
-    pic: '{who}给我们写了一句话。', picB: '{year}才打开。', card: '给{names}写一句话。等他们走到你现在的天数，那天才会打开。', close: '关闭',
+    pic: '{who}给我们写了一句话。', picB: '{year}才打开。', card: '给{names}写一句话。等他们走到你现在的天数，那天才会打开。', close: '关闭', wed: '用在婚礼上',
   },
   fr: {
     ahead: 'Qui a de l’avance sur vous deux ?', aheadB: 'Chaque couple qui a de l’avance vous écrit une ligne. Elle s’ouvre le jour où vous arrivez là où il en est.', grand: 'Vos grands-parents', parents: 'Vos parents', friends: 'Vos meilleurs amis', brother: 'Le petit frère',
@@ -68,7 +68,7 @@ const dayBook: UiTable<typeof en> = {
     yours: 'À vous : qui a de l’avance ?', who: 'Qui y est ?',
     break: 'Briser tous les sceaux', breakB: 'Il faut une semaine. Ensuite tout s’ouvre d’un coup, et plus rien ne se referme. C’est pour le jour où il le faut, pas pour un soir de curiosité.', breakGo: 'Lancer la semaine', breakOn: 'Tous les sceaux se brisent le {date}.', breakNo: 'Les laisser scellées', broken: 'Tous les sceaux sont brisés.',
     room: '{days} dans cette salle.', go: 'Jusqu’aux deux derniers', up: 'Tout le monde debout.', down: 'Quand le nombre vous dépasse, asseyez-vous.', last: 'Personne ici n’est ensemble depuis plus longtemps.', how: 'Demandez-leur comment.', send: 'Ouvrez ceci sur l’ordinateur relié à l’écran.', sendGo: 'M’envoyer le lien', midnight: 'Un jour de plus pour tout le monde.',
-    pic: 'Une ligne pour nous, de {who}.', picB: 'Elle s’ouvre en {year}.', card: 'Écrivez une ligne à {names}. Elle s’ouvre le jour où ces deux-là arrivent là où vous en êtes.', close: 'Fermer',
+    pic: 'Une ligne pour nous, de {who}.', picB: 'Elle s’ouvre en {year}.', card: 'Écrivez une ligne à {names}. Elle s’ouvre le jour où ces deux-là arrivent là où vous en êtes.', close: 'Fermer', wed: 'Pour un mariage',
   },
   it: {
     ahead: 'Chi è più avanti di voi due?', aheadB: 'Ogni coppia che sta insieme da più tempo vi scrive una riga. Si apre il giorno in cui arrivate dove è lei adesso.', grand: 'I vostri nonni', parents: 'I vostri genitori', friends: 'I vostri migliori amici', brother: 'Il fratellino',
@@ -81,7 +81,7 @@ const dayBook: UiTable<typeof en> = {
     yours: 'Tocca a voi: chi è più avanti?', who: 'Chi c’è?',
     break: 'Rompere tutti i sigilli', breakB: 'Ci vuole una settimana. Poi si apre tutto insieme, e niente si può più sigillare. È per quando si deve, non per la curiosità di una sera.', breakGo: 'Fai partire la settimana', breakOn: 'Tutti i sigilli si rompono il {date}.', breakNo: 'Lasciale sigillate', broken: 'Tutti i sigilli sono rotti.',
     room: '{days} in questa sala.', go: 'Finché non ne restano due', up: 'Tutti in piedi.', down: 'Quando il numero vi supera, sedetevi.', last: 'Qui nessuno sta insieme da più tempo.', how: 'Chiedete come si fa.', send: 'Apri questo sul computer collegato allo schermo.', sendGo: 'Mandami il link', midnight: 'Un giorno in più per tutti.',
-    pic: 'Una riga per noi, da {who}.', picB: 'Si apre nel {year}.', card: 'Scrivete una riga a {names}. Si apre il giorno in cui arrivano dove siete voi adesso.', close: 'Chiudi',
+    pic: 'Una riga per noi, da {who}.', picB: 'Si apre nel {year}.', card: 'Scrivete una riga a {names}. Si apre il giorno in cui arrivano dove siete voi adesso.', close: 'Chiudi', wed: 'Per un matrimonio',
   },
   de: {
     ahead: 'Wer ist euch beiden voraus?', aheadB: 'Alle, die länger zusammen sind, schreiben euch eine Zeile. Sie geht an dem Tag auf, an dem ihr da seid, wo sie heute sind.', grand: 'Eure Großeltern', parents: 'Eure Eltern', friends: 'Eure besten Freunde', brother: 'Der kleine Bruder',
@@ -94,7 +94,7 @@ const dayBook: UiTable<typeof en> = {
     yours: 'Jetzt ihr: Wer ist euch voraus?', who: 'Wer ist dabei?',
     break: 'Alle Siegel brechen', breakB: 'Es dauert eine Woche. Dann geht alles auf einmal auf, und nichts lässt sich wieder versiegeln. Es ist für den Tag, an dem es sein muss, nicht für einen neugierigen Abend.', breakGo: 'Die Woche starten', breakOn: 'Am {date} brechen alle Siegel.', breakNo: 'Versiegelt lassen', broken: 'Alle Siegel sind gebrochen.',
     room: '{days} in diesem Raum.', go: 'Bis zwei übrig sind', up: 'Alle aufstehen.', down: 'Wenn die Zahl an euch vorbei ist, setzt euch.', last: 'Niemand hier ist länger zusammen.', how: 'Fragt sie, wie.', send: 'Öffne das auf dem Computer, der an der Leinwand hängt.', sendGo: 'Mir den Link schicken', midnight: 'Ein Tag mehr für alle.',
-    pic: 'Eine Zeile für uns, von {who}.', picB: 'Sie geht {year} auf.', card: 'Schreibt {names} eine Zeile. Sie geht an dem Tag auf, an dem die beiden da sind, wo ihr heute seid.', close: 'Schließen',
+    pic: 'Eine Zeile für uns, von {who}.', picB: 'Sie geht {year} auf.', card: 'Schreibt {names} eine Zeile. Sie geht an dem Tag auf, an dem die beiden da sind, wo ihr heute seid.', close: 'Schließen', wed: 'Für eine Hochzeit',
   },
   es: {
     ahead: '¿Quién os lleva ventaja?', aheadB: 'Cada pareja que lleva más tiempo os escribe una línea. Se abre el día en que llegáis a donde está ella ahora.', grand: 'Vuestros abuelos', parents: 'Vuestros padres', friends: 'Vuestros mejores amigos', brother: 'El hermano pequeño',
@@ -107,7 +107,7 @@ const dayBook: UiTable<typeof en> = {
     yours: 'Os toca: ¿quién os lleva ventaja?', who: '¿Quién está?',
     break: 'Romper todos los sellos', breakB: 'Tarda una semana. Después se abre todo a la vez y ya nada se puede volver a sellar. Es para cuando haga falta, no para una noche de curiosidad.', breakGo: 'Empezar la semana', breakOn: 'Todos los sellos se rompen el {date}.', breakNo: 'Dejarlas selladas', broken: 'Todos los sellos están rotos.',
     room: '{days} en esta sala.', go: 'Hasta que queden dos', up: 'Todo el mundo en pie.', down: 'Cuando el número os pase, sentaos.', last: 'Nadie aquí lleva más tiempo.', how: 'Preguntadles cómo.', send: 'Abre esto en el ordenador conectado a la pantalla.', sendGo: 'Enviarme el enlace', midnight: 'Un día más para todo el mundo.',
-    pic: 'Tenemos una línea de {who}.', picB: 'Se abre en {year}.', card: 'Escribid una línea a {names}. Se abre el día en que lleguen a donde estáis ahora.', close: 'Cerrar',
+    pic: 'Tenemos una línea de {who}.', picB: 'Se abre en {year}.', card: 'Escribid una línea a {names}. Se abre el día en que lleguen a donde estáis ahora.', close: 'Cerrar', wed: 'Para una boda',
   },
   'es-MX': {
     ahead: '¿Quién les lleva ventaja?', aheadB: 'Cada pareja que lleva más tiempo les escribe una línea. Se abre el día en que llegan a donde está ella ahora.', grand: 'Sus abuelos', parents: 'Sus papás', friends: 'Sus mejores amigos', brother: 'El hermanito',
@@ -126,7 +126,7 @@ const dayBook: UiTable<typeof en> = {
     yours: 'Agora vocês: quem está na frente?', who: 'Quem está?',
     break: 'Romper todos os lacres', breakB: 'Leva uma semana. Depois tudo abre de uma vez, e nada pode ser lacrado de novo. É para quando for preciso, não para uma noite de curiosidade.', breakGo: 'Começar a semana', breakOn: 'Todos os lacres se rompem em {date}.', breakNo: 'Deixar lacradas', broken: 'Todos os lacres foram rompidos.',
     room: '{days} nesta sala.', go: 'Até sobrarem dois', up: 'Todo mundo em pé.', down: 'Quando o número passar de vocês, sentem.', last: 'Ninguém aqui está junto há mais tempo.', how: 'Perguntem como.', send: 'Abra isto no computador ligado ao telão.', sendGo: 'Enviar o link para mim', midnight: 'Mais um dia para todo mundo.',
-    pic: 'Uma linha para nós, de {who}.', picB: 'Abre em {year}.', card: 'Escreva uma linha para {names}. Ela abre no dia em que esse casal chegar onde você está agora.', close: 'Fechar',
+    pic: 'Uma linha para nós, de {who}.', picB: 'Abre em {year}.', card: 'Escreva uma linha para {names}. Ela abre no dia em que esse casal chegar onde você está agora.', close: 'Fechar', wed: 'Para um casamento',
   },
   'pt-PT': {
     ahead: 'Quem vai à vossa frente?', aheadB: 'Cada casal que está junto há mais tempo escreve-vos uma linha. Abre no dia em que chegam onde ele está agora.', grand: 'Os vossos avós', parents: 'Os vossos pais', friends: 'Os vossos melhores amigos', ask: 'Pedir a toda a gente', text: 'Vamos no dia {n}. Escrevam-nos uma linha. Só abre no dia em que chegarmos onde vocês estão agora.',
