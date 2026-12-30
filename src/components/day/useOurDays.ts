@@ -1,7 +1,7 @@
 // What Home knows about a day something waits for (docs/day.md): the letters between the two of them, which of a place's first hundred they are, and whether it's time to ask if they'd
 // miss Belluh. All of it from the database, looked at again whenever somebody's back.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { miss, ourBooks, ourLetters, seats, type Kept, type Miss, type Ours, type Seat } from '../../services/together';
+import { miss, ourBooks, ourLetters, seats, talk, type Kept, type Miss, type Ours, type Said, type Seat } from '../../services/together';
 import { until } from '../../lib/day/letter';
 import { cameFrom, keepCame, ourBook } from '../../lib/day/keep';
 import { book as server } from '../../lib/day/api';
@@ -14,7 +14,7 @@ const wasBook = (): boolean => { try { return localStorage.getItem(THERE) === '1
 const looked = (): number => { try { return Number(localStorage.getItem(LOOKED)) || 0; } catch { return Infinity; } }, keep = (v: number) => { try { localStorage.setItem(LOOKED, String(v)); } catch { /* storage off: it isn't asked for */ } };
 
 export function useOurDays(me: string, both: boolean, tick: number, lang: string) {
-  const [all, setAll] = useState<Ours[]>([]), [seat, setSeat] = useState<Seat | null>(null), [ask, setAsk] = useState(false), sat = useRef(false), [book, setBook] = useState<Kept | null>(null), [lines, setLines] = useState<Entry[]>([]), [known, setKnown] = useState(() => !wasBook());
+  const [all, setAll] = useState<Ours[]>([]), [seat, setSeat] = useState<Seat | null>(null), [ask, setAsk] = useState(false), sat = useRef(false), [book, setBook] = useState<Kept | null>(null), [lines, setLines] = useState<Entry[]>([]), [known, setKnown] = useState(() => !wasBook()), [back, setBack] = useState<Said | null>(null);
   const again = useCallback(() => { void ourLetters.all().then(r => { if (r) setAll(r); }); }, []);
   useEffect(() => { if (both) again(); else setAll([]); }, [me, both, tick, again]);
   // The book everybody has written them a line in. One that was begun on this phone before there was an account comes along by itself.
@@ -29,9 +29,11 @@ export function useOurDays(me: string, both: boolean, tick: number, lang: string
     if (!both || sat.current) return; sat.current = true; const from = cameFrom();
     void (async () => { if (from) { const r = await seats.sit(from.code); if (r === null || r === 'alone') { sat.current = false; return; } keepCame(null); if (typeof r === 'object') { if (r.new) trackEvent('seat', { place: from.code, n: r.n }); setSeat(r); return; } } setSeat(await seats.mine()); })();
   }, [me, both, tick]);
+  // An answer to what they wrote
+  useEffect(() => { void talk.mine().then(setBack); }, [me, tick]);
   // Once a day this phone asks whether it's time
   useEffect(() => { if (!both || Date.now() - looked() < day) return; keep(Date.now()); void miss.due().then(setAsk); }, [me, both]);
   const said = useCallback((how: Miss, why: string | null = null) => { if (!why) trackEvent('miss', { how }); return miss.say(how, why, lang); }, [lang]);
   const letters = useMemo(() => ({ all, changed: again }), [all, again]), mine = all.filter(l => !l.mine && !l.read);
-  return { known, /** The book, and the lines in it that have opened and nobody has read */ book, lines, bookAgain, keepBook: useCallback(async (b: Kept) => { setBook(b); await ourBooks.keep(b); }, []), letters, /** The one to open today */ opens: mine.find(l => until(l.on) <= 0) ?? null, /** The newest that has to wait */ sealed: mine.filter(l => until(l.on) > 0).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null, seat, ask, said };
+  return { known, /** The people who make Belluh wrote back, and it hasn't been read */ back: back?.new ? back : null, answered: useCallback(async (text: string | null) => { if (text === null) { setBack(b => b && { ...b, new: false }); void talk.read(); return true; } trackEvent('talk', {}); return talk.say(text); }, []), /** The book, and the lines in it that have opened and nobody has read */ book, lines, bookAgain, keepBook: useCallback(async (b: Kept) => { setBook(b); await ourBooks.keep(b); }, []), letters, /** The one to open today */ opens: mine.find(l => until(l.on) <= 0) ?? null, /** The newest that has to wait */ sealed: mine.filter(l => until(l.on) > 0).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null, seat, ask, said };
 }

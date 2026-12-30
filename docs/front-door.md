@@ -116,7 +116,7 @@ then no more (`belluhAgain` in `src/boot/head.ts`; two flows in `tests/e2e/site/
 "It's tonight. You forgot.", a first date and the price go by `place`. The page is drawn for its own language's country first, and the reader's own place comes in once it's on screen, so the first drawing always
 matches the HTML; whatever `place` changes has to keep its size, or be out of sight. Everything in English outside the US and the Philippines is spelled the British way.
 
-`/word`, `/dare`, `/kiss` and `/day` have 17 languages more than the rest of the site (`OWN_LOCALES`): their pages are written by `scripts/prerender.mjs` like the others, and everything else in them links to English.
+`/word`, `/dare`, `/kiss`, `/day` and `/wedding` have 17 languages more than the rest of the site (`OWN_LOCALES`): their pages are written by `scripts/prerender.mjs` like the others, and everything else in them links to English.
 
 ## Words
 

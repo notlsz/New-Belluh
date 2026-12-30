@@ -44,7 +44,7 @@ import { sweepDraws } from '../_shared/draws.ts';
 import { sweepWords } from '../_shared/words.ts';
 import { newWords } from '../_shared/wordtell.ts';
 import { emptyFrames } from '../_shared/drawtell.ts';
-import { linesOpen, openToday } from '../_shared/lettertell.ts';
+import { answered, linesOpen, openToday } from '../_shared/lettertell.ts';
 import { callThem } from '../_shared/kisscall.ts';
 import { runErrands, sweepWorks } from '../_shared/errandsdb.ts';
 import {
@@ -287,6 +287,8 @@ Deno.serve(async (req) => {
   try { results.letters_told = await openToday((people ?? []) as any, force === 'daily'); } catch (e) { console.error('letters', e); }
   // And a line out of their book
   try { results.lines_told = await linesOpen((people ?? []) as any, force === 'daily'); } catch (e) { console.error('lines', e); }
+  // Somebody who told us what they'd miss has been written back to
+  try { results.talks_told = await answered((people ?? []) as any, force === 'daily'); } catch (e) { console.error('talks', e); }
   // A frame that's still empty at eight in the evening (docs/draw-me.md)
   try { results.frames_told = await emptyFrames((people ?? []) as any, force === 'daily'); } catch (e) { console.error('frames', e); }
   for (const p of people ?? []) {

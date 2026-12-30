@@ -30,6 +30,9 @@ What nobody can say yet counts as nothing. The targets were written down before 
 "If Belluh were gone tomorrow, would you miss it?" is asked once in a life, as a card on Home, two weeks in at the earliest and only of two who are both there (`miss_due`). It isn't answered by a
 swipe, which a thumb does out of habit: three answers that look the same, and then why, if they want to say, and they're told who reads it before they write. Never by a push, never twice, never beside a price. A "why" that says somebody is in danger gets the line to call first (`src/lib/urgent.ts`).
 
+Whoever wrote why can be written back to, by hand, from the page (`talks`, `talk_back`; migration 20270103030000). They find it on Home, their phone says so once at nine in the morning, and they can answer once to each answer.
+The page never says who it is, and there's no button that writes to everybody: this is for talking to people while there are few enough to talk to. Nothing answers for you.
+
 ## Taking money
 
 The Stripe key is pasted there, and Belluh can take money a minute later (docs/payments.md, "Switch it on"). It says whose account the money goes to, how many couples pay, and when Stripe last told us something.

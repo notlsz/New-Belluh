@@ -141,6 +141,14 @@ await t('on the smallest phone the first question can be answered in all 28 lang
   }
   return is(bad.join('; ') || 'all of them', 'all of them');
 });
+await t('a wedding: one line that says what it is, and one date from there to asking who’s ahead of them', {}, async p => {
+  await p.goto(base + '/wedding'); const h = await p.locator('h1').innerText(); await p.getByRole('button', { name: 'Make yours' }).first().click(); await p.waitForURL('**/day?book'); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 15000 }); const d = new Date(Date.now() - 30 * 864e5); await p.getByTestId('day-date').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); await p.getByTestId('day-go').click(); await p.getByTestId('book-ask').waitFor({ timeout: 6000 });
+  return is(`${h.replace(/\s+/g, ' ')} ${/2083|2082/.test(await p.locator('.book-ahead').innerText())}`, 'Every couple at your wedding writes you one line. true');
+});
+await t('a link to somebody’s book opens in the language of whoever opens it, says whose it is, and nothing of it is sent or left in the address', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async p => {
+  const told = []; await p.route('**/rest/v1/rpc/**', r => { told.push(r.request().postData() ?? ''); return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"rev":0,"lines":[]}' }); }); await p.goto(`${base}/day#g=${'a'.repeat(24)}.${'k'.repeat(22)}&x=Maya&y=Dan&d=20251114`); await p.getByTestId('came').waitFor({ timeout: 15000 });
+  return is(`${await p.evaluate(() => document.documentElement.lang)} ${/Maya & Dan/.test(await p.getByTestId('came').innerText())} ${new URL(p.url()).hash === ''} ${told.some(x => /Maya|kkkk/.test(x))}`, /^ja\S* true true false$/);
+});
 const seen = async (p, id, ms = 0) => { await p.evaluate(i => { document.documentElement.dataset.drawn = ''; document.getElementById(i).scrollIntoView({ block: 'center', behavior: 'instant' }); }, id); await wait(p, ms); };
 await t('two names, and from there down the page is about them', {}, async p => {
   await p.goto(base + '/'); await wait(p, 1500); await p.fill('#two-me', 'Anna'); await p.fill('#two-them', 'Tom'); await wait(p, 700);

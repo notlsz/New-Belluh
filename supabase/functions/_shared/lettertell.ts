@@ -4,7 +4,7 @@ import { db } from './agentdb.ts';
 import { notify } from './notify.ts';
 import { localDateParts } from './occasions.ts';
 import { eitherMayBeUnsafe } from './unsafe.ts';
-import { letterWords, lineWords } from './letterwords.ts';
+import { letterWords, lineWords, talkWords } from './letterwords.ts';
 
 type Settings = { user_id: string; lang: string | null; timezone: string | null; reminders_enabled: boolean | null; proactivity: string | null };
 const partsOf = (zone: string | null, now: Date) => { try { return localDateParts(now, zone ?? 'America/New_York'); } catch { return localDateParts(now, 'America/New_York'); } };
@@ -40,6 +40,16 @@ export async function linesOpen(people: Settings[], force = false, now = new Dat
         if (await notify(p.user_id, w[1], { pushOnly: true, title: w[0], tag: 'line', url: '/' })) n++;
       } catch (e) { console.error('lines', String((e as Error)?.message ?? e).slice(0, 120)); }
     }
+  }
+  return n;
+}
+
+/** Whoever runs Belluh has answered what one of them wrote (docs/numbers.md): only that one is told, once */
+export async function answered(people: Settings[], force = false, now = new Date()): Promise<number> {
+  const at = people.filter(p => p.reminders_enabled !== false && p.proactivity !== 'quiet' && (force || partsOf(p.timezone, now).hour === 9)); let n = 0;
+  for (let i = 0; i < at.length; i += 200) {
+    const some = new Map(at.slice(i, i + 200).map(p => [p.user_id, p])), { data } = await db.from('miss_talk').update({ told_at: now.toISOString() }).in('user_id', [...some.keys()]).eq('ours', true).is('read_at', null).is('told_at', null).select('user_id');
+    for (const id of new Set((data ?? []).map((x: any) => x.user_id as string))) try { const p = some.get(id)!, w = talkWords(p.lang); if (await notify(id, w[1], { pushOnly: true, title: w[0], tag: 'talk', url: '/' })) n++; } catch (e) { console.error('talk', String((e as Error)?.message ?? e).slice(0, 120)); }
   }
   return n;
 }

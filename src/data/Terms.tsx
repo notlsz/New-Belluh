@@ -62,6 +62,11 @@ Uses Draw Me to mock, humiliate or sexualize someone, or puts somebody else up t
 Impersonates any person or entity; or
 Contains child sexual abuse material or exploitation content.
 
+5.6 Lines and Letters That Open Later
+A line in a book, and a letter for a later day, opens on its day and not before. The two people a book is for can have every seal in it broken at once; that takes seven days, and whoever writes in it is told so before they write.
+If we ever close Belluh, we will break every seal at least 60 days before we do, and until then you will be able to open and save every line and every letter that is for you. This is the one thing about the far future we promise.
+Whoever writes a line or a letter remains responsible for what it says. Section 5.5 applies to it, whenever it opens.
+
 6. SHARED CIRCLES AND PARTNER FEATURES
 6.1 Partner Sharing
 When you invite a partner to join your Circle, both parties consent to shared access to mutual journal entries and insights.

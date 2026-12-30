@@ -35,6 +35,15 @@ export const seats = {
 
 /** "If Belluh were gone tomorrow, would you miss it?": 2 very much, 1 a little, 0 not really. The why is read by the people who make Belluh, and they're told so before they write it. */
 export type Miss = 0 | 1 | 2;
+/** Whoever wrote why can be written back to, by hand, from belluh.com/numbers (docs/numbers.md) */
+export interface Said { why: string; new: boolean; talk: { id: number; ours: boolean; text: string }[] }
+/** Which of them is the newest: a card on Home for each, once */
+export const lastOf = (s: Said): number => s.talk[s.talk.length - 1]?.id ?? 0;
+export const talk = {
+  mine: async (): Promise<Said | null> => ((await call('talk_mine')) as Said | null) ?? null,
+  say: async (text: string): Promise<boolean> => (await call('talk_say', { p_text: text })) === true,
+  read: async (): Promise<void> => { await call('talk_read'); },
+};
 export const miss = {
   /** Asked once in a life, two weeks in at the earliest, and only of two who are both here */
   due: async (): Promise<boolean> => (await call('miss_due')) === true,

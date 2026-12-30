@@ -12,5 +12,12 @@ export const LINE_WORDS: Record<WordsId, [string, string]> = {
   fr: ['Une ligne s’est ouverte pour vous.', 'Quelqu’un l’a écrite pour aujourd’hui.'], it: ['Si è aperta una riga per voi.', 'Qualcuno l’ha scritta per oggi.'], de: ['Eine Zeile ist für euch aufgegangen.', 'Jemand hat sie für heute geschrieben.'],
   es: ['Se ha abierto una línea para vosotros.', 'Alguien la escribió para hoy.'], 'es-MX': ['Se abrió una línea para ustedes.', 'Alguien la escribió para hoy.'], pt: ['Abriu uma linha para vocês.', 'Alguém escreveu para hoje.'], 'pt-PT': ['Abriu-se uma linha para vocês.', 'Alguém a escreveu para hoje.'],
 };
+/** Whoever runs Belluh has answered what they wrote (docs/numbers.md) */
+export const TALK_WORDS: Record<WordsId, [string, string]> = {
+  en: ['The people who make Belluh wrote back.', 'They read what you wrote.'], ja: ['Belluhをつくっている人から、返事が来ました。', '書いてくれたことを、読みました。'], ko: ['Belluh를 만드는 사람이 답장을 보냈어요.', '써 준 글을 읽었어요.'], zh: ['做 Belluh 的人给你回信了。', '你写的，他们都看了。'],
+  fr: ['Les gens qui font Belluh t’ont répondu.', 'Ils ont lu ce que tu as écrit.'], it: ['Le persone che fanno Belluh ti hanno risposto.', 'Hanno letto quello che hai scritto.'], de: ['Die Leute, die Belluh machen, haben dir geantwortet.', 'Sie haben gelesen, was du geschrieben hast.'],
+  es: ['Las personas que hacen Belluh te han respondido.', 'Han leído lo que escribiste.'], 'es-MX': ['Las personas que hacen Belluh te respondieron.', 'Leyeron lo que escribiste.'], pt: ['As pessoas que fazem o Belluh responderam para você.', 'Elas leram o que você escreveu.'], 'pt-PT': ['As pessoas que fazem o Belluh responderam-te.', 'Leram o que escreveste.'],
+};
+export const talkWords = (tag: string | null | undefined): [string, string] => TALK_WORDS[wordsIdOf(tag)];
 export const lineWords = (tag: string | null | undefined): [string, string] => LINE_WORDS[wordsIdOf(tag)];
 export const letterWords = (tag: string | null | undefined): [string, string] => LETTER_WORDS[wordsIdOf(tag)];

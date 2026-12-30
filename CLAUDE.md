@@ -27,12 +27,15 @@ drawing in the browser must match the HTML. After changing a public page run the
 "What day are you two on?" (belluh.com/day) is the front door: the number first, no account, nothing leaves the phone until it's sent. A thing two people have outlasted has its first and last day in
 `tests/day.test.ts`; nothing goes in without both. In Belluh the number on Home opens the days ahead (`src/components/day/Ahead.tsx`), each with everything that can be on it. What the business is and what it leaves to others: docs/growth/ten-founders.md.
 A list for a group chat, the number on a lock screen, a letter nobody can open before its day and a place's first hundred begin there too (the same doc). A letter by link can't be read by us, one in Belluh could be: its words say so.
-After changing any of it: `npm test`, `tests/e2e/day.e2e.test.mjs`, `everybody.e2e.test.mjs` and the walks `day` and `everybody`.
+The book is the way it travels: everybody writes the two of them one line, and it opens on the day they get to where whoever wrote it is now. When a line opens is the database's doing, never the page's; nothing may show a line to anybody else, or a day early,
+and the Terms promise that every seal breaks 60 days before Belluh ever closes. belluh.com/wedding is about it.
+After changing any of it: `npm test`, `tests/e2e/day.e2e.test.mjs`, `book.e2e.test.mjs`, `everybody.e2e.test.mjs` and the walks `day`, `book` and `everybody`.
 
 ## The numbers: read docs/numbers.md
 
 belluh.com/numbers counts, for each of the ten founders in docs/growth/ten-founders.md, what people really do, and scores it by a formula. It opens with a key only the founder has: the database has its hash, and the key is never written into
 this repository, a log or a message on it. A new thing that's meant to spread, bring people back or be paid for says which of the ten numbers it moves; if it's none of them, don't add it.
+On the same page the founder pastes the Stripe key (docs/payments.md) and writes back to people by hand: a key pasted there is never sent back, printed or logged. After changing any of it: `tests/e2e/keys.e2e.test.mjs` and the walk `keys`.
 
 ## One thing: the kiss. Read docs/kiss.md first
 
