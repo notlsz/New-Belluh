@@ -27,8 +27,8 @@ What nobody can say yet counts as nothing. The targets were written down before 
 
 ## Would you miss it?
 
-"If Belluh were gone tomorrow, would you miss it?" is asked once in a life, as a card on Home, two weeks in at the earliest and only of two who are both there (`miss_due`). Not really, a little, very much; then why, if
-they want to say, and they're told who reads it before they write. Never by a push, never twice, never beside a price. A "why" that says somebody is in danger gets the line to call first (`src/lib/urgent.ts`).
+"If Belluh were gone tomorrow, would you miss it?" is asked once in a life, as a card on Home, two weeks in at the earliest and only of two who are both there (`miss_due`). It isn't answered by a
+swipe, which a thumb does out of habit: three answers that look the same, and then why, if they want to say, and they're told who reads it before they write. Never by a push, never twice, never beside a price. A "why" that says somebody is in danger gets the line to call first (`src/lib/urgent.ts`).
 
 ## Places
 

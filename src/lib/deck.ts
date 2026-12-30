@@ -142,7 +142,7 @@ export function deckOf(has: { kind: CardKind; id: string }[], seen: Pick<Seen, '
 
 const KEY = 'belluh_deck';
 /** Swiped once is enough for these; the rest comes back tomorrow if it still matters */
-const EVER = /^(?:(?:drawn|line|loved|day|wrote|story|offer|half|dayone|keep|season|color|jinxed|crush|seat|miss|letter:new):|kiss:first$)/;
+const EVER = /^(?:(?:drawn|line|loved|day|wrote|story|offer|half|dayone|keep|season|color|jinxed|crush|seat|letter:new):|kiss:first$)/;
 interface Kept { day: string; today: string[]; ever: string[] }
 type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
 const box = (): Store => { try { return globalThis.localStorage ?? null; } catch { return null; } };

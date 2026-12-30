@@ -20,7 +20,7 @@ export function useOurDays(me: string, both: boolean, tick: number, lang: string
   }, [me, both, tick]);
   // Once a day this phone asks whether it's time
   useEffect(() => { if (!both || Date.now() - looked() < day) return; keep(Date.now()); void miss.due().then(setAsk); }, [me, both]);
-  const said = useCallback((how: Miss, why: string | null = null) => { setAsk(false); trackEvent('miss', { how }); return miss.say(how, why, lang); }, [lang]);
+  const said = useCallback((how: Miss, why: string | null = null) => { if (!why) trackEvent('miss', { how }); return miss.say(how, why, lang); }, [lang]);
   const letters = useMemo(() => ({ all, changed: again }), [all, again]), mine = all.filter(l => !l.mine && !l.read);
   return { letters, /** The one to open today */ opens: mine.find(l => until(l.on) <= 0) ?? null, /** The newest that has to wait */ sealed: mine.filter(l => until(l.on) > 0).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null, seat, ask, said };
 }
