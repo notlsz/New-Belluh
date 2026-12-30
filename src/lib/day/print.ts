@@ -52,6 +52,14 @@ export async function invitePicture(p: { save: string; names: string; week: stri
     put(c, p.day, { y: low - 190, at: W / 2, w: W - 360, max: 66, min: 40, lines: 1 }, p); mark(c, p.foot); return await out(cv);
   } catch { return null; }
 }
+/** One envelope, and the year it opens in */
+export async function bookPicture(p: { line: string; opens: string; bg: string; foot: string } & Look): Promise<Blob | null> {
+  try {
+    const { cv, c } = await sheet(p.bg, p.line + p.opens, p), im = await image(`/emoji/big/${emojiKey('💌')}.webp`); put(c, p.line, { y: 230, at: W / 2, w: W - 170, max: 118, min: 60, lines: 4, low: 760 }, p);
+    if (im) { c.save(); c.translate(W / 2, 1035); c.rotate(-.07); c.shadowColor = 'rgba(15,23,42,.2)'; c.shadowBlur = 60; c.shadowOffsetY = 34; c.drawImage(im, -270, -270, 540, 540); c.restore(); }
+    put(c, p.opens, { y: 1370, at: W / 2, w: W - 150, max: 170, min: 74, lines: 2, low: 1720 }, p); mark(c, p.foot); return await out(cv);
+  } catch { return null; }
+}
 /** Who's been together the longest, as far as a story has room */
 export async function listPicture(p: { head: string; sum: string; rows: { n: string; who: string; pic: string }[]; bg: string; foot: string } & Look): Promise<Blob | null> {
   try {

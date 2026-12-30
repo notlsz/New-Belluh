@@ -38,6 +38,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   let b: any;
   try { b = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  const on = await paymentsOn(db);
 
   if (b?.action === 'see') {
     if (!isCode(b.code)) return json({ error: 'No such gift' }, 404);
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
     } catch (e) { console.error('gift open', String((e as Error)?.message ?? e).slice(0, 120)); return json({ error: 'Something went wrong' }, 502); }
   }
 
-  const tz = typeof b?.timezone === 'string' ? b.timezone : null, sold = paymentsOn() && soldAt(countryOf(null, tz), tz);
+  const tz = typeof b?.timezone === 'string' ? b.timezone : null, sold = on && soldAt(countryOf(null, tz), tz);
   if (b?.action === 'sold') return json({ sold });
   if (!sold) return json({ error: 'failed', sold }, 409);
   const gift = {

@@ -22,7 +22,7 @@ export const wordsId = (lang: Lang, country: Country): 'es-MX' | 'pt-PT' | Lang 
  *  are there, /nl/about isn't. A link somebody sends has to open in the language the two of them speak; what's behind it can wait. */
 export const OWNS = ['nl', 'tr', 'pl', 'id', 'ms', 'vi', 'th', 'ar', 'he', 'sv', 'nb', 'da', 'ro', 'hi', 'bn', 'zh-TW', 'zh-HK'] as const;
 export type Own = typeof OWNS[number];
-export const OWN_PAGES = ['/word', '/dare', '/kiss', '/day'];
+export const OWN_PAGES = ['/word', '/dare', '/kiss', '/day', '/wedding'];
 /** The first of a reader's languages that we have anything in: null when that's one all of Belluh is in */
 export function ownOf(languages: readonly string[]): Own | null {
   for (const l of languages) {

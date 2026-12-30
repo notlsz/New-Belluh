@@ -7,7 +7,7 @@
 //            { action: 'stop' } / { action: 'keep' }     → { pay }   ends with what's already paid, or takes that back
 //            { action: 'portal' }                        → { url }   cards and receipts, on Stripe's page
 //
-// Off until STRIPE_SECRET_KEY is set: then status says so, and nothing in Belluh is limited (../_shared/pay.ts).
+// Off until there's a key: then status says so, and nothing in Belluh is limited (../_shared/pay.ts).
 
 import { db, loadCtx } from '../_shared/agentdb.ts';
 import { finishCheckout, homeOrigin, payView, paymentsOn, portal, setEnding, startCheckout } from '../_shared/pay.ts';
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   const ctx = await loadCtx(user.id, s?.timezone ?? 'America/New_York'), tag = s?.lang ?? null, origin = homeOrigin(req.headers.get('origin'));
   const { country, sold } = await priceFor(ctx);
   const pay = () => payView(db, user.id, ctx.partnerId, country, tagFor(tag), sold);
-  if (!paymentsOn()) return json(body.action === 'status' ? { pay: await pay() } : { error: 'Payments are not on yet' }, body.action === 'status' ? 200 : 409);
+  if (!(await paymentsOn(db))) return json(body.action === 'status' ? { pay: await pay() } : { error: 'Payments are not on yet' }, body.action === 'status' ? 200 : 409);
   try {
     switch (body.action) {
       case 'status': return json({ pay: await pay() });

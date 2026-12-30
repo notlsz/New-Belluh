@@ -4,7 +4,7 @@ import { db } from './agentdb.ts';
 import { notify } from './notify.ts';
 import { localDateParts } from './occasions.ts';
 import { eitherMayBeUnsafe } from './unsafe.ts';
-import { letterWords } from './letterwords.ts';
+import { letterWords, lineWords } from './letterwords.ts';
 
 type Settings = { user_id: string; lang: string | null; timezone: string | null; reminders_enabled: boolean | null; proactivity: string | null };
 const partsOf = (zone: string | null, now: Date) => { try { return localDateParts(now, zone ?? 'America/New_York'); } catch { return localDateParts(now, 'America/New_York'); } };
@@ -22,6 +22,23 @@ export async function openToday(people: Settings[], force = false, now = new Dat
         const { data: who } = await db.from('profiles').select('full_name').eq('id', l.by_user).maybeSingle(), name = String(who?.full_name ?? '').trim().split(/\s+/)[0]; if (!name) continue; const w = letterWords(p.lang);
         if (await notify(p.user_id, w[1], { pushOnly: true, title: w[0].replaceAll('{name}', name), tag: 'letter', url: '/' })) n++;
       } catch (e) { console.error('letters', String((e as Error)?.message ?? e).slice(0, 120)); }
+    }
+  }
+  return n;
+}
+
+/** A line out of their book whose day it is (docs/day.md, "The book"): each of the two is told once, at nine in the morning where they are, that there's one and not whose. The same rules. */
+export async function linesOpen(people: Settings[], force = false, now = new Date()): Promise<number> {
+  const at = people.filter(p => p.reminders_enabled !== false && p.proactivity !== 'quiet' && (force || partsOf(p.timezone, now).hour === 9)); if (!at.length) return 0; let n = 0;
+  for (let i = 0; i < at.length; i += 200) {
+    const some = new Map(at.slice(i, i + 200).map(p => [p.user_id, p])), { data } = await db.rpc('lines_today', { p_users: [...some.keys()] });
+    for (const x of (data ?? []) as { id: string; a: string | null; b: string | null; opens: string; told_a: string | null; told_b: string | null }[]) for (const side of ['a', 'b'] as const) {
+      const p = x[side] && some.get(x[side]!), d = p ? partsOf(p.timezone, now) : null, today = d && `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`, told = side === 'a' ? 'told_a' : 'told_b'; if (!p || !today || x.opens !== today || x[told] === today) continue;
+      try {
+        if (x.a && x.b) { const { data: tie } = await db.from('partner_connections').select('user_id').eq('status', 'connected').or(`and(user_id.eq.${x.a},partner_id.eq.${x.b}),and(user_id.eq.${x.b},partner_id.eq.${x.a})`).limit(1); if (!tie?.length || await eitherMayBeUnsafe([x.a, x.b])) continue; }
+        const { data: mine } = await db.from('couple_books').update({ [told]: today }).eq('id', x.id).or(`${told}.is.null,${told}.lt.${today}`).select(`id, ${told}`); if (!mine?.length) continue; const w = lineWords(p.lang);   // PostgREST only filters a change by what it's asked to give back
+        if (await notify(p.user_id, w[1], { pushOnly: true, title: w[0], tag: 'line', url: '/' })) n++;
+      } catch (e) { console.error('lines', String((e as Error)?.message ?? e).slice(0, 120)); }
     }
   }
   return n;

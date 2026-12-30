@@ -6,4 +6,11 @@ export const LETTER_WORDS: Record<WordsId, [string, string]> = {
   fr: ['{name} t’a écrit une lettre.', 'C’est aujourd’hui qu’elle s’ouvre.'], it: ['{name} ti ha scritto una lettera.', 'Si apre oggi.'], de: ['{name} hat dir einen Brief geschrieben.', 'Heute geht er auf.'],
   es: ['{name} te escribió una carta.', 'Se abre hoy.'], 'es-MX': ['{name} te escribió una carta.', 'Se abre hoy.'], pt: ['{name} escreveu uma carta para você.', 'Ela abre hoje.'], 'pt-PT': ['{name} escreveu-te uma carta.', 'Abre hoje.'],
 };
+/** A line out of their book (docs/day.md, "The book"): that there's one, and not whose */
+export const LINE_WORDS: Record<WordsId, [string, string]> = {
+  en: ['A line has opened for you two.', 'Somebody wrote it for today.'], ja: ['ひとことが、今日開きました。', '誰かが、今日のために書いたものです。'], ko: ['두 사람 앞으로 온 한 줄이 열렸어요.', '누군가 오늘을 위해 써 둔 거예요.'], zh: ['今天有一句话可以打开了。', '是有人为今天写下的。'],
+  fr: ['Une ligne s’est ouverte pour vous.', 'Quelqu’un l’a écrite pour aujourd’hui.'], it: ['Si è aperta una riga per voi.', 'Qualcuno l’ha scritta per oggi.'], de: ['Eine Zeile ist für euch aufgegangen.', 'Jemand hat sie für heute geschrieben.'],
+  es: ['Se ha abierto una línea para vosotros.', 'Alguien la escribió para hoy.'], 'es-MX': ['Se abrió una línea para ustedes.', 'Alguien la escribió para hoy.'], pt: ['Abriu uma linha para vocês.', 'Alguém escreveu para hoje.'], 'pt-PT': ['Abriu-se uma linha para vocês.', 'Alguém a escreveu para hoje.'],
+};
+export const lineWords = (tag: string | null | undefined): [string, string] => LINE_WORDS[wordsIdOf(tag)];
 export const letterWords = (tag: string | null | undefined): [string, string] => LETTER_WORDS[wordsIdOf(tag)];

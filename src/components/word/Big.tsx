@@ -1,23 +1,22 @@
 // The big screen at a party (docs/dont-say-it.md): the word for everybody to see and nobody to read out, a code to scan, who's ahead, and a name in
 // letters a metre high whenever somebody slips. At midnight it says what everybody's shouting.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/word';
 import Phrased from '../Phrased';
 import Burst from '../Burst';
+import Code from '../Code';
 import Said, { Clock, Last } from './Said';
 import { Stripes } from './Board';
 import { Quote } from './Slips';
 import { newYear } from './Over';
 import { Big as Pic } from '../../lib/emoji3d';
-import { qrMatrix, qrPath } from '../../lib/qr';
 import { colorOf, endOf, type Entry } from '../../lib/word/day';
 import { counts, ranked, seatOf, type Slip, type Table } from '../../lib/word/table';
 
 /** What a game show does when somebody's wrong. Only here, where somebody asked for it. */
 function buzzer(): void { try { const A = window.AudioContext ?? (window as any).webkitAudioContext, a = new A(), g = a.createGain(), t = a.currentTime; g.connect(a.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .015); g.gain.setValueAtTime(.22, t + .42); g.gain.exponentialRampToValueAtTime(.0001, t + .6); for (const h of [98, 103.8]) { const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(g); o.start(t); o.stop(t + .62); } setTimeout(() => void a.close(), 900); } catch { /* it's silent */ } }
-export const Code: React.FC<{ url: string; className?: string }> = ({ url, className = '' }) => { const q = useMemo(() => { const m = qrMatrix(url); return m ? qrPath(m) : null; }, [url]); return q && <svg viewBox={`0 0 ${q.size} ${q.size}`} className={className} role="img" aria-label={url} shapeRendering="crispEdges"><rect width={q.size} height={q.size} rx="2" fill="#fff" /><path d={q.d} fill="#0b0b0c" /></svg>; };
 
 const Big: React.FC<{ table: Table; day: string | null; entry: Entry | null; pic: string; url: string | null; now: () => number; onClose: () => void }> = ({ table, day, entry, pic, url, now, onClose }) => {
   const T = useUi(words), { f } = useI18n(), box = useRef<HTMLDivElement>(null), seen = useRef(new Set(table.slips.map(s => s.k))), line = useRef<Slip[]>([]), [up, setUp] = useState<Slip | null>(null), [over, setOver] = useState<string | null>(null), was = useRef(day), shown = over ?? day;

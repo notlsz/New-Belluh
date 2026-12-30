@@ -75,6 +75,7 @@ import aheadUi from '../i18n/ui/dayAhead';
 import moreUi from '../i18n/ui/dayMore';
 import ourUi from '../i18n/ui/ourDays';
 import { useOurDays } from '../components/day/useOurDays';
+import { namesOf } from '../lib/day/book';
 import { LAST } from '../lib/day/count';
 import MissWhy from '../components/day/MissWhy';
 import { TONES as COLORS } from '../lib/deck';
@@ -193,7 +194,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const [rather, setRather] = useState(false);
   const [sheet, setSheet] = useState<'setup' | 'evening' | 'tickets' | null>(null);
   // Their day, opened from the number at the top (docs/day.md)
-  const AH = useUi(aheadUi), O = useUi(ourUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | 'letter' | { letter: string } | null>(null);
+  const AH = useUi(aheadUi), O = useUi(ourUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | 'letter' | 'book' | { letter: string } | { line: number } | null>(null);
   // A letter whose day it is or that has just been sealed, their number among a place's first hundred, and whether they'd miss it (docs/day.md, docs/numbers.md)
   const od = useOurDays(me.id, !!them, tick, tag), [missing, setMissing] = useState(false), M = useUi(moreUi);
   useEffect(() => { const open = () => setDayOpen('count'); window.addEventListener('belluh:day', open); return () => window.removeEventListener('belluh:day', open); }, []);
@@ -242,6 +243,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     !!them && !solo && !K.now && !K.open && !!K.x && !K.x.n && { kind: 'kiss', id: FIRST_KISS },
     od.opens && { kind: 'letter', id: `letter:${od.opens.id}` },
     od.sealed && !od.opens && { kind: 'letter', id: `letter:new:${od.sealed.id}` },
+    od.lines.length > 0 && { kind: 'waited', id: `waited:${od.lines[0].n}:${od.lines[0].on}` },
     od.seat && { kind: 'seat', id: `seat:${od.seat.n}` },
     said.today && !said.today.mine && wanted && { kind: 'word', id: `word:${said.day}` },
     solo && wanted && !alone(said.day) && { kind: 'word', id: `word:${said.day}` },
@@ -347,6 +349,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       const l = id.startsWith('letter:new:') ? od.sealed : od.opens; if (!l) return null; const now1 = l === od.opens, see = () => { if (!now1) gone(id); setDayOpen({ letter: l.id }); };
       return { id, tone, label: f(O.wrote, { name }), open: see, face: <PlainFace art={['💌']} tone={tone} label={f(T.day, { n: num(l.day) })} title={f(O.wrote, { name })} body={now1 ? O.today : f(O.opens, { date: longDate(localDate(l.on)!) })} />, left: now1 ? later : { label: T.gotIt, run: () => gone(id) }, right: now1 ? { label: M.letterOpen, stay: true, run: see } : { label: M.letterReply, stay: true, run: () => { gone(id); setDayOpen('letter'); } } };
     }
+    if (kind === 'waited') { const [l, ...rest] = od.lines; if (!l) return null; const t = rest.length ? f(O.lines, { n: num(rest.length + 1) }) : f(O.line, { who: namesOf(l.who) }), see = () => setDayOpen(rest.length ? 'book' : { line: l.n }); return { id, tone, label: t, open: see, face: <PlainFace art={['💌']} tone={tone} title={t} body={rest.length ? undefined : l.days ? f(T.day, { n: num(l.days) }) : O.today} />, left: later, right: { label: M.letterOpen, stay: true, run: see } }; }
     if (kind === 'seat' && od.seat) return { id, tone, label: f(O.seat, { place: od.seat.name, n: num(od.seat.n) }), face: <PlainFace art={['🎟️']} tone={tone} title={f(O.seat, { place: od.seat.name, n: num(od.seat.n) })} body={f(O.seatB, { last: num(LAST) })} />, left: later, right: { label: T.gotIt, run: () => gone(id) } };
     // Not answered by a swipe: a thumb goes left and right out of habit, and what they'd say is the point
     if (kind === 'miss') { const open = { label: T.answer, stay: true, run: () => setMissing(true) }; return { id, tone, label: O.miss, open: open.run, face: <PlainFace art={['🥹']} tone={tone} title={O.miss} />, left: later, right: open }; }
@@ -502,7 +505,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
       {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} season={sellable && view ? { n: view.pay.season, year: view.pay.year, month: view.pay.month, each: view.pay.each, state: d.pay, buy: every => void d.checkout(every) } : null} />}
-      {dayOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: COLORS.sky.bg }} />}><DayAhead me={me.name.split(' ')[0]} them={named ? name : null} one={dayOne} first={dayOpen === 'count' ? undefined : dayOpen} letters={them && themId ? od.letters : null} onDayOne={async v => { const x = localDate(v); return x ? onDayOne(x) : false; }} onAsk={onAsk} onClose={() => setDayOpen(null)}
+      {dayOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: COLORS.sky.bg }} />}><DayAhead me={me.name.split(' ')[0]} them={named ? name : null} one={dayOne} first={dayOpen === 'count' ? undefined : dayOpen} letters={them && themId ? od.letters : null} book={{ kept: od.book, keep: od.keepBook, again: od.bookAgain }} onDayOne={async v => { const x = localDate(v); return x ? onDayOne(x) : false; }} onAsk={onAsk} onClose={() => setDayOpen(null)}
         ever={view?.pay.on && view.pay.ever && view.pay.every !== 'ever' && !isNative() ? { price: view.pay.ever, buy: () => void d.checkout('ever') } : null}
         table={{ read: () => dinnerOf(facts), save: onDinner }} on={stubs.flatMap(s => (s.half || !s.at ? [] : [{ id: s.id, date: dateKey(new Date(s.at)), title: s.title, when: s.when, open: () => { setDayOpen(null); s.open?.(); } }]))} /></React.Suspense>}
       {missing && <MissWhy onSay={od.said} onClose={(said, sent) => { setMissing(false); if (said) gone('miss:it'); if (sent) say(O.thanks); }} />}

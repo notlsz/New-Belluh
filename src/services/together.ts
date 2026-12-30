@@ -16,6 +16,14 @@ export const ourLetters = {
   take: async (id: string): Promise<boolean> => (await call('letter_take', { p_id: id })) === true,
 };
 
+/** The book everybody has written them a line in (src/lib/day/book.ts), kept on both phones: its key, their own number for it, and the day they count from in it */
+export interface Kept { id: string; owner: string; key: string; d: string }
+const keptFrom = (x: any): Kept | null => (/^[0-9a-f]{24}$/.test(x?.id ?? '') && /^[a-z2-9]{32}$/.test(x.owner ?? '') && /^[\w-]{22}$/.test(x.key ?? '') && /^\d{4}-\d\d-\d\d$/.test(x.since ?? '') ? { id: x.id, owner: x.owner, key: x.key, d: x.since } : null);
+export const ourBooks = {
+  all: async (): Promise<Kept[] | null> => { const r = await call('books_ours'); return Array.isArray(r) ? r.map(keptFrom).filter((x): x is Kept => !!x) : null; },
+  keep: async (b: Kept): Promise<boolean> => (await call('book_keep', { p_id: b.id, p_owner: b.owner, p_key: b.key, p_since: b.d })) === true,
+};
+
 /** Which of a place's first hundred the two of them are */
 export interface Seat { n: number; name: string }
 const seatFrom = (x: any): Seat | null => (Number.isInteger(x?.n) && x.n > 0 && typeof x.name === 'string' ? { n: x.n, name: x.name } : null);

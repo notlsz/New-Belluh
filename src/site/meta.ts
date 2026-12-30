@@ -11,6 +11,7 @@ import draw from '../i18n/ui/draw';
 import word from '../i18n/ui/word';
 import kiss from '../i18n/ui/kiss';
 import day from '../i18n/ui/day';
+import wedding from '../i18n/ui/wedding';
 import invitePage from '../i18n/ui/invitePage';
 import giftPage from '../i18n/ui/giftPage';
 import aboutPage from '../i18n/ui/aboutPage';
@@ -40,6 +41,7 @@ const plain = (s: string, links: Record<string, string>) => s.replace(/\{(\w+)\}
 export function metaFor(page: string, { d, ui }: Words): Meta {
   // First, because the game has pages in languages that have none of the words below (src/i18n/own)
   if (page === '/day') { const A = ui(day); return { title: A.docTitle, description: A.docLine }; }
+  if (page === '/wedding') { const A = ui(wedding); return { title: A.docTitle, description: A.docLine }; }
   if (page === '/kiss') { const A = ui(kiss); return { title: A.docTitle, description: A.docLine }; }
   if (page === '/word') { const A = ui(word); return { title: A.docTitle, description: A.docLine }; }
   if (page === '/dare') { const A = ui(word); return { title: A.dareTitle, description: A.dareLine }; }

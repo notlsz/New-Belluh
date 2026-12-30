@@ -5,6 +5,7 @@ import { overall, parts, rules, type Raw, type Spot } from '../lib/numbers';
 import { supabaseKey, supabaseUrl } from '../lib/supabaseUrl';
 import { webOrigin } from '../lib/address';
 import { TONES } from '../lib/deck';
+import Money from '../components/Money';
 
 const KEY = 'belluh_numbers', ok = (k: string | null | undefined): k is string => !!k && /^[a-z2-9]{32}$/.test(k);
 const ask = async <T,>(fn: string, args: object): Promise<T | null | undefined> => { try { const r = await fetch(`${supabaseUrl}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: supabaseKey }, body: JSON.stringify(args) }); return r.ok ? await r.json() : undefined; } catch { return undefined; } };
@@ -34,6 +35,7 @@ const Numbers: React.FC = () => {
   return <main className="num font-sans text-slate-900" style={{ background: TONES.paper.bg }} data-testid="numbers">
     <header><h1 className="font-display"><b data-testid="overall">{overall(list).toFixed(1)}</b> out of ten</h1><p>Counted, not judged: what people did, against what each of the ten would want to see. Whatever nobody can say yet counts as nothing. {num(raw.people)} {raw.people === 1 ? 'person' : 'people'}, {num(raw.couples)} {raw.couples === 1 ? 'couple' : 'couples'}, {num(raw.couples_week)} of them new in the last seven days.</p></header>
     <ol className="num-rules">{list.map(x => <li key={x.who} data-testid="rule"><b className="font-display" aria-label={x.score === null ? 'Too early to say' : `${x.score} out of ten`}>{x.score === null ? '?' : x.score % 1 ? x.score.toFixed(1) : x.score}</b><div><h2 className="font-display">{x.asks}</h2><p>{x.now}{x.more ? ` ${num(x.more)} more ${x.kind}, and it can be said.` : ''}</p><p className="num-ten">{x.who}. A ten: {x.ten.charAt(0).toLowerCase() + x.ten.slice(1)}</p></div></li>)}</ol>
+    <Money k={k!} />
     <section><h2 className="font-display">Places</h2><p>The first couples of a place have Duo for good, for nothing. It costs what planning for them costs, so open one at a time. Its poster is made for you.</p>
       <form onSubmit={e => void open(e)} className="num-open"><input value={name} onChange={e => setName(e.target.value)} placeholder="UCLA" aria-label="Name of the place" maxLength={60} data-testid="open-name" /><input value={seats} onChange={e => setSeats(e.target.value)} inputMode="numeric" aria-label="Seats" maxLength={4} data-testid="open-seats" /><button type="submit" className="deck-btn bg-slate-900 text-white hover:bg-black" data-testid="open-go">Open it</button></form>{note && <p role="status" className="num-note">{note}</p>}
       <ul className="num-places">{raw.places.map(s => <Place key={s.code} s={s} k={k!} onDone={load} />)}</ul></section>

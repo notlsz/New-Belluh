@@ -12,13 +12,13 @@ the key isn't in this repository, which anybody can read. Lost it, or it got out
 
 | Whose | Asked | A ten is | Said from |
 | --- | --- | --- | --- |
-| Nikita Bier | Does it spread by itself? | A third of the lists and tables were begun by somebody who came in through another one | 30 of them |
+| Nikita Bier | Does it spread by itself? | A third of the books, lists and tables were begun by somebody who came in through another one | 30 of them |
 | Peter Thiel | Is there one place it owns? | Every seat in one place taken | the first |
 | Elon Musk | Is anything in it that nobody opens? | Every part that's left is opened by a quarter of the people past their first week | 30 people |
 | Larry Page | Do both of them come back, most days? | Four in ten couples who've been here seven weeks: both, on four of seven days | 20 couples |
 | Larry Ellison | Is there more here every year than they could carry in their heads? | A hundred couples with a hundred days or more in Belluh | the first |
 | Eric Schmidt | Does anybody pay? | A hundred | the first |
-| Adam Neumann | Do they bring the people around them? | A hundred lists with four couples or more | the first |
+| Adam Neumann | Do they bring the people around them? | A hundred books or lists with four couples or more | the first |
 | Masayoshi Son | Does it work in the next country, too? | Ten countries with ten couples or more | the first |
 | Sam Altman | Would they miss it? | Four in ten "very much", and a hundred of them | 20 answers |
 | Jeff Bezos | Is it so good that they pay after two evenings? | One in twenty couples who've had two evenings | 40 couples |
@@ -29,6 +29,10 @@ What nobody can say yet counts as nothing. The targets were written down before 
 
 "If Belluh were gone tomorrow, would you miss it?" is asked once in a life, as a card on Home, two weeks in at the earliest and only of two who are both there (`miss_due`). It isn't answered by a
 swipe, which a thumb does out of habit: three answers that look the same, and then why, if they want to say, and they're told who reads it before they write. Never by a push, never twice, never beside a price. A "why" that says somebody is in danger gets the line to call first (`src/lib/urgent.ts`).
+
+## Taking money
+
+The Stripe key is pasted there, and Belluh can take money a minute later (docs/payments.md, "Switch it on"). It says whose account the money goes to, how many couples pay, and when Stripe last told us something.
 
 ## Places
 

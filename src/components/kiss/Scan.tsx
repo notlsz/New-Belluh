@@ -5,7 +5,7 @@ import { useUi } from '../../i18n';
 import words from '../../i18n/ui/kiss';
 import oneTap from '../../i18n/ui/onboarding';
 import Phrased from '../Phrased';
-import { Code } from '../word/Big';
+import Code from '../Code';
 import { BIG } from './said';
 import { passOn } from '../../lib/passOn';
 import { trackEvent } from '../../services/analytics';

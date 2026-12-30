@@ -59,7 +59,7 @@ export function ideasFrom(prompt) {
 }
 
 // ---------- Stripe ----------
-const S = { products: new Map(), sessions: new Map(), subs: new Map(), charges: new Map(), portals: [], down: false };
+const S = { products: new Map(), sessions: new Map(), subs: new Map(), charges: new Map(), portals: [], hooks: [], down: false };
 const id = p => `${p}_${crypto.randomBytes(9).toString('hex')}`;
 const error = (res, status, code) => json(res, { error: { type: 'invalid_request_error', code, message: code } }, status);
 
@@ -100,6 +100,7 @@ export function world(req, res, raw, log) {
   if (!u.pathname.startsWith('/stripe/')) return false;
   const p = u.pathname.replace('/stripe/', ''), f = Object.fromEntries(new URLSearchParams(raw));
   log({ url: req.url, method: req.method, stripe: f, auth: req.headers.authorization, version: req.headers['stripe-version'] });
+  if (p === '__hooks') return json(res, S.hooks);
   if (p === '__down') { S.down = f.down === '1'; return json(res, {}); }
   // The person paying on Stripe's own page
   const paid = /^__pay\/(cs_\w+)$/.exec(p);
@@ -119,8 +120,16 @@ export function world(req, res, raw, log) {
   const set = /^__set\/(sub_\w+)$/.exec(p);
   if (set) { const s = S.subs.get(set[1]); Object.assign(s, JSON.parse(f.json)); return json(res, s); }
   if (S.down) return json(res, { error: { type: 'api_error' } }, 500);
-  if (req.headers.authorization !== 'Bearer sk_test_local') return error(res, 401, 'invalid_key');
+  // Whose key it is: the local one, and a few somebody could hand over (keys.e2e.test.mjs)
+  const as = { sk_test_local: 'acct_local', sk_test_handed0001: 'acct_mira01', sk_live_handed0001: 'acct_mira01', sk_live_handed0002: 'acct_mira01', sk_live_stranger1: 'acct_other9', sk_live_unready01: 'acct_unready' }[(req.headers.authorization ?? '').replace('Bearer ', '')];
+  if (!as) return error(res, 401, 'invalid_key');
   const v = p.replace(/^v1\//, '');
+  if (v === 'account') return json(res, { id: as, country: 'US', charges_enabled: as !== 'acct_unready', settings: { dashboard: { display_name: `The books of ${as.slice(5)}` } } });
+  if (v.startsWith('webhook_endpoints')) {
+    if (req.method === 'GET') return json(res, { data: S.hooks.filter(h => h.as === as).map(({ secret, ...h }) => h) });
+    const had = S.hooks.find(h => h.id === v.slice(18)); if (had) { had.status = 'disabled'; return json(res, had); }
+    const h = { id: id('we'), as, url: f.url, status: 'enabled', secret: `whsec_${id('s')}`, enabled_events: Object.entries(f).filter(([k]) => k.startsWith('enabled_events[')).map(([, x]) => x) }; S.hooks.push(h); return json(res, h);
+  }
   if (v === 'products' && req.method === 'POST') { S.products.set(f.id, f); return json(res, f); }
   if (v.startsWith('products/')) { const x = S.products.get(v.slice(9)); return x ? json(res, x) : error(res, 404, 'resource_missing'); }
   if (v === 'checkout/sessions') {

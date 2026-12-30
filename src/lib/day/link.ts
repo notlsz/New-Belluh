@@ -5,6 +5,7 @@
 //   #o=…  their own big day, out of their calendar: only day 1. With s=lock it's how the other one's lock screen counts too
 //   #e=…  everybody's list: its name and the key the names and days on it are sealed with
 //   #l=…  a letter for a later day: who from, who to, which day and when. What's in it is with the server, sealed, until then
+//   #g=…  the guest book: whose it is, the day they count from, and the key everything in it is sealed with. With w= it's the two of them's own, with s=room the big screen
 // Pure but for the browser's own cryptography, so it's tested (tests/day.test.ts).
 import { newKey, seal, unseal } from '../ask/quiz.ts';
 import { nameFrom } from '../invite.ts';
@@ -20,6 +21,8 @@ export interface Question { id: string; key: string; shut: string; from: string;
 export interface Invitation { id: string; key: string; a: string; b: string; d: string }
 /** Somebody's list (src/lib/day/all.ts) */
 export interface List { id: string; key: string }
+/** Somebody's book (src/lib/day/book.ts): two names, and the day they count from */
+export interface Book { id: string; key: string; a: string; b: string; d: string }
 /** The outside of a letter: `day` is the number it's for, `on` the date that falls on */
 export interface Envelope { id: string; key: string; from: string; to: string; day: number; on: string }
 
@@ -27,6 +30,7 @@ const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 /** Letters nobody mixes up, all equally likely */
 export function letters(n: number): string { let s = ''; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) if (b < 248 && s.length < n) s += LETTERS[b % 31]; return s; }
 export const isId = (v: unknown): v is string => typeof v === 'string' && /^[a-z2-9]{12}$/.test(v);
+export const isOwner = (v: unknown): v is string => typeof v === 'string' && /^[a-z2-9]{32}$/.test(v);
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{22}$/.test(v);
 /** Whatever arrives is read as if a stranger wrote it */
 export function saidFrom(x: any, now = new Date()): Said | null { const n = nameFrom(typeof x?.n === 'string' ? x.n : ''); return n && typeof x.d === 'string' && canBe(x.d, now) ? { n, d: x.d.slice(0, 10), w: WHY.includes(x.w) ? x.w : null } : null; }
@@ -45,11 +49,15 @@ export const ownLink = (origin: string, path: string, d: string, lock = false): 
 export const listLink = (origin: string, path: string, l: List): string => at(origin, path, { e: `${l.id}.${l.key}` });
 export const letterLink = (origin: string, path: string, l: Envelope): string => at(origin, path, { l: `${l.id}.${l.key}`, n: l.from, ...(l.to ? { t: l.to } : {}), k: String(l.day), d: l.on.replace(/-/g, '') });
 
-export type Come = { is: 'question'; q: Question } | { is: 'result'; id: string; key: string; shut: string } | { is: 'invitation'; i: Invitation } | { is: 'own'; d: string; lock?: boolean } | { is: 'list'; l: List } | { is: 'letter'; l: Envelope };
+/** `owner` is the two of them's own number: only they get a link with it */
+export const bookLink = (origin: string, path: string, b: Book, how: { owner?: string; room?: boolean } = {}): string => at(origin, path, { g: `${b.id}.${b.key}`, x: b.a, y: b.b, d: b.d.replace(/-/g, ''), ...(how.owner ? { w: how.owner } : {}), ...(how.room ? { s: 'room' } : {}) });
+
+export type Come = { is: 'question'; q: Question } | { is: 'result'; id: string; key: string; shut: string } | { is: 'invitation'; i: Invitation } | { is: 'own'; d: string; lock?: boolean } | { is: 'list'; l: List } | { is: 'letter'; l: Envelope } | { is: 'book'; b: Book; owner?: string; room?: boolean };
 const dashed = (v: string | null) => { const m = /^(\d{4})(\d\d)(\d\d)$/.exec(v ?? ''); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
 /** What somebody came with, or null for anything that isn't one of these */
 export function cameWith(hash: string, now = new Date()): Come | null {
   const h = new URLSearchParams(hash.replace(/^#/, '')), three = (v: string | null) => { const [id, key, shut] = (v ?? '').split('.'); return isId(id) && isKey(key) && /^[\w-]{50,700}$/.test(shut ?? '') ? { id, key, shut } : null; };
+  if (h.has('g')) { const [id, key] = (h.get('g') ?? '').split('.'), a = nameFrom(h.get('x')), b = nameFrom(h.get('y')), d = dashed(h.get('d')), w = h.get('w'); return /^[0-9a-f]{24}$/.test(id) && isKey(key) && a && b && canBe(d, now) ? { is: 'book', b: { id, key, a, b, d }, ...(isOwner(w) ? { owner: w } : {}), ...(h.get('s') === 'room' ? { room: true } : {}) } : null; }
   if (h.has('q')) { const x = three(h.get('q')), from = nameFrom(h.get('n')), to = nameFrom(h.get('t')); return x && from ? { is: 'question', q: { ...x, from, to } } : null; }
   if (h.has('r')) { const x = three(h.get('r')); return x && { is: 'result', ...x }; }
   if (h.has('i')) { const [id, key] = (h.get('i') ?? '').split('.'), a = nameFrom(h.get('a')), b = nameFrom(h.get('b')), d = dashed(h.get('d')); return /^[0-9a-f]{24}$/.test(id) && isKey(key) && a && b && canBe(d, now) ? { is: 'invitation', i: { id, key, a, b, d } } : null; }
