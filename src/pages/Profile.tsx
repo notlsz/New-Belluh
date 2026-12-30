@@ -428,7 +428,8 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
               {activeCircle?.status !== CircleStatus.Archived && activeCircleId !== 'constellation' && (
                   <div>
                       <Duo partnerName={(user.partnerName || '').split(' ')[0] || null} />
-                      <div className="mb-12"><React.Suspense fallback={null}><OurWorld entries={entries} /></React.Suspense></div>
+                      {/* A map with nowhere on it says nothing: it's here from the first place they pin (in the Museum, Map) */}
+                      {entries.some(e => typeof e.lat === 'number') && <div className="mb-12"><React.Suspense fallback={null}><OurWorld entries={entries} /></React.Suspense></div>}
 
                       {/* Relationship Facts Grid */}
                       {activeCircle && (
@@ -476,31 +477,32 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                                   };
                                   const LEGACY: Record<string, number> = { S: 2, M: 3, L: 6 };
                                   const dims = (key: string, fallbackW: number) => { const c: any = factConfigs[key] ?? {}; return { w: c.w ?? LEGACY[c.size] ?? fallbackW, h: c.h ?? 1 }; };
+                                  // What isn't filled in isn't shown: one button adds it. Whatever's there fills the row, as long as they haven't arranged it themselves.
+                                  const shown = rows.filter(r => isEditingFacts || isSet(f[r.key])), own = customs.filter(c => isEditingFacts || c.title.trim() || c.value.trim()), count = shown.length + own.length;
+                                  const share = (w: number) => (isEditingFacts ? w : count === 1 ? 6 : count === 2 || count === 4 ? 3 : count === 3 ? 2 : w);
                                   const updateCustom = (id: string, p: Partial<CustomTile>) => setCustoms(cs => cs.map(c => c.id === id ? { ...c, ...p } : c));
                                   const addCustom = (title: string) => { setCustoms(cs => [...cs, { id: Math.random().toString(36).slice(2, 10), title, value: '', emoji: CUSTOM_EMOJI[cs.length % CUSTOM_EMOJI.length], size: 'S', w: 2, h: 1 }]); setIsEditingFacts(true); };
                                   const items: BentoItem[] = [
-                                      ...rows.map(r => {
+                                      ...shown.map(r => {
                                           const d = f[r.key], t = TILE[r.key];
-                                          return { id: r.key, ...dims(r.key, t.w), node: (
+                                          return { id: r.key, ...dims(r.key, share(t.w)), node: (
                                               <div className="h-full rounded-[1.7rem] p-5 flex flex-col justify-between gap-4" style={{ background: t.bg }}>
                                                   <Emoji e={t.e} size={40} />
                                                   <div className="min-w-0">
                                                       <p className="text-[14.5px] font-semibold leading-tight text-slate-700">{r.label}</p>
                                                       {isEditingFacts ? (
                                                           <input type="date" aria-label={r.label} value={toInput(d)} onChange={e => setFacts({ ...facts, [r.key]: fromInput(e.target.value) })} className="mt-2 h-12 w-full min-w-0 rounded-full bg-white pl-3 pr-2 text-[14px] text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900" />
-                                                      ) : isSet(d) ? (
+                                                      ) : (
                                                           <>
                                                               <p className="tile-day mt-1 font-display leading-tight text-slate-900 whitespace-nowrap">{fmtDate(d, { month: 'short', day: 'numeric', year: r.mode === 'past' ? 'numeric' : undefined })}</p>
                                                               <p className="mt-0.5 text-[14px] leading-tight text-slate-700">{relative(d, r.mode)}</p>
                                                           </>
-                                                      ) : (
-                                                          <button onClick={() => setIsEditingFacts(true)} className="mt-0.5 h-10 text-[16px] font-semibold text-slate-900 hover:opacity-65">+&#xFE0E; {L.common.add}</button>
                                                       )}
                                                   </div>
                                               </div>
                                           ) };
                                       }),
-                                      ...customs.filter(c => isEditingFacts || c.title.trim() || c.value.trim()).map((c, i) => {
+                                      ...own.map((c, i) => {
                                           const col = TILE_COLORS[(i + 5) % TILE_COLORS.length];
                                           return { id: c.id, w: c.w ?? LEGACY[c.size] ?? 2, h: c.h ?? 1, node: (
                                               <div className="relative h-full rounded-[1.7rem] p-5 flex flex-col justify-between gap-4" style={{ background: col.bg }}>
@@ -535,7 +537,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                                       if (customs.some(c => c.id === id)) updateCustom(id, { w, h });
                                       else setFactConfigs(prev => ({ ...prev, [id]: { ...(prev[id] ?? { hidden: false, size: 'standard' }), w, h } as any }));
                                   };
-                                  return (
+                                  return (<>
                                       <DragBento items={items} editing={isEditingFacts} onMove={move} onSize={resize} resizeLabel={B.size}
                                           head={ahead && !isEditingFacts ? (
                                               <div className="belluh-pop rounded-[1.9rem] p-6 md:p-7 flex items-center gap-5" style={{ gridColumn: '1 / -1', background: TONES.peach.bg }}>
@@ -543,7 +545,7 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                                                   <p className="min-w-0 font-display text-[1.75rem] md:text-[2.3rem] leading-[1.06] text-slate-900 [text-wrap:balance]">{ahead}</p>
                                               </div>
                                           ) : null}
-                                          tail={
+                                          tail={isEditingFacts &&
                                               <div className="rounded-[1.7rem] p-5" style={{ gridColumn: '1 / -1', background: TONES.paper.bg }}>
                                                   <p className="text-[16px] font-semibold text-slate-900">{B.addOwn}</p>
                                                   <div className="mt-2.5 flex flex-wrap gap-2">
@@ -554,7 +556,8 @@ const Profile: React.FC<ProfileProps> = ({ user, guest, entries = [], streak = 0
                                                   </div>
                                               </div>
                                           } />
-                                  );
+                                      {!isEditingFacts && <button type="button" onClick={() => setIsEditingFacts(true)} className="mt-3 w-full h-14 rounded-full text-[17px] font-semibold text-slate-900" style={{ background: TONES.paper.bg }} data-testid="facts-add">+&#xFE0E; {B.addOwn}</button>}
+                                  </>);
                               })()}
                           </div>
                       )}

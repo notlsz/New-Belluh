@@ -184,8 +184,9 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   useEffect(() => { const open = () => K.setOpen(true); window.addEventListener('belluh:kiss', open); return () => window.removeEventListener('belluh:kiss', open); }, []);
   // Put off for days, it isn't dealt every day any more: once a week, and whenever the other one is playing
   const wanted = putOff() < 4 || !!said.today?.theirs || period(1, now) % 7 === 0; useEffect(() => { if (said.today?.mine && putOff()) keepOff(null); }, [!!said.today?.mine]);
-  // Nothing is dealt until the evening is known, so the first card never changes under a thumb
-  const known = d.known && drawing.known && said.known && K.known, [ready, setReady] = useState(known);
+  const od = useOurDays(me.id, !!them, tick, tag), [missing, setMissing] = useState(false), M = useUi(moreUi);
+  // Nothing is dealt until the evening is known, and what opens today, so the first card never changes under a thumb
+  const known = d.known && drawing.known && said.known && K.known && od.known, [ready, setReady] = useState(known);
   useEffect(() => { if (known) { setReady(true); return; } const t = setTimeout(() => setReady(true), 2200); return () => clearTimeout(t); }, [known]);
 
   const [seen, setSeen] = useState(() => readSeen(me.id));
@@ -196,7 +197,6 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   // Their day, opened from the number at the top (docs/day.md)
   const AH = useUi(aheadUi), O = useUi(ourUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | 'letter' | 'book' | { letter: string } | { line: number } | null>(null);
   // A letter whose day it is or that has just been sealed, their number among a place's first hundred, and whether they'd miss it (docs/day.md, docs/numbers.md)
-  const od = useOurDays(me.id, !!them, tick, tag), [missing, setMissing] = useState(false), M = useUi(moreUi);
   useEffect(() => { const open = () => setDayOpen('count'); window.addEventListener('belluh:day', open); return () => window.removeEventListener('belluh:day', open); }, []);
   const [planOpen, setPlanOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});

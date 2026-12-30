@@ -36,7 +36,7 @@ export const keepList = (x: Kept) => write(LISTS, [x, ...lists().filter(y => y.i
 export const dropList = (id: string) => write(LISTS, lists().filter(y => y.id !== id));
 
 /** A book: the two of them's own when `owner` is there, and what this phone has written in it */
-export interface Shelf extends Book { owner?: string; mine: { n: number; key: string; on: string | null }[]; at: number }
+export interface Shelf extends Book { owner?: string; mine: { n: number; key: string; on: string | null; /** Written by somebody who's there without their other half: nothing asks them who's ahead of the two of them */ solo?: true }[]; at: number }
 const BOOKS = 'belluh_day_books';
 export const books = (): Shelf[] => { const a = read(BOOKS); return (Array.isArray(a) ? a : []).filter((x: Shelf) => ['id', 'key', 'a', 'b', 'd'].every(k => typeof (x as any)?.[k] === 'string') && canBe(x.d) && Array.isArray(x.mine)); };
 export const keepBook = (x: Shelf) => write(BOOKS, [x, ...books().filter(y => y.id !== x.id)].slice(0, 30));
