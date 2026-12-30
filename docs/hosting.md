@@ -19,9 +19,34 @@ address to Belluh's sign-in settings (`scripts/sign-in-addresses.jq`, approved b
 is back, take the address out of that step (what's left of it lets people in with one tap, docs/one-tap.md) and delete the two
 `belluh.placetta.pages.dev` lines in Supabase, Authentication, URL Configuration. Previews of other branches offer email and password only.
 
-## The project belluh.com should have
+## belluh.com's own home (2026-12-30)
 
-Cloudflare, Workers & Pages, project `belluh`, connected to `notlsz/new-belluh`, production branch `main`.
+It's ready at Cloudflare and waits for one step at IONOS. The zone `belluh.com` (Free plan) has every record, Zoho's mail included, and belluh.com and www point at the Pages project
+**`belluh-now`**. What's left: at IONOS, Domains & SSL, belluh.com, Name servers, use custom name servers, and put in
+
+- `ali.ns.cloudflare.com`
+- `howard.ns.cloudflare.com`
+
+in place of the four `ui-dns` ones. The certificate and the two addresses come by themselves once Cloudflare sees it, mostly within an hour. Whoever has the IONOS login does it.
+
+The project is files and nothing else. Its first version (2026-12-27) was a script that fetched each file from the temporary home; on the free plan a script may answer 100,000 requests a day. A first visit asks
+for 61 files on `/day` and up to 282 on the front page (counted 2026-12-30), so that's 350 to 1,600 people, and then belluh.com is an error page on the one day it matters. Files have no such limit.
+
+It isn't connected to this repository, so **a release goes to both homes**. With a Cloudflare login on the machine, `npx wrangler pages deploy dist --project-name belluh-now --branch main` does all of it.
+With Cloudflare's connector in Claude:
+
+1. `npm run build:cloudflare` on the merged commit, without `SITE_URL`: here the site says belluh.com.
+2. `GET /accounts/{id}/pages/projects/belluh-now/upload-token`: a pass to send files, good for half an hour. Into a file outside the repository, never into a commit or a log.
+3. `npm i --no-save @noble/hashes && node scripts/pages-upload.mjs dist <that file>`: sends what's new, then the list of everything, and prints the list's name there.
+4. The connector can't read a file from here, so the list goes the long way round: a preview with that one file (`POST …/deployments`, `manifest` `{"/list.json": "<name>"}`, `branch` `list`), read back
+   with `POST /accounts/{id}/browser-rendering/content`. Out of it comes the real deployment: `manifest`, `_headers`, `_redirects`, `commit_hash`, `branch` `next` to look at it first and then `main`.
+5. The checks below, on the address the deployment got.
+
+## Better still: connected to the repository
+
+One visit to the dashboard, by whoever may install Cloudflare's GitHub app for `notlsz`, and every merge is a release:
+
+Workers & Pages, a new project, connected to `notlsz/new-belluh`, production branch `main`.
 
 | Setting | Value |
 | --- | --- |
@@ -60,7 +85,7 @@ belluh.com's DNS is at IONOS (`ns1023.ui-dns.de` and three more) and its mail is
 `mx2.zoho.com` 20, `mx3.zoho.com` 50, SPF `v=spf1 include:zohomail.com ~all`, and Zoho's signature, the TXT at
 `zoho._domainkey.belluh.com`: 415 characters, copy it whole from `dig TXT zoho._domainkey.belluh.com`, not from a
 list that cuts it short). There is no `_dmarc`, `mail`, `autodiscover` or `send` record (looked up on 2026-12-27). Pages
-can serve the bare belluh.com only when the domain's DNS is on Cloudflare, so:
+can serve the bare belluh.com only when the domain's DNS is on Cloudflare, so (1, 2 and 4 are done, for the project `belluh-now`; 3 is what's left):
 
 1. Cloudflare, Add a domain, `belluh.com`, Free plan. Cloudflare copies the records it finds.
 2. Before going on, compare its list with IONOS's (IONOS, Domains & SSL, belluh.com, DNS) and add anything missing,
