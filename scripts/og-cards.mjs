@@ -1,7 +1,7 @@
 // Draws the preview cards a shared link shows, one per language, in the front page's own words: public/og/<words>.jpg for
 // the pages (its first screen: the photo, the line, what it is), invite-<words>.jpg for an invitation (a ticket for two),
 // gift-<words>.jpg for a gift (its envelope, closed), half.jpg for half a face that waits for the other (it says nothing, so there's one), and
-// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md), word- and dare-<words>.jpg for Don't say it (docs/dont-say-it.md), kiss-<words>.jpg for the kiss (docs/kiss.md), day-<words>.jpg for What day are you two on? (docs/day.md). They're committed, so the build doesn't draw them; run this after changing
+// vote-<words>.jpg for friends who are asked, crush-<words>.jpg and quiz-<words>.jpg for Plot Twist (docs/plot-twist.md), draw-, drawn- and wall-<words>.jpg for Draw me (docs/draw-me.md), word- and dare-<words>.jpg for Don't say it (docs/dont-say-it.md), kiss-<words>.jpg for the kiss (docs/kiss.md), day-<words>.jpg for What day are you two on? and wedding-<words>.jpg for the book everybody at a wedding writes in (docs/day.md). They're committed, so the build doesn't draw them; run this after changing
 // hero.ts, deck.ts, half.ts, invitePage.ts or giftPage.ts. It needs
 // Playwright and, for Japanese, Korean and Chinese, Noto Serif CJK on this machine:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node scripts/og-cards.mjs [only these words] [only names that start like this, or front]
@@ -97,6 +97,9 @@ const { Heap } = await import('../src/lib/word/heap.ts'), { TONES } = await impo
 const HEAPED = (() => { let s = 47; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, h = new Heap(560, 560); h.put(OUTLASTED, rnd); h.settle(900); return h.balls.map(b => { const d = b.r * 2.14; return `<img src="${photo(`public/emoji/big/${b.id}.webp`)}" style="position:absolute;left:${b.x - d / 2}px;top:${b.y - d / 2}px;width:${d}px;transform:rotate(${b.a}rad)">`; }).join(''); })();
 const day = (lang, V) => page(lang, TONES.butter.bg, `<div class="w"><h1 class="d fit" data-room="500" data-max="${CJK[lang] ? 80 : ['hi', 'bn'].includes(lang) ? 66 : 104}" data-lines="${CJK[lang] ? 3 : 4}" style="width:500px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.ask).replace(/([，、])/, '$1<br>')}</h1><p>${esc(V.askB)}</p></div><div class="z" style="position:absolute;right:28px;top:46px;width:560px;height:560px">${HEAPED}</div>`, `${SAY} .w{width:500px!important} .w p{color:#0f172a}`);
 
+/** The book (docs/day.md): what a grandmother wrote at a wedding this year, and the year it opens. Said the way years are said there. */
+const wedding = (lang, tag, V) => { const year = new Intl.DateTimeFormat(tag, { year: 'numeric' }).format(new Date(2083, 5, 12)); return page(lang, TONES.butter.bg, `<div class="w"><h1 class="d fit" data-room="560" data-max="${CJK[lang] ? 74 : ['hi', 'bn'].includes(lang) ? 62 : 96}" data-lines="${/^(zh|ko)/.test(lang) ? 2 : 4}" style="width:560px;text-wrap:balance;word-break:${lang === 'ko' ? 'keep-all' : 'auto-phrase'}">${esc(V.h1).replace(/([，、])/, '$1<br>')}</h1></div><div class="z" style="position:absolute;right:56px;top:${['ar', 'hi', 'bn'].includes(lang) ? 34 : 70}px;width:460px;text-align:center"><img src="${photo('public/emoji/big/1f48c.webp')}" style="width:360px;transform:rotate(-6deg);filter:drop-shadow(0 26px 24px rgba(110,70,10,.2))"><div class="d y" style="font-size:${year.length > 6 ? 104 : year.length > 4 ? 140 : 190}px;line-height:1;margin-top:-6px;white-space:nowrap">${esc(year)}</div></div>`, `${SAY} .w{width:560px!important} .y{line-height:1!important}`); };
+
 /** The same two in the languages only the game speaks (src/i18n/own), each in its own script, from the right where it's read from the right, and with what a slip costs there on it */
 const SCRIPT = { ar: ['arabic', 'U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC'], he: ['hebrew', 'U+0590-05FF,U+20AA,U+FB1D-FB4F'], th: ['thai', 'U+0E01-0E5B'], hi: ['devanagari', 'U+0900-097F,U+1CD0-1CF9,U+A830-A839,U+A8E0-A8FF'], bn: ['bengali', 'U+0980-09FE'] };
 CJK['zh-TW'] = 'TC'; CJK['zh-HK'] = 'HK';
@@ -111,13 +114,14 @@ function own(html, id) {
 const ownWord = (id, V) => own(word(id, V).replace('style="position:absolute;right:64px', 'class="z" style="position:absolute;right:64px'), id);
 const ownDare = (id, V, pic) => { const card = own(dare(id, V), id).replaceAll(photo('public/emoji/big/1f48b.webp'), photo(`public/emoji/big/${codeOf(pic)}.webp`)); return id === 'ar' || id === 'he' ? card.replace('#ffa9c8 50%,#97c1f7 50%', '#97c1f7 50%,#ffa9c8 50%').replace('body>.b:not(.mid){left:auto;right:72px}', '') : card; };
 
+const TAG = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', pt: 'pt-BR' };
 mkdirSync(out, { recursive: true });
 const { packs: all, ids } = await packs(root), only = process.argv[2];
 const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 for (const id of ids) {
   if (only && !only.split(',').includes(id)) continue;
   const W = all[`front/${id}`].ui, I = all[`invite/${id}`].ui.invitePage, G = all[`gift/${id}`].ui.giftPage, lang = id.split('-')[0];
-  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`kiss-${id}`, kiss(lang, all[`kiss/${id}`].ui.kiss)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)], [`word-${id}`, word(lang, all[`word/${id}`].ui.word)], [`dare-${id}`, dare(lang, all[`word/${id}`].ui.word)], [`day-${id}`, day(lang, all[`day/${id}`].ui.day)]]) {
+  for (const [name, html] of [[id, home(lang, W.hero)], [`invite-${id}`, invite(lang, I, W.deck)], [`gift-${id}`, gift(lang, G)], ...(id === 'en' ? [['half', half()]] : []), [`vote-${id}`, vote(lang, W.deck)], [`kiss-${id}`, kiss(lang, all[`kiss/${id}`].ui.kiss)], [`crush-${id}`, crush(id, lang, W.twist, all[`ask/${id}`].ui.ask)], [`quiz-${id}`, quiz(id, lang, W.twist)], [`draw-${id}`, draw(lang, W.drawFront)], [`drawn-${id}`, drawn(lang, all[`draw/${id}`].ui.draw)], [`wall-${id}`, wall(lang, all[`draw/${id}`].ui.draw)], [`word-${id}`, word(lang, all[`word/${id}`].ui.word)], [`dare-${id}`, dare(lang, all[`word/${id}`].ui.word)], [`day-${id}`, day(lang, all[`day/${id}`].ui.day)], [`wedding-${id}`, wedding(lang, TAG[id] ?? id, all[`wedding/${id}`].ui.wedding)]]) {
     if (process.argv[3] && !(process.argv[3] === 'front' ? name === id : name.startsWith(process.argv[3]))) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     // The heading is as large as its longest line, or the lines it may take, allow
@@ -128,9 +132,9 @@ for (const id of ids) {
 }
 const { OWN_LOCALES } = await import('../src/i18n/locale.ts');
 for (const id of [...new Set(OWN_LOCALES.map(l => l.own))]) {
-  if ((only && !only.split(',').includes(id)) || (process.argv[3] && !['word', 'dare', 'kiss', 'day'].some(k => k.startsWith(process.argv[3])))) continue;
+  if ((only && !only.split(',').includes(id)) || (process.argv[3] && !['word', 'dare', 'kiss', 'day', 'wedding'].some(k => k.startsWith(process.argv[3])))) continue;
   const mine = (await import(`../src/i18n/own/${id}.ts`)).default, V = { ...all['word/en'].ui.word, ...mine.word };
-  for (const [name, html] of [[`word-${id}`, ownWord(id, V)], [`dare-${id}`, ownDare(id, V, V.costs2[0][0])], [`kiss-${id}`, own(kiss(id, mine.kiss), id)], [`day-${id}`, own(day(id, mine.day), id)]]) {
+  for (const [name, html] of [[`word-${id}`, ownWord(id, V)], [`dare-${id}`, ownDare(id, V, V.costs2[0][0])], [`kiss-${id}`, own(kiss(id, mine.kiss), id)], [`day-${id}`, own(day(id, mine.day), id)], [`wedding-${id}`, own(wedding(id, id === 'bn' ? 'bn-u-nu-latn' : id, mine.wedding), id)]]) {
     if (process.argv[3] && !name.startsWith(process.argv[3])) continue;
     await tab.setContent(html); await tab.evaluate(() => document.fonts.ready);
     await tab.evaluate(() => { const h = document.querySelector('.fit'); if (!h) return; let px = +h.dataset.max; const high = parseFloat(getComputedStyle(h).lineHeight) / parseFloat(getComputedStyle(h).fontSize), wide = () => h.scrollWidth > +h.dataset.room || h.offsetHeight > +h.dataset.lines * px * high * 1.08; h.style.fontSize = `${px}px`; while (px > 40 && wide()) h.style.fontSize = `${(px -= 2)}px`; });

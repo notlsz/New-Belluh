@@ -111,7 +111,7 @@ await t('a kiss somebody sent is heard first, and then it’s theirs', { locale:
 await t('in Riyadh it’s a hand in the other one’s, read from the right, and its two sides stay where they are', { locale: 'ar-SA', tz: 'Asia/Riyadh' }, async p => { await p.goto(`${base}/ar/kiss`); await p.getByTestId('kiss-open').click(); await wait(p, 1200); return is(`${await p.evaluate(() => document.documentElement.dir)} ${await p.getByTestId('act-hands').getAttribute('aria-checked')} ${await p.evaluate(() => { const [a, b] = [...document.querySelectorAll('.kiss-heart .kiss-side')].map(e => e.getBoundingClientRect().left); return a < b; })}`, 'rtl true true'); });
 // Don't say it (docs/dont-say-it.md)
 await t('the word isn’t in the page until somebody looks, and then they’re playing', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async (p, _c, calls) => {
-  const html = await (await fetch(`${base}/ja/word`)).text(); if (/data-word|data-testid="the-word"/.test(html)) return 'it’s in the page already'; await p.goto(`${base}/ja/word`); await p.getByTestId('show').click(); const w = await p.getByTestId('the-word').getAttribute('data-word'); await wait(p, 900); if (html.includes(`>${w}<`) || !/[ぁ-んァ-ヶ一-龠]/.test(w)) return w;
+  const html = await (await fetch(`${base}/ja/word`)).text(); if (/data-word|data-testid="the-word"/.test(html)) return 'it’s in the page already'; await p.goto(`${base}/ja/word`); await p.getByTestId('show').click(); const w = await p.getByTestId('the-word').getAttribute('data-word'); await wait(p, 900); const eve = /12-31$/.test(new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' })); /* on New Year’s Eve everybody knows the word: the page says it itself, for the table */ if ((!eve && html.includes(`>${w}<`)) || !/[ぁ-んァ-ヶ一-龠]/.test(w)) return w;
   await p.getByTestId('i-said').click(); await wait(p, 500); const sent = calls.filter(x => !/word_tick/.test(x)); await p.reload(); await wait(p, 900); return is(`${sent.length} ${await p.getByTestId('curtain').count()} ${await p.getByTestId('the-word').getAttribute('data-word') === w} ${/1/.test(await p.locator('.word-clock').innerText())}`, '0 0 true true');
 });
 await t('what’s posted has it blacked out', { w: 1280, quiet: /./ }, async (p, ctx) => {
@@ -140,6 +140,17 @@ await t('on the smallest phone the first question can be answered in all 28 lang
     await c.close();
   }
   return is(bad.join('; ') || 'all of them', 'all of them');
+});
+await t('from the book to the page for whoever’s planning a wedding, in the language they’re reading', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async p => {
+  await p.goto(`${base}/ja/day`); await p.waitForSelector('[data-ready]'); const d = new Date(Date.now() - 411 * 864e5); await p.getByTestId('day-date').first().fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); await p.getByTestId('day-go').click(); await p.getByTestId('day-who').click({ timeout: 9000 }); await p.getByTestId('book-wed').click(); await p.waitForURL(/\/wedding/, { timeout: 9000 }); await wait(p, 900); return is(`${await at(p)} ${/結婚式/.test(await p.locator('h1').first().innerText())}`, '/ja/wedding true');
+});
+await t('a wedding: one line that says what it is, and one date from there to asking who’s ahead of them', {}, async p => {
+  await p.goto(base + '/wedding'); const h = await p.locator('h1').innerText(); await p.getByRole('button', { name: 'Make yours' }).first().click(); await p.waitForURL('**/day?book'); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 15000 }); const d = new Date(Date.now() - 30 * 864e5); await p.getByTestId('day-date').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); await p.getByTestId('day-go').click(); await p.getByTestId('book-ask').waitFor({ timeout: 6000 });
+  return is(`${h.replace(/\s+/g, ' ')} ${/2083|2082/.test(await p.locator('.book-ahead').innerText())}`, 'Every couple at your wedding writes you one line. true');
+});
+await t('a link to somebody’s book opens in the language of whoever opens it, says whose it is, and nothing of it is sent or left in the address', { locale: 'ja-JP', tz: 'Asia/Tokyo' }, async p => {
+  const told = []; await p.route('**/rest/v1/rpc/**', r => { told.push(r.request().postData() ?? ''); return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"rev":0,"lines":[]}' }); }); await p.goto(`${base}/day#g=${'a'.repeat(24)}.${'k'.repeat(22)}&x=Maya&y=Dan&d=20251114`); await p.getByTestId('came').waitFor({ timeout: 15000 });
+  return is(`${await p.evaluate(() => document.documentElement.lang)} ${/Maya & Dan/.test(await p.getByTestId('came').innerText())} ${new URL(p.url()).hash === ''} ${told.some(x => /Maya|kkkk/.test(x))}`, /^ja\S* true true false$/);
 });
 const seen = async (p, id, ms = 0) => { await p.evaluate(i => { document.documentElement.dataset.drawn = ''; document.getElementById(i).scrollIntoView({ block: 'center', behavior: 'instant' }); }, id); await wait(p, ms); };
 await t('two names, and from there down the page is about them', {}, async p => {

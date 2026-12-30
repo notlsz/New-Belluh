@@ -1,7 +1,7 @@
 // What this browser remembers of docs/day.md: their day 1, whom they've asked and what came of it, their table on day 999,999, and the ones they're going to.
 import { canBe } from './count.ts';
 import { keepDayOne } from '../dayOne.ts';
-import type { Envelope, List, Why } from './link.ts';
+import type { Book, Envelope, List, Why } from './link.ts';
 
 const read = (k: string): any => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage off: it lasts as long as the page is open */ } };
@@ -34,6 +34,14 @@ const LISTS = 'belluh_day_lists', LETTERS_ = 'belluh_day_letters', PLACE = 'bell
 export const lists = (): Kept[] => { const a = read(LISTS); return (Array.isArray(a) ? a : []).filter((x: Kept) => typeof x?.id === 'string' && typeof x.key === 'string' && Array.isArray(x.mine)); };
 export const keepList = (x: Kept) => write(LISTS, [x, ...lists().filter(y => y.id !== x.id)].slice(0, 20));
 export const dropList = (id: string) => write(LISTS, lists().filter(y => y.id !== id));
+
+/** A book: the two of them's own when `owner` is there, and what this phone has written in it */
+export interface Shelf extends Book { owner?: string; mine: { n: number; key: string; on: string | null; /** Written by somebody who's there without their other half: nothing asks them who's ahead of the two of them */ solo?: true }[]; at: number }
+const BOOKS = 'belluh_day_books';
+export const books = (): Shelf[] => { const a = read(BOOKS); return (Array.isArray(a) ? a : []).filter((x: Shelf) => ['id', 'key', 'a', 'b', 'd'].every(k => typeof (x as any)?.[k] === 'string') && canBe(x.d) && Array.isArray(x.mine)); };
+export const keepBook = (x: Shelf) => write(BOOKS, [x, ...books().filter(y => y.id !== x.id)].slice(0, 30));
+export const dropBook = (id: string) => write(BOOKS, books().filter(y => y.id !== id));
+export const ourBook = (): (Shelf & { owner: string }) | null => (books().find(x => x.owner) as (Shelf & { owner: string }) | undefined) ?? null;
 
 /** A letter this phone has sealed. What it says isn't kept: only that it's there, and what it takes to take it back. */
 export interface Sent extends Envelope { mine: string; at: number }

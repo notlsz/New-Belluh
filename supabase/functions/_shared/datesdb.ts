@@ -541,7 +541,7 @@ const hold = async (r: Rhythm, hours: number, now: Date): Promise<void> => { awa
 
 /** The free ones, then Duo. Nobody is limited while payments are off. */
 async function mayGoOn(r: Rhythm, s: { lead: Side; other: Side }, ns: Night[], now: Date): Promise<boolean> {
-  if (!paymentsOn() || !soldTo(s) || had(ns, now).length < FREE_DATES) return true;
+  if (!soldTo(s) || had(ns, now).length < FREE_DATES || !(await paymentsOn(db))) return true;
   return (await subsOf(db, [r.user_a, r.user_b].filter(Boolean) as string[])).some(s => covers(s, now));
 }
 
@@ -794,7 +794,7 @@ async function round(r: Rhythm, force: boolean, now: Date, bump: (k: string) => 
 
 /** Duo renews on its own, so whoever pays is told in time (pay.ts, remindNow), whatever else they've asked Bella not to write about */
 export async function renewalRounds(onlyUser: string | null, force = false, now = new Date()): Promise<number> {
-  if (!paymentsOn()) return 0;
+  if (!(await paymentsOn(db))) return 0;
   const at = (d: number) => new Date(now.getTime() + d * 86_400_000).toISOString();
   let q = db.from('subscriptions').select('*').eq('status', 'active').eq('ending', false).not('payer', 'is', null)
     .or(`and(every.eq.year,paid_until.gte.${at(14)},paid_until.lte.${at(30)}),and(every.eq.month,created_at.lte.${at(-340)})`).limit(1000);

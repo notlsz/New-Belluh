@@ -10,8 +10,8 @@ const GROUPS = {
   foot: 'components/SiteFooter components/FooterBubble components/LangPicker components/OwnFoot',
   orb: 'components/BelluhOrb lib/belluhWater lib/belluhPresence lib/pond',
   // What day are you two on: what it's worked out with, which Home needs too, and how it looks
-  day: 'lib/day/count lib/day/link lib/day/keep lib/day/api lib/day/letter lib/dayOne lib/urgent',
-  count: 'components/day/Count components/day/Start components/day/Ask components/day/Dinner components/day/List components/day/Lock components/day/Letter components/day/More components/day/DateField components/day/useSay components/day/usePost lib/day/all lib/day/ics lib/day/things',
+  day: 'lib/day/count lib/day/link lib/day/keep lib/day/api lib/day/letter lib/day/book lib/dayOne lib/urgent',
+  count: 'components/day/Count components/day/Start components/day/Ask components/day/Dinner components/day/Book components/day/Came components/day/useBook components/day/Lock components/day/Letter components/day/More components/day/DateField components/day/useSay components/day/usePost lib/day/ics lib/day/things',
   // Drawing somebody and printing it; a kiss, what it sounds like and how it's said; the stage it's on
   ink: 'lib/colors lib/kiss/print lib/draw/ink lib/draw/work lib/draw/day',
   song: 'lib/kiss/kiss lib/kiss/ear lib/kiss/song lib/kiss/light components/kiss/said components/kiss/Heart',

@@ -222,6 +222,8 @@ jobs:
           # "not set up" until there's a key.
           supabase functions deploy belluh-pay --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
+          # A Stripe key pasted on belluh.com/numbers: opened with that page's own key, which it checks itself
+          supabase functions deploy belluh-keys --project-ref "$PROJECT_REF" --no-verify-jwt
           # Deleting an account: only for the signed-in person, so Supabase checks their sign-in before it runs
           supabase functions deploy delete-account --project-ref "$PROJECT_REF"
 

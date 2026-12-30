@@ -2,7 +2,7 @@
 // Letter, in the language of the address it's opened at. It asks to be printed by itself; whoever only wants to look can say no.
 import React, { useEffect, useRef } from 'react';
 import { Big } from '../../lib/emoji3d';
-import { Code } from '../word/Big';
+import Code from '../Code';
 import { addressHere, webOrigin } from '../../lib/address';
 import type { Place } from '../../lib/day/api';
 import type { DayMoreWords } from '../../i18n/ui/dayMore';

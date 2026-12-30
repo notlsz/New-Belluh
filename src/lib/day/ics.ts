@@ -25,9 +25,10 @@ export function calendar(one: Date, say: Say, now = new Date(), place: string | 
 export function calendarOf(list: { id: string; who: string; one: Date }[], say: Say, now = new Date(), place: string | null = null): { file: string; n: number } {
   const ends = new Date(now.getFullYear() + 2, now.getMonth(), now.getDate()), all = list.map(x => ({ ...x, big: ahead(x.one, now, 30, place).filter(b => b.on <= ends && !b.months) })); return { file: file(all.flatMap(x => events(x.one, x.big, say, stampOf(now), x.id, x.who))), n: all.reduce((n, x) => n + x.big.length, 0) };
 }
+const single = (on: Date, id: string, title: string, url: string, now: Date) => ['BEGIN:VEVENT', `UID:${id}@belluh.com`, `DTSTAMP:${stampOf(now)}`, `DTSTART;VALUE=DATE:${key(on)}`, `DTEND;VALUE=DATE:${key(new Date(on.getFullYear(), on.getMonth(), on.getDate() + 1))}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(url)}`, `URL:${url}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'];
 /** One day, with a line of its own: when a letter opens */
-export function oneDay(on: Date, id: string, title: string, url: string, now = new Date()): string {
-  return file(['BEGIN:VEVENT', `UID:${id}@belluh.com`, `DTSTAMP:${stampOf(now)}`, `DTSTART;VALUE=DATE:${key(on)}`, `DTEND;VALUE=DATE:${key(new Date(on.getFullYear(), on.getMonth(), on.getDate() + 1))}`, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(url)}`, `URL:${url}`, 'TRANSP:TRANSPARENT', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(title)}`, 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT']);
-}
+export const oneDay = (on: Date, id: string, title: string, url: string, now = new Date()): string => file(single(on, id, title, url, now));
+/** Every line that's still waiting in a book, each on its day, however far off that is */
+export const linesCalendar = (all: { id: string; on: Date; title: string }[], url: string, now = new Date()): string => file(all.flatMap(x => single(x.on, `line-${x.id}`, x.title, url, now)));
 /** Hands a calendar file to the phone */
 export function saveCalendar(text: string): void { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' })); a.download = 'belluh.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }

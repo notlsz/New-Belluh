@@ -44,3 +44,8 @@ export function bigToday(one: Date, now = new Date()): { day: number; years?: nu
   if (y > 0 && dateKey(on) === dateKey(now)) return { day: n, years: y };
   return ROUND.includes(n) || n % 1000 === 0 ? { day: n } : null;
 }
+/** In the week of New Year's Eve, to its first day: which day the new year begins on. That's what everybody's counting then. */
+export function newYear(one: Date, now = new Date()): { on: Date; n: number } | null {
+  const late = now.getMonth() === 11 && now.getDate() >= 26, on = new Date(now.getFullYear() + (late ? 1 : 0), 0, 1); if (!late && !(now.getMonth() === 0 && now.getDate() === 1)) return null;
+  const n = dayNumber(one, on); return n ? { on, n } : null;
+}

@@ -62,7 +62,7 @@ const w: OwnWords = {
   day: {
     docLine: '揀返開始嗰日，睇下今日第幾日、你哋已經耐過啲乜，仲有兩個人講嘅係咪同一日。',
     ask: '你哋今日第幾日？', askB: '揀返開始嗰日。', when: '開始嗰日', what: '嗰日係咩日子？', why: { msg: '第一個訊息', date: '第一次約會', kiss: '第一次錫', said: '正式拍拖', met: '識咗嗰日' }, go: '睇下', no: '揀個已經過咗嘅日子。',
-    day: '第{n}日', left: '仲有{n}日。', than: '你哋已經耐過{thing}。', early: '啱啱開始咋。', next: '再過{n}日：{thing}。', nextOne: '聽日：{thing}。',
+    day: '第{n}日', left: '仲有{n}日。', than: '你哋已經耐過{thing}。', eve: '{year}，由第{n}日開始。', early: '啱啱開始咋。', next: '再過{n}日：{thing}。', nextOne: '聽日：{thing}。',
     same: '{name}會唔會講同一日？', sameNone: '對方會唔會講同一日？', ask1: '問{name}', ask0: '問下', tell: '我哋係邊日開始㗎？我答咗喇。你一答完就睇到。',
     wait: '等緊{name}答。', waitB: '一答完，呢度即刻開。', turn: '{name}已經講咗你哋係邊日開始。', turnB: '到你講。講完就睇到。', sealed: '之前封住先。',
     equal: '同一日。', equalB: '而且兩個都冇偷睇。', apart: '差咗{n}日。', unheard: '有{n}日，{a}已經拍緊拖，{b}仲未知。', owe: '補償：錫{n}秒。', oweMost: '當錫一分鐘啦。', hands: '補償：拖手{n}秒。', handsMost: '當拖手一分鐘啦。', pay: '即刻補償',
@@ -82,6 +82,20 @@ const w: OwnWords = {
     lock: '放上鎖定畫面', lockB: 'Set 一次就得，之後每朝自己加一日。', lockTap: '㩒一下轉色。', lockNew: '複製呢段字，開「捷徑」，㩒「新增捷徑」，貼上去。', lockSay: '每天早上6點，從 {url} 取得圖片，並設定為鎖定畫面的背景圖片。不用詢問，也不用顯示預覽。', lockCopy: '複製', lockCopied: '複製咗，而家開「捷徑」。', lockOpen: '開捷徑', lockOld: '用緊舊少少嘅 iPhone', lockSteps: ['複製個網址。', '喺「捷徑」整一個自動化：每日朝早6點，即時執行。', '第一個動作：取得 URL 內容，貼上網址。', '第二個動作：設定背景圖片，淨係鎖定畫面，唔好顯示預覽。'], lockToday: '淨係儲存今日嗰張', lockPhone: '喺 iPhone 開，佢就識自己數。', lockSafe: '你部手機每朝會嚟問我哋攞圖。我哋淨係知你哋邊日開始。', lockToo: 'Send 去另一部手機', lockText: '我哋嘅日子，擺埋上你個鎖定畫面啦，佢會自己數。',
     letter: '寫封信，留返將來先拆', letterB: '而家寫，未到嗰日冇人拆得開，你都唔得。', letterFor: '畀邊一日？', letterDear: '{name}：', letterDear0: '到嗰日，有咩想對方知？', letterGo: '封埋佢', letterShut: '封到{date}。', letterSend: 'Send 個信封過去', letterText: '我寫咗封信畀你，{date}先拆得，早一日都唔得。', letterBack: '攞返', letterOff: '封信冇咗，冇人會睇到。', letterMore: '寫多封', letterFrom: '{name}寫嘅', letterWait: '仲有{days}。', letterSoon: '聽日。', letterHold: '未到嗰日冇人拆得開。你唔得，{name}唔得，我哋都唔得。', letterNot: '未得住。', letterCal: '將嗰日放入日曆', letterOpen: '拆信', letterReply: '寫返封',
     placeFirst: '{place}仲未有人講過，你哋係第一對。', placeSaid: '{place}有{n}對講咗。', placeAsk: '{place}有冇人耐過我哋？', placeTop: '冇，你哋最耐。', placeLong: '有，{n}對。', seat: '{place}頭{n}對，Duo 免費用到第{last}日。', seatLeft: '仲有{n}個位。', seatGo: '霸一個',
+  },
+  book: {
+    ahead: '邊個行喺你哋前面？', aheadB: '喺埋一齊耐過你哋嘅人，每人寫一句畀你哋。等你哋行到佢哋而家嘅日數，嗰日先會打開。', grand: '爺爺嫲嫲', parents: '爸爸媽媽', friends: '最好嘅朋友', brother: '細佬', ask: '請大家寫', text: '我哋今日第{n}日。寫句嘢畀我哋吖。等我哋行到你哋而家嘅日數，嗰日先打得開。', none: '未有人寫。',
+    noneB: '先搵喺埋一齊最耐嗰兩位。', one: '有一句嘢等緊你哋。', many: '有{n}句嘢等緊你哋。', read: '全部睇晒喇。', next: '下一句：{who}，{date}。', now: '今日打開：{who}。', more: '再請多幾個人', screen: '擺上大螢幕', cards: '擺喺枱面嘅卡',
+    keep: '存入 Belluh', keepB: '有啲要等得耐過一部手機。', partner: '畀埋條鎖匙{name}', tell: '話畀佢哋知你哋行到喇', told: '你哋寫嗰句啱啱打開咗。我哋第{n}日。', came: '{names}今日第{n}日。', cameB: '寫一句畀佢哋。等佢哋行到你而家嘅日數，嗰日先會打開。', alone: '我自己一個嚟', two: '我哋兩個人',
+    seen: '有呢條連結嘅人都見到名同日數。寫咗乜，得{names}睇到。', there: '{names}行到呢一日，係{date}。', soon: '你哋未行喺佢哋前面，所以呢句會喺唔耐之後某個朝早打開。', soonOne: '呢句會喺唔耐之後某個朝早打開。', skip: '淨係留名', hold: '未到嗰日冇人拆得開。你唔得，{names}都唔得。', week: '如果有日真係要用到，佢哋可以一次過拆晒所有封口。要等一個星期。', yours: '到你哋：邊個行喺前面？', who: '有邊個喺度？',
+    break: '拆晒所有封口', breakB: '要等一個星期。之後全部一齊打開，再封唔返。呢個係畀真係要用嘅時候，唔係畀好奇嗰晚。', breakGo: '開始呢個星期', breakOn: '{date}，所有封口都會拆開。', breakNo: '由佢封住', broken: '所有封口都拆開咗。', room: '呢度一共{days}。', go: '直到剩返兩個人', up: '大家請起身。',
+    down: '個數過咗你哋，就請坐低。', last: '呢度冇人耐過佢哋。', how: '問下佢哋點做到。', send: '喺駁住大螢幕嗰部電腦打開呢條連結。', sendGo: '將連結傳畀自己', midnight: '個個又多一日。', pic: '{who}寫咗一句畀我哋。', picB: '{year}先會打開。', card: '寫一句畀{names}。等佢哋行到你而家嘅日數，嗰日先會打開。',
+    close: '關閉', wed: '婚禮用',
+  },
+  wedding: {
+    docTitle: '一本用一世慢慢打開嘅婚禮嘉賓簿', docLine: '嚟飲嘅每一對，都寫一句畀你哋。等你哋行到佢哋而家嘅日數，嗰日先會打開。枱面有卡，現場有大螢幕，邊個都唔使裝 App。', h1: '嚟飲嘅每一對，都寫一句畀你哋。', sub: '等你哋行到佢哋而家嘅日數，嗰日先會打開。', go: '整返本', easy: '賓客攞手機掃一掃張卡就得，唔使裝 App，又唔使登記。', old: '有啲要等到頭髮白晒先睇到。',
+    oldB: '爺爺嫲嫲喺埋一齊56年喇？佢哋嗰句，56年後先打開。早一日都唔得，亦只有你哋兩個睇到。', oldLine: '另一個瞓著咗就唔好嘈醒。幾大件事，飲完早茶先講。', room: '直到剩返兩個人企喺度。', roomB: '擺上大螢幕。個個起身，數字一路升，過咗邊個，邊個就坐低。最後仲企喺度嗰兩位，就係喺埋一齊最耐。問下佢哋點做到。', pairs: '嫲嫲 & 爺爺|麗珍 & 國強|媽媽 & 爸爸|淑儀 & 偉文|嘉欣 & 俊傑|詠琪 & 家明|穎彤 & 芷晴|凱婷 & 浩然|樂怡 & 子軒', day: '每朝仲有一句。', dayB: '未行喺你哋前面嘅人，每人分到一個朝早。由婚禮第二日開始，一日打開一句。',
+    dayLine: '你個電鑽仲喺我度。', asks: '你哋可能想問', q: [['邊個睇到？', '得你哋兩個，而且要到嗰日。'], ['等唔切點算？', '可以一次過拆晒所有封口。要等一個星期，所以唔會因為邊晚瞓唔著就拆咗。'], ['到時 Belluh 唔喺度呢？', '咁就提早打開。如果 Belluh 有日要執笠，最少提早60日拆晒所有封口，每一句都可以存低。'], ['一定要係婚禮？', '唔使。生日、除夕夜，或者今晚屋企人個 group 都得。']],
   },
 };
 export default w;

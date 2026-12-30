@@ -33,6 +33,18 @@ export const day = {
   letter: (id: string) => ask<{ opens: string; shut?: string } | null>('letter', { p_id: id, p_tz: zone() }),
   unwrite: (id: string, mine: string) => ask<boolean>('unwrite', { p_id: id, p_mine: mine }),
 };
+/** The book (src/lib/day/book.ts). `opens` null: the next morning that's free. */
+export const book = {
+  put: (id: string, mine: string, who: string, shut: string | null, opens: string | null) => ask<{ n?: number; on?: string | null; full?: boolean; many?: boolean }>('put', { p_id: id, p_mine: mine, p_who: who, p_shut: shut, p_opens: opens, p_tz: zone(), p_via: via() }, 'book'),
+  /** Only `rev` when nothing has changed since */
+  all: (id: string, rev: number | null) => ask<{ rev: number; breaks?: string | null; lines?: { n: number; who: string; on: string | null; read: boolean }[] }>('all', { p_id: id, p_rev: rev }, 'book'),
+  /** What one says, once it's its day: only for the two of them */
+  line: (id: string, owner: string, n: number) => ask<{ on: string; shut?: string } | null>('line', { p_id: id, p_owner: owner, p_n: n, p_tz: zone() }, 'book'),
+  out: (id: string, key: string, n: number) => ask<boolean>('out', { p_id: id, p_key: key, p_n: n }, 'book'),
+  /** Every seal, a week from now; or not after all */
+  break: (id: string, owner: string, yes: boolean) => ask<{ breaks: string | null } | null>('break', { p_id: id, p_owner: owner, p_yes: yes }, 'book'),
+  end: (id: string, owner: string) => ask<boolean>('end', { p_id: id, p_owner: owner }, 'book'),
+};
 const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch { return 'UTC'; } };
 
 /** A place whose first hundred have Duo for good (docs/day.md, "A place"): how many there have said their day, and how many of them have been together longer. Only the day is sent. */

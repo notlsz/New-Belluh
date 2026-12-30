@@ -5,17 +5,18 @@ there's a Stripe key, payments are off: nobody is asked to pay, nothing is limit
 
 ## Switch it on
 
-1. Stripe, Developers, API keys: copy the **test** secret key (`sk_test_...`).
-2. GitHub, `notlsz/new-belluh`, Settings, Secrets and variables, Actions: add it as the secret `STRIPE_SECRET_KEY`.
-3. Actions, "Deploy Supabase backend", Run workflow. It makes the rest at Stripe itself: the webhook that says who has
-   paid, and, the first time each is needed, the products "Belluh Duo" and "A year of Belluh, as a gift" and the page for
-   cards and receipts.
-4. Buy it once with Stripe's test card, look at Me, cancel it, keep it. Then give a year at belluh.com/give with the test
-   card, and open the link it gives you.
-5. Swap the secret for the live key and run the workflow again. The same steps are done for the live account.
+**On belluh.com/numbers, under "Taking money".** Paste the secret key of the Stripe account the money should go to (Stripe, Developers, API keys). The page sends it to `belluh-keys`, which asks Stripe whose it is,
+tells Stripe where to send its events, makes the three things that are sold, and keeps the key sealed in `server_keys` (`_shared/handed.ts`). It's on within a minute, everywhere, and nothing ever shows the key again.
 
-To switch it off, delete the secret on GitHub **and** `STRIPE_SECRET_KEY` in Supabase (Edge Functions, Secrets). People who
-already pay stay subscribed at Stripe until someone cancels them there, so cancel them first.
+- **Try it first.** A key that starts with `sk_test_` asks nobody for money. "Walk through it" opens a checkout with the real price; pay with 4242 4242 4242 4242, come back, and the page says whether it's paid and
+  whether Stripe reached us. Then paste the one that starts with `sk_live_`, and buy it once yourself: look at Me, cancel it, keep it, and give a year at belluh.com/give.
+- **Real money goes to one account.** Once a live key has been used, the page takes no other account's, also not after it was switched off. A new key of the same account is fine. Whoever gets hold of the page's own key
+  could switch payments off, and no more. To move to another Stripe account: `update server_keys set bound = null where name = 'stripe'`, or the way below.
+- **Switch it off** on the same page, once nobody pays by the month or the year any more: whoever does would go on paying at Stripe for what everybody has for nothing.
+- What seals the key is made from the server's own key at Supabase. If that one is ever changed, payments are off until the key is pasted again.
+
+**Or on GitHub,** as before, and one that's set there comes first: the secret `STRIPE_SECRET_KEY` (Settings, Secrets and variables, Actions), then Actions, "Deploy Supabase backend", Run workflow. To switch that off, delete the
+secret on GitHub **and** `STRIPE_SECRET_KEY` in Supabase (Edge Functions, Secrets). People who already pay stay subscribed at Stripe until someone cancels them there, so cancel them first.
 
 In Stripe itself, once: the public business details (the name people see on their statement; "Belluh" is fine, it says
 nothing about what it's for), and, in Settings, Emails, receipts for successful payments and refunds.

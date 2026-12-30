@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ahead, apart, bigToday, canBe, dayOn, LAST, left, seconds, today } from '../src/lib/day/count.ts';
+import { ahead, apart, bigToday, canBe, dayOn, LAST, left, seconds, today, newYear } from '../src/lib/day/count.ts';
 import { ALL, HERE, known, nextUp, outlasted } from '../src/lib/day/things.ts';
 import { bothFrom, cameWith, firstOf, inviteLink, isId, letters, openBoth, openQuestion, ownLink, question, questionLink, resultLink, sealBoth, tableId, WHY, type Both } from '../src/lib/day/link.ts';
 import { calendar } from '../src/lib/day/ics.ts';
@@ -137,4 +137,8 @@ test('Their table is kept with their dates, and neither pushes the other out', (
 test('Once, until day 999,999, costs about what twelve months do, and says a coin a day only where it’s exactly that', () => {
   const day = (c: string) => { const p = duoIn(c); return p.aDay === null ? null : money(p.aDay, p.currency, 'en-US'); }; assert.deepEqual([duoIn('US').ever, day('US')], [365, '$1']); assert.equal(day('JP'), '¥100'); assert.equal(day('KR'), '₩1,000'); assert.equal(day('GB'), null); assert.equal(duoIn('ZZ').ever, 365);
   for (const c of 'US CA GB IE AU NZ FR DE ES IT PT NL BE AT FI GR CH NO SE DK PL CZ HU RO TR JP KR HK TW SG MY TH ID VN IN AE SA IL EG KZ ZA MX BR CL CO PE PH BD NG KE'.split(' ')) { const p = duoIn(c); assert.equal(p.country, c, c); assert.ok(p.ever >= 10 * p.month && p.ever <= 13.6 * p.month && p.ever > p.year * 1.6, `${c}: ${p.ever} beside ${p.month} a month`); if (p.aDay !== null) assert.equal(p.aDay * 365, p.ever, c); }
+});
+test('In the week of New Year’s Eve it says which day the new year begins on, and not a day longer', () => {
+  const one = new Date(2025, 10, 14), at = (m: number, d: number, y = 2026) => newYear(one, new Date(y, m, d, 21)); assert.deepEqual([at(11, 25), at(0, 2, 2027), at(5, 30)], [null, null, null]); for (const [m, d, y] of [[11, 26, 2026], [11, 31, 2026], [0, 1, 2027]]) { const e = at(m, d, y)!; assert.equal(e.n, 414); assert.equal(e.on.getFullYear(), 2027); }
+  assert.equal(newYear(new Date(2026, 11, 31), new Date(2026, 11, 31, 12))!.n, 2, 'also when it only started today');
 });

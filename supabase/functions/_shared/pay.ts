@@ -1,6 +1,7 @@
 // Duo, paid through Stripe Checkout: one subscription, by one of them, covers both. Belluh never sees a card. Everything
-// here is off until STRIPE_SECRET_KEY is set, and while it's off nothing is limited and nobody is asked to pay. The
-// price comes from prices.ts, the file the website reads, so what's shown is what's charged.
+// here is off until there's a key, and while it's off nothing is limited and nobody is asked to pay. The key is in the
+// environment (STRIPE_SECRET_KEY), or it was handed over on belluh.com/numbers (handed.ts). The price comes from
+// prices.ts, the file the website reads, so what's shown is what's charged.
 //
 // What Stripe says is always read back from Stripe: a webhook or a return from checkout only tells us which subscription
 // to look up, so an event out of order, sent twice or made up changes nothing. The pure parts are unit-tested in Node
@@ -9,10 +10,11 @@
 import { duoIn, minor, money } from './prices.ts';
 import { countryOfZone } from './zones.ts';
 import type { PayView } from './dates.ts';
+import { handed, heldKey } from './handed.ts';
 
 const env = (k: string) => { try { return (globalThis as any).Deno?.env.get(k) || undefined; } catch { return undefined; } };
 const API = () => env('STRIPE_API_BASE') ?? 'https://api.stripe.com';
-const VERSION = '2026-12-16.endive';
+export const VERSION = '2026-12-16.endive';
 const PRODUCT = 'belluh_duo';
 /** A year of it as a gift (gifts.ts). One that's been opened is kept among the subscriptions as gift_<its id>: nothing at
  *  Stripe renews it, so it's theirs until its last day and not a day longer. */
@@ -24,7 +26,11 @@ export const isEver = (id: string): boolean => id.startsWith('ever_');
 /** One of a place's first hundred (docs/day.md, "A place"): the same, at nothing */
 export const isSeat = (id: string): boolean => id.startsWith('ever_seat_');
 
-export const paymentsOn = (): boolean => !!env('STRIPE_SECRET_KEY');
+const key = (): string | undefined => env('STRIPE_SECRET_KEY') ?? heldKey('stripe')?.key;
+/** Whether there's a key. Everything that talks to Stripe asks this first, because it's what looks up one that was handed over. */
+export async function paymentsOn(db: any): Promise<boolean> { if (env('STRIPE_SECRET_KEY')) return true; await handed(db); return !!key(); }
+/** What Stripe signs its events with: the environment's, for the environment's key, or the one that came with a key that was handed over */
+export const hookSecret = (): string | undefined => (env('STRIPE_SECRET_KEY') ? env('STRIPE_WEBHOOK_SECRET') : heldKey('stripe')?.hook);
 
 /** Where Duo isn't sold yet: the European Economic Area, where a subscription bought online needs a way to cancel and to
  *  withdraw without signing in, confirmed by email, and Belluh can't send email yet (docs/payments.md). Until STRIPE_EU=1
@@ -114,7 +120,7 @@ export function checkoutLocale(tag: string | null | undefined): string {
 /** Where someone may be sent back to after paying: Belluh's own addresses only */
 export function homeOrigin(origin: string | null | undefined): string {
   const o = (origin ?? '').replace(/\/$/, '');
-  return /^https:\/\/((www\.)?belluh\.com|belluh(-next)?\.placetta\.pages\.dev)$/.test(o) || (!!env('STRIPE_API_BASE') && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(o)) ? o : 'https://belluh.com';
+  return /^https:\/\/((www\.)?belluh\.com|belluh(-next)?\.placetta\.pages\.dev|belluh-now\.pages\.dev)$/.test(o) || (!!env('STRIPE_API_BASE') && /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(o)) ? o : 'https://belluh.com';
 }
 
 /** Everything the checkout is told: one price for two people, in their money, and who it's for */
@@ -152,10 +158,11 @@ export function everOf(event: any): { session: string } | { charge: string } | n
 
 // ---------- Talking to Stripe ----------
 
-export async function stripe(method: 'GET' | 'POST' | 'DELETE', path: string, body?: Record<string, unknown>, once?: string): Promise<any> {
+/** `as`: another key than the one everything's sold with, for whoever hands one over (belluh-keys) */
+export async function stripe(method: 'GET' | 'POST' | 'DELETE', path: string, body?: Record<string, unknown>, once?: string, as?: string): Promise<any> {
   const res = await fetch(`${API()}/v1/${path}`, {
     method, signal: AbortSignal.timeout(20_000),
-    headers: { Authorization: `Bearer ${env('STRIPE_SECRET_KEY')}`, 'Stripe-Version': VERSION, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(once ? { 'Idempotency-Key': once } : {}) },
+    headers: { Authorization: `Bearer ${as ?? key()}`, 'Stripe-Version': VERSION, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}), ...(once ? { 'Idempotency-Key': once } : {}) },
     ...(body ? { body: new URLSearchParams(fields(body)).toString() } : {}),
   });
   const json = await res.json().catch(() => ({}));
@@ -172,16 +179,19 @@ const PRODUCTS: Record<string, { name: string; description: string }> = {
   [EVER]: { name: 'Belluh Duo, until day 999,999', description: 'For the two of you, paid once: dates planned for you both, and Bella whenever you want her. It does not renew and it does not end, for as long as there is a Belluh.' },
   [GIFT]: { name: 'A year of Belluh, as a gift', description: 'For two people: a year of dates planned for them both, and Bella whenever they want her. Paid once. It does not renew.' },
 };
-const made: Record<string, Promise<void> | null> = {};
+let made: Record<string, Promise<void> | null> = {}, madeFor: string | undefined;
 const idOf = (x: any): string => (typeof x === 'string' ? x : String(x?.id ?? ''));
 /** What's being sold, in the Stripe account under a name of its own, made the first time it's needed */
 export function ensureProduct(id = PRODUCT): Promise<void> {
-  return made[id] ??= (async () => {
-    try { await stripe('GET', `products/${id}`); return; } catch (e: any) { if (e.status !== 404) throw e; }
-    try { await stripe('POST', 'products', { id, ...PRODUCTS[id] }); }
-    catch (e: any) { if (e.code !== 'resource_already_exists') throw e; }
-  })().catch(e => { made[id] = null; throw e; });
+  if (madeFor !== key()) { made = {}; desk = null; madeFor = key(); }   // another account has to have them made again
+  return made[id] ??= makeProduct(id).catch(e => { made[id] = null; throw e; });
 }
+export async function makeProduct(id: string, as?: string): Promise<void> {
+  try { await stripe('GET', `products/${id}`, undefined, undefined, as); return; } catch (e: any) { if (e.status !== 404) throw e; }
+  try { await stripe('POST', 'products', { id, ...PRODUCTS[id] }, undefined, as); }
+  catch (e: any) { if (e.code !== 'resource_already_exists') throw e; }
+}
+export const SOLD = [PRODUCT, EVER, GIFT];
 
 let desk: Promise<string> | null = null;
 /** What someone can do on Stripe's own page: change the card, see receipts, cancel there too. Made once per Stripe
@@ -241,9 +251,9 @@ export async function returnEver(db: any, chargeId: string): Promise<void> {
 async function seatOf(db: any, me: string): Promise<{ n: number; name: string } | null> { const { data } = await db.from('place_seats').select('n, places(name)').or(`user_a.eq.${me},user_b.eq.${me}`).limit(1); const s = data?.[0]; return s?.places?.name ? { n: s.n, name: s.places.name } : null; }
 /** Where the two of them stand. With payments off, everyone has everything. */
 export async function payView(db: any, me: string, partner: string | null, country: string, tag: string | null, sold = soldIn(country)): Promise<PayView> {
-  const p = duoIn(country), t = tag ?? 'en-US', on = paymentsOn() && sold;
+  const p = duoIn(country), t = tag ?? 'en-US', any = await paymentsOn(db), on = any && sold;
   const base: PayView = { on, duo: false, mine: false, month: money(p.month, p.currency, t), year: money(p.year, p.currency, t), ever: money(p.ever, p.currency, t), aDay: p.aDay === null ? null : money(p.aDay, p.currency, t), every: null, paid: null, until: null, ending: false, failed: false };
-  if (!paymentsOn()) return { ...base, seat: await seatOf(db, me) };
+  if (!any) return { ...base, seat: await seatOf(db, me) };
   const all = (await subsOf(db, partner ? [me, partner] : [me])).filter(x => covers(x)), s = all.find(x => isEver(x.id)) ?? all[0];
   if (!s) return base;
   const whole = minor(1, s.currency) === 1;
@@ -293,6 +303,6 @@ export async function portal(db: any, user: string, origin: string, tag: string 
 
 /** When someone deletes their account, what they pay for stops now. Nothing is ever charged to an account that's gone. */
 export async function stopAll(db: any, user: string): Promise<void> {
-  if (!paymentsOn()) return;
+  if (!(await paymentsOn(db))) return;
   for (const s of await subsOf(db, [user])) if (!isGift(s.id) && !isEver(s.id) && s.status !== 'canceled' && s.status !== 'incomplete_expired') await stripe('DELETE', `subscriptions/${s.id}`);
 }
