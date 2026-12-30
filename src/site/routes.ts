@@ -13,7 +13,7 @@ export const resourceAt = (page: string): string | null => RESOURCES.find(r => p
 export const PUBLIC_PAGES: string[] = ['/', '/day', '/kiss', '/word', '/dare', '/draw', '/drawn', '/wall', '/half', '/vote', '/crush', '/quiz', '/invite', '/gift', '/give', '/inside', '/about', '/careers', '/careers/fellows', '/mission', '/impact', '/research', '/faq', '/press', ...RESOURCES.map(r => `/${r}`), ...LEGAL.map(r => `/${r}`)];
 
 /** Pages of the app itself: signing in, and links that open something inside */
-export const APP_PAGES = ['/try', '/login', '/signup', '/afterglow', '/locket', '/heartprint', '/passport'];
+export const APP_PAGES = ['/try', '/numbers', '/login', '/signup', '/afterglow', '/locket', '/heartprint', '/passport'];
 const APP_FOLDERS = [/^\/report/, /^\/we-have-been-acquired/, /^\/g\/[a-z0-9]{6,32}$/i];
 
 /** Pages for one person, or two: they open from a link someone sent, and stay out of search results */

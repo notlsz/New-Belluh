@@ -24,11 +24,13 @@ export function waysFor(place: string | null, said: string, to: string, on: On):
 }
 
 let up: HTMLElement | null = null, timer = 0, last = 0;
-const down = () => { window.clearTimeout(timer); window.clearTimeout(last); up?.remove(); up = null; window.removeEventListener('popstate', down); };
+/** Whoever goes on to something else is done sending */
+const on = (e: Event) => { const t = e.target as Element | null; if (up && t && !up.contains(t) && t.closest?.('button, a, input, textarea')) down(); };
+const down = () => { window.clearTimeout(timer); window.clearTimeout(last); up?.remove(); up = null; window.removeEventListener('popstate', down); window.removeEventListener('pointerdown', on, true); };
 /** As low as it can be with a row to itself: nothing that's tapped, or that says something, under it or beside it */
 function settle(box: HTMLElement): void {
   const tall = window.innerHeight, h = box.offsetHeight, taken: [number, number][] = [];
-  for (const el of document.querySelectorAll<HTMLElement>('button, a, input, textarea, [role="status"], [data-consent]')) {
+  for (const el of document.querySelectorAll<HTMLElement>('button, a, input, textarea, h1, .day-next, [role="status"], [data-consent]')) {
     if (box.contains(el) || el.closest('.two-note') || (el.getAttribute('role') === 'status' && !el.textContent?.trim())) continue; const r = el.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > tall) continue;
     const x = Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2)), top = document.elementFromPoint(x, Math.min(tall - 1, Math.max(0, r.top + r.height / 2))); if (top && !el.contains(top) && !top.contains(el) && getComputedStyle(el).pointerEvents !== 'none') continue;
     taken.push([tall - r.bottom - 8, tall - r.top + 8]);
@@ -46,7 +48,7 @@ export function offer(text: string, url = ''): void {
     }
     const wait = () => { window.clearTimeout(timer); timer = window.setTimeout(down, 10_000); };
     box.addEventListener('pointerenter', () => window.clearTimeout(timer)); box.addEventListener('pointerleave', wait); box.addEventListener('focusin', () => window.clearTimeout(timer)); box.addEventListener('focusout', wait);
-    box.style.visibility = 'hidden'; document.body.append(box); up = box; wait(); last = window.setTimeout(down, 30_000); /* even with a mouse left lying on them */ window.addEventListener('popstate', down);
+    box.style.visibility = 'hidden'; document.body.append(box); up = box; wait(); last = window.setTimeout(down, 30_000); /* even with a mouse left lying on them */ window.addEventListener('popstate', down); window.addEventListener('pointerdown', on, true);
     window.setTimeout(() => { if (up === box) settle(box); }, 140); // once the word that it's copied is there, so the two don't cover each other
   } catch { /* it's copied, which is what counts */ }
 }

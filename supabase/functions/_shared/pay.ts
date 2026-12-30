@@ -21,6 +21,8 @@ export const isGift = (id: string): boolean => id.startsWith('gift_');
 /** Until day 999,999: paid once, kept among the subscriptions as ever_<the payment>, with nothing at Stripe that renews it and no last day (docs/payments.md, "Once") */
 export const EVER = 'belluh_ever';
 export const isEver = (id: string): boolean => id.startsWith('ever_');
+/** One of a place's first hundred (docs/day.md, "A place"): the same, at nothing */
+export const isSeat = (id: string): boolean => id.startsWith('ever_seat_');
 
 export const paymentsOn = (): boolean => !!env('STRIPE_SECRET_KEY');
 
@@ -236,16 +238,17 @@ export async function returnEver(db: any, chargeId: string): Promise<void> {
   const now = new Date().toISOString(), { error } = await db.from('subscriptions').update({ status: 'canceled', paid_until: now, updated_at: now }).eq('id', `ever_${idOf(c.payment_intent)}`); if (error) throw new Error(`ever ${error.code}`);
 }
 
+async function seatOf(db: any, me: string): Promise<{ n: number; name: string } | null> { const { data } = await db.from('place_seats').select('n, places(name)').or(`user_a.eq.${me},user_b.eq.${me}`).limit(1); const s = data?.[0]; return s?.places?.name ? { n: s.n, name: s.places.name } : null; }
 /** Where the two of them stand. With payments off, everyone has everything. */
 export async function payView(db: any, me: string, partner: string | null, country: string, tag: string | null, sold = soldIn(country)): Promise<PayView> {
   const p = duoIn(country), t = tag ?? 'en-US', on = paymentsOn() && sold;
   const base: PayView = { on, duo: false, mine: false, month: money(p.month, p.currency, t), year: money(p.year, p.currency, t), ever: money(p.ever, p.currency, t), aDay: p.aDay === null ? null : money(p.aDay, p.currency, t), every: null, paid: null, until: null, ending: false, failed: false };
-  if (!paymentsOn()) return base;
+  if (!paymentsOn()) return { ...base, seat: await seatOf(db, me) };
   const all = (await subsOf(db, partner ? [me, partner] : [me])).filter(x => covers(x)), s = all.find(x => isEver(x.id)) ?? all[0];
   if (!s) return base;
   const whole = minor(1, s.currency) === 1;
   const gift = isGift(s.id) ? (await db.from('gift_orders').select('giver_name').eq('id', s.id.slice(5)).maybeSingle()).data?.giver_name ?? '' : null;
-  return { ...base, on: true, duo: true, gift, mine: s.payer === me, every: s.every, paid: money(whole ? s.amount : s.amount / 100, s.currency, t), until: s.paid_until, ending: s.ending, failed: s.status === 'past_due' };
+  return { ...base, on: true, duo: true, gift, seat: isSeat(s.id) ? await seatOf(db, me) : null, mine: s.payer === me, every: s.every, paid: money(whole ? s.amount : s.amount / 100, s.currency, t), until: s.paid_until, ending: s.ending, failed: s.status === 'past_due' };
 }
 
 /** The checkout page for this person, or null when one of them already pays */

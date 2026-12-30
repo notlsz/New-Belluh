@@ -1,7 +1,7 @@
 // What this browser remembers of docs/day.md: their day 1, whom they've asked and what came of it, their table on day 999,999, and the ones they're going to.
 import { canBe } from './count.ts';
 import { keepDayOne } from '../dayOne.ts';
-import type { Why } from './link.ts';
+import type { Envelope, List, Why } from './link.ts';
 
 const read = (k: string): any => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };
 const write = (k: string, v: unknown) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch { /* storage off: it lasts as long as the page is open */ } };
@@ -27,3 +27,22 @@ export interface Going { id: string; mine: string; n: number; name: string; brin
 export const goingTo = (id: string): Going | null => { const a = read(GOING); return (Array.isArray(a) ? a : []).find((x: Going) => x?.id === id && typeof x.mine === 'string') ?? null; };
 export const keepGoing = (x: Going) => { const a = read(GOING); write(GOING, [x, ...(Array.isArray(a) ? a : []).filter((y: Going) => y?.id !== x.id)].slice(0, 40)); };
 export const dropGoing = (id: string) => { const a = read(GOING); write(GOING, (Array.isArray(a) ? a : []).filter((y: Going) => y?.id !== id)); };
+
+/** A list this phone is on or has begun: `owner` shows that it's theirs, `mine` the numbers of those it put there */
+export interface Kept extends List { owner?: string; mine: { n: number; key: string }[]; at: number }
+const LISTS = 'belluh_day_lists', LETTERS_ = 'belluh_day_letters', PLACE = 'belluh_place';
+export const lists = (): Kept[] => { const a = read(LISTS); return (Array.isArray(a) ? a : []).filter((x: Kept) => typeof x?.id === 'string' && typeof x.key === 'string' && Array.isArray(x.mine)); };
+export const keepList = (x: Kept) => write(LISTS, [x, ...lists().filter(y => y.id !== x.id)].slice(0, 20));
+export const dropList = (id: string) => write(LISTS, lists().filter(y => y.id !== id));
+
+/** A letter this phone has sealed. What it says isn't kept: only that it's there, and what it takes to take it back. */
+export interface Sent extends Envelope { mine: string; at: number }
+export const letters = (): Sent[] => { const a = read(LETTERS_); return (Array.isArray(a) ? a : []).filter((x: Sent) => typeof x?.id === 'string' && typeof x.key === 'string' && typeof x.mine === 'string'); };
+export const keepLetter = (x: Sent) => write(LETTERS_, [x, ...letters().filter(y => y.id !== x.id)].slice(0, 40));
+export const dropLetter = (id: string) => write(LETTERS_, letters().filter(y => y.id !== id));
+
+/** The place whose poster they came from. It goes along to signing up: the first hundred couples there have Duo for good (App.tsx). `mine` is this phone's one say there. */
+export interface Came { code: string; name: string; mine: string; at: number }
+/** For 60 days (the privacy policy says so); after that it's forgotten here, too */
+export const cameFrom = (now = Date.now()): Came | null => { const x = read(PLACE); if (!x || typeof x.code !== 'string' || typeof x.name !== 'string' || typeof x.mine !== 'string') return null; if (!(now - Number(x.at) < 60 * 86_400_000)) { write(PLACE, null); return null; } return x; };
+export const keepCame = (x: Came | null) => write(PLACE, x);

@@ -151,3 +151,14 @@ test('Every pack of words is whole in every language', async () => {
   }
   assert.deepEqual(shape(all['invite/ko'].ui), shape(all['invite/en'].ui));
 });
+
+test('What’s kept in one file is there, belongs to one file only, and no two files wait for each other', async () => {
+  // @ts-ignore: a build script, plain JavaScript
+  const { chunkOf, grouped } = await import('../scripts/chunks.mjs'), at = (m: string) => ['.ts', '.tsx'].map(e => join(root, 'src', m + e)).find(existsSync), group = (m: string): string | null => chunkOf(`/src/${m}.ts`) ?? (/^i18n\/(ui\/[\w-]+|words(\.packs)?)$/.test(m) ? 'words' : null);
+  assert.equal(new Set(grouped).size, grouped.length); for (const m of grouped) assert.ok(at(m), `${m} is in scripts/chunks.mjs and not in src`);
+  const needs = new Map<string, Set<string>>(), of = (m: string): string[] => { const f = at(m) ?? at(`${m}/index`); if (!f) return []; return [...readFileSync(f, 'utf8').matchAll(/^\s*(?:import|export)\s+([^'";]*?)(?:from\s*)?['"](\.[^'"]+)['"]/gm)].filter(x => !/^type\b/.test(x[1]) && !(/^\{([^}]*)\}\s*$/.exec(x[1].trim())?.[1].split(',').filter(y => y.trim()).every(y => /^\s*type\s/.test(y)) ?? false)).map(x => { const t = join(dirname(f), x[2]).slice(join(root, 'src').length + 1).replace(/\.tsx?$/, ''); return at(t) ? t : `${t}/index`; }); };
+  // What it needs through a module nobody has claimed counts as well: that one ends up beside whoever asked first
+  for (const m of grouped) { const g = group(m)!, seen = new Set<string>(), go = (x: string) => { for (const d of of(x)) { const dg = group(d); if (dg) { if (dg !== g) (needs.get(g) ?? needs.set(g, new Set()).get(g)!).add(dg); } else if (!seen.has(d) && !d.startsWith('..')) { seen.add(d); go(d); } } }; go(m); }
+  const circle = (g: string, path: string[] = []): string[] | null => { if (path.includes(g)) return [...path, g]; for (const d of needs.get(g) ?? []) { const c = circle(d, [...path, g]); if (c) return c; } return null; };
+  for (const g of new Set(grouped.map(group))) assert.equal(circle(g as string)?.join(' needs ') ?? null, null); assert.equal(needs.get('shell')?.size ?? 0, 0, 'every page has the shell, so it can’t bring anything along');
+});

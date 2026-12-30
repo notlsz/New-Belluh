@@ -7,6 +7,9 @@ import { useUi } from '../i18n';
 import strings from '../i18n/ui/privacyCenter';
 import { supabase } from '../lib/supabaseClient';
 import { openPrivacyCenter, CONSENT_KEY } from '../lib/consent';
+import { day } from '../lib/day/api';
+import { openLetter, until } from '../lib/day/letter';
+import { ourLetters } from '../services/together';
 
 // Everything the signed-in person can read about themselves, table by table (GDPR access and portability, CCPA right
 // to know). Each filter keeps it to rows that are theirs or that they share with their partner; RLS enforces the rest.
@@ -83,6 +86,9 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
   }
   // What the two were settling: their own swipes. The other one's are nobody's to read, not even here.
   { const { data } = await supabase.rpc('settle_list'); if (Array.isArray(data) && data.length) tables.settles = data; }
+  // Letters between the two of them, with what they say once their day has come; which of a place's first hundred they are; and what they told us
+  { const l = await ourLetters.all(); if (l?.length) tables.letters = await Promise.all(l.map(async x => { const shut = until(x.on) <= 0 ? (await day.letter(x.id)).data?.shut : null; return { written_by_me: x.mine, written_at: x.at, opens: x.on, opened: x.read, text: shut ? await openLetter(shut, x.key) : null }; })); }
+  for (const [fn, name] of [['place_mine', 'seat'], ['miss_mine', 'would_miss_belluh']]) { const { data } = await supabase.rpc(fn); if (data) tables[name] = data; }
   out.tables = tables;
   try { out.this_browser = { privacy_choices: JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null') }; } catch { /* storage off */ }
   return out;

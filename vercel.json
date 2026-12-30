@@ -8,6 +8,7 @@
   "rewrites": [
     { "source": "/login", "destination": "/app" },
     { "source": "/try", "destination": "/app" },
+    { "source": "/numbers", "destination": "/app" },
     { "source": "/signup", "destination": "/app" },
     { "source": "/afterglow", "destination": "/app" },
     { "source": "/heartprint", "destination": "/app" },

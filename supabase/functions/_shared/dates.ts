@@ -489,6 +489,7 @@ export interface PayView {
   on: boolean; duo: boolean; mine: boolean; month: string; year: string; /** Until day 999,999, paid once, and what that is a day for a year where it's a coin; older servers don't say */ ever?: string; aDay?: string | null;
   every: 'month' | 'year' | 'ever' | null; paid: string | null; until: string | null; ending: boolean; failed: boolean;
   /** Who gave it to them, when it was a gift */ gift?: string | null;
+  /** Which of a place's first hundred they are, when that's how they have it (docs/day.md, "A place") */ seat?: { n: number; name: string } | null;
 }
 export interface DateView {
   partner: string | null; solo: boolean; country: string; currency: string; spends: { n: number; text: string }[]; out_at: string;

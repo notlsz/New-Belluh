@@ -1,3 +1,5 @@
+import { PROMISE } from '../../supabase/functions/_shared/prices';
+
 export const TOS_TEXT = `BELLUH AI - TERMS OF SERVICE
 Effective Date: December 30, 2026
 
@@ -119,6 +121,7 @@ Where the law gives you a right to withdraw from a purchase, these Terms do not 
 Duo can also be paid for once, instead of by the month or by the year. It never renews, and nothing more is charged for it.
 It covers whoever paid and the partner they are connected with, for as long as Belluh offers Duo. Day 999,999 is 2,737 years after day 1, so its name is a wish and not a promise that Belluh will be there.
 If one of you already pays by the month or by the year when it is bought, that subscription is canceled and is not renewed. What was already paid for it is not refunded unless required by law.
+The first couples of a place: for some places, such as a university, a number of couples get Duo until day 999,999 without paying. It is one to a couple, given in the order in which both of you have joined, it cannot be sold or passed on, and it ends the way a paid one does. We can close a place at any time; whoever has theirs keeps it.
 
 9.4 Gifts
 A gift is one year of Duo for two people, paid once by whoever gives it. It never renews, and nobody else is charged for it.
@@ -126,7 +129,12 @@ Whoever holds the gift's link can open it, once. The year starts on the day it i
 Until it is opened, whoever paid can have it refunded in full: write to support@belluh.com from the email address on the receipt. Once refunded, it can no longer be opened.
 If one of the couple already pays for Duo, the gift can be opened when that ends.
 A gift cannot be exchanged for money by the people who receive it.
-
+${PROMISE ? `
+9.5 If Bella Misses a Day
+If either of you has given Belluh a date in Settings or told Bella about it, reminders are on, and Belluh does not remind you of it by the day itself on any of the ways you have turned on, write to support@belluh.com within 30 days of that day, from the email address of your account.
+We refund what you paid for Duo: all of it if you paid once, and otherwise the last twelve months. Duo then ends.
+It does not apply to a reminder that Belluh sent and that a device, a network or another company did not deliver, or to a day you gave Belluh less than two days before.
+` : ''}
 10. PROHIBITED CONDUCT
 You agree NOT to:
 Use the Service for any illegal purpose;

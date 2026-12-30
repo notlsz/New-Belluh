@@ -11,6 +11,7 @@
 //   and once a day, at a moment nobody knows, on both phones at once: "Now." (../_shared/kisscall.ts), a notification only;
 //   and at eight in the evening, that the other one's drawing is waiting (../_shared/drawtell.ts): the same.
 //   At eight in the morning, for two who've been playing, that there's a new word (../_shared/wordtell.ts): the same.
+//   At nine, that a letter one of them wrote for today opens (../_shared/lettertell.ts): once.
 // It also drops what Other Half, Plot Twist, Draw me and Don't say it have kept long enough (../_shared/halves.ts, asks.ts, draws.ts, words.ts), every hour.
 // Everything lands in the Belluh tab and on Home, as a notification, and by text if they connected a phone or Telegram.
 //
@@ -43,6 +44,7 @@ import { sweepDraws } from '../_shared/draws.ts';
 import { sweepWords } from '../_shared/words.ts';
 import { newWords } from '../_shared/wordtell.ts';
 import { emptyFrames } from '../_shared/drawtell.ts';
+import { openToday } from '../_shared/lettertell.ts';
 import { callThem } from '../_shared/kisscall.ts';
 import { runErrands, sweepWorks } from '../_shared/errandsdb.ts';
 import {
@@ -281,6 +283,8 @@ Deno.serve(async (req) => {
   try { results.orders_confirmed = await checkOpenOrders(onlyUser); } catch (e) { console.error('order check', e); }
   // Today's word is out, at eight in the morning (docs/dont-say-it.md)
   try { results.words_told = await newWords((people ?? []) as any, force === 'daily'); } catch (e) { console.error('words', e); }
+  // A letter whose day it is, at nine in the morning (docs/day.md)
+  try { results.letters_told = await openToday((people ?? []) as any, force === 'daily'); } catch (e) { console.error('letters', e); }
   // A frame that's still empty at eight in the evening (docs/draw-me.md)
   try { results.frames_told = await emptyFrames((people ?? []) as any, force === 'daily'); } catch (e) { console.error('frames', e); }
   for (const p of people ?? []) {

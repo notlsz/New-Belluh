@@ -84,6 +84,16 @@ US $365, which is a dollar a day for one year and then nothing. Everywhere else 
 - **Giving it back.** Refund the whole payment in Stripe and the webhook ends it. Deleting an account ends it as well, with nothing to cancel.
 - **What it promises.** "It lasts as long as there's a Belluh", never "forever" (Terms, 9.3).
 
+## A day that's missed
+
+"If Bella ever misses one of your days, you get it all back." Nobody who sells a calendar says that, and it's the one thing Duo is for. It's written in every language, on the price list, on Me and in the Terms (9.5), and all of it
+is behind one line, `PROMISE` in `prices.ts`, because it's the founder's money. Before it's switched on: a week of `occasion-reminders` without a missed run, and somebody who reads support@belluh.com.
+
+## A place's first hundred
+
+Duo until day 999,999 at nothing (docs/day.md, "A place"), kept as `ever_seat_<place>_<number>` with an amount of 0 (`isSeat`), so everything that asks whether they have Duo already knows. `paying` on
+belluh.com/numbers doesn't count them. It's also said on Me while payments are off. What a hundred of them cost is what planning for a hundred couples costs: open one place at a time.
+
 ## Gifts
 
 A year of Duo from anyone, with no account, to any two people: $179.99, once, the same everywhere (`GIFT_USD` in `prices.ts`).

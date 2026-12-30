@@ -88,10 +88,10 @@ test('Whatever else comes is nobody’s', async () => {
 });
 
 test('Their calendar gets ten years of it, and never says whose they are', () => {
-  const { file, n } = calendar(at('2025-11-14'), { day: x => `Day ${x}`, years: x => `${x} years, you two`, url: 'https://belluh.com/day#o=20251114' }, now), lines = file.split('\r\n'); assert.ok(n > 12 && n < 40, String(n)); assert.equal(file.match(/BEGIN:VEVENT/g)!.length, n); assert.equal(file.match(/BEGIN:VALARM/g)!.length, 2 * n);
+  const { file, n } = calendar(at('2025-11-14'), { big: b => (b.years ? `${b.years} years, you two` : `Day ${b.day}`), url: 'https://belluh.com/day#o=20251114' }, now), lines = file.split('\r\n'); assert.ok(n > 12 && n < 40, String(n)); assert.equal(file.match(/BEGIN:VEVENT/g)!.length, n); assert.equal(file.match(/BEGIN:VALARM/g)!.length, 2 * n);
   assert.ok(lines.every(l => new TextEncoder().encode(l).length <= 75)); assert.ok(file.includes('DTSTART;VALUE=DATE:20270328'), 'day 500'); assert.ok(file.includes('SUMMARY:2 years\\, you two')); assert.ok(!/Maya|Dan/.test(file)); assert.equal(lines[0], 'BEGIN:VCALENDAR'); assert.equal(lines.at(-1), '');
   // Whatever a language writes, a line is folded between letters, never inside one
-  const ja = calendar(at('2025-11-14'), { day: x => `${x}日目`.repeat(12), years: x => `${x}年`.repeat(20), url: 'https://belluh.com/ja/day#o=20251114' }, now).file; assert.ok(ja.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75 && !l.includes('\ufffd')));
+  const ja = calendar(at('2025-11-14'), { big: b => (b.years ? `${b.years}年`.repeat(20) : `${b.day}日目`.repeat(12)), url: 'https://belluh.com/ja/day#o=20251114' }, now).file; assert.ok(ja.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75 && !l.includes('\ufffd')));
 });
 
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(), flat = (o: any, p = ''): [string, string][] => (typeof o === 'string' ? [[p, o]] : Object.entries(o).flatMap(([k, v]) => flat(v, p ? `${p}.${k}` : k)));

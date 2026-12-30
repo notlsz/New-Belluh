@@ -95,6 +95,13 @@ Starting needs no form: `src/pages/Onboarding.tsx` deals four cards (how you met
 be answered, and the last one opens Home. How that works, and how someone keeps it with Google or an email, is in docs/one-tap.md. The
 form (`src/pages/Auth.tsx`) is for logging in, for opening a gift, and for when the server can't. How Home works is in docs/deck.md.
 
+## In a few files
+
+Left alone, the builder makes a file of every module two pages share: `/day` asked for 43 scripts, some of them 200 bytes. `scripts/chunks.mjs` says what's kept together: the shell every page has, the bar, the footer, the
+words and what looks them up, and what a day, a kiss, a drawing and the word are made of. Now it's 15, and on a slow phone (4 times slower, 1.6 Mbit/s, 150 ms away) the first question can be answered after 2.3 seconds
+instead of 2.9. Two rules: no two of them may need each other, and a group is only worth it when whoever needs one of its modules needs nearly all of them. `tests/front-door.test.ts` holds the first;
+for the second, look at how much each page loads before and after.
+
 ## Tapped before it can answer
 
 The page is HTML first, so on a slow line it can be read a second or two before its script is in. A link works anyway. A button tapped in that time pulses (`data-heard`) and is tapped again as soon as somebody's

@@ -72,6 +72,11 @@ import { realFirst } from '../lib/kiss/wall';
 import { settle, waitsForMe, type Settle } from '../services/settle';
 import { useTurn } from '../lib/useTurn';
 import aheadUi from '../i18n/ui/dayAhead';
+import moreUi from '../i18n/ui/dayMore';
+import ourUi from '../i18n/ui/ourDays';
+import { useOurDays } from '../components/day/useOurDays';
+import { LAST } from '../lib/day/count';
+import MissWhy from '../components/day/MissWhy';
 import { TONES as COLORS } from '../lib/deck';
 import { BellaFace, BigDayFace, BothFace, DayOneFace, EveningFace, HalfFace, LineFace, LookingFace, MemoryFace, Pair, ColorFace, PlainFace, PlanFace, QuestionFace, RatherFace, artOf } from '../components/deck/faces';
 
@@ -188,7 +193,9 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
   const [rather, setRather] = useState(false);
   const [sheet, setSheet] = useState<'setup' | 'evening' | 'tickets' | null>(null);
   // Their day, opened from the number at the top (docs/day.md)
-  const AH = useUi(aheadUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | null>(null);
+  const AH = useUi(aheadUi), O = useUi(ourUi), [dayOpen, setDayOpen] = useState<'count' | 'coming' | 'letter' | { letter: string } | null>(null);
+  // A letter whose day it is or that has just been sealed, their number among a place's first hundred, and whether they'd miss it (docs/day.md, docs/numbers.md)
+  const od = useOurDays(me.id, !!them, tick, tag), [missed, setMissed] = useState<0 | 1 | 2 | null>(null), M = useUi(moreUi);
   useEffect(() => { const open = () => setDayOpen('count'); window.addEventListener('belluh:day', open); return () => window.removeEventListener('belluh:day', open); }, []);
   const [planOpen, setPlanOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<Record<string, string>>({});
@@ -233,6 +240,9 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     K.now && !K.far && !K.open && { kind: 'kiss', id: `kiss:${K.day}` },
     // They never have: once, before anything, because everything else here leads to it
     !!them && !solo && !K.now && !K.open && !!K.x && !K.x.n && { kind: 'kiss', id: FIRST_KISS },
+    od.opens && { kind: 'letter', id: `letter:${od.opens.id}` },
+    od.sealed && !od.opens && { kind: 'letter', id: `letter:new:${od.sealed.id}` },
+    od.seat && { kind: 'seat', id: `seat:${od.seat.n}` },
     said.today && !said.today.mine && wanted && { kind: 'word', id: `word:${said.day}` },
     solo && wanted && !alone(said.day) && { kind: 'word', id: `word:${said.day}` },
     ...asks.map(s => ({ kind: 'settle' as const, id: `settle:${s.id}:${s.status}` })),
@@ -256,6 +266,7 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
     five.today && !five.today.mine && (round === 'jinx' || five.today.played) && { kind: 'jinx', id: `jinx:${jinxDay}` },
     mine && theirs && { kind: 'both', id: `both:${theirs.id}` },
     !mine && (solo || round === 'question' || theirs) && { kind: 'question', id: `question:${dateKey(now)}` },
+    od.ask && { kind: 'miss', id: 'miss:it' },
     // Came in with one tap: it's theirs on any phone once there's an email or Google to it
     guest && { kind: 'safe', id: `safe:${period(2, now)}` },
     // The two of them as one face: once a month at most, and not while one is out
@@ -332,6 +343,12 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       const title = half.win === null ? T.tie : f(T.wins, { name: half.names[half.win] }), debt = half.win === null ? '' : half.names[half.win ? 0 : 1];
       return { id, tone, label: title, face: <PlainFace art={['👑']} tone={tone} title={title} body={debt ? f(T.owes, { name: debt }) : undefined} />, left: { label: T.gotIt, run: () => { gone(id); halfTold(); } }, right: { label: T.planIt, stay: true, run: () => { if (debt) holdOwes(debt); gone(id); halfTold(); setSheet(view?.setup ? 'evening' : 'setup'); } } };
     }
+    if (kind === 'letter') {
+      const l = id.startsWith('letter:new:') ? od.sealed : od.opens; if (!l) return null; const now1 = l === od.opens, see = () => { if (!now1) gone(id); setDayOpen({ letter: l.id }); };
+      return { id, tone, label: f(O.wrote, { name }), open: see, face: <PlainFace art={['💌']} tone={tone} label={f(T.day, { n: num(l.day) })} title={f(O.wrote, { name })} body={now1 ? O.today : f(O.opens, { date: longDate(localDate(l.on)!) })} />, left: now1 ? later : { label: T.gotIt, run: () => gone(id) }, right: now1 ? { label: M.letterOpen, stay: true, run: see } : { label: M.letterReply, stay: true, run: () => { gone(id); setDayOpen('letter'); } } };
+    }
+    if (kind === 'seat' && od.seat) return { id, tone, label: f(O.seat, { place: od.seat.name, n: num(od.seat.n) }), face: <PlainFace art={['🎟️']} tone={tone} title={f(O.seat, { place: od.seat.name, n: num(od.seat.n) })} body={f(O.seatB, { last: num(LAST) })} />, left: later, right: { label: T.gotIt, run: () => gone(id) } };
+    if (kind === 'miss') { const tell = (how: 0 | 1 | 2) => { gone(id); od.said(how); setMissed(how); }; return { id, tone, label: O.miss, face: <PlainFace art={['🥹']} tone={tone} title={O.miss} />, left: { label: O.no, run: () => tell(0) }, right: { label: O.very, run: () => tell(2) }, third: { label: O.little, run: () => tell(1) } }; }
     if (kind === 'safe') return { id, tone, label: G.title, face: <PlainFace art={['🗝️', '📖']} tone={tone} title={G.title} body={G.body} />, left: later, right: { label: G.cta, stay: true, run: () => window.dispatchEvent(new Event('belluh:keep')) } };
     if ((kind === 'draw' || kind === 'drawme') && drawing.today) {
       const p = drawing.today.prompt ?? commissionOf(drawing.day, drawing.today.any).prompt, open = { label: f(X.drawName, { name }), stay: true, run: () => drawing.setOpen(drawing.day) };
@@ -484,9 +501,10 @@ const Today: React.FC<Props> = ({ guest, entries, me, them, partnerName, facts, 
       {sheet === 'setup' && view && <DateSetup me={me.id} view={view} name={name} onClose={() => setSheet(null)} onDone={v => { setSheet(null); d.put(v); }} />}
       {sheet === 'evening' && <Sheet title={D.yours} heading={false} flush bg={night?.status === 'on' ? '#e1f0f5' : '#fdeaf5'} onClose={() => setSheet(null)} testid="evening"><DateNight me={me} them={them} theirName={partnerName} onWrite={p => { setSheet(null); onCompose(p); }} d={d} tight /></Sheet>}
       {sheet === 'tickets' && <Tickets coming={stubs} past={past} count={view?.count ?? 0} name={name} onClose={() => setSheet(null)} onSetup={view ? () => setSheet('setup') : undefined} started={!!view?.setup} season={sellable && view ? { n: view.pay.season, year: view.pay.year, month: view.pay.month, each: view.pay.each, state: d.pay, buy: every => void d.checkout(every) } : null} />}
-      {dayOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: COLORS.sky.bg }} />}><DayAhead me={me.name.split(' ')[0]} them={named ? name : null} one={dayOne} first={dayOpen === 'coming' ? 'coming' : undefined} onDayOne={async v => { const x = localDate(v); return x ? onDayOne(x) : false; }} onAsk={onAsk} onClose={() => setDayOpen(null)}
+      {dayOpen && <React.Suspense fallback={<div className="fixed inset-0 z-[125]" style={{ background: COLORS.sky.bg }} />}><DayAhead me={me.name.split(' ')[0]} them={named ? name : null} one={dayOne} first={dayOpen === 'count' ? undefined : dayOpen} letters={them && themId ? od.letters : null} onDayOne={async v => { const x = localDate(v); return x ? onDayOne(x) : false; }} onAsk={onAsk} onClose={() => setDayOpen(null)}
         ever={view?.pay.on && view.pay.ever && view.pay.every !== 'ever' && !isNative() ? { price: view.pay.ever, buy: () => void d.checkout('ever') } : null}
         table={{ read: () => dinnerOf(facts), save: onDinner }} on={stubs.flatMap(s => (s.half || !s.at ? [] : [{ id: s.id, date: dateKey(new Date(s.at)), title: s.title, when: s.when, open: () => { setDayOpen(null); s.open?.(); } }]))} /></React.Suspense>}
+      {missed !== null && <MissWhy how={missed} onClose={sent => { setMissed(null); if (sent) say(O.thanks); }} onSay={why => od.said(missed, why)} />}
       {planOpen && <Sheet title={T.tickets} heading={false} onClose={() => setPlanOpen(null)}><div className="pt-6"><PlanCard planId={planOpen} partnerName={name} onChanged={() => { setTick(t => t + 1); }} /></div></Sheet>}
       {on && night && night.id === on && night.status === 'on' && them && <ItsOn night={night} no={(view?.count ?? 0) + 1} me={me} them={them} name={name} onClose={() => setOn(null)} onSee={() => { setOn(null); setSheet('evening'); }} onCall={() => { d.call(); setOn(null); setSheet('evening'); }} />}
     </div>

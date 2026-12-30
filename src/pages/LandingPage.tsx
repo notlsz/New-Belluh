@@ -15,6 +15,7 @@ import deckUi from '../i18n/ui/deck';
 import logoStrip from '../i18n/ui/logoStrip';
 import science from '../i18n/ui/science';
 import everUi from '../i18n/ui/ever';
+import { PROMISE } from '../../supabase/functions/_shared/prices';
 import { LAST } from '../lib/day/count';
 import { ORGANIZATIONS } from '../data/organizations';
 import BelluhFilm from '../components/BelluhFilm';
@@ -194,7 +195,7 @@ const LandingPage: React.FC<Props> = ({ onGetStarted, onLogin, onTry }) => {
                   </div>
                   <ul className="mt-9 grid gap-x-10 gap-y-3.5 md:grid-cols-2">{duo.items.map(it => <li key={it} className="flex items-start gap-3 text-[17px] leading-snug text-slate-800"><Check size={20} className="shrink-0 mt-px" /><span className="[text-wrap:pretty]">{it}</span></li>)}</ul>
                   <p className="mt-10 font-display text-[1.75rem] md:text-[2.3rem] leading-[1.08] text-slate-900 [text-wrap:balance]" data-testid="ever">{full(f(E.or, { price: price.ever, last: num(LAST) }).replace(/^./, c => c.toLocaleUpperCase(tag)))}</p>
-                  <p className="mt-2.5 text-[17px] leading-snug text-slate-600 max-w-xl [text-wrap:pretty]">{price.aDay ? full(f(E.aDay, { price: price.aDay })) : ''}{E.note}</p>
+                  <p className="mt-2.5 text-[17px] leading-snug text-slate-600 max-w-xl [text-wrap:pretty]">{price.aDay ? full(f(E.aDay, { price: price.aDay })) : ''}{E.note}</p>{PROMISE && <p className="mt-2.5 text-[17px] leading-snug font-semibold text-slate-900 max-w-xl [text-wrap:pretty]" data-testid="promise">{E.promise}</p>}
                 </div>
                 <div className="season-stub flex flex-col items-center justify-center text-center px-6 py-9 md:px-7">
                   <p className="font-display text-[3rem] md:text-[3.7rem] leading-[.98] text-slate-900">{K.admit}<br />{K.two}</p>

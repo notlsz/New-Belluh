@@ -76,5 +76,12 @@ const w: OwnWords = {
     all: ['史上最長嘅網球賽', '一盒開咗嘅牛奶', '人類第一次來回月球', '巴黎奧運', '成個二月', '上一屆世界盃', '環遊世界八十日', '一個南瓜由種子到收成', '金星上嘅一年', '圍住太陽行一個圈', '帝國大廈嘅工程', '留喺太空最耐嘅紀錄', '火星上嘅一年', '巴黎鐵塔嘅工程', '人類第一次環球航行', '兩屆世界盃之間嘅等待', '金門大橋嘅工程', '哈里發塔嘅工程', '披頭四', '飛去冥王星嘅旅程', '《老友記》成十季', '悉尼歌劇院嘅工程', 'iPod', '柏林圍牆', '土星上嘅一年', '和諧客機', '哈雷彗星行一個圈'],
     here: 'hzmb:港珠澳大橋嘅工程',
   },
+  // What else a number can do (src/i18n/ui/dayMore.ts)
+  more: {
+    more: '仲有咩玩？', all: '邊對喺埋一齊最耐？', allB: '朋友、父母、公公婆婆、爺爺嫲嫲。一張名單，自己會數。', allSend: 'Send 畀所有人', allText: '邊對喺埋一齊最耐？我哋第{n}日喇。你哋都入嚟寫低個日子，父母都計。', allText0: '邊對喺埋一齊最耐？你哋都入嚟寫低個日子，父母都計。', allTurn: '講咗你哋嘅先，之後就睇到晒所有人。', allIn: '加埋我哋', allAdd: '加埋識嘅人', allWho: '仲有邊個？', allPut: '寫入名單', name: '名', until: '到今日', untilB: '到幾時？', allSum: '加埋{days}。', next: '下一個：{names}，{what}。{date}。', allCal: '全部放入日曆', allYours: '去問埋屋企人', allNew: '開過一張名單',
+    lock: '放上鎖定畫面', lockB: 'Set 一次就得，之後每朝自己加一日。', lockTap: '㩒一下轉色。', lockNew: '複製呢段字，開「捷徑」，㩒「新增捷徑」，貼上去。', lockSay: '每天早上6點，從 {url} 取得圖片，並設定為鎖定畫面的背景圖片。不用詢問，也不用顯示預覽。', lockCopy: '複製', lockCopied: '複製咗，而家開「捷徑」。', lockOpen: '開捷徑', lockOld: '用緊舊少少嘅 iPhone', lockSteps: ['複製個網址。', '喺「捷徑」整一個自動化：每日朝早6點，即時執行。', '第一個動作：取得 URL 內容，貼上網址。', '第二個動作：設定背景圖片，淨係鎖定畫面，唔好顯示預覽。'], lockToday: '淨係儲存今日嗰張', lockPhone: '喺 iPhone 開，佢就識自己數。', lockSafe: '你部手機每朝會嚟問我哋攞圖。我哋淨係知你哋邊日開始。', lockToo: 'Send 去另一部手機', lockText: '我哋嘅日子，擺埋上你個鎖定畫面啦，佢會自己數。',
+    letter: '寫封信，留返將來先拆', letterB: '而家寫，未到嗰日冇人拆得開，你都唔得。', letterFor: '畀邊一日？', letterDear: '{name}：', letterDear0: '到嗰日，有咩想對方知？', letterGo: '封埋佢', letterShut: '封到{date}。', letterSend: 'Send 個信封過去', letterText: '我寫咗封信畀你，{date}先拆得，早一日都唔得。', letterBack: '攞返', letterOff: '封信冇咗，冇人會睇到。', letterMore: '寫多封', letterFrom: '{name}寫嘅', letterWait: '仲有{days}。', letterSoon: '聽日。', letterHold: '未到嗰日冇人拆得開。你唔得，{name}唔得，我哋都唔得。', letterNot: '未得住。', letterCal: '將嗰日放入日曆', letterOpen: '拆信', letterReply: '寫返封',
+    placeFirst: '{place}仲未有人講過，你哋係第一對。', placeSaid: '{place}有{n}對講咗。', placeAsk: '{place}有冇人耐過我哋？', placeTop: '冇，你哋最耐。', placeLong: '有，{n}對。', seat: '{place}頭{n}對，Duo 免費用到第{last}日。', seatLeft: '仲有{n}個位。', seatGo: '霸一個',
+  },
 };
 export default w;

@@ -97,7 +97,7 @@ export function quietInstruction(name: string, partner: string, apart: boolean):
   ].join(' ');
 }
 
-const BLAME = /\b(drift\w*|distan\w+|haven'?t|hasn'?t|have not|has not|didn'?t|stopped|ignor\w+|neglect\w*|fault|worr\w+|problem\w*|trouble|losing|lost|never|struggl\w+|weeks?|months?)\b|\d/i;
+const BLAME = /\b(drift\w*|distan\w+|haven['’]?t|hasn['’]?t|have not|has not|didn['’]?t|stopped|ignor\w+|neglect\w*|fault|worr\w+|problem\w*|trouble|losing|lost|never|struggl\w+|weeks?|months?)\b|\d/i;
 
 /** The model's line is used only if it keeps to that; otherwise the plain one goes out */
 export function quietLine(raw: string, partner: string, apart: boolean): string {

@@ -1,0 +1,28 @@
+// A letter whose day it is (docs/day.md, "A letter for a later day"): told once, at nine in the morning where they are, to whoever it's for. Who wrote it and that it opens today, never what
+// it's about. Nothing to whoever has turned reminders off or asked for quiet: then it's on Home when they look. And nothing where one of the two may be afraid of the other (unsafe.ts).
+import { db } from './agentdb.ts';
+import { notify } from './notify.ts';
+import { localDateParts } from './occasions.ts';
+import { eitherMayBeUnsafe } from './unsafe.ts';
+import { letterWords } from './letterwords.ts';
+
+type Settings = { user_id: string; lang: string | null; timezone: string | null; reminders_enabled: boolean | null; proactivity: string | null };
+const partsOf = (zone: string | null, now: Date) => { try { return localDateParts(now, zone ?? 'America/New_York'); } catch { return localDateParts(now, 'America/New_York'); } };
+
+export async function openToday(people: Settings[], force = false, now = new Date()): Promise<number> {
+  const at = people.filter(p => p.reminders_enabled !== false && p.proactivity !== 'quiet' && (force || partsOf(p.timezone, now).hour === 9)); if (!at.length) return 0; let n = 0;
+  for (let i = 0; i < at.length; i += 200) {
+    const some = new Map(at.slice(i, i + 200).map(p => [p.user_id, p]));
+    const { data: waiting } = await db.from('couple_letters').select('id, by_user, for_user, day_letters!inner(opens, opened_at)').in('for_user', [...some.keys()]).is('told_at', null).is('day_letters.opened_at', null).gte('day_letters.opens', new Date(now.getTime() - 3 * 86_400_000).toISOString().slice(0, 10)).lte('day_letters.opens', new Date(now.getTime() + 86_400_000).toISOString().slice(0, 10)).limit(1000);
+    for (const l of (waiting ?? []) as any[]) {
+      const p = some.get(l.for_user)!, d = partsOf(p.timezone, now), today = `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`; if (l.day_letters.opens > today) continue;
+      try {
+        const { data: tie } = await db.from('partner_connections').select('user_id').eq('status', 'connected').or(`and(user_id.eq.${l.by_user},partner_id.eq.${l.for_user}),and(user_id.eq.${l.for_user},partner_id.eq.${l.by_user})`).limit(1); if (!tie?.length || await eitherMayBeUnsafe([l.by_user, l.for_user])) continue;
+        const { data: mine } = await db.from('couple_letters').update({ told_at: now.toISOString() }).eq('id', l.id).is('told_at', null).select('id'); if (!mine?.length) continue;
+        const { data: who } = await db.from('profiles').select('full_name').eq('id', l.by_user).maybeSingle(), name = String(who?.full_name ?? '').trim().split(/\s+/)[0]; if (!name) continue; const w = letterWords(p.lang);
+        if (await notify(p.user_id, w[1], { pushOnly: true, title: w[0].replaceAll('{name}', name), tag: 'letter', url: '/' })) n++;
+      } catch (e) { console.error('letters', String((e as Error)?.message ?? e).slice(0, 120)); }
+    }
+  }
+  return n;
+}

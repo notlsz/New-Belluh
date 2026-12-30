@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fold, shorter, shard, zcode, blocksAround, called, countryNamed, findPlace, placeCalled, fromWiki, wikisFor, spotsAround, areaPlaces, whereIs, inTheMiddle, forget, readIndex, asTags } from '../supabase/functions/_shared/ownmap.ts';
 import { wanted, spotsFor, spotsForBella, clockAt, choose, minutesBetween, wontHold, type Spot } from '../supabase/functions/_shared/places.ts';
-import { holidayOn, hoursOn } from '../supabase/functions/_shared/hours.ts';
+import { holidayOn, hoursOn, opensNext } from '../supabase/functions/_shared/hours.ts';
 import { allKnown } from '../supabase/functions/_shared/known.ts';
 import { sameClock, zoneAt } from '../supabase/functions/_shared/zones.ts';
 import { openLine } from '../src/lib/openHours.ts';
@@ -140,6 +140,13 @@ test('What somebody asks for becomes kinds, cuisines and names', () => {
   assert.deepEqual(w('movie theater'), ['cinema', null, '', false]); assert.deepEqual(w('Zuni Cafe'), ['cafe', null, 'zuni', false]); assert.deepEqual(w('somewhere romantic for dinner'), ['restaurant', null, '', false]);
   assert.deepEqual(w('italian restaurant'), ['restaurant', 'italian', '', false]); assert.deepEqual(w('viewpoint for the sunset'), ['viewpoint', null, '', false]); assert.deepEqual(w('ice skating'), ['ice_rink', null, '', false]); assert.deepEqual(w('mongolian'), [null, null, 'mongolian', false]);
   assert.deepEqual(wanted('vegan dinner').diets, ['vegan']); assert.deepEqual(wanted('korean bbq').cuisines[0], 'korean_bbq');
+});
+
+test('Asked at half past midnight, when every kitchen is closed: the place, and when it opens, not that there is none', async () => {
+  const f = on(), night = await spotsFor('ramen', 'Mission District, San Francisco', { ...US, now: new Date('2026-12-30T08:30:00Z') }, f); assert.equal(night.later, true); assert.ok(night.spots.some(x => x.name === 'Lunch Ramen')); assert.match(night.notes[night.spots.findIndex(x => x.name === 'Lunch Ramen')], /^closed now, opens today at 11:00/); assert.match(night.notes[night.spots.findIndex(x => x.name === 'Ramen Somewhere')], /^hours not on the map/);
+  const evening = await spotsFor('ramen', 'Mission District, San Francisco', { ...US, now: new Date('2026-12-30T03:00:00Z') }, f); assert.equal(evening.later, undefined); assert.deepEqual(evening.spots.map(x => x.name), ['Taishoken', 'Ramen Somewhere']);
+  assert.equal((await spotsFor('ramen', 'Mission District, San Francisco', { ...US, when: '2026-12-30T00:30' }, f)).later, undefined, 'whoever says half past midnight means it');
+  const at = (weekday: number, minutes: number) => ({ weekday, minutes, month: 12, day: 30 }); assert.deepEqual(opensNext('Mo-Su 11:00-15:00', at(3, 30)), { days: 0, at: 660 }); assert.deepEqual(opensNext('Mo-Su 11:00-15:00', at(3, 960)), { days: 1, at: 660 }); assert.deepEqual(opensNext('Tu-Su 09:30-18:00', at(0, 1200)), { days: 2, at: 570 }); assert.equal(opensNext('whenever', at(3, 30)), null); assert.equal(opensNext('off', at(3, 30)), null);
 });
 
 test('Real places, open when they would go; closed ones are left out unless they were asked for by name', async () => {

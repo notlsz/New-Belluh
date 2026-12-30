@@ -131,6 +131,16 @@ export function openAt(spec: string | null | undefined, a: At, stay = 90): Open 
   return best === null ? { open: false, until: null } : { open: true, until: best };
 }
 
+/** For somebody who asks while it's closed: in how many days it next opens (0: later today), and at what minute. Null when nobody can tell, or not within a week. */
+export function opensNext(spec: string | null | undefined, a: At): { days: number; at: number } | null {
+  const rules = rulesOf(spec); if (!rules) return null;
+  for (let k = 0; k < 8; k++) {
+    const d = new Date(Date.UTC(2025, a.month - 1, a.day) + k * 86_400_000), from = (onDay(rules, { weekday: (a.weekday + k) % 7, minutes: 0, month: d.getUTCMonth() + 1, day: d.getUTCDate() }) ?? []).map(([f]) => f).filter(f => k > 0 || f > a.minutes).sort((x, y) => x - y)[0];
+    if (from !== undefined) return { days: k, at: from };
+  }
+  return null;
+}
+
 /** "22:00", "01:30": closing time as the model reads it */
 export const clock = (minutes: number): string => { const m = ((minutes % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
