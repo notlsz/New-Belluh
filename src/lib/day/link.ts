@@ -2,11 +2,14 @@
 //   #q=…  a question: who asks, whom, and the day they've said themselves, sealed until the other one has said theirs
 //   #r=…  how it came out: both days, sealed, so it opens on any phone, also when no server can be reached
 //   #i=…  an invitation to dinner on day 999,999: two names, day 1, and the key the guests' names are sealed with
-//   #o=…  their own big day, out of their calendar: only day 1
+//   #o=…  their own big day, out of their calendar: only day 1. With s=lock it's how the other one's lock screen counts too
+//   #e=…  everybody's list: its name and the key the names and days on it are sealed with
+//   #l=…  a letter for a later day: who from, who to, which day and when. What's in it is with the server, sealed, until then
 // Pure but for the browser's own cryptography, so it's tested (tests/day.test.ts).
 import { newKey, seal, unseal } from '../ask/quiz.ts';
 import { nameFrom } from '../invite.ts';
-import { canBe } from './count.ts';
+import { canBe, LAST } from './count.ts';
+import { localDate } from '../deck.ts';
 
 export const WHY = ['msg', 'date', 'kiss', 'said', 'met'] as const;
 export type Why = typeof WHY[number];
@@ -15,6 +18,10 @@ export interface Said { n: string; d: string; w: Why | null }
 export interface Both { a: Said; b: Said }
 export interface Question { id: string; key: string; shut: string; from: string; to: string }
 export interface Invitation { id: string; key: string; a: string; b: string; d: string }
+/** Somebody's list (src/lib/day/all.ts) */
+export interface List { id: string; key: string }
+/** The outside of a letter: `day` is the number it's for, `on` the date that falls on */
+export interface Envelope { id: string; key: string; from: string; to: string; day: number; on: string }
 
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789';
 /** Letters nobody mixes up, all equally likely */
@@ -34,9 +41,11 @@ export const sealBoth = (x: Both, key: string): Promise<string> => seal(x, key, 
 export const openBoth = async (shut: string, key: string): Promise<Both | null> => bothFrom(await unseal(shut, key, 'day-ab'));
 export const resultLink = (origin: string, path: string, r: { id: string; key: string; shut: string }): string => at(origin, path, { r: `${r.id}.${r.key}.${r.shut}` });
 export const inviteLink = (origin: string, path: string, i: Invitation): string => at(origin, path, { i: `${i.id}.${i.key}`, a: i.a, b: i.b, d: i.d.replace(/-/g, '') });
-export const ownLink = (origin: string, path: string, d: string): string => at(origin, path, { o: d.replace(/-/g, '') });
+export const ownLink = (origin: string, path: string, d: string, lock = false): string => at(origin, path, { o: d.replace(/-/g, ''), ...(lock ? { s: 'lock' } : {}) });
+export const listLink = (origin: string, path: string, l: List): string => at(origin, path, { e: `${l.id}.${l.key}` });
+export const letterLink = (origin: string, path: string, l: Envelope): string => at(origin, path, { l: `${l.id}.${l.key}`, n: l.from, ...(l.to ? { t: l.to } : {}), k: String(l.day), d: l.on.replace(/-/g, '') });
 
-export type Come = { is: 'question'; q: Question } | { is: 'result'; id: string; key: string; shut: string } | { is: 'invitation'; i: Invitation } | { is: 'own'; d: string };
+export type Come = { is: 'question'; q: Question } | { is: 'result'; id: string; key: string; shut: string } | { is: 'invitation'; i: Invitation } | { is: 'own'; d: string; lock?: boolean } | { is: 'list'; l: List } | { is: 'letter'; l: Envelope };
 const dashed = (v: string | null) => { const m = /^(\d{4})(\d\d)(\d\d)$/.exec(v ?? ''); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
 /** What somebody came with, or null for anything that isn't one of these */
 export function cameWith(hash: string, now = new Date()): Come | null {
@@ -44,7 +53,9 @@ export function cameWith(hash: string, now = new Date()): Come | null {
   if (h.has('q')) { const x = three(h.get('q')), from = nameFrom(h.get('n')), to = nameFrom(h.get('t')); return x && from ? { is: 'question', q: { ...x, from, to } } : null; }
   if (h.has('r')) { const x = three(h.get('r')); return x && { is: 'result', ...x }; }
   if (h.has('i')) { const [id, key] = (h.get('i') ?? '').split('.'), a = nameFrom(h.get('a')), b = nameFrom(h.get('b')), d = dashed(h.get('d')); return /^[0-9a-f]{24}$/.test(id) && isKey(key) && a && b && canBe(d, now) ? { is: 'invitation', i: { id, key, a, b, d } } : null; }
-  if (h.has('o')) { const d = dashed(h.get('o')); return canBe(d, now) ? { is: 'own', d } : null; }
+  if (h.has('o')) { const d = dashed(h.get('o')); return canBe(d, now) ? { is: 'own', d, ...(h.get('s') === 'lock' ? { lock: true } : {}) } : null; }
+  if (h.has('e')) { const [id, key] = (h.get('e') ?? '').split('.'); return /^[0-9a-f]{24}$/.test(id) && isKey(key) ? { is: 'list', l: { id, key } } : null; }
+  if (h.has('l')) { const [id, key] = (h.get('l') ?? '').split('.'), from = nameFrom(h.get('n')), on = dashed(h.get('d')), day = Number(h.get('k')); return isId(id) && isKey(key) && from && localDate(on) && Number.isInteger(day) && day > 0 && day <= LAST ? { is: 'letter', l: { id, key, from, to: nameFrom(h.get('t')), day, on } } : null; }
   return null;
 }
 /** A table belongs to whoever knows the number its name was made from (day_off, day_keep in the database) */

@@ -9,6 +9,7 @@ The working playbook for taking Belluh into every market, ranked by value. It li
 | [strategy.md](strategy.md) | The verdict, how markets are ranked, the wave plan, excluded markets | Waves or priorities change |
 | [global-decisions.md](global-decisions.md) | Rules for every market: how something new is made for each place (**Home**, read it first), price ladder, channels, safety baseline, privacy, discreet mode, revenue from gifts and bookings, competitors | A global rule changes |
 | [ten-founders.md](ten-founders.md) | The business checked against ten founders' published rules: what it is, what it won't be, the loop and when it has failed, what only the founder can do | Real numbers arrive |
+| [../numbers.md](../numbers.md) | belluh.com/numbers: the same ten rules, counted from what people do, places and their posters, and what they'd miss | A target changes |
 | [markets/](markets/) | One file per country: rank, wave, what is shipped (generated), the plan, and a log | Anything changes for that country |
 | [build-list.md](build-list.md) | Product builds in priority order (KakaoTalk, Messenger, Traditional Chinese, Arabic RTL...) | A build ships or the order changes |
 | [metrics-and-launch.md](metrics-and-launch.md) | Metrics per market, the 90-day launch loop, peak dates | Targets are replaced by real cohort numbers |

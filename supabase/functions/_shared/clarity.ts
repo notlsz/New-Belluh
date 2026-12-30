@@ -23,7 +23,7 @@
 //   Leaving can be dangerous: Campbell et al., Am J Public Health 2003;93(7):1089-97 (see safety.ts).
 // Pure, so it's unit-tested (tests/clarity.test.ts).
 
-import { dvSignal, crisisSignal, dvLine, crisisLine } from './safety.ts';
+import { dvSignal, crisisSignal, dvLine, crisisLine, straight } from './safety.ts';
 
 export type PatternKey =
   | 'criticism' | 'contempt' | 'defensiveness' | 'stonewalling' | 'unheard' | 'lonely' | 'sameFight'
@@ -176,8 +176,10 @@ const clip = (s: string, n = 240) => (s.length > n ? `${s.slice(0, n - 1).trimEn
 export function detect(text: string): Map<PatternKey, string> {
   const out = new Map<PatternKey, string>();
   for (const s of sentences(String(text ?? '').slice(0, 20000))) {
-    for (const [key, rs] of Object.entries(P) as [PatternKey, RegExp[]][]) if (!out.has(key) && rs.some(r => r.test(s))) out.set(key, s);
-    if (DISAGREE.some(r => r.test(s))) for (const [key, rs] of Object.entries(TOPICS) as [PatternKey, RegExp[]][]) if (!out.has(key) && rs.some(r => r.test(s))) out.set(key, s);
+    // A phone writes ’ where the patterns have '
+    const t = straight(s);
+    for (const [key, rs] of Object.entries(P) as [PatternKey, RegExp[]][]) if (!out.has(key) && rs.some(r => r.test(t))) out.set(key, s);
+    if (DISAGREE.some(r => r.test(t))) for (const [key, rs] of Object.entries(TOPICS) as [PatternKey, RegExp[]][]) if (!out.has(key) && rs.some(r => r.test(t))) out.set(key, s);
   }
   return out;
 }

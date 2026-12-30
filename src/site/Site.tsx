@@ -21,6 +21,7 @@ export async function openPage(address: string, locale: Locale): Promise<Shown> 
   const page = tidy(address), route = routeFor(page);
   // One of the game's own languages needs its own words and nothing of the site's
   const [m] = await Promise.all([route.load(), locale.own ? loadOwn(locale.own) : loadWords(locale.lang, locale.country, ['front', ...route.words])]);
+  if (!m) return new Promise<Shown>(() => {}); // it didn't arrive, and the page is about to load itself again (src/boot/head.ts)
   return { page, View: m.default };
 }
 

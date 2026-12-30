@@ -52,3 +52,20 @@ export async function invitePicture(p: { save: string; names: string; week: stri
     put(c, p.day, { y: low - 190, at: W / 2, w: W - 360, max: 66, min: 40, lines: 1 }, p); mark(c, p.foot); return await out(cv);
   } catch { return null; }
 }
+/** Who's been together the longest, as far as a story has room */
+export async function listPicture(p: { head: string; sum: string; rows: { n: string; who: string; pic: string }[]; bg: string; foot: string } & Look): Promise<Blob | null> {
+  try {
+    const { cv, c } = await sheet(p.bg, p.head + p.sum + p.rows.map(r => r.n + r.who).join(''), p); let y = put(c, p.head, { y: 200, at: W / 2, w: W - 170, max: 124, min: 64, lines: 3 }, p); if (p.sum) y = put(c, p.sum, { y: y + 34, at: W / 2, w: W - 170, max: 50, min: 34, lines: 1, how: 'text' }, p);
+    const top = Math.max(y + 60, 640), step = Math.min(190, (1690 - top) / p.rows.length), pics = await Promise.all(p.rows.map(r => image(`/emoji/big/${emojiKey(r.pic)}.webp`)));
+    p.rows.forEach((r, i) => { const at = top + i * step, size = Math.min(step * .82, 140), im = pics[i], x = p.rtl ? W - 110 : 110, dir = p.rtl ? -1 : 1; if (im) c.drawImage(im, p.rtl ? x - size : x, at + (step - size) / 2, size, size); c.textBaseline = 'middle'; c.textAlign = p.rtl ? 'right' : 'left'; c.fillStyle = INK; face(c, r.n, Math.min(108, step * .62), 'big', p); const nx = x + dir * (size + 34); c.fillText(r.n, nx, at + step / 2 + 4); const nw = c.measureText(r.n).width; let px = 44; face(c, r.who, px, 'text', p); while (px > 24 && c.measureText(r.who).width > W - 110 - size - 34 - nw - 40 - 90) { px -= 2; face(c, r.who, px, 'text', p); } c.fillText(r.who, nx + dir * (nw + 40), at + step / 2 + 8); });
+    mark(c, p.foot); return await out(cv);
+  } catch { return null; }
+}
+/** Today's lock screen, drawn on this phone at its own size: what belluh-wall sends every morning, for whoever would rather save one */
+export async function wallPicture(p: { day: string; bg: string; ink: string; dark: boolean } & Look): Promise<Blob | null> {
+  try {
+    const k = window.devicePixelRatio || 1, side = [window.screen.width, window.screen.height].sort((a, b) => a - b), w = side[0] < 500 ? Math.round(side[0] * k) : 1290, h = side[0] < 500 ? Math.round(side[1] * k) : 2796, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d')!, [bg, ink] = p.dark ? [p.ink, p.bg] : [p.bg, p.ink]; c.fillStyle = bg; c.fillRect(0, 0, w, h); if (p.rtl) c.direction = 'rtl';
+    await document.fonts.load(`${square(p.day) ? 700 : 400} 100px ${p.serif}`, p.day).catch(() => {}); let px = w * .36; for (; px > 60; px -= 4) { face(c, p.day, px, 'big', p); if (c.measureText(p.day).width <= w * .86) break; } c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(p.day, w / 2, h * .52 + px * .3); c.direction = 'ltr'; c.font = `400 ${Math.round(w * .05)}px 'Belluh Display', Georgia, serif`; try { (c as any).letterSpacing = '0px'; } catch { /* same */ } c.fillText('Belluh', w / 2, h * .52 + px * .3 + w * .17);
+    return await new Promise<Blob | null>(done => cv.toBlob(done, 'image/jpeg', .95));
+  } catch { return null; }
+}

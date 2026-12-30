@@ -14,11 +14,8 @@ const native = !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }
 
 recordCrashes();
 startTrackers();
-// A new version replaced the files this page was about to fetch: load the new one, once
-window.addEventListener('vite:preloadError', e => {
-  try { if (Date.now() - Number(sessionStorage.getItem('belluh_reloaded') ?? 0) < 30_000) return; sessionStorage.setItem('belluh_reloaded', String(Date.now())); } catch { return; }
-  e.preventDefault(); window.location.reload();
-});
+// A new version replaced the files this page was about to fetch: load the new one (src/boot/head.ts counts how often)
+window.addEventListener('vite:preloadError', e => { if ((window as { belluhAgain?: () => boolean }).belluhAgain?.()) e.preventDefault(); });
 // The iOS and Android apps only: links, Share to Belluh, notification taps (the web loads none of it)
 if (native) void import('./src/lib/native/init').then(m => m.initNative()).catch(() => {});
 

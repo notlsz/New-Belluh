@@ -8,7 +8,7 @@ import { Boundary } from './Boundary';
 import Extras from './Extras';
 import { tidy } from '../site/routes';
 
-const Try = React.lazy(() => import('../pages/Try')), TryBar = React.lazy(() => import('../components/TryBar'));
+const Try = React.lazy(() => import('../pages/Try')), Numbers = React.lazy(() => import('../pages/Numbers')), TryBar = React.lazy(() => import('../components/TryBar'));
 /** Two made-up people live on this phone for now (docs/try.md) */
 const trying = (() => { try { return !!localStorage.getItem('belluh_trying'); } catch { return false; } })();
 
@@ -21,13 +21,13 @@ const WORDS = ['front', 'app', 'draw', 'word'];
 export const warm = (lang: Parameters<typeof loadWords>[0], country: Parameters<typeof loadWords>[1]) => loadWords(lang, country, WORDS);
 
 export async function startApp(el: HTMLElement): Promise<void> {
-  const { lang, country } = reader();
+  const { lang, country } = reader(), at = tidy(window.location.pathname);
   await loadWords(lang, country, WORDS);
   createRoot(el).render(
     <React.StrictMode>
       <Boundary>
         <I18nProvider>
-          <React.Suspense fallback={null}>{tidy(window.location.pathname) === '/try' ? <Try /> : <App />}<Ready /></React.Suspense>
+          <React.Suspense fallback={null}>{at === '/try' ? <Try /> : at === '/numbers' ? <Numbers /> : <App />}<Ready /></React.Suspense>
           {trying && <React.Suspense fallback={null}><TryBar /></React.Suspense>}
           <Extras />
         </I18nProvider>

@@ -20,17 +20,22 @@ export const canBe = (v: string, now = new Date()): boolean => dayNumber(localDa
 export const today = (now = new Date()): string => dateKey(now);
 
 /** The days worth looking forward to: the hundreds of the first year, 500, every thousand, and each year. The nearest ones first. */
-export interface Big { day: number; /** Which year it is, when it's a year and not a round number */ years?: number; on: Date }
+export interface Big { day: number; /** Which year it is, when it's a year and not a round number */ years?: number; /** Which month, where the first year's are kept */ months?: number; on: Date }
 const ROUND = [100, 200, 300, 500];
-export function ahead(one: Date, now = new Date(), many = 4): Big[] {
+/** Where the first year has a day every month: mêsversário, cumplemes, mesiversario, monthsary, ay dönümü, miesięcznica. In Japan it's the first, the third and the sixth. */
+const MONTHLY = new Set('BR MX AR CO CL PE EC UY ES IT PH ID TR PL'.split(' '));
+export const monthsAt = (place: string | null | undefined): number[] => (place === 'JP' ? [1, 3, 6] : place && MONTHLY.has(place) ? Array.from({ length: 11 }, (_, i) => i + 1) : []);
+export function ahead(one: Date, now = new Date(), many = 4, place: string | null = null): Big[] {
   const n = dayNumber(one, now); if (!n) return [];
-  const all: Big[] = [...ROUND, ...Array.from({ length: 40 }, (_, i) => (i + 1) * 1000)].filter(d => d > n).map(d => ({ day: d, on: dayOn(one, d) }));
+  // Two and two: in Seoul the 22nd day is one as well
+  const all: Big[] = [...(place === 'KR' ? [22] : []), ...ROUND, ...Array.from({ length: 40 }, (_, i) => (i + 1) * 1000)].filter(d => d > n).map(d => ({ day: d, on: dayOn(one, d) }));
+  for (const m of n < 370 ? monthsAt(place) : []) { const on = new Date(one.getFullYear(), one.getMonth() + m, one.getDate()); if (on.getDate() !== one.getDate()) on.setDate(0); const d = dayNumber(one, on)!; if (d > n) all.push({ day: d, months: m, on }); }
   for (let y = 1, left = many; left > 0 && y <= 100; y++) {
     // February 29 comes round on the 28th, the way it does for a birthday
     const on = new Date(one.getFullYear() + y, one.getMonth(), one.getDate()); if (on.getMonth() !== one.getMonth()) on.setDate(0);
     const d = dayNumber(one, on)!; if (d > n) { all.push({ day: d, years: y, on }); left--; }
   }
-  return all.sort((a, b) => a.day - b.day).slice(0, many);
+  return all.sort((a, b) => a.day - b.day || (b.years ?? 0) - (a.years ?? 0)).filter((x, i, l) => !i || l[i - 1].day !== x.day).slice(0, many);
 }
 /** Is it one today? A year first, since a year is what people celebrate. */
 export function bigToday(one: Date, now = new Date()): { day: number; years?: number } | null {

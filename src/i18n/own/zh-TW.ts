@@ -76,5 +76,12 @@ const w: OwnWords = {
     all: ['史上最長的網球賽', '一盒開過的牛奶', '人類第一次往返月球', '巴黎奧運', '一整個二月', '上一屆世界盃', '環遊世界八十天', '一顆南瓜從種子到收成', '金星上的一年', '繞太陽一整圈', '帝國大廈的工程', '待在太空最久的紀錄', '火星上的一年', '艾菲爾鐵塔的工程', '人類第一次環球航行', '兩屆世界盃之間的等待', '金門大橋的工程', '哈里發塔的工程', '披頭四', '飛往冥王星的旅程', '《六人行》整整十季', '雪梨歌劇院的工程', 'iPod', '柏林圍牆', '土星上的一年', '協和號客機', '哈雷彗星繞一整圈'],
     here: 't101:台北 101 的工程',
   },
+  // What else a number can do (src/i18n/ui/dayMore.ts)
+  more: {
+    more: '還能做什麼？', all: '誰在一起最久？', allB: '朋友、爸媽、阿公阿嬤。一份名單，自己會往上數。', allSend: '傳給大家', allText: '誰在一起最久？我們第{n}天了。把你們倆寫上來，爸媽也算。', allText0: '誰在一起最久？把你們倆寫上來，爸媽也算。', allTurn: '先說你們的，就看得到大家的。', allIn: '把我們寫上去', allAdd: '加上認識的人', allWho: '還有誰？', allPut: '寫進名單', name: '名字', until: '到今天', untilB: '到哪一天？', allSum: '加起來{days}。', next: '下一個：{names}，{what}。{date}。', allCal: '全部放進行事曆', allYours: '再去問問家人', allNew: '另開一份名單',
+    lock: '放到鎖定畫面', lockB: '設定一次就好，之後每天早上自己加一天。', lockTap: '點一下換顏色。', lockNew: '複製這段話，打開「捷徑」，點「新增捷徑」，貼上去。', lockSay: '每天早上6點，從 {url} 取得圖片，並設定為鎖定畫面的背景圖片。不用詢問，也不用顯示預覽。', lockCopy: '複製', lockCopied: '已複製，現在打開「捷徑」。', lockOpen: '打開捷徑', lockOld: '用的是舊一點的 iPhone', lockSteps: ['複製這個網址。', '在「捷徑」裡新增自動化：每天早上6點，立即執行。', '第一個動作：取得 URL 內容，貼上網址。', '第二個動作：設定背景圖片，只選鎖定畫面，關掉預覽。'], lockToday: '只存今天的', lockPhone: '在 iPhone 上打開，就能讓它自己數。', lockSafe: '每天早上，你的手機會來跟我們拿圖。我們只知道你們開始的那一天。', lockToo: '傳到另一支手機', lockText: '把我們的天數也放到你的鎖定畫面吧，每天早上自己加一天。',
+    letter: '寫給以後某一天的信', letterB: '現在寫，到那天之前誰都打不開，你自己也不行。', letterFor: '給哪一天？', letterDear: '親愛的{name}：', letterDear0: '到了那天，想讓對方知道什麼？', letterGo: '封起來', letterShut: '已封好，{date}才能打開。', letterSend: '把信封傳過去', letterText: '我寫了一封信給你，{date}才能打開，早一天都不行。', letterBack: '收回來', letterOff: '信不見了，誰也看不到。', letterMore: '再寫一封', letterFrom: '{name}寫的', letterWait: '還有{days}。', letterSoon: '明天。', letterHold: '到那天之前誰都打不開。你不行，{name}不行，我們也不行。', letterNot: '還沒到。', letterCal: '把那天放進行事曆', letterOpen: '拆開', letterReply: '回一封',
+    placeFirst: '{place}還沒有人說過，你們是第一對。', placeSaid: '{place}已經有{n}對說了。', placeAsk: '{place}有比我們更久的嗎？', placeTop: '沒有，你們最久。', placeLong: '有，{n}對。', seat: '{place}前{n}對，Duo 免費用到第{last}天。', seatLeft: '還剩{n}個名額。', seatGo: '佔一個',
+  },
 };
 export default w;

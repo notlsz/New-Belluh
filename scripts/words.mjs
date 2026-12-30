@@ -17,7 +17,7 @@ export const GROUPS = {
   draw: ['draw'],
   word: ['word'],
   kiss: ['kiss', 'far'],
-  day: ['day', 'dayThings'],
+  day: ['day', 'dayThings', 'dayMore'],
   privacy: ['privacyCenter', 'legal'],
   about: ['aboutPage'],
   careers: ['careersPage'],

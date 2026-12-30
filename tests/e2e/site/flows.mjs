@@ -18,6 +18,13 @@ await t('two names typed before the page has woken up still count', {}, async p 
   await p.locator('#two-me').fill('Anna'); await p.locator('#two-them').fill('Tom'); if (await p.getByTestId('two-open').isVisible()) return 'the page was awake already';
   await p.getByTestId('two-open').waitFor({ timeout: 15000 }); const got = await p.locator('#two-me').inputValue() + ' ' + await p.locator('#two-them').inputValue(); await p.unrouteAll({ behavior: 'ignoreErrors' }); return is(got, 'Anna Tom');
 });
+// A release takes the files of the one before it away, and for a moment the new ones aren't everywhere (src/boot/head.ts)
+for (const [what, file] of [['the first script', '**/assets/index-*.js'], ['the page’s own files', '**/assets/Day-*.js']]) await t(`a page that didn’t get ${what} asks again, and then it answers`, { quiet: /404|Failed to|dynamically imported/ }, async p => {
+  let no = 2; await p.route(file, r => (no-- > 0 ? r.fulfill({ status: 404, body: '' }) : r.continue())); await p.goto(`${base}/day`); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 20000 }); return is(String(no < 0), 'true');
+});
+await t('it asks three times and no more, and can still be read', { quiet: /404|Failed to/ }, async p => {
+  let asked = 0; await p.route('**/assets/index-*.js', r => { asked++; return r.fulfill({ status: 404, body: '' }); }); await p.goto(`${base}/day`); await wait(p, 14000); return is(`${asked} ${await p.locator('h1').first().innerText()}`.replace(/\s+/g, ' '), /^4 What day are you two on/);
+});
 // Plot Twist and the box of colors (docs/plot-twist.md, docs/colors.md)
 await t('the front page asks its reader out', {}, async p => {
   await p.goto(base + '/'); await wait(p, 1200); const d = p.getByTestId('demo'); await d.scrollIntoViewIfNeeded(); await d.getByTestId('quiz-go').click(); for (const i of [0, 1, 0]) { await wait(p, 150); await d.getByTestId(`pick-${i}`).click(); await wait(p, 760); }
@@ -124,6 +131,15 @@ await t('what day are you two on, asked on the front page, answered a page furth
   const ago = n => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, told = []; p.on('request', r => { if (/supabase\.co|\/(rest|functions)\/v1\//.test(r.url())) told.push(r.url()); });
   await p.goto(base + '/'); await wait(p, 1500); await p.getByTestId('day-front').getByTestId('day-date').fill(ago(411)); await p.getByTestId('front-day-go').click(); const n = p.getByTestId('day-n'); await n.waitFor({ timeout: 9000 }); await wait(p, 4600); const first = await n.getAttribute('aria-label'), than = await p.getByTestId('day-than').innerText(), at = await p.evaluate(() => location.pathname + location.hash);
   await p.goto(base + '/fr/day'); await n.waitFor({ timeout: 9000 }); return is(`${first} ${/Empire State/.test(than)} ${at} ${await n.getAttribute('aria-label')} ${told.length}`, 'Day 412 true /day Jour 412 0');
+});
+// In German the last answer to "What was it?" lay over the button on a small phone, and nobody could get past the first question (2026-12-30): every language is tried on the smallest screen there is
+await t('on the smallest phone the first question can be answered in all 28 languages', { quiet: /./ }, async (_, ctx) => {
+  const bad = [], b2 = ctx.browser(); for (const [path, locale, tz] of [['', 'en-US', 'America/New_York'], ['/ja', 'ja-JP', 'Asia/Tokyo'], ['/ko', 'ko-KR', 'Asia/Seoul'], ['/zh', 'zh-CN', 'Asia/Shanghai'], ['/fr', 'fr-FR', 'Europe/Paris'], ['/it', 'it-IT', 'Europe/Rome'], ['/de', 'de-DE', 'Europe/Berlin'], ['/es', 'es-ES', 'Europe/Madrid'], ['/es-mx', 'es-MX', 'America/Mexico_City'], ['/pt', 'pt-BR', 'America/Sao_Paulo'], ['/pt-pt', 'pt-PT', 'Europe/Lisbon'], ['/ar', 'ar-EG', 'Africa/Cairo'], ['/bn', 'bn-BD', 'Asia/Dhaka'], ['/da', 'da-DK', 'Europe/Copenhagen'], ['/he', 'he-IL', 'Asia/Jerusalem'], ['/hi', 'hi-IN', 'Asia/Kolkata'], ['/id', 'id-ID', 'Asia/Jakarta'], ['/ms', 'ms-MY', 'Asia/Kuala_Lumpur'], ['/nb', 'nb-NO', 'Europe/Oslo'], ['/nl', 'nl-NL', 'Europe/Amsterdam'], ['/pl', 'pl-PL', 'Europe/Warsaw'], ['/ro', 'ro-RO', 'Europe/Bucharest'], ['/sv', 'sv-SE', 'Europe/Stockholm'], ['/th', 'th-TH', 'Asia/Bangkok'], ['/tr', 'tr-TR', 'Europe/Istanbul'], ['/vi', 'vi-VN', 'Asia/Ho_Chi_Minh'], ['/zh-hk', 'zh-HK', 'Asia/Hong_Kong'], ['/zh-tw', 'zh-TW', 'Asia/Taipei']]) {
+    const c = await b2.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, locale, timezoneId: tz }), p = await c.newPage(); await c.addInitScript(() => { try { localStorage.setItem('belluh_consent', JSON.stringify({ preferences: true, usage: false, saleOptOut: false, version: 1, updatedAt: new Date().toISOString(), gpc: false, region: 'other', source: 'banner' })); } catch { /* storage off */ } });
+    try { await p.goto(`${base}${path}/day`); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 15000 }); await p.getByTestId('day-date').fill('2025-11-14'); await wait(p, 500); const go = p.getByTestId('day-go'); await go.scrollIntoViewIfNeeded(); const over = await go.evaluate(e => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e.contains(x) ? '' : x?.textContent?.slice(0, 30) ?? 'nothing'; }); if (over) bad.push(`${locale}: ${over}`); else { await go.click({ timeout: 3000 }); await p.getByTestId('day-n').waitFor({ timeout: 5000 }); } } catch (e) { bad.push(`${locale}: ${String(e).slice(0, 60)}`); }
+    await c.close();
+  }
+  return is(bad.join('; ') || 'all of them', 'all of them');
 });
 const seen = async (p, id, ms = 0) => { await p.evaluate(i => { document.documentElement.dataset.drawn = ''; document.getElementById(i).scrollIntoView({ block: 'center', behavior: 'instant' }); }, id); await wait(p, ms); };
 await t('two names, and from there down the page is about them', {}, async p => {

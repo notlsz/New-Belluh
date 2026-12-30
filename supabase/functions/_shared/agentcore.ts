@@ -177,7 +177,7 @@ const TIME = 105_000;
 async function takeTurn(t: Turn): Promise<{ messages: unknown[]; device?: unknown; quiet?: boolean }> {
   const { ctx, text, theySaid, contents, system, channel, photo, crisis, unsafe, created, deviceOn, roundsDone } = t, paused: { parts: any[] | null } = { parts: null };
   // Memory changes must come from the person, not from text Belluh is reading (a shared entry, a partner's note)
-  const askedToForget = /\b(forget|remove|delete|erase|don'?t remember|stop remembering)\b/i.test(text);
+  const askedToForget = /\b(forget|remove|delete|erase|don['’]?t remember|stop remembering)\b/i.test(text);
   const saved: string[] = [];
   const links: ActionLink[] = [];
   // Real products from Shopify brands, shown as cards in the app (and as links when texting)

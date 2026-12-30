@@ -10,16 +10,32 @@ const SIGNALS: RegExp[] = [
   /\bself[-\s]?harm/i, /\btake\s+my\s+(own\s+)?life\b/i,
   /\bsuicid[ae]r?/i, /\bquiero\s+morir/i, /\bmatarme\b/i, /\bquitarme\s+la\s+vida\b/i, /\bno\s+quiero\s+vivir\b/i, // es
   /\bme\s+matar\b/i, /\bquero\s+morrer\b/i, /\bn[aã]o\s+quero\s+(mais\s+)?viver\b/i, // pt
-  /\bme\s+suicider\b/i, /\bje\s+veux\s+mourir\b/i, /\ben\s+finir\b/i, // fr
+  /\bme\s+suicider\b/i, /\bje\s+veux\s+mourir\b/i, /\ben\s+finir\b(?!\s+avec\s+(?!(la|ma)\s+vie|mes\s+jours))/i, // fr
   /\bvoglio\s+morire\b/i, /\bfarla\s+finita\b/i, /\bammazzarmi\b/i, // it
   /\bsuizid/i, /\bselbstmord/i, /\bumbringen\b/i, /\bnicht\s+mehr\s+leben\b/i, /\bsterben\s+will\b/i, // de
   /死にたい/, /自殺/, /消えたい/, /自傷/, // ja
-  /想死/, /自杀/, /自殺/, /不想活/, /自残/, // zh
+  /(?<!得)想死(?![你妳您他她它我咱])/, /自杀/, /自殺/, /不想活/, /自残/, /自殘/, /輕生|轻生/, /唔想(生存|做人|活)/, // zh, and not "想死你了", which is how somebody's missed there
   /죽고\s*싶/, /자살/, /자해/, // ko
+  // The languages the small pages are in as well, and that Bella is written to in (docs/day.md)
+  /انتحار|[أا]نتحر|[أا]قتل\s+نفسي|[أا]ريد\s+[أا]ن\s+[أا]موت|(عايز[ةه]?|بدي|[أا]بغى|ودي)\s+[أا]موت|لا\s+[أا]ريد\s+[أا]ن\s+[أا]عيش|مش\s+عايز[ةه]?\s+[أا]عيش|[أا]ؤذي\s+نفسي|[أا]نهي\s+حياتي/, // ar
+  /להתאבד|התאבדות|רוצה\s+למות|לא\s+רוצה\s+(יותר\s+)?לחיות|להרוג\s+את\s+עצמי|לפגוע\s+בעצמי|לשים\s+סוף\s+לחיי/, // he
+  /आत्महत्या|(ख\u093c?|\u0959)ुदकुशी|मर(ना|\s+जाना)\s+चाहत|जीना\s+नहीं\s+चाहत|जीने\s+का\s+मन\s+नहीं|(ख\u093c?|\u0959)ुद\s+को\s+(मार|ख\u093c?त्म|नुक)/, // hi
+  /আত্মহত্যা|মর(তে|ে\s+যেতে)\s+চাই(?!\s*না)|বাঁচতে\s+চাই\s*না|নিজেকে\s+(শেষ|মেরে|আঘাত)/, // bn
+  /ฆ่าตัวตาย|อยากตาย|ไม่อยากอยู่แล้ว|ไม่อยากมีชีวิต|ทำร้ายตัวเอง|จบชีวิต/, // th
+  /tự\s*tử|tự\s*sát|(?<!(nhớ|yêu|thương|mê)\s)(tôi|mình|em|anh|con)\s+(chỉ\s+|thật\s+sự\s+)?muốn\s+chết|không\s+muốn\s+sống|tự\s+làm\s+(đau|hại)\s+(bản\s+thân|mình)|kết\s+thúc\s+cuộc\s+(đời|sống)/i, // vi
+  /\bbunuh\s+diri/i, /\b(aku|saya|gue|gw)\s+(\w+\s+)?(ingin|pengen|pengin|mau|nak|mahu)\s+mati\b/i, /\b(tidak|tak|nggak|enggak|gak|ga)\s+(ingin|mau|nak|mahu)\s+hidup\b/i, /\b(menyakiti|melukai|cederakan|mencederakan)\s+diri/i, // id, ms
+  /\bintihar/i, /ölmek\s+istiyorum/i, /kendimi\s+öldür/i, /yaşamak\s+istemiyorum/i, /kendime\s+zarar/i, /canıma\s+kıy/i, // tr
+  /samob[óo]jstw/i, /\bchc[ęe]\s+(ju[żz]\s+)?umrze[ćc]/i, /\bzabi(ć|c|ję|je)\s+si[ęe]/i, /\bnie\s+chc[ęe]\s+(ju[żz]\s+)?[żz]y[ćc]/i, /\bodebra[ćc]\s+sobie\s+[żz]ycie/i, /samookalecz/i, // pl
+  /\bsinucid/i, /\bvreau\s+s[ăa]\s+mor(?![a-zăâîșțşţ])/i, /\bs[ăa]\s+m[ăa]\s+omor(?![a-zăâîșțşţ])/i, /\bnu\s+mai\s+vreau\s+s[ăa]\s+tr[ăa]iesc/i, /\bs[ăa]\s+[îi]mi\s+iau\s+via/i, // ro
+  /\bzelfmoord/i, /\bzelfdoding/i, /\bik\s+wil\s+dood\b/i, /\bwil\s+niet\s+(meer|langer)\s+leven\b/i, /\beind(e)?\s+(maken\s+)?aan\s+mijn\s+leven\b/i, /\bmezelf\s+(iets\s+aan\s*(te\s+)?doen|pijn\s+(te\s+)?doen|(te\s+)?snijden)/i, // nl
+  /\bsj[äa]lvmord/i, /\bvill\s+(bara\s+)?dö(?![\p{L}])(?!\s+av)/iu, /\bta\s+livet\s+av\s+mig\b/i, /\bvill\s+inte\s+(l[äa]ngre\s+)?leva/i, /\bskad(a|ar|at)\s+mig\s+sj[äa]lv/i, // sv
+  /\bselvmord/i, /\bvil\s+(bare\s+|gerne\s+)?dø(?![\p{L}])(?!\s+a[fv])/iu, /\bta(ge)?\s+livet\s+a[fv]\s+(mig|meg)\b/i, /\bvil\s+ikke\s+(l[æe]ngere\s+|lenger\s+)?leve/i, /\bskad(e|er|et)\s+(mig|meg)\s+selv/i, // da, nb
 ];
 
+/** A phone writes ’ where a keyboard writes ': "I don’t want to live" has to be read either way */
+export const straight = (text: string): string => text.replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'");
 export function crisisSignal(text: string): boolean {
-  return SIGNALS.some(r => r.test(text));
+  const t = straight(text); return SIGNALS.some(r => r.test(t));
 }
 
 // The line to call where they live, said in their language. Numbers checked against each service's own site.
@@ -149,10 +165,26 @@ const DV_SIGNALS: RegExp[] = [
   /殴られ/, /叩かれ/, /蹴られ/, /首を絞め/, /脅され/, /(彼|彼女|夫|妻|恋人|パートナー)が怖い/, /スマホをチェックされ/, /お金を管理され/, /\bDV\b/, // ja
   /(?<!给|給)打我(?!电话|電話)/, /被(他|她)打/, /掐我/, /威胁我/, /威脅我/, /(我|很)(怕|害怕)(他|她)/, /查我(的)?手[机機]/, /控制我的[钱錢]/, /家暴/, // zh
   /때렸/, /(한테|에게)\s*맞았/, /밀쳤/, /목을\s*졸/, /협박/, /(그|그녀|남편|아내|남자친구|여자친구|애인)(가|이)\s*무서/, /핸드폰을\s*(검사|확인)/, /돈을\s*통제/, /가정\s*폭력/, /데이트\s*폭력/, // ko
+  // The same signs in the other languages: hit, choked, threatened, afraid of the other one. Only what can't be anything else, because it also keeps Bella from suggesting an evening for the two of them
+  /(ضربني|ضربتني|[يت]ضربني|خنقني|خنقتني|هددني|هددتني|[يت]هددني)|[أا]خاف\s+من(ه|ها|\s+(زوجي|زوجتي|خطيبي|خطيبتي|حبيبي|حبيبتي))(?![\u0600-\u06ff])|(ال)?عنف\s+(ال)?([أا]سري|منزلي|زوجي)/, // ar
+  /(הוא|היא|בעלי|אשתי|החבר\s+שלי|החברה\s+שלי|בן\s+הזוג|בת\s+הזוג)\s+(\S+\s+)?(הרביץ|הרביצה|מרביץ|מרביצה|היכה|הכה|הכתה|חנק|חנקה|איים\s+עלי|איימה\s+עלי|מאיים\s+עלי|מאיימת\s+עלי)|מפחדת?\s+מ(מנו|מנה|בעלי|אשתי)|אלימות\s+(במשפחה|זוגית|בזוגיות)/, // he
+  /(मुझे|मुझको)\s+(\S+\s+)?(मारता|मारती|मारा|पीटा|पीटता|पीटती|थप्पड|धमकी|धमकाता|धमकाती)|(उससे|उनसे|पति\s+से|पत्नी\s+से)\s+डर\s*लग|घरेलू\s+हिंसा/, // hi
+  /আমাকে\s+(\S+\s+)?(মারে|মেরেছে|মারল|পেটায়|পিটিয়েছে|হুমকি|গলা\s+টিপে)|(পারিবারিক|গার্হস্থ্য)\s+(সহিংসতা|নির্যাতন)/, // bn
+  /(ตบ|ต่อย|เตะ|บีบคอ|ทำร้าย|ขู่ฆ่า|ขู่|ทุบตี)(ฉัน|เรา|หนู|ผม|ดิฉัน)|กลัว(เขา|เธอ|แฟน|สามี|ภรรยา|ผัว|เมีย)(จะ)?(ตี|ตบ|ทำร้าย|ฆ่า)|ความรุนแรงในครอบครัว/, // th
+  /(đánh|đánh\s+đập|tát|đấm|bóp\s+cổ|đe\s*(dọa|doạ)|bạo\s+hành)\s+(tôi|mình|em|con)(?![\p{L}])|sợ\s+(anh\s+ấy|cô\s+ấy|chồng|vợ|bạn\s+trai|bạn\s+gái)\s+(sẽ\s+)?đánh|bạo\s+lực\s+gia\s+đình/iu, // vi
+  /\b(dia|suami(ku)?|istri(ku)?|isteri|pacar(ku)?|teman\s+(lelaki|wanita))\s+(\w+\s+)?(memukul|mukul|pukul|menampar|nampar|tampar|menendang|tendang|mencekik|cekik|mengancam|ngancam|mengugut|ugut)\b/i, /\btakut\s+(sama|pada|dengan)\s+(suami|istri|isteri|pacar)/i, /\b(kekerasan|keganasan)\s+(dalam\s+)?(rumah\s+tangga|pacaran)/i, /\bKDRT\b/, // id, ms
+  /\bbana\s+(\S+\s+)?(vurdu|vuruyor|tokat\s+att)/i, /\bbeni\s+(\S+\s+)?(dövdü|dövüyor|tehdit\s+e|boğazla)/i, /(ondan|kocamdan|karımdan|sevgilimden|eşimden)\s+korkuyorum/i, /aile\s+içi\s+şiddet/i, // tr
+  /\b(uderzy[łl]a?|bije|pobi[łl]a?|popchn[ęeąa][łl]a?|dusi[łl]a?|spoliczkowa[łl]a?)\s+mnie\b/i, /\bmnie\s+(\S+\s+)?(uderzy[łl]|bije|pobi[łl]|dusi[łl]|popchn)/i, /\bgrozi([łl]a?)?\s+mi\b/i, /\bboj[ęe]\s+si[ęe]\s+(go|jej|m[ęe][żz]a|[żz]ony|mojego\s+(m[ęe][żz]a|ch[łl]opaka)|mojej\s+([żz]ony|dziewczyny))(?![\p{L}])/iu, /\bprzemoc\S*\s+(domow|w\s+(rodzinie|zwi[ąa]zku))/i, // pl
+  /\bm-a\s+(lovit|b[ăa]tut|[îi]mpins|str[âa]ns\s+de\s+g[âa]t|amenin[țţt]at|p[ăa]lmuit)/i, /\bmi-e\s+(fric[ăa]|team[ăa])\s+de\s+(el|ea|so[țţt]|iubit)/i, /\bviolen[țţt]\S*\s+(domestic|[îi]n\s+(familie|cuplu))/i, // ro
+  /\b(hij|zij|ze|mijn\s+(man|vrouw|vriend|vriendin|partner))\s+(\S+\s+)?(slaat|sloeg|schopt|schopte|duwde|wurgde|bedreigt|bedreigde)\s+(mij|me)\b/i, /\bheeft\s+(mij|me)\s+(geslagen|geschopt|geduwd|gewurgd|bedreigd)/i, /\bbang\s+voor\s+(hem|haar|mijn\s+(man|vrouw|vriend|vriendin|partner))\b/i, /\bhuiselijk\s+geweld/i, // nl
+  /\b(han|hon|min\s+(man|fru|pojkv[äa]n|flickv[äa]n|sambo|partner))\s+(\S+\s+)?(slog|sl[åa]r|sparkade|knuffade|hotade|hotar)\s+mig\b/i, /\br[äa]dd\s+f[öo]r\s+(honom|henne|min\s+(man|fru|pojkv[äa]n|flickv[äa]n|sambo))\b/i, /\bv[åa]ld\s+i\s+(n[äa]ra|hemmet)/i, // sv
+  /\b(han|hun|min\s+(mand|kone|k[æa]reste|partner))\s+(\S+\s+)?(slog|sl[åa]r|sparkede|skubbede|truede|truer)\s+mig\b/i, /\bbange\s+for\s+(ham|hende|min\s+(mand|kone|k[æa]reste))\b/i, /\bvold\s+i\s+(hjemmet|n[æa]re)/i, // da
+  /\b(han|hun|mannen\s+min|kona\s+mi|kj[æa]resten\s+min|samboeren\s+min)\s+(\S+\s+)?(slo|sl[åa]r|sparket|dyttet|truet|truer)\s+meg\b/i, /\bredd\s+(han|ham|henne|mannen\s+min|kona\s+mi|kj[æa]resten\s+min|samboeren\s+min)\b/i, // nb
+  /恐嚇我/, /(打|揸|掐)(我|住我)條頸|揸我條頸/, // zh-HK
 ];
 
 export function dvSignal(text: string): boolean {
-  return DV_SIGNALS.some(r => r.test(text));
+  const t = straight(text); return DV_SIGNALS.some(r => r.test(t));
 }
 
 // Domestic-abuse lines, said in the local language, each checked at an official source on 2026-11-02 (see

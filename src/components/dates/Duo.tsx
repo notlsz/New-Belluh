@@ -10,6 +10,8 @@ import { isNative } from '../../lib/native/platform';
 import { useI18n, useUi } from '../../i18n';
 import words from '../../i18n/ui/dates';
 import everUi from '../../i18n/ui/ever';
+import { PROMISE } from '../../../supabase/functions/_shared/prices';
+import ourUi from '../../i18n/ui/ourDays';
 import { LAST } from '../../lib/day/count';
 import { duo, type PayView } from '../../services/dates';
 import { useReturned } from '../../lib/useReturned';
@@ -19,7 +21,7 @@ import { trackEvent } from '../../services/analytics';
 const PINK = '#f7a8d3';
 
 const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
-  const T = useUi(words), E = useUi(everUi);
+  const T = useUi(words), E = useUi(everUi), O = useUi(ourUi);
   const { d, f, num, date, at } = useI18n(), last = num(LAST);
   const [pay, setPay] = useState<PayView | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,6 +29,9 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
   const [failed, setFailed] = useState(false);
   useEffect(() => { let off = false; duo.status().then(p => { if (!off) setPay(p); }); return () => { off = true; }; }, []);
   useReturned(() => setBusy(false));
+  // One of a place's first hundred: theirs, and said so also while nobody pays for anything yet
+  const seat = pay?.seat ? <section aria-label={T.duo} className="mb-12" data-testid="duo-seat"><Ticket big paper={PINK} line="#ffffff" ink="#0f172a" icon="🎟️" when={f(O.seat, { place: pay.seat.name, n: num(pay.seat.n) })} title={f(O.seatB, { last })} /></section> : null;
+  if (seat) return seat;
   if (!pay?.on || (!pay.duo && isNative())) return null;
 
   const day = (iso: string | null) => (iso ? date(new Date(iso), { month: 'long', day: 'numeric', year: 'numeric' }) : '');
@@ -94,6 +99,7 @@ const Duo: React.FC<{ partnerName: string | null }> = ({ partnerName }) => {
         <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'month', from: 'me' }); void go(() => duo.checkout('month')); }} className="deck-btn w-full bg-slate-900 text-white hover:bg-black">{busy ? T.opening : T.start}</button>
         <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'year', from: 'me' }); void go(() => duo.checkout('year')); }} className="min-h-[3rem] mt-1 text-[16.5px] font-semibold text-slate-900 hover:opacity-65">{f(T.orYear, { price: pay.year })}</button>
         {pay.ever && <button type="button" disabled={busy} onClick={() => { trackEvent('duo_checkout', { every: 'ever', from: 'me' }); void go(() => duo.checkout('ever')); }} className="min-h-[2.75rem] text-[16.5px] font-semibold leading-tight text-slate-900 hover:opacity-65 [text-wrap:balance]" data-testid="ever-buy">{f(E.or, { price: pay.ever, last })}</button>}
+        {PROMISE && <p className="text-[16px] leading-snug font-semibold text-slate-900 [text-wrap:balance]" data-testid="promise">{E.promise}</p>}
         <p role={failed ? 'alert' : undefined} className={`mt-1 text-[14px] leading-snug text-slate-900 [text-wrap:balance] ${failed ? 'font-semibold' : ''}`}>{failed ? T.failed : T.keepNote}</p>
       </div>
     </section>

@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { words, wordsChunk } from './scripts/words.mjs';
+import { chunkOf } from './scripts/chunks.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -55,7 +56,7 @@ export default defineConfig(({ mode }) => {
     // Each visitor gets their own language's words (scripts/words.mjs)
     plugins: [words(), react(), chunkMap(), appLinks(env)],
     build: {
-      rollupOptions: { output: { manualChunks: (id: string) => wordsChunk(id) ?? (/\/node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined) } },
+      rollupOptions: { output: { manualChunks: (id: string) => wordsChunk(id) ?? (/\/node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : chunkOf(id)) } },
     },
     // Emojis instead of line icons, everywhere (see src/lib/emojiIcons.tsx)
     resolve: { alias: { 'lucide-react': path.resolve(__dirname, 'src/lib/emojiIcons.tsx') } },

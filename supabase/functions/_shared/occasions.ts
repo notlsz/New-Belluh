@@ -82,7 +82,7 @@ export function parseCommand(raw: string): Command {
   if (/^(start|resume|start reminders)$/.test(lower)) return { type: 'start' };
   if (/^(help|\?|commands)$/.test(lower)) return { type: 'help' };
   if (/^(send|send it|yes,? send( it)?|send the note)[.!]?$/.test(lower)) return { type: 'send_note' };
-  if (/^(discard|don'?t send( it)?|do not send( it)?)[.!]?$/.test(lower)) return { type: 'discard_note' };
+  if (/^(discard|don['’]?t send( it)?|do not send( it)?)[.!]?$/.test(lower)) return { type: 'discard_note' };
   const pick = /^(?:option\s*|#)?([1-3])[.)!]?$/.exec(lower);
   if (pick) return { type: 'pick', option: Number(pick[1]) };
   const none = /^none(?:\s+of\s+(?:these|them))?(?:\s+works?)?\b[\s,.:;!-]*(.*)$/is.exec(text);

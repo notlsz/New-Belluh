@@ -64,6 +64,9 @@ export function money(amount: number, currency: string, tag = 'en-US'): string {
   } catch { return `${amount} ${currency}`; }
 }
 
+/** "If Bella ever misses one of your days, you get it all back" (docs/payments.md, "A day that's missed"). It's the founder's money, so it's only said, on the price list, on Me and in the
+ *  Terms, once he has said yes to it: this is where. */
+export const PROMISE: boolean = false;
 /** A year for two, as a gift: one price everywhere, in dollars (the giver may be in another country) */
 export const GIFT_USD = 179.99;
 /** How many dates a year holds, by how often they go out */

@@ -1,12 +1,17 @@
 // Runs in the page's head, before anything is drawn (scripts/prerender.mjs puts it there, minified). Three quick
 // decisions that would otherwise show as a flash: a signed-in couple gets the app's splash instead of the landing page,
 // a visitor gets the page in their own language, and an invitation waits for the sender's name (a gift, for whoever just
-// paid for it, to be looked up). And one slow one: what's tapped before the page can answer isn't lost.
+// paid for it, to be looked up). And two slow ones: what's tapped before the page can answer isn't lost, and a page whose
+// script didn't arrive asks for it again.
 import { detect, localeFor, ownOf, pathIn, splitPath, LOCALES, OWN_LOCALES, OWN_PAGES, type Lang } from '../i18n/locale';
 import { hasSession, PERSONAL, wantsApp } from '../site/routes';
 
 (() => {
   const l = window.location, html = document.documentElement, { locale, page, prefixed } = splitPath(l.pathname), q = new URLSearchParams(l.search);
+  // A release takes the files of the one before it away, and for a moment the new ones aren't everywhere yet. A page whose script doesn't arrive loads itself again: three times at most, and a little later each time.
+  const again = (): boolean => { try { const [n, at] = (sessionStorage.getItem('belluh_again') ?? '0 0').split(' ').map(Number), k = Date.now() - at < 60_000 ? n : 0; if (k > 2) return false; sessionStorage.setItem('belluh_again', `${k + 1} ${Date.now()}`); setTimeout(() => l.reload(), k * 2500); return true; } catch { return false; } };
+  (window as { belluhAgain?: () => boolean }).belluhAgain = again;
+  addEventListener('error', e => { const x = e.target as HTMLScriptElement | null; if (x && x.tagName === 'SCRIPT' && x.type === 'module') again(); }, true);
   let saved: string | null = null;
   try { saved = localStorage.getItem('belluh_lang'); } catch { /* storage blocked */ }
   if (wantsApp({ path: page, search: l.search, hash: l.hash, signedIn: hasSession() })) { html.dataset.boot = 'app'; return; }
