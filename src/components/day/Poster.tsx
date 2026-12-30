@@ -20,7 +20,7 @@ const Poster: React.FC<{ say: Say; M: DayMoreWords; spot: Place }> = ({ say, M, 
     <div className="poster-ask"><h1 ref={ask} className="font-display">{W.ask}</h1></div>
     <div className="poster-pics" aria-hidden="true">{['🌅', '🗺️', '🎂', '💌', '💐'].map((e, i) => <Big key={e} e={e} className={`poster-pic is-${i}`} />)}</div>
     <div className="poster-low"><div className="poster-code"><Code url={`${webOrigin()}${path}?at=${spot.code}`} /></div>
-      <div><p className="poster-seat font-display">{f(M.seat, { n: num(spot.seats), place: spot.name, last: say.last })}</p><p className="poster-at">{addressHere(`${path}?at=${spot.code}`)}</p></div></div>
+      <div><p className="poster-seat font-display">{f(M.seat.replace(' {last}', '\u00a0{last}'), { n: num(spot.seats), place: spot.name, last: say.last })}</p><p className="poster-at">{addressHere(`${path}?at=${spot.code}`)}</p></div></div>
   </article></div>;
 };
 export default Poster;

@@ -107,6 +107,9 @@ for the second, look at how much each page loads before and after.
 The page is HTML first, so on a slow line it can be read a second or two before its script is in. A link works anyway. A button tapped in that time pulses (`data-heard`) and is tapped again as soon as somebody's
 listening: `src/boot/head.ts` keeps it, `Up` in `src/boot/site.tsx` gives it back. Names typed that early count too (`Names.tsx`).
 
+A release takes the files of the one before it away, and for a moment the new ones aren't at every one of Cloudflare's places. A page whose script (or a file it needs) doesn't arrive loads itself again: at once, after 2.5 seconds, after 5, and
+then no more (`belluhAgain` in `src/boot/head.ts`; two flows in `tests/e2e/site/flows.mjs` take the files away). Seen once on the preview, seconds after a release (December 30, 2026): the question stood there and nothing answered.
+
 ## A language is read, a place is lived in
 
 `useI18n()` gives both: `lang` and `country` (whose spelling and whose page it is), and `place`, the country the reader's clock is in (`src/i18n/place.ts`). Names, apps, what they text on, the city that's first in

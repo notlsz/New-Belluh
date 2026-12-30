@@ -18,6 +18,13 @@ await t('two names typed before the page has woken up still count', {}, async p 
   await p.locator('#two-me').fill('Anna'); await p.locator('#two-them').fill('Tom'); if (await p.getByTestId('two-open').isVisible()) return 'the page was awake already';
   await p.getByTestId('two-open').waitFor({ timeout: 15000 }); const got = await p.locator('#two-me').inputValue() + ' ' + await p.locator('#two-them').inputValue(); await p.unrouteAll({ behavior: 'ignoreErrors' }); return is(got, 'Anna Tom');
 });
+// A release takes the files of the one before it away, and for a moment the new ones aren't everywhere (src/boot/head.ts)
+for (const [what, file] of [['the first script', '**/assets/index-*.js'], ['the page’s own files', '**/assets/Day-*.js']]) await t(`a page that didn’t get ${what} asks again, and then it answers`, { quiet: /404|Failed to|dynamically imported/ }, async p => {
+  let no = 2; await p.route(file, r => (no-- > 0 ? r.fulfill({ status: 404, body: '' }) : r.continue())); await p.goto(`${base}/day`); await p.locator('[data-testid=day-page][data-ready]').waitFor({ timeout: 20000 }); return is(String(no < 0), 'true');
+});
+await t('it asks three times and no more, and can still be read', { quiet: /404|Failed to/ }, async p => {
+  let asked = 0; await p.route('**/assets/index-*.js', r => { asked++; return r.fulfill({ status: 404, body: '' }); }); await p.goto(`${base}/day`); await wait(p, 14000); return is(`${asked} ${await p.locator('h1').first().innerText()}`.replace(/\s+/g, ' '), /^4 What day are you two on/);
+});
 // Plot Twist and the box of colors (docs/plot-twist.md, docs/colors.md)
 await t('the front page asks its reader out', {}, async p => {
   await p.goto(base + '/'); await wait(p, 1200); const d = p.getByTestId('demo'); await d.scrollIntoViewIfNeeded(); await d.getByTestId('quiz-go').click(); for (const i of [0, 1, 0]) { await wait(p, 150); await d.getByTestId(`pick-${i}`).click(); await wait(p, 760); }
